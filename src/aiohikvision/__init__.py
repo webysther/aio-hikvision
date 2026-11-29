@@ -86,7 +86,7 @@ if TYPE_CHECKING:
     from aiohikvision.sip.registrar import Registrar, Registration
     from aiohikvision.sip.transport import Transport, is_keepalive
 
-__version__ = "0.2.0"
+__version__ = "0.2.0b1"
 
 _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),
