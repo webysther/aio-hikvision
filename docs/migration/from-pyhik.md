@@ -46,146 +46,111 @@ The RTSP address follows the port reported by the device rather than assuming
 the device's challenge and stops before a bad password consumes its login
 allowance.
 
-## Before and after
+## Before and after: the pyHik README examples
 
-### Connecting and keeping stable identifiers
+The two "Before" snippets below are abridged from the
+[pyHik 0.5.0 README](https://github.com/mezz64/pyHik/blob/e0ebc24/README.md).
+They keep its public API calls but replace its address and account placeholders.
+pyHik is MIT-licensed. Each "After" has the same purpose, but starts at level 3
+and removes setup and cleanup that aiohikvision owns.
 
-**Before.** A pyHik integration constructs a blocking camera object, calls its
-setup methods in an executor, and uses the result of `get_id()` as its config
-entry and device identifier.
+### Event streaming
 
-**After.** Connect once during setup and retain `hik` in the entry runtime.
-The serial, `hik.id`, is the stable identifier; do not replace existing
-registered unique IDs without an explicit migration.
+**Before — pyHik README.** The application creates a blocking camera, registers
+a callback, starts a thread, then must explicitly disconnect it.
 
 ```python
-import os
+import pyhik.hikvision as hikvision
 
-import aiohikvision
-from aiohikvision import HikvisionError
-
-
-async def connect_device(session: object) -> None:
-    try:
-        async with aiohikvision.connect(
-            os.environ["DEVICE_HOST"],
-            os.environ["DEVICE_USERNAME"],
-            os.environ["DEVICE_PASSWORD"],
-            session=session,  # Home Assistant's aiohttp session
-        ) as hik:
-            print(hik.id, hik.name, hik.kind)
-            print(hik.device.identity.device_id)
-    except HikvisionError as err:
-        print(type(err).__name__)
+camera = hikvision.HikCamera("<device-url>", port=80, usr="<username>", pwd="<password>")
+camera.add_update_callback(lambda message: print("Update:", message), camera.get_id)
+camera.start_stream()
+print(camera.get_name, camera.current_event_states)
+camera.disconnect()
 ```
 
-`session` is deliberately typed as `object` in this short example so it does
-not introduce an aiohttp import a pyHik integration did not need. In production
-it is an `aiohttp.ClientSession`, normally Home Assistant's shared session.
-
-### Cameras, snapshots and RTSP
-
-**Before.** pyHik asks for video channels, chooses one by number, then asks the
-same blocking object for a snapshot or an RTSP URL.
-
-**After.** `connect()` has already read `hik.cameras`. A camera carries its
-listed streams, and the verbs need no device or account arguments.
+**After — aiohikvision.** `hik` is the value from the `async with
+aiohikvision.connect(...)` shown in the table above. That context manager closes
+the connection, and `watch()` runs the monitor for the loop. No thread,
+callback key or separate stale-event timer is needed.
 
 ```python
-from aiohikvision import Hikvision, StreamKind
+async def stream_events(hik):
+    print(hik.id, hik.name)
+    if monitor := hik.events:
+        async for source, state in monitor.watch():
+            print(source, state.active)
+```
 
+For entities that need to share one monitor task, start `monitor.run()` once;
+each entity uses `monitor.subscribe(callback, source)` and
+`monitor.state(source)`. An event that stops posting becomes inactive after
+five seconds. `EventSource.type` is the raw lower-case ISAPI type, not pyHik's
+display label; preserve an existing label map if it forms part of entity IDs.
 
-async def camera_details(hik: Hikvision) -> None:
+### Device information, snapshot and RTSP
+
+**Before — pyHik README.** A separate synchronous client exposes information,
+capabilities, a snapshot and an RTSP URL as four distinct calls.
+
+```python
+from pyhik.isapi import ISAPIClient
+
+with ISAPIClient("<device-host>", port=80, username="<username>", password="<password>") as client:
+    print(client.get_device_name(), client.get_firmware_version())
+    print(client.get_capabilities())
+    snapshot = client.get_snapshot(channel=1)
+    rtsp_url = client.get_rtsp_url(channel=1)
+```
+
+**After — aiohikvision.** `connect()` reads the identity, capabilities and
+camera list once. The camera supplies the picture and URL, and its default is
+the main stream.
+
+```python
+async def read_camera(hik):
     camera = hik.camera
-    if camera is None:
-        return
-
-    jpeg = await camera.snapshot()
-    substream_url = await camera.stream_url(StreamKind.SUB, credentials=False)
-    print(camera.channel, camera.name, len(jpeg), substream_url)
+    if camera is not None:
+        print(hik.name, hik.firmware, hik.supports)
+        snapshot = await camera.snapshot()
+        rtsp_url = await camera.stream_url(credentials=False)
 ```
 
-Use `hik.cameras` rather than rebuilding a recorder's channel inventory. The
+`credentials=False` makes the RTSP address safe to log. Use `hik.cameras` for
+every recorder channel rather than reconstructing a channel inventory. The
 camera's `name` is what the device gives the channel. A separate enabled flag
 for a channel is **Not in 0.2.0**.
 
-### Events and binary-sensor state
+### Image settings
 
-**Before.** pyHik owns an alert-stream thread. The integration routes its
-updates, tracks each event's state itself and later marks stale events off.
-
-**After.** Start `EventMonitor.run()` as an entry task. Entities subscribe to
-the monitor, then read its current state. The monitor owns the five-second
-stale timeout and reconnects the alert stream.
+**Before — pyHik README.** The README first makes a dictionary because a
+consumer must retain and look up each discovered setting itself.
 
 ```python
-import asyncio
-
-from aiohikvision import EventSource, Hikvision
-
-
-async def follow_events(hik: Hikvision) -> None:
-    monitor = hik.events
-    if monitor is None:
-        return
-
-    source = EventSource("vmd", 1)
-
-    def changed() -> None:
-        state = monitor.state(source)
-        print("on" if state.active else "off", state.changed, state.count)
-
-    unsubscribe = monitor.subscribe(changed, source)
-    task = asyncio.create_task(monitor.run())
-    try:
-        await asyncio.Event().wait()
-    finally:
-        unsubscribe()
-        task.cancel()
+settings = {setting.path: setting for setting in client.get_image_settings()}
+brightness = settings["Color/brightnessLevel"].value
 ```
 
-`async for source, state in monitor.watch()` is the compact alternative for a
-consumer that only needs a stream of changes. `EventSource.type` is the raw
-lower-case ISAPI type, not pyHik's display label; retain the existing label map
-where it contributes to already-published entity IDs.
-
-### Detections, I/O and recordings
-
-**Before.** A consumer opens individual XML documents to determine which
-detections, inputs and outputs exist, and keeps recorder-search details beside
-the integration.
-
-**After.** Level 3 exposes the corresponding device concepts directly.
+**After — aiohikvision.** The camera returns typed settings directly; each
+setting describes its current value and accepted range or options.
 
 ```python
-from datetime import UTC, datetime, timedelta
-
-from aiohikvision import Detection, Hikvision, PortKind
-
-
-async def operate(hik: Hikvision) -> None:
-    camera = hik.camera
-    if camera is None:
-        return
-
-    detections = await camera.detections()
-    if Detection.MOTION in detections:
-        await camera.switch(Detection.MOTION, on=True)
-
-    states = await hik.io_states()
-    output = next((port for port in hik.ports if port.kind is PortKind.OUTPUT), None)
-    if output is not None:
-        await hik.set_output(output, on=True)
-
-    now = datetime.now(UTC)
-    recordings = await camera.recordings(now - timedelta(hours=1), now)
-    print(states, recordings)
+async def read_image(camera):
+    settings = await camera.image()
+    return next(setting for setting in settings if str(setting) == "Color/brightnessLevel")
 ```
 
-The high-level detection switch preserves the rest of the device document and
-verifies motion switches after writing. Configuring a motion region directly is
-**Not in 0.2.0**; the library only preserves the device's existing region while
-switching the detection.
+`await camera.set_image(brightness, value)` writes one setting and preserves
+the rest of the device document. Configuring a motion region directly is
+**Not in 0.2.0**; `await camera.switch(Detection.MOTION, on=True)` only changes
+whether the existing detection runs.
+
+### Other level-3 operations
+
+The remaining pyHik helpers likewise do not require a consumer to parse or
+rebuild XML: `await camera.detections()`, `await camera.switch()`, `hik.ports`,
+`await hik.io_states()`, `await hik.set_output()`, `await hik.disks()`,
+`camera.recorded_days()`, `camera.recordings()` and `camera.download()`.
 
 ## Level 2 and unsupported pyHik conveniences
 
