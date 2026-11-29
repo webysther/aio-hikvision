@@ -35,7 +35,8 @@ here; Home Assistant code belongs in the integration.
   in the repository folder (`captures/` is ignored and holds redacted text
   only).
 - **License: MIT, mixed.** The parts derived from Hikvision Bridge keep its
-  Apache License 2.0 (`LICENSES/Apache-2.0.txt`), and the License section of
+  Apache License 2.0 (its text is fetched into the package by `hatch_build.py`,
+  checked by hash, never kept in git), and the License section of
   the README, the only notice (there is no NOTICE file), lists them. New code
   is MIT: write it from the facts (ISAPI, the RFCs, measured behaviour), not
   from another project's code. Code adapted from an MIT or Apache-2.0

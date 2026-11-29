@@ -18,3 +18,6 @@ docs/ROADMAP.md
 
 # The account of a real device for the device tests: local only (see .env.example)
 .env
+
+# The Apache License 2.0 of the parts derived from Hikvision Bridge: fetched by hatch_build.py
+LICENSES/

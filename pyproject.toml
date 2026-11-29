@@ -38,8 +38,7 @@ isapi = [
   "defusedxml>=0.7.1",
   "yarl>=1.9",
 ]
-# RTP and RTSP need nothing beyond the standard library today; the extras keep the line of a
-# consumer right when one does (an optional accelerator)
+# G.711 on audioop-lts (Home Assistant ships it); live video on PyAV (FFmpeg)
 rtp = ["audioop-lts>=0.2.1"]
 rtsp = ["av>=19"]
 sip = [
@@ -63,6 +62,8 @@ dev = [
   "av>=19",
   "aiosipua==0.7.1",
   "cryptography>=42",
+  # hatch_build.py, checked by mypy
+  "hatchling>=1.27",
   "defusedxml>=0.7.1",
   "yarl>=1.9",
   "mypy>=1.15",
@@ -76,11 +77,14 @@ dev = [
 [tool.hatch.version]
 path = "src/aiohikvision/__init__.py"
 
+# hatch_build.py fetches LICENSES/Apache-2.0.txt (ignored by git) for license-files
+[tool.hatch.metadata.hooks.custom]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/aiohikvision"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "LICENSES"]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "LICENSES", "hatch_build.py"]
 
 [tool.ruff]
 target-version = "py313"
@@ -107,8 +111,8 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/assets/**" = ["ALL"]
 "scripts/door_server.py" = ["INP001"] # a script, not a package
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
-# Inherited from Hikvision Bridge (aiohikvision.isapi, the services moved out of its model in
-# S3b, and its fake device): checked by mypy
+# Inherited from Hikvision Bridge (aiohikvision.isapi, the services that came from its device
+# model, and its fake device): checked by mypy
 # --strict and the formatter already; these rules are to be tightened one at a time
 "src/aiohikvision/{isapi/**,auth/digest.py,services/_write.py,services/health.py,services/linkage.py,services/scrambling.py,services/settings/**,services/intercom/{access_log,capabilities,inputs,outputs,talk}.py,parsers/vocabulary.py}" = [
   "ANN401", "ARG001", "ARG002", "C901", "D101", "D102", "D103", "D105", "D107", "D205", "D401",
@@ -136,7 +140,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "tests", "scripts/door_server.py"]
+files = ["src", "tests", "scripts/door_server.py", "hatch_build.py"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]

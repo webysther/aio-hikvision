@@ -137,8 +137,9 @@ The parts it replaces leave as their replacement comes, without shims.
 
 - **License: MIT** (it was Apache-2.0). The parts derived from Hikvision Bridge (the ISAPI
   layer, the digest authentication, the fake ISAPI device of the tests) keep its Apache
-  License 2.0, in `LICENSES/Apache-2.0.txt`; the License section of the README says which,
-  and replaces the NOTICE file. Releases 0.1.x stay Apache-2.0.
+  License 2.0, whose text the build fetches into the sdist and the wheel
+  (`LICENSES/Apache-2.0.txt`); the License section of the README says which parts, and
+  replaces the NOTICE file. Releases 0.1.x stay Apache-2.0.
 - **SIP and RTP are not only for door stations**: `DoorTransport`, `DoorRegistrar` and
   `DoorCall` are `Transport`, `Registrar` and `Call`; `Talkback` is `AudioSender`
   (`rtp.pacing`, with `AudioSenderStats`) and `call.talkback` is `call.microphone`;
