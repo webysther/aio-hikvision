@@ -74,7 +74,9 @@ class MultipartSplitter:
     """Incrementally cuts a multipart byte stream into parts.
 
     Uses ``Content-Length`` when present and the boundary otherwise. Oversized parts are
-    skipped without ending the stream.
+    skipped without ending the stream. It also accepts firmware that omits the boundary before
+    the first headers, streams with no boundary, and incomplete parts that must be resynchronized
+    at the next boundary; aiohttp's MultipartReader rejects these responses.
     """
 
     def __init__(self, boundary: str | None) -> None:

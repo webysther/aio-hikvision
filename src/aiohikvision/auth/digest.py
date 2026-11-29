@@ -3,6 +3,10 @@
 Lockout protection lives here: the signer is never asked to guess. A challenge is always
 obtained without credentials first, digest is used whenever offered, and the caller stops
 all traffic after one rejection of a fresh challenge.
+
+aiohttp's ``DigestAuthMiddleware`` cannot replace this policy: it retries a 401 before the caller can
+inspect Hikvision's ``retries_left`` body, including a non-stale refusal that must not consume another
+login attempt. Keep this signer until the middleware can safely expose the first refusal to the link.
 """
 
 from __future__ import annotations
