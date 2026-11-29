@@ -32,7 +32,8 @@ The parts it replaces leave as their replacement comes, without shims.
   of a device once, grouped (`vmd 1-6, io 1`).
 - **Recorders**: a camera has the name the device gives its channel (`camera.name`), and a
   channel without a picture of its own gives the picture its recorder relays
-  (`/ISAPI/ContentMgmt/StreamingProxy`).
+  (`/ISAPI/ContentMgmt/StreamingProxy`). A snapshot whose device temporarily answers ISAPI
+  `statusCode` 3 is requested once more before it fails.
 - **Door stations at level 3**: a door station has `hik.door_station` (`DoorStation`), read
   when it connects, on the device's one link: `info` (doors, call status, speaker, outputs,
   inputs), `open_door()`, `read_outputs()`, `read_inputs()`, `read_health()`,

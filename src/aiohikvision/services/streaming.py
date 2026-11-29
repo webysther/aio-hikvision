@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Final
 
 from yarl import URL
 
-from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
+from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported, read_status
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.streaming import Stream, StreamId
 from aiohikvision.parsers.streaming import STREAMING_CHANNELS, parse_rtsp_port, parse_streams
@@ -22,6 +22,9 @@ MAIN: Final = StreamId(1, 1)
 
 JPEG_START: Final = b"\xff\xd8"
 """How a JPEG picture begins (its SOI marker): a device that fails may answer 200 with XML."""
+
+SNAPSHOT_RETRY_STATUS_CODE: Final = 3
+"""``statusCode`` a device can return while it is momentarily unable to take a picture."""
 
 STREAMING_PROXY: Final = "/ISAPI/ContentMgmt/StreamingProxy/channels"
 """The channels a recorder relays from its cameras; their picture when a channel has none of its own."""
@@ -66,7 +69,7 @@ class Streaming:
         if width and height:
             picture += f"?videoResolutionWidth={width}&videoResolutionHeight={height}"
         try:
-            reply = await self.link.read_bytes(f"{STREAMING_CHANNELS}/{picture}")
+            reply = await self._picture(f"{STREAMING_CHANNELS}/{picture}")
         except (Unsupported, DeviceRejected):
             relayed = await self._relayed(f"{STREAMING_PROXY}/{picture}")
             if relayed is None:
@@ -79,9 +82,20 @@ class Streaming:
 
     async def _relayed(self, path: str) -> Reply | None:
         try:
-            return await self.link.read_bytes(path)
+            return await self._picture(path)
         except (Unsupported, DeviceRejected):
             return None
+
+    async def _picture(self, path: str) -> Reply:
+        """Read a picture, retrying the transient ISAPI result some cameras send.
+
+        The response is HTTP 200, so the link correctly leaves it to this picture-specific
+        operation instead of treating every ISAPI ``statusCode`` 3 as retryable.
+        """
+        reply = await self.link.read_bytes(path)
+        if read_status(reply.text).status_code == SNAPSHOT_RETRY_STATUS_CODE:
+            return await self.link.read_bytes(path)
+        return reply
 
     async def rtsp_port(self) -> int:
         """Return the RTSP port of the device (554 unless it says another), read once."""

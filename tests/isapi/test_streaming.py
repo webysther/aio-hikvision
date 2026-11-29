@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import aiohttp
 import pytest
+from aiohttp import web
 
 from aiohikvision import Device
 from aiohikvision.isapi.wire.faults import DeviceRejected
@@ -83,7 +84,7 @@ async def test_a_stream_the_device_does_not_describe(serve: Serve, session: aioh
 
 
 async def test_a_picture_of_a_stream(serve: Serve, session: aiohttp.ClientSession) -> None:
-    """A picture is a JPEG, at the size asked for; an answer that is no picture is refused."""
+    """A picture is a JPEG, retrying statusCode 3 once; another non-picture is refused."""
     fake = FakeIsapiDevice("door_station")
     streaming = await streaming_of(serve, session, fake)
     assert (await streaming.snapshot()).startswith(b"\xff\xd8")
@@ -92,6 +93,20 @@ async def test_a_picture_of_a_stream(serve: Serve, session: aiohttp.ClientSessio
         "GET",
         "/ISAPI/Streaming/channels/102/picture?videoResolutionWidth=640&videoResolutionHeight=360",
     )
+    attempts = 0
+
+    def transient_picture(method: str, body: str) -> web.StreamResponse:
+        nonlocal attempts
+        assert (method, body) == ("GET", "")
+        attempts += 1
+        if attempts == 1:
+            return web.Response(text="<ResponseStatus><statusCode>3</statusCode></ResponseStatus>")
+        return web.Response(body=b"\xff\xd8\xff\xe0fakejpeg\xff\xd9", content_type="image/jpeg")
+
+    fake.responders["/ISAPI/Streaming/channels/101/picture"] = transient_picture
+    assert (await streaming.snapshot()).startswith(b"\xff\xd8")
+    assert attempts == 2
+    fake.responders.pop("/ISAPI/Streaming/channels/101/picture")
     fake.overrides["/ISAPI/Streaming/channels/101/picture"] = (
         200,
         "<ResponseStatus><statusCode>3</statusCode></ResponseStatus>",
