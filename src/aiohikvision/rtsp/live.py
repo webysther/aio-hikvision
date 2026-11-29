@@ -210,17 +210,34 @@ class _Session:
         self.task = asyncio.get_running_loop().create_task(self.run(), name=f"aiohikvision live {stream}")
 
     async def run(self) -> None:
-        """Read the stream in a thread, handing what comes to the viewers, until it ends or stops."""
-        loop = asyncio.get_running_loop()
+        """Read the stream in a thread, handing what comes to the viewers, until it ends or stops.
 
-        def deliver(item: Opened | Packet) -> None:
+        The thread is a daemon of its own, not one of the loop's executor: FFmpeg cannot be
+        interrupted while it waits for a packet, and a quiet stream would hold the program's
+        exit for the read timeout. It stops at the next packet, or when the timeout ends it.
+        """
+        loop = asyncio.get_running_loop()
+        done: asyncio.Future[None] = loop.create_future()
+
+        def call(callback: Callable[..., object], *args: object) -> None:
             try:
-                loop.call_soon_threadsafe(self.take, item)
+                loop.call_soon_threadsafe(callback, *args)
             except RuntimeError:  # the event loop closed
                 self.stop.set()
 
+        def work() -> None:
+            try:
+                read(self.url, lambda item: call(self.take, item), self.stop, timeout=self.timeout)
+            except BaseException as err:  # noqa: BLE001  # handed to the task, which raises it
+                call(_settle, done, err)
+            else:
+                call(_settle, done, None)
+
+        threading.Thread(
+            target=work, name=f"aiohikvision live {without_account(self.url)}", daemon=True
+        ).start()
         try:
-            await asyncio.to_thread(read, self.url, deliver, self.stop, timeout=self.timeout)
+            await done
         finally:
             self.stop.set()
 
@@ -231,7 +248,7 @@ class _Session:
             self.config = video_config(item.codec, video_codec(item.codec, item.parameter_sets))
         elif item.video:
             self._picture(item)
-        elif self._audio is not None:
+        elif self._audio is not None:  # pragma: no branch  # the sound is read only with its configuration
             chunk = AudioChunk(self._time(item), item.data)
             for viewer in self.viewers:
                 viewer.sound(chunk, self._audio)
@@ -270,6 +287,16 @@ class _Session:
                 self.gop, self._gop_bytes = [], 0
         for viewer in self.viewers:
             viewer.picture(chunk, self.config)
+
+
+def _settle(future: asyncio.Future[None], error: BaseException | None) -> None:
+    """Settle the future of a reading thread, unless its task was cancelled meanwhile."""
+    if future.done():
+        return
+    if error is None:
+        future.set_result(None)
+    else:
+        future.set_exception(error)
 
 
 class LiveHub:

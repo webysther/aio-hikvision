@@ -177,7 +177,8 @@ A camera also has its recordings (`recorded_days()`, `recordings(start, end)`,
 
 ## Live video
 
-`camera.live()` plays a stream over RTSP and hands it on as a browser's
+`camera.live()` plays a stream over RTSP (with [PyAV](https://pyav.basswood-io.com/), the
+FFmpeg that Home Assistant already ships) and hands it on, not decoded, as a browser's
 [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API) decoders take it:
 
 ```python
@@ -205,18 +206,20 @@ asyncio.run(main())
 ```
 
 ```text
-decode avc1.4d401f
-key picture, 3077 bytes
+decode avc1.42c00a
+key picture, 639 bytes
 ```
 
-Hand them to the browser as they come: a `DecoderConfig` is
-`decoder.configure({codec, description})`, and each `VideoChunk` an
-`EncodedVideoChunk` (`type` key or delta, `timestamp` in microseconds, `data`).
-`live(audio=True)` adds the G.711 sound (`AudioChunk`, for an `AudioDecoder`).
+Hand them to the browser as they come: a `DecoderConfig` is `decoder.configure({codec})`,
+and each `VideoChunk` an `EncodedVideoChunk` (`type` key or delta, `timestamp` in
+microseconds, `data` in Annex B). Every codec a camera offers that a browser decodes plays:
+H.264, H.265 (where the browser decodes it: ask `VideoDecoder.isConfigSupported`), and MJPEG,
+whose chunks are JPEG pictures (codec `jpeg`). `live(audio=True)` adds the sound: an
+`AudioConfig`, then `AudioChunk`s for an `AudioDecoder` (G.711, AAC or Opus).
 
 The viewers of a stream share one RTSP session, which ends 10 seconds after the last
 one leaves: a device serves only a few. A new viewer starts at once, from the last key
-picture. The video is H.264; a stream in H.265 raises `UnsupportedCodec`.
+picture.
 `python -m aiohikvision live <address>` plays a stream for 10 seconds from a terminal, and
 says how it came: its codec, how long the first picture took, the pictures a second.
 
@@ -409,7 +412,7 @@ point its VoIP line at your server, and set its SIP audio to G.711 only.
 | Recorders: a camera per channel, its name, the relayed picture of a channel | Available |
 | Detections and their switches, alarm inputs and relay outputs, disks, reboot; holidays, alarm servers and protocols (level 2) | Available |
 | Recordings (days, search, download), picture settings, privacy mask, PTZ | Available |
-| Live video for the browser (H.264 for WebCodecs, shared RTSP sessions) | Available |
+| Live video for the browser (H.264, H.265, MJPEG for WebCodecs; shared RTSP sessions) | Available |
 
 aiohikvision aims to be the one library the Hikvision projects of Home Assistant need.
 These guides map what each one uses to aiohikvision, with the code before and after:
@@ -427,9 +430,9 @@ its extra raises `MissingExtra`, which says what to install.
 | Extra | Installs | For |
 |---|---|---|
 | `isapi` | aiohttp, yarl, defusedxml | the devices over ISAPI: everything above but the calls |
-| `rtsp` | nothing | live video (`camera.live()`, `LiveHub`) |
+| `rtsp` | av (PyAV) | live video (`camera.live()`, `LiveHub`) |
 | `sip` | aiosipua | the calls of door stations |
-| `rtp` | nothing | RTP, which `sip` and `rtsp` use |
+| `rtp` | nothing | RTP, which `sip` uses |
 | `scrambling` | cryptography | encrypted program streams of recordings |
 | `all` | everything | |
 

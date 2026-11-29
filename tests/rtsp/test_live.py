@@ -203,6 +203,16 @@ async def test_an_idle_session_ends(camera: FakeRtspServer) -> None:
     await hub.close()
 
 
+async def test_the_device_hangs_up_while_idle(camera: FakeRtspServer) -> None:
+    """A session that ends while it waits for viewers is gone at once."""
+    hub = LiveHub(idle=60)
+    async with hub.view(camera.url()):
+        await until(lambda: camera.playing)
+    camera.hang_up()
+    await until(lambda: not hub.streams)
+    await hub.close()
+
+
 async def test_the_budget_of_sessions(camera: FakeRtspServer) -> None:
     """Past its budget, a stream not open yet is refused; one open is shared."""
     hub = LiveHub(budget=SessionBudget(1))

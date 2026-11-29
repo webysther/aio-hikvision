@@ -41,24 +41,19 @@ The parts it replaces leave as their replacement comes, without shims.
 - **How a SIP peer wants its calls** (`SipPeerProfile`, from its device's `talk_packet`
   behaviour): `CallServer(profiles={address: profile})`, or `server.profiles[address]`;
   the answer's `ptime` and the packets of the microphone (`AudioSender(packet=...)`) follow it.
-- **Live video for browsers** (`[rtsp]`, no dependency): `async with camera.live() as view`,
-  then `async for item in view`, gives what WebCodecs decoders take: a `DecoderConfig`
-  (`codec` such as `avc1.4d401f`, and the avcC `description`) before the first picture
-  and when the parameter sets change, then each H.264 picture as a `VideoChunk` (key or
-  delta, time in microseconds, its NAL units after their sizes), and with
-  `live(audio=True)` the G.711 sound as `AudioChunk`. The viewers of a stream share one
-  RTSP session (`LiveHub`, one per device: `hik.hub`), which ends 10 seconds after the
-  last leaves; a new viewer starts at once from the last key picture, and one that falls
-  behind starts again at the next. A device that serves no more sessions raises
-  `SessionsExhausted` (`SessionBudget(limit)` caps them on our side too); a stream in
-  H.265 raises `UnsupportedCodec`. `python -m aiohikvision live <address>` plays a stream
-  for a few seconds and says how it came (codec, first picture, pictures a second, key
-  pictures, sound).
-- **RTSP and H.264, written from their RFCs**: `RtspClient` (RFC 2326: digest tried once,
-  tracks interleaved on the connection, the session kept alive, TEARDOWN on close;
-  `RtspAuthFailed`, `RtspError`), `media.h264` (RFC 6184: single NAL units, STAP-A, FU-A;
-  a lost packet waits for the next key picture), `media.sdp`, `media.webcodecs`, and
-  `rtp.rtcp` (receiver report, PLI, FIR) for the video of calls to come.
+- **Live video for browsers** (`[rtsp]`, which installs PyAV, the FFmpeg Home Assistant
+  already ships): `async with camera.live() as view`, then `async for item in view`, gives
+  what WebCodecs decoders take, not decoded: a `DecoderConfig` (`codec`: `avc1.…` for H.264,
+  `hev1.…` for H.265, `jpeg` for MJPEG) before the first picture and when it changes, then
+  each picture as a `VideoChunk` (key or delta, time in microseconds, Annex B or a JPEG),
+  and with `live(audio=True)` an `AudioConfig` and `AudioChunk`s (G.711, AAC or Opus). The
+  viewers of a stream share one RTSP session (`LiveHub`, one per device: `hik.hub`), which
+  ends 10 seconds after the last leaves; a new viewer starts at once from the last key
+  picture, and one that falls behind starts again at the next. The account is tried once
+  (`RtspAuthFailed`) and kept out of every message (`RtspError`); a codec no browser decodes
+  raises `UnsupportedCodec`; `SessionBudget(limit)` caps the sessions (`SessionsExhausted`).
+  `python -m aiohikvision live <address>` plays a stream for a few seconds and says how it
+  came (codec, first picture, pictures a second, key pictures, sound).
 - **Detections** (`Detection`: motion, tamper, line crossing, intrusion, region entrance
   and exiting, scene change, face, PIR): `await camera.detections()` says which a camera
   runs and whether each is on, `await camera.switch(detection, on=...)` switches one,
@@ -153,7 +148,7 @@ The parts it replaces leave as their replacement comes, without shims.
   `connect()` read, and `call_status()` returns a `CallStatus`.
 - **Each part is an extra; the default install has no dependency.** Install
   `aiohikvision[isapi]` for the HTTP API, `[sip]` for the calls of door stations, `[rtsp]`
-  for live video, `[rtp]`, `[scrambling]`, or `[all]`. A part used without its extra raises `MissingExtra`, saying
+  for live video (PyAV), `[rtp]`, `[scrambling]`, or `[all]`. A part used without its extra raises `MissingExtra`, saying
   what to install; `import aiohikvision` no longer imports aiohttp nor aiosipua.
 - The base of every error is `aiohikvision.errors.HikvisionError` (it was
   `isapi.wire.faults.BridgeFault`).

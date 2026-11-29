@@ -42,6 +42,13 @@ here; Home Assistant code belongs in the integration.
   project keeps its license and joins that list; from a project without a
   license, or from the Hikvision SDK, take facts only. A rewrite that keeps
   none of a derived file's text takes it off the list.
+- **Look for a library before writing one.** Before a protocol, a codec, a
+  parser or an authentication is written by hand, search for an established
+  Python library (license, last release, async or not, what it depends on,
+  whether Home Assistant ships it) and depend on it in the part's extra.
+  Write it from the RFCs only when nothing maintained, with a compatible
+  license, fits. Live video uses PyAV for this reason: RTSP and the H.264,
+  H.265 and MJPEG streams were first written by hand, and replaced.
 
 ## Layout
 
@@ -90,23 +97,23 @@ src/aiohikvision/
   rtp/           pacing.py AudioSender: the microphone to a peer, G.711 in
                  the packets of its profile (40 ms for a DS-KD8003) on an
                  absolute clock, in bursts; receiver.py RtpReceiver: a peer's
-                 RTP of one payload type, in order (pure); rtcp.py receiver
-                 report, PLI, FIR; packets.py RtpPacket
-  rtsp/          client.py RtspClient (RFC 2326, interleaved over TCP, digest
-                 tried once, keepalive, TEARDOWN); live.py LiveHub and LiveView:
-                 one session per stream shared by its viewers, what WebCodecs
-                 takes (a new viewer starts from the last key picture)
+                 RTP of one payload type, in order (pure); packets.py RtpPacket
+  rtsp/          source.py: a stream read with PyAV in a thread (RTSP over TCP,
+                 no probing, accounts scrubbed from FFmpeg's messages); live.py
+                 LiveHub and LiveView: one session per stream shared by its
+                 viewers, what WebCodecs takes (a new viewer starts from the
+                 last key picture)
   media/         g711.py: reference µ-law and A-law encoders, tones, frames;
-                 h264.py H264Depacketizer (RFC 6184) -> AccessUnit; sdp.py the
-                 description of an RTSP stream; webcodecs.py DecoderConfig
-                 (avc1 codec, avcC), VideoChunk, AudioChunk, RtpClock (pure)
+                 webcodecs.py DecoderConfig, AudioConfig, VideoChunk,
+                 AudioChunk, the codec strings of H.264 and H.265 (pure)
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML) and model/ (discovery and
                  features); model/features/talk.py TwoWayAudio
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
-                 two-way audio endpoint, an RTSP server of synthetic H.264)
+                 two-way audio endpoint, an RTSP server and files of synthetic video
+                 encoded with PyAV: video.py)
 scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal) and sip_probe.py (the measuring tool of the findings)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
