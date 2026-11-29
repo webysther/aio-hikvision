@@ -40,7 +40,7 @@ def test_the_core_needs_no_dependency() -> None:
         door = Identity("S", "DS-KD8003-IME1(B)", "N", Firmware.parse("V3.7.3"))
         print(resolve(door, KNOWN_RULES).behaviours.talk_packet)
         loaded = {name.split(".")[0] for name, module in sys.modules.items() if module is not None}
-        print(sorted(loaded & {"aiohttp", "yarl", "defusedxml", "aiosipua", "cryptography"}))
+        print(sorted(loaded & {"aiohttp", "yarl", "defusedxml", "aiosipua", "cryptography", "av"}))
         """,
     )
     assert printed.split() == ["40ms", "[]"]
@@ -58,6 +58,8 @@ def test_the_core_needs_no_dependency() -> None:
         (["aiohttp"], "__import__('aiohikvision.services')", "isapi"),
         (["aiohttp"], "__import__('aiohikvision.client')", "isapi"),
         (["aiosipua"], "__import__('aiohikvision.sip')", "sip"),
+        (["av"], "aiohikvision.LiveHub", "rtsp"),
+        (["av"], "__import__('aiohikvision.rtsp')", "rtsp"),
     ],
 )
 def test_a_part_without_its_extra_says_how_to_install_it(missing: list[str], code: str, extra: str) -> None:
@@ -104,17 +106,22 @@ def test_rtp_needs_no_extra_dependency() -> None:
     assert printed.split() == ["True", "Packetizer"]
 
 
-def test_live_video_needs_no_extra_dependency() -> None:
-    """The RTSP client and the live hub work with the standard library alone."""
+def test_level_3_without_live_video() -> None:
+    """Without PyAV a device connects as before: only ``camera.live()`` asks for ``[rtsp]``."""
     printed = run_without(
-        DEPENDENCIES,
+        ["av"],
         """
         import aiohikvision
+        from aiohikvision.patterns.hikvision import Live
 
-        print(aiohikvision.LiveHub.__name__, aiohikvision.RtspClient.__name__)
+        print(aiohikvision.connect.__name__)
+        try:
+            Live().hub
+        except aiohikvision.MissingExtra as err:
+            print(err.extra)
         """,
     )
-    assert printed.split() == ["LiveHub", "RtspClient"]
+    assert printed.split() == ["connect", "rtsp"]
 
 
 def test_the_names_of_the_package() -> None:

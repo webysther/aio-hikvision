@@ -1,57 +1,47 @@
 """What a browser's WebCodecs decoders take: their configuration, and the chunks to decode.
 
-A ``VideoDecoder`` is configured once with the codec of the stream (``avc1.PPCCLL``: the
-profile, its constraints and the level, from the SPS) and an avcC record that carries the
-parameter sets (ISO/IEC 14496-15, 5.3.3.1). Each chunk is then one picture, its NAL units each
-after a 32-bit size, with its time in microseconds and whether it is a key picture. G.711 goes
-to an ``AudioDecoder`` as ``ulaw`` or ``alaw``, 8000 samples a second, one channel.
+The video goes as the camera sends it, in Annex B: each NAL unit after a start code, and the
+parameter sets before each key picture. So a ``VideoDecoder`` needs only the codec string
+(``avc1.4d401f`` for H.264, ``hev1.1.6.L93.B0`` for H.265, read from the SPS) and no
+``description``. MJPEG goes as JPEG pictures (codec ``jpeg``), which any browser draws
+(``createImageBitmap``, ``ImageDecoder``). Sound goes to an ``AudioDecoder``: G.711 as ``ulaw``
+or ``alaw``, AAC as ``mp4a.40.2`` with its AudioSpecificConfig, Opus as ``opus``.
 """
 
 from __future__ import annotations
 
-import struct
+import re
 from dataclasses import dataclass
 from typing import Final
 
-G711_CODECS: Final = {0: "ulaw", 8: "alaw"}
-"""The WebCodecs name of G.711 by its RTP payload type: µ-law (PCMU) and A-law (PCMA)."""
-G711_RATE: Final = 8000
-
-_AVCC_VERSION: Final = 1
-_FOUR_BYTE_SIZES: Final = 0xFF
-"""Six reserved bits set, and a NAL size of 4 bytes (lengthSizeMinusOne = 3)."""
-_ONE_SPS: Final = 0xE1
-"""Three reserved bits set, and one SPS."""
-_HALF_RANGE: Final = 1 << 31
-_RANGE: Final = 1 << 32
-_MICROS: Final = 1_000_000
+JPEG: Final = "jpeg"
+"""The codec of a stream of JPEG pictures (MJPEG): each chunk is a picture on its own."""
+H264_SPS: Final = 7
+HEVC_SPS: Final = 33
+_START_CODE: Final = re.compile(b"\x00\x00\x01")
+_EMULATION_PREVENTION: Final = re.compile(b"\x00\x00\x03")
+_HEVC_SPS_BYTES: Final = 15
+"""The NAL header (2), the ids (1), and profile_tier_level up to the level (12) of an H.265 SPS."""
 
 
 @dataclass(frozen=True, slots=True)
 class DecoderConfig:
-    """The configuration of a ``VideoDecoder`` for an H.264 stream: ``{codec, description}``."""
+    """How to decode the video: ``VideoDecoder.configure({codec})``, or JPEG pictures."""
 
     codec: str
-    """``avc1.`` and the profile, its constraints and the level of the SPS, in hex: ``avc1.4d401f``."""
-    description: bytes
-    """The avcC record: the SPS and the PPS, and that each NAL unit comes after a 32-bit size."""
+    """``avc1.PPCCLL`` (H.264), ``hev1.…`` (H.265), or ``jpeg``."""
 
-    @classmethod
-    def of(cls, sps: bytes, pps: bytes) -> DecoderConfig:
-        """Return the configuration of a stream from its parameter sets (NAL units, no start code)."""
-        if len(sps) < 4:  # noqa: PLR2004  # the NAL header, the profile, its constraints, the level
-            msg = f"an SPS is longer than {len(sps)} bytes"
-            raise ValueError(msg)
-        profile, constraints, level = sps[1], sps[2], sps[3]
-        description = (
-            bytes([_AVCC_VERSION, profile, constraints, level, _FOUR_BYTE_SIZES, _ONE_SPS])
-            + struct.pack("!H", len(sps))
-            + sps
-            + bytes([1])
-            + struct.pack("!H", len(pps))
-            + pps
-        )
-        return cls(f"avc1.{profile:02x}{constraints:02x}{level:02x}", description)
+
+@dataclass(frozen=True, slots=True)
+class AudioConfig:
+    """How to decode the sound: ``AudioDecoder.configure({codec, sampleRate, numberOfChannels, …})``."""
+
+    codec: str
+    """``ulaw``, ``alaw``, ``mp4a.40.2`` or ``opus``."""
+    sample_rate: int
+    channels: int
+    description: bytes | None = None
+    """The AudioSpecificConfig of AAC; None for the others."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,37 +53,63 @@ class VideoChunk:
     keyframe: bool
     """Whether a decoder can start here (``type: "key"``), or needs the pictures before (``"delta"``)."""
     data: bytes
-    """Its NAL units, each after a 32-bit size."""
+    """Its NAL units in Annex B, or a JPEG picture."""
 
 
 @dataclass(frozen=True, slots=True)
 class AudioChunk:
-    """Sound to decode: an ``EncodedAudioChunk`` of G.711, 8000 samples a second, one channel."""
+    """Sound to decode: an ``EncodedAudioChunk``."""
 
     timestamp_us: int
     """Its time from the first sound of the stream, in microseconds."""
-    codec: str
-    """``ulaw`` or ``alaw``."""
     data: bytes
 
 
-class RtpClock:
-    """The time of the RTP timestamps of a stream, in microseconds from its first one.
+def nal_units(data: bytes) -> list[bytes]:
+    """Return the NAL units of an Annex B stream, without their start codes."""
+    return [unit for unit in _START_CODE.split(data) if unit.strip(b"\x00")]
 
-    The 32-bit timestamps wrap (at 90 kHz, every 13 hours); a step back less than half the range
-    is a step back, not a wrap.
+
+def h264_codec(sps: bytes) -> str:
+    """Return the codec string of an H.264 stream from its SPS: the profile, its constraints and the level."""
+    return f"avc1.{sps[1]:02x}{sps[2]:02x}{sps[3]:02x}"
+
+
+def hevc_codec(sps: bytes) -> str:
+    """Return the codec string of an H.265 stream from its SPS (ISO/IEC 14496-15, E.3).
+
+    ``hev1``, then the profile (after its space, A to C, when not 0), its compatibility flags
+    in reverse bit order, the tier (L or H) with the level, and the constraint bytes without
+    the trailing zero ones.
     """
+    rbsp = _EMULATION_PREVENTION.sub(b"\x00\x00", sps)
+    space, tier, profile = rbsp[3] >> 6, (rbsp[3] >> 5) & 1, rbsp[3] & 0x1F
+    compatibility = int(f"{int.from_bytes(rbsp[4:8]):032b}"[::-1], 2)
+    constraints = list(rbsp[8:14])
+    while constraints and constraints[-1] == 0:
+        constraints.pop()
+    parts = [
+        "hev1",
+        f"{' ABC'[space].strip()}{profile}",
+        f"{compatibility:X}",
+        f"{'LH'[tier]}{rbsp[14]}",
+        *(f"{byte:X}" for byte in constraints),
+    ]
+    return ".".join(parts)
 
-    def __init__(self, rate: int) -> None:
-        """Count timestamps of a clock of ``rate`` ticks a second (90000 for video)."""
-        self.rate = rate
-        self._last: int | None = None
-        self._ticks = 0
 
-    def micros(self, timestamp: int) -> int:
-        """Return the time of a timestamp, in microseconds from the first one."""
-        if self._last is not None:
-            step = (timestamp - self._last) % _RANGE
-            self._ticks += step - _RANGE if step >= _HALF_RANGE else step
-        self._last = timestamp
-        return self._ticks * _MICROS // self.rate
+def video_codec(codec: str, data: bytes) -> str | None:
+    """Return the codec string of a stream from a key picture (or its parameter sets); None without an SPS."""
+    if codec == "mjpeg":
+        return JPEG
+    for nal in nal_units(data):
+        if codec == "h264" and nal[0] & 0x1F == H264_SPS and len(nal) >= 4:  # noqa: PLR2004  # header, profile, constraints, level
+            return h264_codec(nal)
+        if codec == "hevc" and (nal[0] >> 1) & 0x3F == HEVC_SPS and len(nal) >= _HEVC_SPS_BYTES:
+            return hevc_codec(nal)
+    return None
+
+
+def has_parameter_sets(codec: str, data: bytes) -> bool:
+    """Return whether a key picture carries its SPS, as a decoder without ``description`` needs."""
+    return video_codec(codec, data) is not None

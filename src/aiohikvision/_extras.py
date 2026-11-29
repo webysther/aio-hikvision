@@ -18,11 +18,11 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     # not ship it, and checks only the version of a requirement, not its extras.
     "isapi": ("aiohttp", "yarl"),
     "rtp": (),
-    "rtsp": (),
+    "rtsp": ("av",),
     "sip": ("aiosipua",),
     "scrambling": ("cryptography",),
 }
-"""The modules each part needs to import (``[rtp]`` and ``[rtsp]`` need none)."""
+"""The modules each part needs to import (``[rtp]`` needs none)."""
 
 
 def require(extra: str) -> None:

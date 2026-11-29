@@ -1,9 +1,10 @@
 """An RTSP server on loopback that plays synthetic H.264, as a Hikvision camera describes it.
 
 It asks for digest authentication (MD5, qop=auth) from DESCRIBE on, sets tracks up interleaved
-on the connection, and plays what the test pushes: :meth:`FakeRtspServer.picture` sends a
-picture (a key picture is SPS and PPS in a STAP-A, then an IDR in FU-A pieces), and
-:meth:`FakeRtspServer.sound` 20 ms of PCMU. The pictures are made-up bytes, no real video.
+on the connection, and plays what the test pushes: :meth:`FakeRtspServer.picture` sends the
+next picture of a synthetic stream (``tests.fakes.video``: flat colours encoded with x264, the
+parameter sets before each key picture), each NAL unit in one packet or in FU-A pieces
+(RFC 6184), and :meth:`FakeRtspServer.sound` 20 ms of PCMU. No real video.
 """
 
 from __future__ import annotations
@@ -17,13 +18,13 @@ import secrets
 import struct
 from dataclasses import dataclass, field
 
-SPS = bytes.fromhex("674d401f") + bytes(8)
-"""An SPS of Main profile (0x4d), no constraint (0x40), level 3.1 (0x1f); the rest made up."""
-PPS = bytes.fromhex("68ee3c80")
-IDR = b"\x65" + bytes(range(256)) * 12
-"""A key picture, too big for one packet: it goes in FU-A pieces."""
-DELTA = b"\x41" + bytes(200)
-MTU = 1400
+from tests.fakes.video import encoded
+
+PICTURES = encoded()
+SPS, PPS = PICTURES[0][1][0], PICTURES[0][1][1]
+"""The parameter sets of the synthetic stream, as its description gives them."""
+MTU = 400
+"""Small, so that a key picture goes in FU-A pieces."""
 _PARAM = re.compile(r'(\w+)=(?:"([^"]*)"|([^\s,]+))')
 
 
@@ -33,7 +34,7 @@ def _md5(text: str) -> str:
 
 def sdp(video: str = "H264", *, sprop: bool = True, audio: bool = True) -> str:
     """Return a description as a Hikvision camera gives it (made-up values, documentation address)."""
-    fmtp = "a=fmtp:96 profile-level-id=4d401f;packetization-mode=1"
+    fmtp = f"a=fmtp:96 profile-level-id={SPS[1:4].hex()};packetization-mode=1"
     if sprop:
         sets = ",".join(base64.b64encode(nal).decode() for nal in (SPS, PPS))
         fmtp += f";sprop-parameter-sets={sets}"
@@ -88,6 +89,7 @@ class FakeRtspServer:
     port: int = 0
     _server: asyncio.Server | None = None
     _timestamp: int = 0
+    _next: int = 0
 
     async def start(self) -> None:
         """Listen on loopback."""
@@ -117,19 +119,30 @@ class FakeRtspServer:
         return [method for method, _, _ in self.requests]
 
     async def picture(self, *, key: bool = False, in_band: bool = True) -> None:
-        """Send a picture to every player; a key picture carries the parameter sets unless told not to."""
+        """Send the next picture to every player, or the next key picture.
+
+        A key picture carries its parameter sets, unless told not to (``in_band``).
+        """
         self._timestamp += 3000
         if key:
-            payloads = []
-            if in_band:
-                payloads.append(b"\x18" + b"".join(struct.pack("!H", len(nal)) + nal for nal in (SPS, PPS)))
-            payloads.extend(_fragments(IDR))
-        else:
-            payloads = [DELTA]
+            self._next = next(
+                i for i in range(self._next, self._next + len(PICTURES)) if PICTURES[i % len(PICTURES)][0]
+            )
+        _, nals = PICTURES[self._next % len(PICTURES)]
+        self._next += 1
+        payloads = []
+        for nal in nals:
+            if not in_band and nal[0] & 0x1F in {7, 8}:
+                continue
+            payloads.extend(_fragments(nal) if len(nal) > MTU else [nal])
         for played in self.playing:
             for index, payload in enumerate(payloads):
                 self._send(played, "video", 96, payload, marker=index == len(payloads) - 1)
             await played.writer.drain()
+
+    async def flush(self) -> None:
+        """Send one more picture: FFmpeg's parser hands a picture on once the next one begins."""
+        await self.picture()
 
     async def sound(self) -> None:
         """Send 20 ms of PCMU silence to every player that set the sound up."""
@@ -201,7 +214,7 @@ class FakeRtspServer:
             extra["Content-Type"] = "application/sdp"
             body = self.description
         elif method == "SETUP":
-            track = "video" if uri.endswith("trackID=1") else "audio"
+            track = {"1": "video", "2": "audio"}.get(uri.rpartition("=")[2], "metadata")
             found = re.search(r"interleaved=(\d+)", headers.get("transport", ""))
             channel = int(found[1]) if found else 0
             played.channels[track] = channel

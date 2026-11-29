@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING
 
 from aiohikvision import VideoChunk
 from aiohikvision.__main__ import PASSWORD_VARIABLE, LiveTally, main, run_report
+from aiohikvision.media.webcodecs import h264_codec
 from tests.fakes import FakeIsapiDevice, FakeRtspServer
-from tests.fakes.rtsp import sdp
+from tests.fakes.rtsp import SPS
 from tests.rtsp.conftest import until
 
 if TYPE_CHECKING:
@@ -116,13 +117,14 @@ async def test_a_stream_played_from_the_terminal(
     for key in (True, False, True, False):
         await rtsp.picture(key=key)
         await rtsp.sound()
+    await rtsp.flush()
     assert await playing == 0
     printed = capsys.readouterr().out
-    assert "Codec: avc1.4d401f" in printed
+    assert f"Codec: {h264_codec(SPS)}" in printed
     assert "First picture after" in printed
     assert "4 pictures, 40.0 a second" in printed
     assert "2 key pictures, every 0.07 s" in printed
-    assert "4 chunks of sound" in printed
+    assert "3 chunks of sound (ulaw)" in printed  # the sound before the first picture is not kept
     await rtsp.stop()
 
 
@@ -130,16 +132,18 @@ async def test_what_the_terminal_says_of_a_stream_it_cannot_play(
     serve: Serve, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A stream that does not play, one that sends nothing, a device without a camera."""
-    rtsp = FakeRtspServer(description=sdp("H265"))
+    rtsp = FakeRtspServer()
     await rtsp.start()
     fake = FakeIsapiDevice("door_station", overrides=rtsp_at(rtsp.port))
-    rtsp.username, rtsp.password = fake.username, fake.password
+    rtsp.username, rtsp.password = fake.username, "another password on RTSP"
     server = await serve(fake)
     monkeypatch.setenv(PASSWORD_VARIABLE, fake.password)
     argv = ["live", "127.0.0.1", "--port", str(server.port), "--username", fake.username, "--seconds", "0.3"]
     assert await asyncio.to_thread(main, argv) == 1
-    assert "The stream could not be played: UnsupportedCodec" in capsys.readouterr().err
-    rtsp.description = sdp()
+    refused = capsys.readouterr().err
+    assert "The stream could not be played: RtspAuthFailed" in refused
+    assert fake.password not in refused
+    rtsp.password = fake.password
     assert await asyncio.to_thread(main, argv) == 1
     assert "No picture in 0.3 s" in capsys.readouterr().out
     await rtsp.stop()

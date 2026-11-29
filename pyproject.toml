@@ -41,7 +41,7 @@ isapi = [
 # RTP and RTSP need nothing beyond the standard library today; the extras keep the line of a
 # consumer right when one does (an optional accelerator)
 rtp = []
-rtsp = ["aiohikvision[rtp]"]
+rtsp = ["av>=19"]
 sip = [
   "aiohikvision[rtp]",
   # The library reaches into two private parts of aiosipua 0.7 (the method table of the
@@ -58,6 +58,7 @@ Issues = "https://github.com/webysther/aio-hikvision/issues"
 [dependency-groups]
 dev = [
   "aiohttp>=3.10",
+  "av>=19",
   "aiosipua==0.7.1",
   "cryptography>=42",
   "defusedxml>=0.7.1",

@@ -25,7 +25,6 @@ from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
 from aiohikvision.patterns.door_station import DoorStation
 from aiohikvision.patterns.events import EventMonitor
-from aiohikvision.rtsp.live import LiveHub
 from aiohikvision.services.media import Ptz
 
 if TYPE_CHECKING:
@@ -44,7 +43,7 @@ if TYPE_CHECKING:
     from aiohikvision.models.media import ImageSetting, Preset, Recording
     from aiohikvision.models.system import Disk
     from aiohikvision.report import CapabilityReport
-    from aiohikvision.rtsp.live import LiveView
+    from aiohikvision.rtsp.live import LiveHub, LiveView
     from aiohikvision.services.streaming import Streaming
 
 _RECORDER_TYPES = ("nvr", "dvr", "hvr", "dvs", "recorder")
@@ -118,6 +117,28 @@ class Supports:
         )
 
 
+class Live:
+    """The live sessions of a device's cameras: a hub made on first use, as it needs ``[rtsp]``."""
+
+    def __init__(self) -> None:
+        """Hold no hub yet."""
+        self._hub: LiveHub | None = None
+
+    @property
+    def hub(self) -> LiveHub:
+        """Return the hub, made now if not yet (raises ``MissingExtra`` without PyAV)."""
+        if self._hub is None:
+            from aiohikvision.rtsp.live import LiveHub  # noqa: PLC0415  # needs aiohikvision[rtsp]
+
+            self._hub = LiveHub()
+        return self._hub
+
+    async def close(self) -> None:
+        """End the live sessions, if any were opened."""
+        if self._hub is not None:
+            await self._hub.close()
+
+
 class Camera:
     """A camera of a device: a video channel and its streams.
 
@@ -130,16 +151,16 @@ class Camera:
         channel: int,
         streams: tuple[Stream, ...],
         device: Device,
-        hub: LiveHub | None = None,
+        live: Live | None = None,
     ) -> None:
         """Make the camera of a channel, with the streams the device listed for it.
 
-        ``hub`` shares the live sessions among the cameras of a device; each camera has its own
+        ``live`` shares the live sessions among the cameras of a device; each camera has its own
         without one.
         """
         self.streaming = streaming
         self.device = device
-        self.hub = hub or LiveHub()
+        self._live = live or Live()
         self.channel = channel
         self.streams = streams
         self.name = next((stream.name for stream in streams if stream.name), None)
@@ -186,7 +207,12 @@ class Camera:
         Viewers of a stream share one RTSP session.
         """
         stream_id = self._id(stream)
-        return self.hub.view(lambda: self.streaming.rtsp_url(stream_id), audio=audio)
+        return self._live.hub.view(lambda: self.streaming.rtsp_url(stream_id), audio=audio)
+
+    @property
+    def hub(self) -> LiveHub:
+        """Return the live sessions this camera shares with the other cameras of its device."""
+        return self._live.hub
 
     async def detections(self) -> dict[Detection, bool]:
         """Return each detection the camera runs, and whether it is on."""
@@ -270,8 +296,7 @@ class Hikvision:
         """Make the device of what was read from it; :func:`connect` reads it."""
         self.device = device
         self.cameras = cameras
-        self.hub = cameras[0].hub if cameras else LiveHub()
-        """The live sessions of its cameras, shared by their viewers."""
+        self._live = cameras[0]._live if cameras else Live()  # noqa: SLF001  # one per device
         self.events = events
         """Its events; None when the device has none."""
         self.ports = ports
@@ -302,6 +327,11 @@ class Hikvision:
     def camera(self) -> Camera | None:
         """Return the first camera: the camera of a camera or of a door station."""
         return self.cameras[0] if self.cameras else None
+
+    @property
+    def hub(self) -> LiveHub:
+        """Return the live sessions of its cameras, shared by their viewers (needs ``[rtsp]``)."""
+        return self._live.hub
 
     async def io_states(self) -> dict[Port, bool]:
         """Return whether each input is alarmed and each output on, read now."""
@@ -335,7 +365,7 @@ class Hikvision:
         """
         if self.door_station is not None:
             await self.door_station.close()
-        await self.hub.close()
+        await self._live.close()
         if self._client is not None:
             await self._client.close()
 
@@ -363,14 +393,14 @@ async def _cameras(device: Device) -> tuple[Camera, ...]:
         return ()
     streams = await streaming.streams()
     channels = sorted({stream.id.channel for stream in streams}) or [1]
-    hub = LiveHub()
+    live = Live()
     return tuple(
         Camera(
             streaming,
             channel,
             tuple(stream for stream in streams if stream.id.channel == channel),
             device,
-            hub,
+            live,
         )
         for channel in channels
     )

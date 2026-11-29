@@ -12,9 +12,11 @@ import pytest
 import aiohikvision
 from aiohikvision import Camera, DecoderConfig, Hikvision, Kind, StreamId, StreamKind, Supports
 from aiohikvision.isapi.wire.faults import BadCredentials
+from aiohikvision.media.webcodecs import h264_codec
 from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.parsers.capabilities import parse_capabilities
 from tests.fakes import FakeIsapiDevice, FakeRtspServer
+from tests.fakes.rtsp import SPS
 from tests.rtsp.conftest import until
 
 if TYPE_CHECKING:
@@ -129,11 +131,14 @@ async def test_a_camera_live(serve: Serve) -> None:
                 assert view.stream == rtsp.url(account=False)
                 await until(lambda: rtsp.playing)
                 await rtsp.picture(key=True)
+                await rtsp.flush()
                 config = await anext(view)
                 assert isinstance(config, DecoderConfig)
-                assert config.codec == "avc1.4d401f"
+                assert config.codec == h264_codec(SPS)
             assert hik.hub.streams == (view.stream,)
-        # Closing the device ends its live sessions
+        # Closing the device ends its live sessions: its reading thread sees it at the next picture
+        await rtsp.picture()
+        await rtsp.flush()
         await until(lambda: "TEARDOWN" in rtsp.methods())
     finally:
         await rtsp.stop()

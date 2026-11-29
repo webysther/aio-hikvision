@@ -1,8 +1,8 @@
 """Live video for many viewers, from one RTSP session per stream: what a browser decodes.
 
-A device serves few RTSP sessions at a time (a door station, about five), and each costs it
-CPU. So a :class:`LiveHub` opens one session per stream and hands its pictures to every
-:class:`LiveView` of that stream:
+A device serves few RTSP sessions at a time, and each costs it CPU. So a :class:`LiveHub`
+opens one session per stream (read with PyAV, ``rtsp.source``) and hands its pictures to
+every :class:`LiveView` of that stream:
 
 - **Starting at once:** a new viewer gets the pictures from the last key picture on (its group
   of pictures), so it shows the stream now instead of waiting for the next key picture.
@@ -11,64 +11,48 @@ CPU. So a :class:`LiveHub` opens one session per stream and hands its pictures t
 - **Closing:** a session without viewers ends (TEARDOWN) after ``idle`` seconds, so a viewer
   that comes back at once finds it open.
 
-What a viewer reads is what a browser's WebCodecs decoders take: a :class:`DecoderConfig`
-before the first picture and whenever the parameter sets change, then :class:`VideoChunk`
-pictures, and :class:`AudioChunk` G.711 sound when asked for. The video is H.264: a stream in
-another codec (H.265) raises :class:`UnsupportedCodec`, and its player falls back to another.
+What a viewer reads is what a browser's WebCodecs decoders take (``media.webcodecs``): a
+:class:`DecoderConfig` before the first picture and when the codec changes, the pictures
+(:class:`VideoChunk`: H.264 or H.265 in Annex B, or JPEG), and with ``audio`` an
+:class:`AudioConfig` and the sound (:class:`AudioChunk`).
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self
 
-from aiohikvision.errors import HikvisionError, SessionsExhausted
-from aiohikvision.media.h264 import MAX_UNIT_BYTES, PPS, SPS, AccessUnit, H264Depacketizer, nal_type
+from aiohikvision.errors import SessionsExhausted
 from aiohikvision.media.webcodecs import (
-    G711_CODECS,
-    G711_RATE,
     AudioChunk,
+    AudioConfig,
     DecoderConfig,
-    RtpClock,
     VideoChunk,
+    has_parameter_sets,
+    video_codec,
 )
-from aiohikvision.rtp.packets import RtpPacket
-from aiohikvision.rtsp.client import TIMEOUT, RtspClient, without_account
+from aiohikvision.rtsp.source import TIMEOUT, Opened, Packet, read, video_config, without_account
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection
     from types import TracebackType
 
-    from aiohikvision.media.sdp import MediaDescription
-
 _LOGGER = logging.getLogger(__name__)
 
-type LiveItem = DecoderConfig | VideoChunk | AudioChunk
-"""What a viewer reads: a decoder's configuration, a picture, or sound."""
+type LiveItem = DecoderConfig | AudioConfig | VideoChunk | AudioChunk
+"""What a viewer reads: how to decode the video or the sound, a picture, or sound."""
 
 IDLE_SECONDS: Final = 10.0
 """How long a session without viewers stays open, for a viewer that comes back."""
 MAX_LAG_PICTURES: Final = 60
 """Pictures a viewer may hold unread before it starts again at a key picture (2 s at 30 fps)."""
-VIDEO_CLOCK: Final = 90000
-"""The RTP clock of video (RFC 6184)."""
-VIDEO_CHANNEL: Final = 0
-AUDIO_CHANNEL: Final = 2
-
-
-class UnsupportedCodec(HikvisionError):  # noqa: N818  # named for what the stream is
-    """The stream's video is not H.264 (an H.265 stream): play it with another player."""
-
-    translation_key = "unsupported_codec"
-
-    def __init__(self, encoding: str) -> None:
-        """Say what the stream sends instead."""
-        super().__init__(f"the stream's video is {encoding or 'unknown'}, not H.264")
-        self.encoding = encoding
+MAX_GOP_BYTES: Final = 4 * 1024 * 1024
+"""The most a group of pictures kept for new viewers may weigh; past it they wait for a key picture."""
 
 
 class Admission(StrEnum):
@@ -97,8 +81,8 @@ class SessionBudget:
 class LiveView:
     """A viewer of a stream: use it in ``async with``, and read it with ``async for``.
 
-    Reading ends when the hub closes, and raises what ended the stream (the device refused,
-    the connection closed: :class:`~aiohikvision.rtsp.client.RtspError`, :class:`SessionsExhausted`).
+    Reading ends when the stream ends or the hub closes, and raises what stopped the stream
+    (:class:`~aiohikvision.rtsp.source.RtspError`, :class:`~aiohikvision.rtsp.source.UnsupportedCodec`).
     """
 
     def __init__(
@@ -119,6 +103,7 @@ class LiveView:
         self._arrived = asyncio.Event()
         self._waiting_key = True
         self._config: DecoderConfig | None = None
+        self._audio_config: AudioConfig | None = None
         self._ended = False
         self._error: BaseException | None = None
 
@@ -182,19 +167,22 @@ class LiveView:
             self._items.clear()
             self._pictures = 0
             self._waiting_key = True
-            self._config = None
+            self._config = self._audio_config = None
             self.skipped += 1
             return
         self._arrived.set()
 
-    def sound(self, chunk: AudioChunk) -> None:
+    def sound(self, chunk: AudioChunk, config: AudioConfig) -> None:
         """Take sound of the stream, if the viewer reads it and shows pictures already."""
         if self.audio and not self._waiting_key:
+            if config != self._audio_config:
+                self._items.append(config)
+                self._audio_config = config
             self._items.append(chunk)
             self._arrived.set()
 
     def end(self, error: BaseException | None) -> None:
-        """End the reading, with what ended the stream (None when the hub closed it)."""
+        """End the reading, with what stopped the stream (None when it ended or the hub closed it)."""
         self._ended = True
         self._error = error
         self._arrived.set()
@@ -212,65 +200,66 @@ class _Session:
         self.config: DecoderConfig | None = None
         self.gop: list[VideoChunk] = []
         self.closing: asyncio.TimerHandle | None = None
+        self.stop = threading.Event()
         self._gop_bytes = 0
-        self._video_clock = RtpClock(VIDEO_CLOCK)
-        self._audio_clock = RtpClock(G711_RATE)
+        self._codec = ""
+        self._parameter_sets = b""
+        self._audio: AudioConfig | None = None
+        self._first: dict[bool, int] = {}
+        self._last: dict[bool, int] = {}
         self.task = asyncio.get_running_loop().create_task(self.run(), name=f"aiohikvision live {stream}")
 
     async def run(self) -> None:
-        """Play the stream, handing what comes to the viewers, until cancelled or it fails."""
-        client = RtspClient(self.url, timeout=self.timeout)
+        """Read the stream in a thread, handing what comes to the viewers, until it ends or stops."""
+        loop = asyncio.get_running_loop()
+
+        def deliver(item: Opened | Packet) -> None:
+            try:
+                loop.call_soon_threadsafe(self.take, item)
+            except RuntimeError:  # the event loop closed
+                self.stop.set()
+
         try:
-            await client.connect()
-            description = await client.describe()
-            video = description.first("video", ("H264",))
-            if video is None:
-                other = next((m.encoding for m in description.media if m.kind == "video"), "")
-                raise UnsupportedCodec(other)
-            self._seed(video)
-            tracks = {await client.setup(video, VIDEO_CHANNEL): video}
-            audio = description.first("audio", ("PCMU", "PCMA"))
-            if audio is not None:
-                tracks[await client.setup(audio, AUDIO_CHANNEL)] = audio
-            await client.play(description.control)
-            _LOGGER.debug("Playing %s", client.url)
-            depacketizer = H264Depacketizer()
-            async for frame in client.frames():
-                track = tracks.get(frame.channel)
-                packet = RtpPacket.parse(frame.data)
-                if track is None or packet is None or packet.payload_type != track.payload_type:
-                    continue  # RTCP, or what is not the track's media
-                if track is video:
-                    self._unit(depacketizer.push(packet))
-                else:
-                    self._sound(packet)
+            await asyncio.to_thread(read, self.url, deliver, self.stop, timeout=self.timeout)
         finally:
-            await client.close()
+            self.stop.set()
 
-    def _unit(self, unit: AccessUnit | None) -> None:
-        if unit is None:
-            return
-        sps, pps = unit.parameter_sets()
-        if sps is not None and pps is not None:
-            self.config = DecoderConfig.of(sps, pps)
-        self._picture(VideoChunk(self._video_clock.micros(unit.timestamp), unit.keyframe, unit.avcc()))
+    def take(self, item: Opened | Packet) -> None:
+        """Take what the reading thread handed on."""
+        if isinstance(item, Opened):
+            self._codec, self._parameter_sets, self._audio = item.codec, item.parameter_sets, item.audio
+            self.config = video_config(item.codec, video_codec(item.codec, item.parameter_sets))
+        elif item.video:
+            self._picture(item)
+        elif self._audio is not None:
+            chunk = AudioChunk(self._time(item), item.data)
+            for viewer in self.viewers:
+                viewer.sound(chunk, self._audio)
 
-    def _sound(self, packet: RtpPacket) -> None:
-        chunk = AudioChunk(
-            self._audio_clock.micros(packet.timestamp), G711_CODECS[packet.payload_type], packet.payload
-        )
-        for viewer in self.viewers:
-            viewer.sound(chunk)
+    def _time(self, packet: Packet) -> int:
+        """Return the time of a packet from the first of its kind; one without a time is the last.
 
-    def _seed(self, video: MediaDescription) -> None:
-        """Configure the decoders from the description, for streams that send no parameter sets."""
-        sets = {nal_type(nal): nal for nal in video.parameter_sets()}
-        if SPS in sets and PPS in sets:
-            self.config = DecoderConfig.of(sets[SPS], sets[PPS])
+        FFmpeg starts the times of an RTSP stream at 0 on its first packet, and gives that first
+        picture no time: a first packet without one is at 0.
+        """
+        kind = packet.video
+        if packet.time_us is None:
+            self._first.setdefault(kind, 0)
+            return self._last.get(kind, 0)
+        first = self._first.setdefault(kind, packet.time_us)
+        self._last[kind] = packet.time_us - first
+        return self._last[kind]
 
-    def _picture(self, chunk: VideoChunk) -> None:
+    def _picture(self, packet: Packet) -> None:
+        data = packet.data
+        if packet.keyframe and self._codec != "mjpeg":
+            if not has_parameter_sets(self._codec, data) and self._parameter_sets:
+                # Sent only in the description: a decoder without ``description`` needs them in band
+                data = self._parameter_sets + data
+            self.config = video_config(self._codec, video_codec(self._codec, data)) or self.config
         if self.config is None:
             return  # nothing can decode it yet
+        chunk = VideoChunk(self._time(packet), packet.keyframe, data)
         if chunk.keyframe:
             self.gop, self._gop_bytes = [chunk], len(chunk.data)
         elif self.gop:
@@ -287,7 +276,7 @@ class LiveHub:
     """The live streams of one or more devices, one RTSP session per stream, shared by viewers.
 
     ``budget`` caps the sessions open at once; past it a new stream raises
-    :class:`SessionsExhausted` (the device refusing one raises it too).
+    :class:`SessionsExhausted`.
     """
 
     def __init__(
@@ -297,7 +286,7 @@ class LiveHub:
         idle: float = IDLE_SECONDS,
         timeout: float = TIMEOUT,
         max_lag: int = MAX_LAG_PICTURES,
-        max_gop_bytes: int = MAX_UNIT_BYTES,
+        max_gop_bytes: int = MAX_GOP_BYTES,
     ) -> None:
         """Serve viewers; sessions open as they come."""
         self.budget = budget or SessionBudget()
@@ -316,7 +305,7 @@ class LiveHub:
         """Return a viewer of the stream at ``url``: enter it, then read it.
 
         ``url`` may be a coroutine function giving the address (``Streaming.rtsp_url``), read
-        when the viewer enters. ``audio`` adds the stream's G.711 sound.
+        when the viewer enters. ``audio`` adds the stream's sound.
         """
         return LiveView(self, url, audio=audio, max_lag=self.max_lag)
 
@@ -339,8 +328,7 @@ class LiveHub:
 
     def leave(self, viewer: LiveView) -> None:
         """Take a viewer out; its session ends after ``idle`` seconds without viewers."""
-        stream = viewer.stream or ""
-        session = self._sessions.get(stream)
+        session = self._sessions.get(viewer.stream or "")
         if session is None or viewer not in session.viewers:
             return
         session.viewers.discard(viewer)
@@ -358,10 +346,10 @@ class LiveHub:
         if session.closing is not None:
             session.closing.cancel()
             session.closing = None
+        session.stop.set()
         session.task.cancel()
 
     def _ended(self, stream: str, session: _Session, task: asyncio.Task[None]) -> None:
-        # It plays until cancelled (by the hub) or until it fails: never ends otherwise
         del self._sessions[stream]
         error = None if task.cancelled() else task.exception()
         _LOGGER.debug("The stream %s ended: %s", stream, error or "closed")

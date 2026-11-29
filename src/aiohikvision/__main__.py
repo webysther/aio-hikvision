@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Final
 
 from aiohikvision._extras import require
-from aiohikvision.media.webcodecs import AudioChunk, DecoderConfig, VideoChunk
+from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
 from aiohikvision.models.streaming import StreamId
 
 PASSWORD_VARIABLE: Final = "AIOHIKVISION_PASSWORD"  # noqa: S105  # the name of a variable
@@ -134,11 +134,14 @@ class LiveTally:
         self.last_us = 0
         self.picture_bytes = 0
         self.sound = 0
+        self.sound_codec: str | None = None
 
-    def take(self, item: DecoderConfig | VideoChunk | AudioChunk) -> None:
+    def take(self, item: DecoderConfig | AudioConfig | VideoChunk | AudioChunk) -> None:
         """Count an item of the stream."""
         if isinstance(item, DecoderConfig):
             self.codec = item.codec
+        elif isinstance(item, AudioConfig):
+            self.sound_codec = item.codec
         elif isinstance(item, VideoChunk):
             if self.first_picture is None:
                 self.first_picture = time.monotonic() - self.started
@@ -170,7 +173,7 @@ class LiveTally:
             lines.append(f"{len(self.keys)} key pictures, every {sum(gaps) / len(gaps):.2f} s")
         else:
             lines.append(f"{len(self.keys)} key picture")
-        lines.append(f"{self.sound} chunks of sound")
+        lines.append(f"{self.sound} chunks of sound" + (f" ({self.sound_codec})" if self.sound_codec else ""))
         return lines
 
 
