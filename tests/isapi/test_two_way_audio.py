@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 
-from aiohikvision.isapi.model.features.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from aiohikvision.isapi.wire.faults import BadCredentials, Unreachable
 from aiohikvision.isapi.wire.link import UPLOAD_BACKLOG, Endpoint, IsapiLink
+from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from tests.fakes import FakeTalkDevice
 
 if TYPE_CHECKING:

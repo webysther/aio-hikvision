@@ -40,7 +40,7 @@ isapi = [
 ]
 # RTP and RTSP need nothing beyond the standard library today; the extras keep the line of a
 # consumer right when one does (an optional accelerator)
-rtp = []
+rtp = ["audioop-lts>=0.2.1"]
 rtsp = ["av>=19"]
 sip = [
   "aiohikvision[rtp]",
@@ -58,6 +58,8 @@ Issues = "https://github.com/webysther/aio-hikvision/issues"
 [dependency-groups]
 dev = [
   "aiohttp>=3.10",
+  "audioop-lts>=0.2.1",
+  "python-dotenv>=1.0",
   "av>=19",
   "aiosipua==0.7.1",
   "cryptography>=42",
@@ -105,9 +107,10 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/assets/**" = ["ALL"]
 "scripts/door_server.py" = ["INP001"] # a script, not a package
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
-# Inherited from Hikvision Bridge (aiohikvision.isapi and its fake device): checked by mypy
+# Inherited from Hikvision Bridge (aiohikvision.isapi, the services moved out of its model in
+# S3b, and its fake device): checked by mypy
 # --strict and the formatter already; these rules are to be tightened one at a time
-"src/aiohikvision/{isapi/**,auth/digest.py}" = [
+"src/aiohikvision/{isapi/**,auth/digest.py,services/_write.py,services/health.py,services/linkage.py,services/scrambling.py,services/settings/**,services/intercom/{access_log,capabilities,inputs,outputs,talk}.py,parsers/vocabulary.py}" = [
   "ANN401", "ARG001", "ARG002", "C901", "D101", "D102", "D103", "D105", "D107", "D205", "D401",
   "DTZ007", "E501", "EM101", "EM102", "FBT001", "FBT002", "FBT003", "FURB162", "N818", "PERF401",
   "PLR0911", "PLR0912", "PLR0915", "PLR2004", "S101", "S105", "SLF001", "TC001", "TC002", "TC003",
@@ -122,6 +125,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
   "E501", "EM101", "FBT001", "FBT003", "PLR2004", "RET504", "S105", "S106", "S107", "S305", "S311",
   "S324", "SLF001", "TRY003", "TRY301",
 ]
+"tests/device/**" = ["T201"] # they print what they measured on the device (pytest -m device -s)
 "tests/**" = [
   "FBT001",  # the flags of parametrized tests
   "PLR2004", # magic values in assertions
@@ -152,7 +156,8 @@ follow_untyped_imports = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-addopts = "--strict-markers --strict-config"
+addopts = "--strict-markers --strict-config -m 'not device'"
+markers = ["device: against the real device of .env, read-only (pytest -m device)"]
 filterwarnings = ["error"]
 
 [tool.coverage.run]

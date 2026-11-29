@@ -9,14 +9,14 @@ import aiohttp
 import pytest
 
 import aiohikvision
-from aiohikvision.isapi.model.features.outputs import Output, OutputUse, parse_outputs
-from aiohikvision.isapi.model.features.talk import TalkChannel, TalkEnd, TalkError
 from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
 from aiohikvision.services.intercom import CallStatus, DoorStationInfo, Intercom, NotADoorStation, NotALock
+from aiohikvision.services.intercom.outputs import Output, OutputUse, parse_outputs
+from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError
 from aiohikvision.services.system import System
 from tests.fakes import FakeIsapiDevice, FakeTalkDevice
 

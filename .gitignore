@@ -15,3 +15,6 @@ uv.lock
 
 # The working roadmap of the agent and the maintainer: local only
 docs/ROADMAP.md
+
+# The account of a real device for the device tests: local only (see .env.example)
+.env

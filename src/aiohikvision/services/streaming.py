@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, Final
 
 from yarl import URL
 
-from aiohikvision.isapi.model.features.health import read_session_count
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.streaming import Stream, StreamId
 from aiohikvision.parsers.streaming import STREAMING_CHANNELS, parse_rtsp_port, parse_streams
+from aiohikvision.services.health import read_session_count
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink, Reply

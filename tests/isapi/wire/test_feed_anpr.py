@@ -9,7 +9,6 @@ import aiohttp
 import pytest
 from aiohttp.test_utils import TestServer
 
-from aiohikvision.isapi.model.vocabulary import Kind, canonical
 from aiohikvision.isapi.wire import feed
 from aiohikvision.isapi.wire.feed import (
     AlarmFeed,
@@ -19,6 +18,7 @@ from aiohikvision.isapi.wire.feed import (
 )
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.parsers.vocabulary import Kind, canonical
 from tests.fakes.isapi import FakeIsapiDevice, anpr_xml, picture_part, xml_part
 
 

@@ -7,8 +7,8 @@
   prints how it came: the codec, how long the first picture took, the pictures a second,
   the key pictures and the sound.
 
-The password is read from ``AIOHIKVISION_PASSWORD`` or asked for: never from the command
-line, where the shell's history keeps it.
+The password is read from ``AIOHIKVISION_PASSWORD`` or ``DEVICE_PASSWORD`` (as ``.env.example``
+names it), or asked for: never from the command line, where the shell's history keeps it.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig,
 from aiohikvision.models.streaming import StreamId
 
 PASSWORD_VARIABLE: Final = "AIOHIKVISION_PASSWORD"  # noqa: S105  # the name of a variable
+DEVICE_PASSWORD_VARIABLE: Final = "DEVICE_PASSWORD"  # noqa: S105  # the one of .env.example
 ISSUE_URL: Final = "https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml"
 
 
@@ -48,7 +49,11 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--seconds", type=float, default=10.0, help="how long to play (default: 10)")
     live.add_argument("--audio", action="store_true", help="its sound too")
     args = parser.parse_args(argv)
-    password = os.environ.get(PASSWORD_VARIABLE) or getpass.getpass(f"Password of {args.username}: ")
+    password = (
+        os.environ.get(PASSWORD_VARIABLE)
+        or os.environ.get(DEVICE_PASSWORD_VARIABLE)
+        or getpass.getpass(f"Password of {args.username}: ")
+    )
     options = {"port": args.port, "https": args.https}
     if args.command == "live":
         return asyncio.run(

@@ -1,0 +1,169 @@
+"""All adjustable settings behind one interface.
+
+``SOURCES`` are the settings of the channels of cameras and recorders (image, strobe, siren,
+speaker, park action): their users walk them for every channel. ``DOOR_STATION_SOURCES`` are
+those of a door station alone (its volumes, how long each door stays open, its voice prompt),
+read by ``DoorStation``: kept apart so that walking ``SOURCES`` asks a camera nothing new.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from aiohikvision.isapi.wire.link import IsapiLink
+from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
+from aiohikvision.services.settings import access, audio, doors, image, park, signals, speaker
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    settings: tuple[SettingSpec, ...]
+    # Camera settings that a recorder does not pass through: only read over a direct
+    # connection (or from a camera configured on its own).
+    direct_only: bool
+    read_capabilities: Callable[[IsapiLink, str], Awaitable[dict[str, SettingCapability]]]
+    read_values: Callable[[IsapiLink, str, set[str] | None], Awaitable[dict[str, SettingValue] | None]]
+    write: Callable[[IsapiLink, str, str, str, str], Awaitable[None]]
+
+
+SOURCES: dict[str, Source] = {
+    "image": Source(image.SETTINGS, False, image.read_capabilities, image.read_values, image.write),
+    "strobe": Source(
+        signals.STROBE,
+        False,
+        signals.read_strobe_capabilities,
+        signals.read_strobe_values,
+        signals.write_strobe,
+    ),
+    "siren": Source(
+        signals.SIREN,
+        True,
+        signals.read_siren_capabilities,
+        signals.read_siren_values,
+        signals.write_siren,
+    ),
+    "speaker": Source(speaker.SETTINGS, True, speaker.read_capabilities, speaker.read_values, speaker.write),
+    "park": Source(park.SETTINGS, False, park.read_capabilities, park.read_values, park.write),
+}
+DOOR_STATION_SOURCES: dict[str, Source] = {
+    "audio": Source(audio.SETTINGS, True, audio.read_capabilities, audio.read_values, audio.write),
+    # The channel of a door's settings is the door's number.
+    "door": Source(doors.SETTINGS, True, doors.read_capabilities, doors.read_values, doors.write),
+    # Access settings belong to the device: their channel is ignored.
+    "access": Source(access.SETTINGS, True, access.read_capabilities, access.read_values, access.write),
+}
+_ALL_SOURCES = {**SOURCES, **DOOR_STATION_SOURCES}
+BY_KEY: dict[str, SettingSpec] = {
+    setting.key: setting for source in _ALL_SOURCES.values() for setting in source.settings
+}
+
+
+def source_of(name: str) -> Source:
+    """A source by its name, among those of channels and those of door stations."""
+    return _ALL_SOURCES[name]
+
+
+async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+    await _ALL_SOURCES[BY_KEY[key].source].write(link, channel_id, key, field, value)
+
+
+@dataclass(frozen=True, slots=True)
+class Setting:
+    """A setting a device offers on a channel: which one, and its choices or range.
+
+    ``key`` is one of ``BY_KEY``; the channel is a camera, or the number of a door. Values are
+    typed: a switch is a ``bool``, a number an ``int``, a choice one of its options (``str``).
+    """
+
+    key: str
+    channel: str
+    capability: SettingCapability
+
+    @property
+    def spec(self) -> SettingSpec:
+        """How the setting is read and written: its kind, its source, its unit."""
+        return BY_KEY[self.key]
+
+    @property
+    def ref(self) -> tuple[str, str]:
+        """The setting and its channel, as its value is found among the values."""
+        return (self.key, self.channel)
+
+    def read(self, value: SettingValue) -> bool | int | str | None:
+        """Return a value the device wrote, typed; None for a number it did not write as one."""
+        kind = self.spec.kind
+        if kind is SettingKind.SWITCH:
+            return value.value.strip().lower() == "true"
+        if kind is SettingKind.NUMBER:
+            try:
+                return int(value.value)
+            except ValueError:
+                return None
+        return value.value
+
+    def written(self, value: bool | int | str) -> str:  # the value of a switch
+        """Return a value as the device writes it; raise ValueError for one it does not take."""
+        kind, capability = self.spec.kind, self.capability
+        if kind is SettingKind.SWITCH:
+            if not isinstance(value, bool):
+                msg = f"{self.key} is a switch: True or False, not {value!r}"
+                raise ValueError(msg)
+            return "true" if value else "false"
+        if kind is SettingKind.NUMBER:
+            if isinstance(value, bool) or not isinstance(value, int):
+                msg = f"{self.key} is a number, not {value!r}"
+                raise ValueError(msg)
+            low, high = capability.minimum, capability.maximum
+            if (low is not None and value < low) or (high is not None and value > high):
+                msg = f"{self.key} goes from {low} to {high}, not {value}"
+                raise ValueError(msg)
+            return str(value)
+        if not isinstance(value, str) or (capability.options and value not in capability.options):
+            msg = f"{self.key} is one of {', '.join(capability.options)}, not {value!r}"
+            raise ValueError(msg)
+        return value
+
+
+class Settings:
+    """The settings of a device: which it offers, their values now, and changing one."""
+
+    def __init__(self, link: IsapiLink) -> None:
+        """Read and write the settings through the link of the device."""
+        self.link = link
+
+    async def offered(self, channels: dict[str, tuple[str, ...]]) -> tuple[Setting, ...]:
+        """Return the settings the device offers, by source, on the channels given for each.
+
+        Read them once: they do not change while it runs.
+        """
+        found: list[Setting] = []
+        for source, source_channels in channels.items():
+            for channel in source_channels:
+                capabilities = await source_of(source).read_capabilities(self.link, channel)
+                found.extend(Setting(key, channel, capability) for key, capability in capabilities.items())
+        return tuple(found)
+
+    async def values(self, settings: tuple[Setting, ...]) -> dict[tuple[str, str], SettingValue]:
+        """Return the values of these settings now, by ``Setting.ref``; one not answered is left out."""
+        wanted: dict[tuple[str, str], set[str]] = {}
+        for setting in settings:
+            wanted.setdefault((setting.spec.source, setting.channel), set()).add(setting.key)
+        values: dict[tuple[str, str], SettingValue] = {}
+        for (source, channel), keys in wanted.items():
+            read = await source_of(source).read_values(self.link, channel, keys)
+            for key, value in (read or {}).items():
+                values[(key, channel)] = value
+        return values
+
+    async def write(
+        self, setting: Setting, value: bool | int | str, *, current: SettingValue | None = None
+    ) -> None:
+        """Change a setting and read it back; a value the device does not keep raises ``VerifyMismatch``.
+
+        The value is typed (``Setting.written`` checks it before anything is sent). ``current``
+        is its value as read, whose element is written (settings move between elements with the
+        mode of the device); without it, the first element of the setting.
+        """
+        field = current.field if current is not None else setting.spec.fields[0]
+        await write(self.link, setting.channel, setting.key, field, setting.written(value))

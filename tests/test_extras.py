@@ -59,6 +59,8 @@ def test_the_core_needs_no_dependency() -> None:
         (["aiohttp"], "__import__('aiohikvision.client')", "isapi"),
         (["aiosipua"], "__import__('aiohikvision.sip')", "sip"),
         (["av"], "aiohikvision.LiveHub", "rtsp"),
+        (["audioop"], "aiohikvision.RtpPacket", "rtp"),
+        (["audioop"], "__import__('aiohikvision.media.g711')", "rtp"),
         (["av"], "__import__('aiohikvision.rtsp')", "rtsp"),
     ],
 )
@@ -93,10 +95,10 @@ def test_isapi_without_defusedxml() -> None:
     assert printed.split() == ["Device", "1"]
 
 
-def test_rtp_needs_no_extra_dependency() -> None:
-    """RTP works with the standard library alone."""
+def test_rtp_needs_only_audioop() -> None:
+    """RTP needs audioop-lts alone (G.711), which Home Assistant installs."""
     printed = run_without(
-        DEPENDENCIES,
+        [module for module in DEPENDENCIES if module != "audioop"],
         """
         import aiohikvision
 

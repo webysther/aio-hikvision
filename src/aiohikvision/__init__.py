@@ -41,16 +41,13 @@ from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
 from aiohikvision.models.io import Port, PortKind
 from aiohikvision.models.media import ImageSetting, Preset, Recording
+from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
 from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
 
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
     from aiohikvision.device import Device
-    from aiohikvision.isapi.model.features.image import ImageCapability, ImageValue
-    from aiohikvision.isapi.model.features.inputs import Input, InputUse
-    from aiohikvision.isapi.model.features.outputs import Output, OutputUse
-    from aiohikvision.isapi.model.features.talk import TalkEnd, TalkError, TwoWayAudio
     from aiohikvision.isapi.wire.faults import (
         BadCredentials,
         DeviceRejected,
@@ -69,6 +66,7 @@ if TYPE_CHECKING:
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
     from aiohikvision.rtsp.live import LiveHub, LiveView, SessionBudget
     from aiohikvision.rtsp.source import RtspAuthFailed, RtspError, UnsupportedCodec
+    from aiohikvision.services._write import VerifyMismatch
     from aiohikvision.services.events import Events
     from aiohikvision.services.intercom import (
         CallStatus,
@@ -77,8 +75,11 @@ if TYPE_CHECKING:
         Intercom,
         NotADoorStation,
         NotALock,
-        Setting,
     )
+    from aiohikvision.services.intercom.inputs import Input, InputUse
+    from aiohikvision.services.intercom.outputs import Output, OutputUse
+    from aiohikvision.services.intercom.talk import TalkEnd, TalkError, TwoWayAudio
+    from aiohikvision.services.settings import Setting, Settings
     from aiohikvision.services.streaming import Streaming
     from aiohikvision.sip.calls import Call, CallError, CallServer, CallState, EndReason
     from aiohikvision.sip.profiles import SipPeerProfile
@@ -117,7 +118,6 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
             "Intercom",
             "NotADoorStation",
             "NotALock",
-            "Setting",
         ),
         ("aiohikvision.services.intercom", "isapi"),
     ),
@@ -125,11 +125,12 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("DoorStation",),
         ("aiohikvision.patterns.door_station", "isapi"),
     ),
-    **dict.fromkeys(("ImageCapability", "ImageValue"), ("aiohikvision.isapi.model.features.image", "isapi")),
-    **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.isapi.model.features.inputs", "isapi")),
-    **dict.fromkeys(("Output", "OutputUse"), ("aiohikvision.isapi.model.features.outputs", "isapi")),
+    **dict.fromkeys(("Setting", "Settings"), ("aiohikvision.services.settings", "isapi")),
+    **dict.fromkeys(("VerifyMismatch",), ("aiohikvision.services._write", "isapi")),
+    **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.services.intercom.inputs", "isapi")),
+    **dict.fromkeys(("Output", "OutputUse"), ("aiohikvision.services.intercom.outputs", "isapi")),
     **dict.fromkeys(
-        ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.isapi.model.features.talk", "isapi")
+        ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.services.intercom.talk", "isapi")
     ),
     **dict.fromkeys(("Dropped", "ReceiverStats", "RtpReceiver"), ("aiohikvision.rtp.receiver", "rtp")),
     **dict.fromkeys(("RtpPacket",), ("aiohikvision.rtp.packets", "rtp")),
@@ -207,9 +208,7 @@ __all__ = [
     "HikvisionError",
     "Holiday",
     "Identity",
-    "ImageCapability",
     "ImageSetting",
-    "ImageValue",
     "Input",
     "InputUse",
     "InsecureAuth",
@@ -246,6 +245,11 @@ __all__ = [
     "SessionBudget",
     "SessionsExhausted",
     "Setting",
+    "SettingCapability",
+    "SettingKind",
+    "SettingSpec",
+    "SettingValue",
+    "Settings",
     "SipPeerProfile",
     "Stream",
     "StreamId",
@@ -262,6 +266,7 @@ __all__ = [
     "Unreachable",
     "Unsupported",
     "UnsupportedCodec",
+    "VerifyMismatch",
     "VersionRange",
     "VideoChunk",
     "VideoCodec",

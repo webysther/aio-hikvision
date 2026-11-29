@@ -8,12 +8,14 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 
-from aiohikvision.isapi.model.features import access, adjust, audio, doors, health
-from aiohikvision.isapi.model.features.image import ImageCapability, ImageValue
-from aiohikvision.isapi.model.features.inputs import Input, InputUse, input_use, parse_inputs
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
-from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom, Setting
+from aiohikvision.models.settings import SettingCapability, SettingKind, SettingValue
+from aiohikvision.services import health
+from aiohikvision.services import settings as adjust
+from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom
+from aiohikvision.services.intercom.inputs import Input, InputUse, input_use, parse_inputs
+from aiohikvision.services.settings import Setting, access, audio, doors
 from aiohikvision.services.system import System
 from tests.fakes import FakeIsapiDevice
 
@@ -127,7 +129,7 @@ async def test_the_settings_it_offers(serve, session) -> None:
     # The image settings of its camera, as its capabilities list them; its BLC is left out:
     # it offers "ture,false"
     assert offered[("day_night", "1")].options == ("day", "night", "auto", "schedule")
-    assert offered[("day_night_sensitivity", "1")] == ImageCapability(
+    assert offered[("day_night_sensitivity", "1")] == SettingCapability(
         "day_night_sensitivity", minimum=0, maximum=7
     )
     assert offered[("power_line_frequency", "1")].options == ("50hz", "60hz")
@@ -135,12 +137,12 @@ async def test_the_settings_it_offers(serve, session) -> None:
     assert ("blc", "1") not in offered
     # Its volumes, 0 to 10
     for key in ("input_volume", "output_volume", "talk_volume"):
-        assert offered[(key, "1")] == ImageCapability(key, minimum=0, maximum=10)
+        assert offered[(key, "1")] == SettingCapability(key, minimum=0, maximum=10)
     # How long each door stays open: its doors have no capabilities, so the guide's range
-    assert offered[("open_time", "1")] == ImageCapability("open_time", minimum=1, maximum=255)
+    assert offered[("open_time", "1")] == SettingCapability("open_time", minimum=1, maximum=255)
     assert ("open_time", "2") in offered
     # What it says when a door opens
-    assert offered[("door_voice_prompt", "1")] == ImageCapability("door_voice_prompt")
+    assert offered[("door_voice_prompt", "1")] == SettingCapability("door_voice_prompt")
     assert offered[("door_voice_prompt_type", "1")].options == ("long", "short", "doorIsOpen")
 
 
@@ -150,34 +152,35 @@ async def test_the_values_of_its_settings(serve, session) -> None:
     door = await opened(serve, session, device)
     settings = await door.read_settings()
     values = await door.read_setting_values(settings)
-    assert values[("day_night", "1")] == ImageValue("IrcutFilterType", "auto")
+    assert values[("day_night", "1")] == SettingValue("IrcutFilterType", "auto")
     assert values[("power_line_frequency", "1")].value == "60hz"
-    assert values[("output_volume", "1")] == ImageValue("AudioOutVolumelist/AudioOutVlome/volume", "7")
+    assert values[("output_volume", "1")] == SettingValue("AudioOutVolumelist/AudioOutVlome/volume", "7")
     assert values[("talk_volume", "1")].value == "7"
     assert values[("input_volume", "1")].value == "7"
-    assert values[("open_time", "1")] == ImageValue("openDuration", "1")
+    assert values[("open_time", "1")] == SettingValue("openDuration", "1")
     assert values[("open_time", "2")].value == "7"
-    assert values[("door_voice_prompt", "1")] == ImageValue("openDoorVoicePromptEnabled", "true")
+    assert values[("door_voice_prompt", "1")] == SettingValue("openDoorVoicePromptEnabled", "true")
     assert values[("door_voice_prompt_type", "1")].value == "doorIsOpen"
     # A setting whose document does not answer is left out
     assert ("sharpness", "1") not in values
 
 
 async def test_changing_its_settings(serve, session) -> None:
+    """Typed values, written to the element each one was read from."""
     device = FakeIsapiDevice("door_station")
     door = await opened(serve, session, device)
     settings = {setting.ref: setting for setting in await door.read_settings()}
-    await door.write_setting(
-        settings[("talk_volume", "1")], "AudioOutVolumelist/AudioOutVlome/talkVolume", "5"
-    )
+    values = await door.read_setting_values(tuple(settings.values()))
+    talk = ("talk_volume", "1")
+    await door.write_setting(settings[talk], 5, current=values[talk])
     method, path, body = device.writes[-1]
     assert (method, path) == ("PUT", "/ISAPI/System/Audio/AudioOut/channels/1")
     assert "<talkVolume>5</talkVolume>" in body
     assert "<volume>7</volume>" in body
-    await door.write_setting(settings[("open_time", "2")], "openDuration", "10")
+    await door.write_setting(settings[("open_time", "2")], 10)
     assert device.writes[-1][1] == "/ISAPI/AccessControl/Door/param/2"
     assert "<openDuration>10</openDuration>" in device.writes[-1][2]
-    await door.write_setting(settings[("door_voice_prompt", "1")], "openDoorVoicePromptEnabled", "false")
+    await door.write_setting(settings[("door_voice_prompt", "1")], False)
     method, path, body = device.writes[-1]
     assert path == "/ISAPI/AccessControl/AcsCfg?format=json"
     assert json.loads(body)["AcsCfg"] == {
@@ -185,15 +188,49 @@ async def test_changing_its_settings(serve, session) -> None:
         "openDoorVoicePromptType": "doorIsOpen",
         "uploadVerificationPic": True,
     }
-    await door.write_setting(settings[("door_voice_prompt_type", "1")], "openDoorVoicePromptType", "short")
+    await door.write_setting(settings[("door_voice_prompt_type", "1")], "short")
     assert json.loads(device.writes[-1][2])["AcsCfg"]["openDoorVoicePromptType"] == "short"
 
 
+async def test_a_value_the_device_does_not_take_is_not_sent(serve, session) -> None:
+    """Out of range, not an option, or of another type: ValueError, and nothing is written."""
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    for ref, wrong in (
+        (("open_time", "2"), 0),
+        (("open_time", "2"), 256),
+        (("open_time", "2"), "10"),
+        (("open_time", "2"), True),
+        (("door_voice_prompt", "1"), "false"),
+        (("door_voice_prompt_type", "1"), "loud"),
+        (("door_voice_prompt_type", "1"), 3),
+    ):
+        with pytest.raises(ValueError, match=ref[0]):
+            await door.write_setting(settings[ref], wrong)
+    assert device.writes == []
+
+
 def test_a_setting_knows_how_it_is_read() -> None:
-    setting = Setting("open_time", "2", ImageCapability("open_time", minimum=1, maximum=255))
+    """Its spec and ref, and a value the device wrote read as its type."""
+    setting = Setting("open_time", "2", SettingCapability("open_time", minimum=1, maximum=255))
     assert setting.ref == ("open_time", "2")
     assert setting.spec.source == "door"
+    assert setting.spec.kind is SettingKind.NUMBER
     assert setting.spec.seconds
+    assert setting.read(SettingValue("openDuration", "10")) == 10
+    assert setting.read(SettingValue("openDuration", "ten")) is None
+    switch = Setting("door_voice_prompt", "1", SettingCapability("door_voice_prompt"))
+    assert setting.written(255) == "255"
+    assert switch.read(SettingValue("openDoorVoicePromptEnabled", "True")) is True
+    assert switch.written(True) == "true"
+    choice = Setting(
+        "door_voice_prompt_type",
+        "1",
+        SettingCapability("door_voice_prompt_type", options=("short", "doorIsOpen")),
+    )
+    assert choice.read(SettingValue("openDoorVoicePromptType", "short")) == "short"
+    assert choice.written("doorIsOpen") == "doorIsOpen"
 
 
 def test_volumes_and_doors_a_device_does_not_describe() -> None:

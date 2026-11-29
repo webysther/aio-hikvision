@@ -122,6 +122,9 @@ The parts it replaces leave as their replacement comes, without shims.
   aiohikvision 0.1 (Hikvision Bridge), and for the intercom projects of Home Assistant,
   each with what is available, partial or planned and the code before and after. The
   README says what the library covers and links them.
+- **Tests against a real device, read-only** (`pytest -m device -s`): copy `.env.example`
+  to `.env` and fill in the address and account. A guard fails, before it leaves, any request
+  that could change the device.
 - The README in Chinese, Spanish, Portuguese, French, Arabic, Russian, German and Italian
   (the introduction and the steps to meet a device and send its report).
 - `Firmware`: the version and build of a device as numbers (`firmware.parts`,
@@ -143,6 +146,18 @@ The parts it replaces leave as their replacement comes, without shims.
   each `RtpPacket` instead of its payload (`on_audio` still gets the payload). A peer without a profile gets RFC 3551's 20 ms
   packets: give a door station its profile (`SipPeerProfile.of(device.behaviours)`, 40 ms
   for a DS-KD8003), or it plays your microphone slowly.
+- **Settings are typed, and a service of their own** (`Settings`, level 2;
+  `door_station.settings`): `Setting.read(value)` gives a switch as `bool`, a number as
+  `int`, a choice as its option; `write_setting(setting, value, *, current=None)` takes the
+  typed value and checks it before anything is sent (out of range, not an option, another
+  type: `ValueError`), writing the element `current` was read from. `Setting` moved to
+  `aiohikvision.services.settings`; `ImageSetting`, `ImageCapability`, `ImageValue` and the
+  `platform` literal of the settings are `SettingSpec`, `SettingCapability`, `SettingValue`
+  and `SettingKind` (`aiohikvision.models.settings`); `VerifyMismatch` is a name of the
+  package. The keys of the settings did not change.
+- **G.711 with audioop** (`audioop-lts`, which `[rtp]` installs and Home Assistant ships):
+  the same codes as before, in C; `media.g711.decode` added; the reference encoders
+  (`mu_law`, `a_law`, `table`) removed.
 - **`DoorStation` comes from `connect()`** (`hik.door_station`), no longer from
   `DoorStation(session, host, username, password)`; `read_info()` reads again what
   `connect()` read, and `call_status()` returns a `CallStatus`.
@@ -167,6 +182,17 @@ The parts it replaces leave as their replacement comes, without shims.
   `rtp.talkback.PACKET_BYTES` and `PACKET_SECONDS`: the packet time is the peer's profile.
 - `aiohikvision.rtp.door_sound` and `aiohikvision.rtp.talkback`: `rtp.receiver` and
   `rtp.pacing`.
+- **`aiohikvision.isapi.model`.** What it read is level 2 now: discovery and the channel
+  profiles (`discover`, `inventory`, `audit`) are `Hikvision`/`Device`; its features of
+  detections, IO, storage, recordings, PTZ and privacy mask are `services.detections`,
+  `.io`, `.storage` and `.media`. The rest moved: settings to `services.settings`, the door
+  station's capabilities, inputs, outputs, two-way audio and access log to
+  `services.intercom`, `health`, `linkage` and `scrambling` to `services`, `ids` and
+  `vocabulary` to `parsers`, the head of a downloaded program stream to
+  `media.program_stream` and `starting_at` to `parsers.media`. Not carried over: the
+  full-frame check of a privacy mask, the motion region written as a polygon, the learning
+  of a recorder's search clock from its events (the `search_clock` behaviour says it), and
+  the cache of recent searches.
 - `isapi.model.discover.read_identity` and `read_identity_only`: `Device.identity`, or
   `services.system.System(link).identity()`.
 - `DoorStation.snapshot()`, `DoorStation.rtsp_url()`, `DoorStationInfo.stream` and

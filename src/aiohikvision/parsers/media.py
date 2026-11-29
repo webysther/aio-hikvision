@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
@@ -44,6 +45,14 @@ def read_time(written: str | None, offset: timedelta) -> datetime | None:
     except ValueError:
         return None
     return wall.replace(tzinfo=UTC) - offset
+
+
+def starting_at(playback_uri: str, moment: datetime, offset: timedelta) -> str | None:
+    """Return the playback address of a recording from ``moment`` on; None when it has no start."""
+    if "starttime=" not in playback_uri:
+        return None
+    stamp = f"{moment.astimezone(UTC) + offset:%Y%m%dT%H%M%SZ}"
+    return re.sub(r"starttime=[^&]*", f"starttime={stamp}", playback_uri, count=1)
 
 
 def wall_offset(local_time: str | None, now: datetime) -> timedelta:

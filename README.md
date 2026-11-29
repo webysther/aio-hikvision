@@ -2,8 +2,7 @@
 
 **English** · [中文](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/README.it.md)
 
-Talk to Hikvision cameras, recorders and door stations from asyncio. Typed, without
-Home Assistant, and only the parts you install.
+Talk to Hikvision cameras, recorders and door stations from asyncio. Typed and only the parts you install.
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -446,7 +445,11 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 The tests never reach a device: they run against doubles of the measured ones
-(`tests/fakes`), with anonymized answers.
+(`tests/fakes`), with anonymized answers. To try a real one, copy `.env.example` to `.env`
+(git ignores it), fill in its address and account, and run `uv run pytest -m device -s`:
+those tests only read (any request that could change the device fails before it leaves), and
+print what they measured. The examples above read the same variables: `set -a; . ./.env; set +a`
+exports them to your shell.
 
 ## License
 
@@ -454,8 +457,12 @@ MIT, except the parts derived from
 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), by yannik2480 and its
 contributors, which keep its
 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
-and were changed for this library: the ISAPI layer (`aiohikvision.isapi.wire`,
-`aiohikvision.isapi.model`), the digest authentication (`aiohikvision.auth.digest`), and,
-in the tests, the fake ISAPI device with its answers (`tests/fakes`) and the tests of
-`aiohikvision.isapi`. Hikvision is a trademark of its owner; this project is not
+and were changed for this library: the ISAPI layer (`aiohikvision.isapi.wire`), the
+digest authentication (`aiohikvision.auth.digest`), what came from its device model
+(`aiohikvision.services.settings`, the parts of `aiohikvision.services.intercom` that read
+capabilities, inputs, outputs, two-way audio and the access log, `aiohikvision.services`
+`._write`, `.health`, `.linkage` and `.scrambling`, `aiohikvision.parsers.ids` and
+`.vocabulary`, `aiohikvision.media.program_stream`), and, in the tests, the fake ISAPI device
+with its answers (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) and the tests of
+`aiohikvision.isapi` and of those services. Hikvision is a trademark of its owner; this project is not
 affiliated with it.

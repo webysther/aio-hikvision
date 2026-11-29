@@ -147,7 +147,7 @@ class Coverage(CodedEnum):
     SERVICE = "service"
     """A service of :class:`~aiohikvision.Device`."""
     DOOR_STATION = "door_station"
-    """``DoorStation`` and ``aiohikvision.isapi.model``, moving onto ``Device``."""
+    """``DoorStation`` and the services of ``Device``."""
     NONE = "none"
     """Not yet: a report of such a device shows what to build."""
 

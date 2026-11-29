@@ -1,4 +1,4 @@
-"""G.711: the reference encoders, as audioop and the browser microphone have them."""
+"""G.711 with audioop: the same codes as the reference encoders, and back."""
 
 from __future__ import annotations
 
@@ -7,30 +7,36 @@ import struct
 
 import pytest
 
-from aiohikvision.media.g711 import PCMA, PCMU, a_law, encode, frames, mu_law, table, tone
+from aiohikvision.media.g711 import PCMA, PCMU, decode, encode, frames, tone
+
+EVERY_SAMPLE = struct.pack("<65536h", *range(-32768, 32768))
 
 
 def test_every_sample_as_the_reference() -> None:
-    """The tables match audioop's lin2ulaw and lin2alaw (hashes pinned by the card's tests too)."""
-    assert hashlib.sha256(table(PCMU)).hexdigest() == (
+    """The codes of every 16-bit sample: the hashes the card's tests pin too."""
+    assert hashlib.sha256(encode(EVERY_SAMPLE, PCMU)).hexdigest() == (
         "81d633c9e6972a18c74a58720b96cb8ca0bdd096d4060b646dd708c3b846019a"
     )
-    assert hashlib.sha256(table(PCMA)).hexdigest() == (
+    assert hashlib.sha256(encode(EVERY_SAMPLE, PCMA)).hexdigest() == (
         "38488f6fd710f4686360edc4d38639f96c491595ef93f8eb8d62d5e07ca6ce7b"
     )
 
 
-def test_silence() -> None:
-    """Zero is each law's silence."""
-    assert mu_law(0) == 0xFF
-    assert a_law(0) == 0xD5
-
-
 def test_encode() -> None:
-    """PCM in, one code per sample out; an odd last byte is left out."""
+    """PCM in, one code per sample out; zero is each law's silence; an odd last byte is left out."""
     pcm = struct.pack("<3h", 0, 32767, -32768) + b"\x01"
-    assert encode(pcm) == bytes([0xFF, mu_law(32767), mu_law(-32768)])
-    assert encode(pcm, PCMA) == bytes([0xD5, a_law(32767), a_law(-32768)])
+    assert encode(pcm) == bytes([0xFF, 0x80, 0x00])
+    assert encode(pcm, PCMA) == bytes([0xD5, 0xAA, 0x2A])
+
+
+@pytest.mark.parametrize("payload_type", [PCMU, PCMA])
+def test_decode(payload_type: int) -> None:
+    """Back to PCM: each code to its sample, close to what was encoded."""
+    pcm = struct.pack("<3h", 0, 1000, -1000)
+    samples = struct.unpack("<3h", decode(encode(pcm, payload_type), payload_type))
+    assert [abs(back - sample) <= 32 for back, sample in zip(samples, (0, 1000, -1000), strict=True)] == [
+        True
+    ] * 3
 
 
 def test_tone() -> None:

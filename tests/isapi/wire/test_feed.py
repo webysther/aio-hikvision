@@ -6,13 +6,13 @@ from datetime import UTC, datetime, timedelta
 import aiohttp
 from aiohttp.test_utils import TestServer
 
-from aiohikvision.isapi.model.vocabulary import Kind, canonical
 from aiohikvision.isapi.wire.feed import (
     AlarmFeed,
     MultipartSplitter,
     frame_from_part,
 )
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.parsers.vocabulary import Kind, canonical
 from tests.fakes.isapi import FakeIsapiDevice, event_xml, xml_part
 
 

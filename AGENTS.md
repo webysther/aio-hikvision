@@ -72,11 +72,17 @@ src/aiohikvision/
   services/      one class per domain of ISAPI (system.py System, streaming.py
                  Streaming, events.py Events, io.py IO, detections.py Detections,
                  storage.py Storage, media.py Recordings, Image, Ptz,
-                 intercom.py Intercom and CallStatus), I/O only;
-                 _switch.py flips a document's
-                 enabled and writes the rest back untouched; events.py also holds
-                 EventStates, the pure state of each event                     [isapi]
-  parsers/       the documents of a domain as models, without I/O              [isapi]
+                 settings/ Settings and Setting (typed: bool, int or an option;
+                 one module per source: image, audio, doors, access, speaker,
+                 signals, park), intercom/ Intercom and CallStatus (with the
+                 door station's capabilities, inputs, outputs, two-way audio
+                 and access log), health.py, linkage.py, scrambling.py), I/O
+                 only; _switch.py flips a document's enabled and writes the rest
+                 back untouched; _write.py patches and reads back
+                 (VerifyMismatch); events.py also holds EventStates, the pure
+                 state of each event                                           [isapi]
+  parsers/       the documents of a domain as models, without I/O; ids.py (ids
+                 safe in a path), vocabulary.py (event types)                  [isapi]
   models/        frozen models: identity.py Identity, firmware.py Firmware,
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
@@ -103,12 +109,13 @@ src/aiohikvision/
                  LiveHub and LiveView: one session per stream shared by its
                  viewers, what WebCodecs takes (a new viewer starts from the
                  last key picture)
-  media/         g711.py: reference µ-law and A-law encoders, tones, frames;
+  media/         g711.py: µ-law and A-law with audioop (audioop-lts), tones,
+                 frames; program_stream.py: a downloaded recording's head, for
+                 FFmpeg;
                  webcodecs.py DecoderConfig, AudioConfig, VideoChunk,
                  AudioChunk, the codec strings of H.264 and H.265 (pure)
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
-                 link, faults, the event feed, XML) and model/ (discovery and
-                 features); model/features/talk.py TwoWayAudio
+                 link, faults, the event feed, XML)
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
@@ -201,7 +208,8 @@ CI tests). `npx prettier --check .` checks the YAML.
 
 CI runs the same on Python 3.13 and 3.14, and installs the package without
 extras once (`lean`). Warnings are errors in pytest. The code inherited from
-Hikvision Bridge (`isapi/`, `auth/digest.py`) has some rules relaxed per file in
+Hikvision Bridge (`isapi/`, `auth/digest.py`, and the services that came from its
+model, listed in `pyproject.toml`) has some rules relaxed per file in
 `pyproject.toml`, to be tightened one at a time; the coverage floor is the total
 measured when it moved (77%), while the library's own code stays at 100%.
 
@@ -209,7 +217,11 @@ measured when it moved (77%), while the library's own code stays at 100%.
 
 - Never reach a device: `tests/fakes` holds the doubles of the measured ones (the SIP
   side of a door station on loopback, an ISAPI device over HTTP with digest
-  authentication, the two-way audio endpoint).
+  authentication, the two-way audio endpoint). The one exception is `tests/device`, run
+  only with `pytest -m device` and the account of `.env` (`.env.example`; git ignores
+  `.env`): read-only, a guard fails any request that could change the device before it
+  leaves (`tests/device/test_guard.py`). An agent runs them only when the maintainer has
+  filled `.env`, and never prints the account.
 - `tests/fakes/fixtures` holds answers of real devices, anonymized and otherwise
   unmodified: they guard the formats. Never edit them by hand; add a new profile from
   a new capture, anonymized as the ground rules say.

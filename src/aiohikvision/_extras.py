@@ -17,12 +17,12 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     # is read by a guarded parser that refuses DTDs (isapi.wire.xmlview). Home Assistant does
     # not ship it, and checks only the version of a requirement, not its extras.
     "isapi": ("aiohttp", "yarl"),
-    "rtp": (),
+    "rtp": ("audioop",),
     "rtsp": ("av",),
     "sip": ("aiosipua",),
     "scrambling": ("cryptography",),
 }
-"""The modules each part needs to import (``[rtp]`` needs none)."""
+"""The modules each part needs to import."""
 
 
 def require(extra: str) -> None:
