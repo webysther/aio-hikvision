@@ -46,23 +46,8 @@ class VideoFrameAssembler:
         units = nal_units(frame.data)
         if not units:
             return []
-
-        present: set[int] = set()
-        for unit in units:
-            kind = unit[0] & 0x1F
-            if kind in (H264_SPS, H264_PPS):
-                self._parameter_sets[kind] = START_CODE + unit
-                present.add(kind)
-
-        codec = video_codec("h264", frame.data)
-        config_changed = False
-        if codec is not None:
-            config = DecoderConfig(codec)
-            config_changed = config != self._config
-            self._config = config
-            if config_changed:
-                self._started = False
-
+        present = self._remember_parameter_sets(units)
+        config_changed = self._update_config(frame.data)
         keyframe = any(unit[0] & 0x1F == H264_IDR for unit in units)
         picture = any(unit[0] & 0x1F in H264_VCL_TYPES for unit in units)
         if self._config is None:
@@ -75,21 +60,44 @@ class VideoFrameAssembler:
         if keyframe:
             self._started = True
 
-        data = frame.data
-        if keyframe:
-            prefix = b"".join(
-                self._parameter_sets[kind]
-                for kind in (H264_SPS, H264_PPS)
-                if kind not in present and kind in self._parameter_sets
-            )
-            data = prefix + data
-
+        data = self._picture_data(frame.data, present) if keyframe else frame.data
         first = self._first_timestamp
         if first is None:
             first = self._first_timestamp = frame.timestamp
         timestamp = ((frame.timestamp - first) & 0xFFFFFFFF) * 1_000_000 // VIDEO_CLOCK_RATE
         items.append(VideoChunk(timestamp, keyframe, data))
         return items
+
+    def _remember_parameter_sets(self, units: list[bytes]) -> set[int]:
+        """Cache SPS/PPS from this access unit and say which ones it carries."""
+        present: set[int] = set()
+        for unit in units:
+            kind = unit[0] & 0x1F
+            if kind in (H264_SPS, H264_PPS):
+                self._parameter_sets[kind] = START_CODE + unit
+                present.add(kind)
+        return present
+
+    def _update_config(self, data: bytes) -> bool:
+        """Update the WebCodecs codec when an access unit carries a new SPS."""
+        codec = video_codec("h264", data)
+        if codec is None:
+            return False
+        config = DecoderConfig(codec)
+        changed = config != self._config
+        self._config = config
+        if changed:
+            self._started = False
+        return changed
+
+    def _picture_data(self, data: bytes, present: set[int]) -> bytes:
+        """Prefix cached parameter sets that a WebCodecs decoder needs at a keyframe."""
+        prefix = b"".join(
+            self._parameter_sets[kind]
+            for kind in (H264_SPS, H264_PPS)
+            if kind not in present and kind in self._parameter_sets
+        )
+        return prefix + data
 
 
 class H264RtpReceiver:

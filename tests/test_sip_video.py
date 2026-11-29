@@ -9,23 +9,22 @@ import tempfile
 import threading
 from fractions import Fraction
 from pathlib import Path
+from typing import TYPE_CHECKING, Self, cast
 from unittest.mock import AsyncMock
-from typing import TYPE_CHECKING
 
 import pytest
 from aiortc.rtp import RTCP_PSFB_FIR, RTCP_PSFB_PLI, RtcpPacket, RtcpPsfbPacket
 
 from aiohikvision.media.webcodecs import DecoderConfig, VideoChunk
-from aiohikvision.rtp.video import H264RtpReceiver
 from aiohikvision.sip.video import (
     AiortcVideoCall,
     PyAvVideoCall,
+    _free_udp_pair,
     _RelayProtocol,
-    _VideoRtcpProtocol,
-    _VideoRtpProtocol,
     _report_pyav_start,
     _settle_ready,
-    _free_udp_pair,
+    _VideoRtcpProtocol,
+    _VideoRtpProtocol,
 )
 
 if TYPE_CHECKING:
@@ -60,16 +59,16 @@ class _DatagramCapture(asyncio.DatagramTransport):
     def __init__(self) -> None:
         self.sent: list[tuple[bytes, tuple[str, int]]] = []
 
-    def sendto(self, data: bytes, addr: tuple[str, int] | None = None) -> None:
-        assert addr is not None
-        self.sent.append((data, addr))
+    def sendto(self, data: bytes | bytearray | memoryview[int], addr: object = None) -> None:
+        assert isinstance(addr, tuple)
+        self.sent.append((bytes(data), cast("tuple[str, int]", addr)))
 
 
 class _BusyPortSocket:
     def __init__(self) -> None:
         self.port = 0
 
-    def __enter__(self) -> _BusyPortSocket:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_args: object) -> None:
@@ -79,14 +78,15 @@ class _BusyPortSocket:
         if address[1] == 0:
             self.port = 40_000
             return
-        raise OSError("port unavailable")
+        error = OSError("port unavailable")
+        raise error
 
     def getsockname(self) -> tuple[str, int]:
         return "127.0.0.1", self.port
 
 
 class _MaxPortSocket(_BusyPortSocket):
-    def bind(self, address: tuple[str, int]) -> None:
+    def bind(self, _address: tuple[str, int]) -> None:
         self.port = 0xFFFF
 
 
@@ -131,7 +131,7 @@ class _FakeContainer:
         self.demux_started = demux_started
         self.demux_release = demux_release
 
-    def __enter__(self) -> _FakeContainer:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(
@@ -161,6 +161,7 @@ def rtp_datagram(
     ssrc: int = 7,
     marker: bool = False,
 ) -> bytes:
+    """Build an RTP/H.264 datagram for protocol tests."""
     second = payload_type | (0x80 if marker else 0)
     return struct.pack("!BBHII", 0x80, second, sequence, timestamp, ssrc) + payload
 
@@ -316,7 +317,7 @@ def test_pyav_relays_filter_hosts_and_payloads() -> None:
     assert source_ssrcs == [9]
 
     no_transport = _RelayProtocol({"192.0.2.10"}, target)
-    no_transport.connection_made(object())
+    no_transport.connection_made(cast("asyncio.BaseTransport", object()))
     no_transport.datagram_received(b"RTCP", ("192.0.2.10", 5005))
 
     rtcp_relay = _RelayProtocol({"192.0.2.10"}, target)
@@ -372,7 +373,7 @@ async def test_pyav_start_cleans_up_if_a_relay_socket_fails(
         lambda _item: None,
     )
     try:
-        with pytest.raises(OSError):
+        with pytest.raises(OSError, match="bind failed"):
             await video.start()
         assert video._temporary is None
         assert video.local_rtp_port == 0
@@ -453,12 +454,13 @@ async def test_pyav_reader_reports_missing_stream_and_open_errors(
     missing_ready: asyncio.Future[None] = loop.create_future()
     video._temporary = tempfile.TemporaryDirectory()
     video._read(Path("unused.sdp"), missing_ready, loop)
-    with pytest.raises(RuntimeError, match="No H.264 stream"):
+    with pytest.raises(RuntimeError, match=r"No H\.264 stream"):
         await missing_ready
     assert video._temporary is None
 
     def fail_open(*_args: object, **_kwargs: object) -> _FakeContainer:
-        raise OSError("SDP open failed")
+        error = OSError("SDP open failed")
+        raise error
 
     monkeypatch.setattr("aiohikvision.sip.video.av.open", fail_open)
     failed_ready: asyncio.Future[None] = loop.create_future()

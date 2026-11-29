@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 import struct
 from typing import TYPE_CHECKING
-from unittest.mock import Mock
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
-from aiosipua import SipMessage, SipRequest
-from aiosipua.sdp import MediaDescription, SdpMessage, parse_sdp
+from aiosipua import SipMessage, SipRequest, SipUAS
+from aiosipua.sdp import SdpMessage, parse_sdp
+from aiosipua.sdp_negotiate import negotiate_sdp as _real_negotiate_sdp
 
 from aiohikvision import (
     AudioSender,
@@ -27,14 +27,13 @@ from aiohikvision import (
     VideoSource,
 )
 from aiohikvision.behaviours import PacketTime
-from aiohikvision.sip.profiles import SipPeerProfile
 from aiohikvision.sip.calls import (
     _answer,
     _first_g711,
     _first_h264,
     _rtcp_address,
-    negotiate_sdp as _real_negotiate_sdp,
 )
+from aiohikvision.sip.profiles import SipPeerProfile
 from aiohikvision.sip.video import AiortcVideoCall
 from tests.fakes import FULL_OFFER, FakeDoorStation
 from tests.fakes.door import G711_OFFER
@@ -456,11 +455,13 @@ async def test_video_is_received_by_the_selected_backend(video_source: VideoSour
         await server.calls.stop()
 
 
-async def test_server_start_with_fixed_port_and_waits_for_media_tasks() -> None:
+async def test_server_start_with_fixed_port_and_waits_for_media_tasks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A configured SIP port is retained and pending cleanup tasks are joined."""
     server = CallServer(Transport(local_addr=(HOST, 5061)), advertise=HOST)
-    server._uas.start = AsyncMock()
-    server._uas.stop = AsyncMock()
+    monkeypatch.setattr(SipUAS, "start", AsyncMock())
+    monkeypatch.setattr(SipUAS, "stop", AsyncMock())
     await server.start()
     assert server._uas.advertised_addr == (HOST, 5061)
 
@@ -659,13 +660,14 @@ async def test_answer_failure_closes_audio_and_started_video(
     await until(lambda: server.calls.current(HOST) is not None)
     closed: list[bool] = []
     real_close = AiortcVideoCall.close
+    error = RuntimeError("SDP answer failed")
 
     async def close_video(video: AiortcVideoCall) -> None:
         closed.append(True)
         await real_close(video)
 
     def fail_answer(*_args: object, **_kwargs: object) -> object:
-        raise RuntimeError("SDP answer failed")
+        raise error
 
     monkeypatch.setattr(AiortcVideoCall, "close", close_video)
     monkeypatch.setattr("aiohikvision.sip.calls._answer", fail_answer)
@@ -726,9 +728,10 @@ async def test_audio_start_failure_closes_microphone_without_video(
     fake = door.call("REDACTED")
     await until(lambda: server.calls.current(HOST) is not None)
     closed: list[bool] = []
+    error = RuntimeError("audio bind failed")
 
     async def fail_start(_sender: AudioSender) -> None:
-        raise RuntimeError("audio bind failed")
+        raise error
 
     async def close(_sender: AudioSender) -> None:
         closed.append(True)
