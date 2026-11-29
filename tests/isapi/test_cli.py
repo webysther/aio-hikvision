@@ -7,7 +7,7 @@ import json
 from typing import TYPE_CHECKING
 
 from aiohikvision import VideoChunk
-from aiohikvision.__main__ import PASSWORD_VARIABLE, LiveTally, main, run_report
+from aiohikvision.__main__ import DEVICE_PASSWORD_VARIABLE, PASSWORD_VARIABLE, LiveTally, main, run_report
 from aiohikvision.media.webcodecs import h264_codec
 from tests.fakes import FakeIsapiDevice, FakeRtspServer
 from tests.fakes.rtsp import SPS
@@ -80,6 +80,7 @@ async def test_what_was_not_recognised_is_printed(
 def test_the_password_is_asked_for(monkeypatch: pytest.MonkeyPatch) -> None:
     """Without the variable the password is asked for, never taken from the command line."""
     monkeypatch.delenv(PASSWORD_VARIABLE, raising=False)
+    monkeypatch.delenv(DEVICE_PASSWORD_VARIABLE, raising=False)
     asked: list[str] = []
 
     def getpass(prompt: str) -> str:

@@ -63,6 +63,7 @@ class PtzCapability:
 
     @property
     def directions(self) -> list[str]:
+        """Return the directions supported by this PTZ capability."""
         directions: list[str] = []
         if self.pan_tilt:
             directions.extend(("pan_left", "pan_right", "tilt_up", "tilt_down"))

@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-import time
 from typing import TYPE_CHECKING, Final
 
 from aiohikvision.behaviours import SearchClock
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument
-from aiohikvision.models.media import PtzCapability
+from aiohikvision.models.media import PtzCapability, Recording
 from aiohikvision.parsers.media import (
     DAYS,
     DOWNLOAD,
@@ -42,8 +42,8 @@ if TYPE_CHECKING:
 
     from aiohikvision.behaviours import Behaviours
     from aiohikvision.isapi.wire.link import IsapiLink
-    from aiohikvision.models.media import ImageSetting, Preset, Recording
     from aiohikvision.isapi.wire.xmlview import XmlNode
+    from aiohikvision.models.media import ImageSetting, Preset
 
     Searcher = Callable[[str, datetime, datetime], Awaitable[tuple[Recording, ...]]]
 
@@ -61,9 +61,7 @@ FULL_SEARCH_SECONDS: Final = 600
 SEARCHES_KEPT: Final = 8
 
 
-def basis_of(
-    newest_end: datetime | None, now: datetime, wall: timedelta
-) -> bool | None:
+def basis_of(newest_end: datetime | None, now: datetime, wall: timedelta) -> bool | None:
     """Tell real UTC from wall time when a recording end is near either present."""
     if newest_end is None or abs(wall) <= 2 * NOW_TOLERANCE:
         return None
@@ -76,19 +74,14 @@ def basis_of(
     return None
 
 
-def basis_from_events(
-    found: Iterable[Recording], events: Iterable[datetime], wall: timedelta
-) -> bool | None:
+def basis_from_events(found: Iterable[Recording], events: Iterable[datetime], wall: timedelta) -> bool | None:
     """Tell the recording clock from which side of its wall offset holds more event times."""
     if abs(wall) <= 2 * NOW_TOLERANCE:
         return None
     clips = tuple(found)
 
     def held(moment: datetime) -> bool:
-        return any(
-            item.start - EVENT_TOLERANCE <= moment <= item.end + EVENT_TOLERANCE
-            for item in clips
-        )
+        return any(item.start - EVENT_TOLERANCE <= moment <= item.end + EVENT_TOLERANCE for item in clips)
 
     utc_count = wall_count = 0
     for moment in events:
@@ -113,16 +106,9 @@ class _Searched:
     full: float
     task: asyncio.Task[tuple[Recording, ...]]
 
-    def covers(
-        self, track: str, start: datetime, end: datetime, wall: timedelta
-    ) -> bool:
+    def covers(self, track: str, start: datetime, end: datetime, wall: timedelta) -> bool:
         until = self.end if self.end < self.at else datetime.max.replace(tzinfo=UTC)
-        return (
-            self.track == track
-            and self.wall == wall
-            and self.start <= start
-            and end <= until
-        )
+        return self.track == track and self.wall == wall and self.start <= start and end <= until
 
 
 CHUNK: Final = 64 * 1024
@@ -165,9 +151,7 @@ class Recordings:
             raise
         return parse_days(reply.xml())
 
-    async def search(
-        self, track: str, start: datetime, end: datetime
-    ) -> tuple[Recording, ...]:
+    async def search(self, track: str, start: datetime, end: datetime) -> tuple[Recording, ...]:
         """Return the recordings of a track that overlap a period, oldest first."""
         await self.learn_basis(track)
         return await self._search(track, start, end, await self.wall_offset())
@@ -177,7 +161,7 @@ class Recordings:
         if not self._events or received - self._events[-1] >= EVENT_SPACING:
             self._events.append(received)
 
-    def fix_basis(self, utc: bool | None) -> None:
+    def fix_basis(self, *, utc: bool | None) -> None:
         """Set the recording clock explicitly, or resume learning when ``None``."""
         self._fixed_basis = utc
 
@@ -191,10 +175,7 @@ class Recordings:
 
     async def learn_basis(self, track: str) -> None:
         """Infer whether search timestamps are UTC or the device's wall clock."""
-        if (
-            self.behaviours.search_clock is SearchClock.UTC
-            or self._fixed_basis is not None
-        ):
+        if self.behaviours.search_clock is SearchClock.UTC or self._fixed_basis is not None:
             return
         if self._basis_task is not None and not self._basis_task.done():
             await asyncio.shield(self._basis_task)
@@ -211,9 +192,7 @@ class Recordings:
         self._basis_task = asyncio.create_task(self._look_for_basis(track, now, events))
         await asyncio.shield(self._basis_task)
 
-    async def _look_for_basis(
-        self, track: str, now: datetime, events: list[datetime]
-    ) -> None:
+    async def _look_for_basis(self, track: str, now: datetime, events: list[datetime]) -> None:
         wall = await self._clock()
         if abs(wall) <= 2 * NOW_TOLERANCE:
             return
@@ -236,12 +215,8 @@ class Recordings:
         seen: set[str] = set()
         position = 0
         while True:
-            question = search_document(
-                track, isapi_time(start, offset), isapi_time(end, offset), position
-            )
-            page, more = parse_search(
-                (await self.link.call("POST", SEARCH, body=question)).xml(), offset
-            )
+            question = search_document(track, isapi_time(start, offset), isapi_time(end, offset), position)
+            page, more = parse_search((await self.link.call("POST", SEARCH, body=question)).xml(), offset)
             position += len(page)
             fresh = [recording for recording in page if recording.uri not in seen]
             seen.update(recording.uri for recording in fresh)
@@ -251,17 +226,15 @@ class Recordings:
                 if recording.end > start and recording.start < end
             )
             if not more or not page or not fresh:
-                return tuple(
-                    sorted(found.values(), key=lambda recording: recording.start)
-                )
+                return tuple(sorted(found.values(), key=lambda recording: recording.start))
 
     async def recent_search(
         self,
         track: str,
         start: datetime,
         end: datetime,
-        fresh: bool = False,
         *,
+        fresh: bool = False,
         full_search_seconds: float = FULL_SEARCH_SECONDS,
         searcher: Searcher | None = None,
     ) -> tuple[Recording, ...]:
@@ -273,23 +246,13 @@ class Recordings:
             kept = [
                 item
                 for item in self._searched
-                if not (
-                    item.task.done()
-                    and (item.task.cancelled() or item.task.exception())
-                )
+                if not (item.task.done() and (item.task.cancelled() or item.task.exception()))
                 and now - item.began < PAST_SEARCH_SECONDS
             ]
             for item in reversed(kept):
-                age = (
-                    RECENT_SEARCH_SECONDS
-                    if item.end >= item.at - NOW_TOLERANCE
-                    else PAST_SEARCH_SECONDS
-                )
+                age = RECENT_SEARCH_SECONDS if item.end >= item.at - NOW_TOLERANCE else PAST_SEARCH_SECONDS
                 if (
-                    fresh
-                    and not item.task.done()
-                    or not fresh
-                    and now - item.began < age
+                    (fresh and not item.task.done()) or (not fresh and now - item.began < age)
                 ) and item.covers(track, start, end, wall):
                     task = item.task
                     break
@@ -301,8 +264,7 @@ class Recordings:
                         for item in reversed(kept)
                         if item.task.done()
                         and item.end >= item.at - NOW_TOLERANCE
-                        and (item.track, item.start, item.end, item.wall)
-                        == (track, start, end, wall)
+                        and (item.track, item.start, item.end, item.wall) == (track, start, end, wall)
                         and now - item.full < full_search_seconds
                     ),
                     None,
@@ -310,17 +272,18 @@ class Recordings:
                 if fresh and base is not None and end >= at - NOW_TOLERANCE:
                     since = max(start, base.at - NOW_TOLERANCE)
                     task = asyncio.create_task(
-                        self._added(
-                            track, start, end, base.task.result(), since, wall, searcher
-                        )
+                        self._added(track, start, end, base.task.result(), since, wall, searcher)
                     )
                     full = base.full
+                elif searcher is not None:
+
+                    async def run_searcher() -> tuple[Recording, ...]:
+                        return await searcher(track, start, end)
+
+                    task = asyncio.create_task(run_searcher())
+                    full = now
                 else:
-                    task = asyncio.create_task(
-                        searcher(track, start, end)
-                        if searcher is not None
-                        else self.search(track, start, end)
-                    )
+                    task = asyncio.create_task(self.search(track, start, end))
                     full = now
                 kept.append(_Searched(track, start, end, wall, at, now, full, task))
                 self._searched = kept[-SEARCHES_KEPT:]
@@ -349,20 +312,14 @@ class Recordings:
         merged.update((key(item), item) for item in added)
         return tuple(
             sorted(
-                (
-                    item
-                    for item in merged.values()
-                    if item.end > start and item.start < end
-                ),
+                (item for item in merged.values() if item.end > start and item.start < end),
                 key=lambda item: item.start,
             )
         )
 
     async def download(self, recording: Recording) -> AsyncIterator[bytes]:
         """Yield a recorded file, a piece at a time, as the device sends it."""
-        async with self.link.open_stream(
-            DOWNLOAD, body=download_document(recording.uri)
-        ) as response:
+        async with self.link.open_stream(DOWNLOAD, body=download_document(recording.uri)) as response:
             async for chunk in response.content.iter_chunked(CHUNK):
                 yield chunk
 
@@ -389,18 +346,12 @@ class Image:
         """Return each setting of a channel's picture, with its range or choices and its value."""
         for root in (IMAGE, RELAYED_IMAGE):
             path = root.format(channel=channel)
-            capabilities = await self.link.read_xml(
-                f"{path}/capabilities", optional=True
-            )
+            capabilities = await self.link.read_xml(f"{path}/capabilities", optional=True)
             if capabilities is not None:
-                return parse_image(
-                    capabilities, await self.link.read_xml(path, optional=True)
-                )
+                return parse_image(capabilities, await self.link.read_xml(path, optional=True))
         return ()
 
-    async def set(
-        self, setting: ImageSetting, value: str | int, channel: int = 1
-    ) -> None:
+    async def set(self, setting: ImageSetting, value: str | int, channel: int = 1) -> None:
         """Change one setting; the rest of its section is written back as the device has it."""
         for root in (IMAGE, RELAYED_IMAGE):
             path = f"{root.format(channel=channel)}/{image_resource(setting.section)}"
@@ -415,9 +366,7 @@ class Image:
 
     async def privacy_mask(self, channel: int = 1) -> bool | None:
         """Return whether the privacy mask hides parts of the picture; None without one."""
-        document = await self.link.read_xml(
-            PRIVACY_MASK.format(channel=channel), optional=True
-        )
+        document = await self.link.read_xml(PRIVACY_MASK.format(channel=channel), optional=True)
         return None if document is None else document.flag("enabled")
 
     async def set_privacy_mask(self, channel: int = 1, *, on: bool) -> None:
@@ -469,24 +418,16 @@ class Ptz:
     async def presets(self, channel: int = 1) -> tuple[Preset, ...]:
         """Return the presets set on a channel."""
         return parse_presets(
-            await self.link.read_xml(
-                f"{PTZ.format(channel=channel)}/presets", optional=True
-            )
+            await self.link.read_xml(f"{PTZ.format(channel=channel)}/presets", optional=True)
         )
 
     async def goto(self, preset: int, channel: int = 1) -> None:
         """Turn a channel to a preset."""
-        await self.link.write_xml(
-            f"{PTZ.format(channel=channel)}/presets/{preset}/goto", ""
-        )
+        await self.link.write_xml(f"{PTZ.format(channel=channel)}/presets/{preset}/goto", "")
 
-    async def move(
-        self, channel: int = 1, *, pan: int = 0, tilt: int = 0, zoom: int = 0
-    ) -> None:
+    async def move(self, channel: int = 1, *, pan: int = 0, tilt: int = 0, zoom: int = 0) -> None:
         """Move a channel on until told to stop: each speed from -100 to 100."""
-        await self.link.write_xml(
-            f"{PTZ.format(channel=channel)}/continuous", move_document(pan, tilt, zoom)
-        )
+        await self.link.write_xml(f"{PTZ.format(channel=channel)}/continuous", move_document(pan, tilt, zoom))
 
     async def stop(self, channel: int = 1) -> None:
         """Stop a channel's move."""

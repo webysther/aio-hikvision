@@ -21,8 +21,7 @@ if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.capabilities import Capabilities
     from aiohikvision.models.identity import Identity
-    from aiohikvision.models.system import Holiday, Protocol
-    from aiohikvision.models.system import ProxyChannel
+    from aiohikvision.models.system import Holiday, Protocol, ProxyChannel
 
 
 class System:
@@ -38,9 +37,7 @@ class System:
 
     async def capabilities(self) -> Capabilities:
         """Return what the device says it can do; a device that does not say has UNKNOWN domains."""
-        return parse_capabilities(
-            await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True)
-        )
+        return parse_capabilities(await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True))
 
     async def protocols(self) -> tuple[Protocol, ...]:
         """Return the protocols the device is reached by, with their ports."""
@@ -48,9 +45,7 @@ class System:
 
     async def proxy_channels(self) -> tuple[ProxyChannel, ...]:
         """Return the cameras a recorder reaches through its input proxy channels."""
-        return parse_proxy_channels(
-            await self.link.read_xml(PROXY_CHANNELS, optional=True)
-        )
+        return parse_proxy_channels(await self.link.read_xml(PROXY_CHANNELS, optional=True))
 
     async def holidays(self) -> tuple[Holiday, ...]:
         """Return the holidays of the device's schedules; none when it has no holidays."""

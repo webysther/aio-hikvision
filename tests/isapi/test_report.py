@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 
-from aiohikvision import Device, Domain
+from aiohikvision import Device, Domain, __version__
 from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.report import NEVER_READ, REPORT_PATHS, Coverage, Outcome, readable
@@ -57,7 +57,7 @@ async def test_a_report_shares_nothing_of_a_home(
         assert address.startswith(DOCUMENTATION), address
     assert {method for method, _ in fake.requests} == {"GET"}
     assert all(readable(path) for _, path in fake.requests)
-    assert report.library == "0.2.0"
+    assert report.library == __version__
 
 
 async def test_what_a_door_station_report_says(serve: Serve, session: aiohttp.ClientSession) -> None:

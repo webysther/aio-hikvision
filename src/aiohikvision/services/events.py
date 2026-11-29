@@ -73,9 +73,7 @@ class Events:
     async def channel_capabilities(self) -> dict[int, tuple[str, ...]]:
         """Return event types each video channel advertises, whether or not it notifies them."""
         return parse_channel_capabilities(
-            await self.link.read_xml(
-                "/ISAPI/Event/channels/capabilities", optional=True
-            )
+            await self.link.read_xml("/ISAPI/Event/channels/capabilities", optional=True)
         )
 
     async def _from_triggers(self) -> tuple[EventSource, ...]:
@@ -88,30 +86,20 @@ class Events:
                 return ()
             # Some cameras fail on the list without storage, and still say what they notify
             return await self._from_cap()
-        return tuple(
-            dict.fromkeys(
-                trigger.source for trigger in triggers if trigger.methods & NOTIFYING
-            )
-        )
+        return tuple(dict.fromkeys(trigger.source for trigger in triggers if trigger.methods & NOTIFYING))
 
     async def _from_cap(self) -> tuple[EventSource, ...]:
         return parse_triggers_cap(await self.link.read_xml(TRIGGERS_CAP, optional=True))
 
     async def alarm_servers(self) -> tuple[AlarmServer, ...]:
         """Return where the device posts its events over HTTP."""
-        return parse_alarm_servers(
-            await self.link.read_xml(ALARM_SERVERS, optional=True)
-        )
+        return parse_alarm_servers(await self.link.read_xml(ALARM_SERVERS, optional=True))
 
     async def set_alarm_server(self, server: AlarmServer) -> None:
         """Point the device's HTTP notifications (its ``id``) at a server."""
-        await self.link.write_xml(
-            f"{ALARM_SERVERS}/{server.id}", alarm_server_document(server)
-        )
+        await self.link.write_xml(f"{ALARM_SERVERS}/{server.id}", alarm_server_document(server))
 
-    def feed(
-        self, on_frame: Callable[[Frame], None], on_state: StateHandler
-    ) -> AlarmFeed | None:
+    def feed(self, on_frame: Callable[[Frame], None], on_state: StateHandler) -> AlarmFeed | None:
         """Return the alert stream of the device, to run; None when it has none."""
         if self.behaviours.alert_stream is AlertStream.NONE:
             return None
@@ -123,10 +111,7 @@ def describe(sources: Iterable[EventSource]) -> str:
     channels: dict[str, list[int]] = {}
     for source in sources:
         channels.setdefault(source.type, []).append(source.channel)
-    return (
-        ", ".join(f"{event} {_runs(numbers)}" for event, numbers in channels.items())
-        or "none"
-    )
+    return ", ".join(f"{event} {_runs(numbers)}" for event, numbers in channels.items()) or "none"
 
 
 def _runs(numbers: list[int]) -> str:
@@ -137,9 +122,7 @@ def _runs(numbers: list[int]) -> str:
             runs[-1].append(number)
         else:
             runs.append([number])
-    return ",".join(
-        f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]) for run in runs
-    )
+    return ",".join(f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]) for run in runs)
 
 
 def source_of(frame: Frame) -> EventSource | None:
@@ -147,11 +130,7 @@ def source_of(frame: Frame) -> EventSource | None:
     if frame.heartbeat:
         return None
     channel = next(
-        (
-            int(raw)
-            for raw in (frame.channel_id, frame.port_id)
-            if raw and raw.isdecimal()
-        ),
+        (int(raw) for raw in (frame.channel_id, frame.port_id) if raw and raw.isdecimal()),
         0,
     )
     return EventSource(frame.raw_type.lower(), channel or 1)
@@ -163,9 +142,7 @@ class EventStates:
     No I/O: each frame carries its time, and :meth:`expire` is given the time.
     """
 
-    def __init__(
-        self, sources: Iterable[EventSource] = (), off_after: timedelta = OFF_AFTER
-    ) -> None:
+    def __init__(self, sources: Iterable[EventSource] = (), off_after: timedelta = OFF_AFTER) -> None:
         """Start with every source off; an event turns off ``off_after`` after its last post."""
         self.off_after = off_after
         self._states = dict.fromkeys(sources, IDLE)
@@ -196,16 +173,10 @@ class EventStates:
 
     def expire(self, now: datetime) -> list[EventSource]:
         """Turn off the events not posted for ``off_after``, and return them."""
-        stale = [
-            source
-            for source, posted in self._posted.items()
-            if now - posted >= self.off_after
-        ]
+        stale = [source for source, posted in self._posted.items() if now - posted >= self.off_after]
         for source in stale:
             del self._posted[source]
-            self._states[source] = replace(
-                self._states[source], active=False, changed=now
-            )
+            self._states[source] = replace(self._states[source], active=False, changed=now)
         return stale
 
     def next_expiry(self) -> datetime | None:

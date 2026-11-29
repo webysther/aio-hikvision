@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from aiohikvision.errors import HikvisionError
@@ -38,7 +37,7 @@ class Detections:
         for path in paths(detection, channel):
             document = await self.link.read_xml(path, optional=True)
             if document is not None and (enabled := document.flag("enabled")) is not None:
-                return _interpret(detection, document, enabled)
+                return _interpret(detection, document, enabled=enabled)
         return None
 
     async def switch(self, detection: Detection, channel: int = 1, *, on: bool) -> None:
@@ -48,7 +47,7 @@ class Detections:
             msg = f"channel {channel} has no {detection} detection"
             raise Unsupported(msg)
         if detection is Detection.MOTION:
-            await _switch_motion(self.link, found[0], on)
+            await _switch_motion(self.link, found[0], on=on)
         else:
             await switch(self.link, found[0], on=on)
 
@@ -62,13 +61,10 @@ class Detections:
 
 
 def _has_points(nodes: list[XmlNode]) -> bool:
-    return any(
-        (node.numeric("positionX", 0) or 0) or (node.numeric("positionY", 0) or 0)
-        for node in nodes
-    )
+    return any((node.numeric("positionX", 0) or 0) or (node.numeric("positionY", 0) or 0) for node in nodes)
 
 
-def _interpret(detection: Detection, document: XmlNode, enabled: bool) -> DetectionState:
+def _interpret(detection: Detection, document: XmlNode, *, enabled: bool) -> DetectionState:
     if detection is Detection.LINE_CROSSING:
         area = _has_points(list(document.walk("Coordinates")))
     elif detection in (Detection.INTRUSION, Detection.REGION_ENTRANCE, Detection.REGION_EXITING):
@@ -91,17 +87,14 @@ async def _draws_polygon(link: IsapiLink, path: str, document: XmlNode) -> bool:
     except HikvisionError:
         return False
     node = caps.first("regionType") if caps is not None else None
-    return bool(
-        node
-        and "region"
-        in (item.strip().lower() for item in node.attrs.get("opt", "").split(","))
-    )
+    return bool(node and "region" in (item.strip().lower() for item in node.attrs.get("opt", "").split(",")))
 
 
-async def _switch_motion(link: IsapiLink, path: str, on: bool) -> None:
+async def _switch_motion(link: IsapiLink, path: str, *, on: bool) -> None:
     raw = RawDocument((await link.call("GET", path)).text)
     if not raw.set("enabled", "true" if on else "false"):
-        raise Unsupported(f"{path} has no element enabled")
+        message = f"{path} has no element enabled"
+        raise Unsupported(message)
     if await _draws_polygon(link, path, parse(raw.text)):
         raw.set("regionType", "region")
         grid = raw.get("MotionDetectionLayout/layout/gridMap") or ""
@@ -110,4 +103,5 @@ async def _switch_motion(link: IsapiLink, path: str, on: bool) -> None:
     actual = RawDocument((await link.call("GET", path)).text).get("enabled")
     expected = "true" if on else "false"
     if actual is not None and actual.lower() != expected:
-        raise VerifyMismatch("enabled did not stick", 200, "verify", element="enabled")
+        message = "enabled did not stick"
+        raise VerifyMismatch(message, 200, "verify", element="enabled")

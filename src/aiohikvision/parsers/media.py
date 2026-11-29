@@ -50,9 +50,7 @@ def read_time(written: str | None, offset: timedelta) -> datetime | None:
     return wall.replace(tzinfo=UTC) - offset
 
 
-def starting_at(
-    playback_uri: str, moment: datetime, offset: timedelta = timedelta(0)
-) -> str | None:
+def starting_at(playback_uri: str, moment: datetime, offset: timedelta = timedelta(0)) -> str | None:
     """Return the playback address of a recording from ``moment`` on; None when it has no start."""
     if "starttime=" not in playback_uri:
         return None
@@ -63,14 +61,10 @@ def starting_at(
 def wall_offset(local_time: str | None, now: datetime) -> timedelta:
     """Return how far a device's clock is ahead of UTC, from its ``localTime``, in quarter hours."""
     try:
-        wall = datetime.fromisoformat((local_time or "").strip()[:19]).replace(
-            tzinfo=UTC
-        )
+        wall = datetime.fromisoformat((local_time or "").strip()[:19]).replace(tzinfo=UTC)
     except ValueError:
         return timedelta(0)
-    return timedelta(
-        seconds=round((wall - now).total_seconds() / QUARTER_HOUR) * QUARTER_HOUR
-    )
+    return timedelta(seconds=round((wall - now).total_seconds() / QUARTER_HOUR) * QUARTER_HOUR)
 
 
 def search_document(track: str, start: str, end: str, position: int) -> str:
@@ -87,9 +81,7 @@ def search_document(track: str, start: str, end: str, position: int) -> str:
     )
 
 
-def parse_search(
-    document: XmlNode | None, offset: timedelta
-) -> tuple[tuple[Recording, ...], bool]:
+def parse_search(document: XmlNode | None, offset: timedelta) -> tuple[tuple[Recording, ...], bool]:
     """Return the recordings of one page of a search, and whether the device has more."""
     if document is None:
         return (), False
@@ -110,7 +102,7 @@ def parse_search(
                     kind=descriptor.rstrip("/").rsplit("/", 1)[-1].lower() or None,
                     size=int(size) if size.isdecimal() else None,
                     name=item.text("mediaSegmentDescriptor/name"),
-                    locked=bool(item.flag("locked", False)),
+                    locked=bool(item.flag("locked", default=False)),
                 )
             )
     return tuple(found), (document.text("responseStatusStrg") or "").upper() == "MORE"
@@ -129,22 +121,17 @@ def parse_days(document: XmlNode | None) -> tuple[int, ...] | None:
         sorted(
             number
             for day in document.all("dayList/day")
-            if (number := day.numeric("dayOfMonth"))
-            and (day.text("record") or "").lower() == "true"
+            if (number := day.numeric("dayOfMonth")) and (day.text("record") or "").lower() == "true"
         )
     )
 
 
 def download_document(uri: str) -> str:
     """Return the request of the download of a recorded file."""
-    return (
-        f"<downloadRequest><playbackURI>{escape(uri)}</playbackURI></downloadRequest>"
-    )
+    return f"<downloadRequest><playbackURI>{escape(uri)}</playbackURI></downloadRequest>"
 
 
-def parse_image(
-    capabilities: XmlNode | None, values: XmlNode | None
-) -> tuple[ImageSetting, ...]:
+def parse_image(capabilities: XmlNode | None, values: XmlNode | None) -> tuple[ImageSetting, ...]:
     """Return each setting the capabilities describe (a level or a choice), with its value now.
 
     A setting absent from ``values`` is not adjustable now (another mode is on): left out.
@@ -159,9 +146,7 @@ def parse_image(
             path = f"{section.name}/{name}"
             value = (values.text(path) if values is not None else None) or node.value
             if (low is not None or len(options) > 1) and value is not None:
-                settings.append(
-                    ImageSetting(section.name, name, value, low, high, options)
-                )
+                settings.append(ImageSetting(section.name, name, value, low, high, options))
     return tuple(settings)
 
 

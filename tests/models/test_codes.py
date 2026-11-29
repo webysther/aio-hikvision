@@ -48,6 +48,7 @@ RELEASED = {
         "SCENE_CHANGE": 7,
         "FACE": 8,
         "PIR": 9,
+        "VIDEO_LOSS": 10,
     },
     AudioCodec: {
         "G711_ULAW": 1,

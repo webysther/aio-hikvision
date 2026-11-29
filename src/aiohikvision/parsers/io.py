@@ -17,6 +17,7 @@ FOLDERS: Final = {PortKind.INPUT: "inputs", PortKind.OUTPUT: "outputs"}
 
 ACTIVE_STATES: Final = frozenset({"active", "high"})
 INACTIVE_STATES: Final = frozenset({"inactive", "low"})
+PROXY_CHANNEL_DIVISOR: Final = 100
 
 
 def parse_ports(document: XmlNode | None, kind: PortKind, *, proxy: bool = False) -> tuple[Port, ...]:
@@ -30,7 +31,7 @@ def parse_ports(document: XmlNode | None, kind: PortKind, *, proxy: bool = False
             number,
             node.text("name") or None,
             proxy,
-            str(number // 100) if proxy and number >= 100 else None,
+            str(number // PROXY_CHANNEL_DIVISOR) if proxy and number >= PROXY_CHANNEL_DIVISOR else None,
         )
         for node in document.all(element)
         if (number := node.numeric("id"))

@@ -36,18 +36,14 @@ def parse_triggers(document: XmlNode | None) -> tuple[Trigger, ...]:
         event = (node.text("eventType") or "").lower()
         if event:
             methods = frozenset(
-                method.value.lower()
-                for method in node.walk("notificationMethod")
-                if method.value
+                method.value.lower() for method in node.walk("notificationMethod") if method.value
             )
             triggers.append(Trigger(EventSource(event, _channel(node)), methods))
     return tuple(triggers)
 
 
 def _channel(node: XmlNode) -> int:
-    return next(
-        (number for element in CHANNEL_ELEMENTS if (number := node.numeric(element))), 1
-    )
+    return next((number for element in CHANNEL_ELEMENTS if (number := node.numeric(element))), 1)
 
 
 def parse_triggers_cap(document: XmlNode | None) -> tuple[EventSource, ...]:
@@ -63,9 +59,7 @@ def parse_triggers_cap(document: XmlNode | None) -> tuple[EventSource, ...]:
         for child in document.children()
         if child.name.endswith(CAP_SUFFIX)
     )
-    return tuple(
-        dict.fromkeys(EventSource(CAP_TYPES.get(name, name)) for name in types)
-    )
+    return tuple(dict.fromkeys(EventSource(CAP_TYPES.get(name, name)) for name in types))
 
 
 def parse_channel_capabilities(document: XmlNode | None) -> dict[int, tuple[str, ...]]:

@@ -90,11 +90,7 @@ def parse_alarm_servers(document: XmlNode | None) -> tuple[AlarmServer, ...]:
     """Return the alarm servers of an ``HttpHostNotificationList``, or the one of a document."""
     if document is None:
         return ()
-    nodes = (
-        [document]
-        if document.name == "HttpHostNotification"
-        else document.all("HttpHostNotification")
-    )
+    nodes = [document] if document.name == "HttpHostNotification" else document.all("HttpHostNotification")
     return tuple(
         AlarmServer(
             number,
@@ -145,9 +141,7 @@ def parse_disks(document: XmlNode | None) -> tuple[Disk, ...]:
     )
 
 
-def switched(
-    text: str, *, on: bool, element: str | None = None, number: int | None = None
-) -> str:
+def switched(text: str, *, on: bool, element: str | None = None, number: int | None = None) -> str:
     """Return a document with its first ``enabled`` set, or that of the ``element`` of id ``number``.
 
     The rest of the document stays as the device wrote it, so a PUT of it changes nothing else.

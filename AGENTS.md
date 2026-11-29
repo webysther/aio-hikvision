@@ -201,6 +201,14 @@ uv run mypy                                          # strict, src and tests
 uv run pytest --cov
 ```
 
+When a change is meant to fix a failing project command, run that exact command
+before editing to capture all existing failures, then run it again after the
+fix. For release work, this means `./publish.sh VERSION --dry-run`; its dry run
+continues through formatting, lint, mypy and pytest even when the working-tree
+preflight reports uncommitted changes. Report that preflight block separately
+from the code checks. Do not call the checks successful until every check has
+passed, and do not infer that lint, typing or tests pass from a formatter run.
+
 The dotfiles say how each file is written: `.editorconfig` (LF, UTF-8,
 indentation), `.prettierrc` (Prettier for the YAML of the workflows, `printWidth`
 100; `.prettierignore` leaves out the Markdown and the JSON), `.gitattributes` (LF;
