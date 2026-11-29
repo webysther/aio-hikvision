@@ -12,6 +12,7 @@ from aiohikvision.parsers.io import (
     SYSTEM_IO,
     output_command,
     parse_ports,
+    parse_armed,
     parse_state,
     parse_states,
     port_path,
@@ -61,6 +62,11 @@ class IO:
         """Drive a relay output high (on) or low."""
         await self.link.write_xml(f"{port_path(port)}/trigger", output_command(on=on))
 
+    async def armed(self) -> dict[str, bool] | None:
+        """Return whether each alarm input is armed, or None when the device does not answer."""
+        document = await self.link.read_xml(f"{SYSTEM_IO}/inputs", optional=True)
+        return parse_armed(document) if document is not None else None
+
     async def arm(self, port: Port, *, on: bool) -> None:
         """Arm an alarm input (its alarms raise events) or disarm it."""
-        await switch(self.link, port_path(port), on=on)
+        await switch(self.link, f"{SYSTEM_IO}/inputs/{port.id}", on=on)

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from aiohikvision.behaviours import SearchClock
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument
+from aiohikvision.models.media import PtzCapability
 from aiohikvision.parsers.media import (
     DAYS,
     DOWNLOAD,
@@ -69,12 +70,20 @@ class Recordings:
         """Return the recordings of a track that overlap a period, oldest first."""
         offset = await self._clock()
         found: dict[str, Recording] = {}
+        seen: set[str] = set()
+        position = 0
         while True:
-            question = search_document(track, isapi_time(start, offset), isapi_time(end, offset), len(found))
+            question = search_document(track, isapi_time(start, offset), isapi_time(end, offset), position)
             page, more = parse_search((await self.link.call("POST", SEARCH, body=question)).xml(), offset)
-            fresh = {recording.uri: recording for recording in page if recording.uri not in found}
-            found.update(fresh)
-            if not more or not fresh:  # a device that pages without end stops here
+            position += len(page)
+            fresh = [recording for recording in page if recording.uri not in seen]
+            seen.update(recording.uri for recording in fresh)
+            found.update(
+                (recording.uri, recording)
+                for recording in fresh
+                if recording.end > start and recording.start < end
+            )
+            if not more or not page or not fresh:
                 return tuple(sorted(found.values(), key=lambda recording: recording.start))
 
     async def download(self, recording: Recording) -> AsyncIterator[bytes]:
@@ -133,12 +142,42 @@ class Image:
         await switch(self.link, PRIVACY_MASK.format(channel=channel), on=on)
 
 
+def parse_ptz_capabilities(caps, presets, settings=None) -> PtzCapability | None:
+    """Parse continuous movement and presets, excluding disabled or fixed-lens serial PTZ."""
+    if caps is None or caps.flag("enabled") is False:
+        return None
+    if settings is not None and settings.flag("enabled") is False:
+        return None
+    can_pan = settings.flag("panSupport") if settings is not None else None
+    can_tilt = settings.flag("tiltSupport") if settings is not None else None
+    can_zoom = settings.flag("zoomSupport") if settings is not None else None
+    protocol = (settings.text("controlProtocol") or "") if settings is not None else ""
+    pan_tilt = caps.first("ContinuousPanTiltSpace") is not None
+    zoom = caps.first("ContinuousZoomSpace") is not None
+    if can_pan is False and can_tilt is False:
+        pan_tilt = False
+        if protocol.upper() not in ("", "HIKVISION"):
+            zoom = False
+    if can_zoom is False:
+        zoom = False
+    found = PtzCapability(pan_tilt, zoom, parse_presets(presets))
+    return found if found.pan_tilt or found.zoom or found.presets else None
+
+
 class Ptz:
     """Pan, tilt, zoom and presets of the channels of a device."""
 
     def __init__(self, link: IsapiLink) -> None:
         """Talk to the device through its link."""
         self.link = link
+
+    async def capabilities(self, channel: int = 1) -> PtzCapability | None:
+        """Return continuous movement and the presets a channel offers, if it is PTZ."""
+        base = f"/ISAPI/PTZCtrl/channels/{channel}"
+        caps = await self.link.read_xml(f"{base}/capabilities", optional=True)
+        settings = await self.link.read_xml(base, optional=True)
+        presets = await self.link.read_xml(f"{base}/presets", optional=True)
+        return parse_ptz_capabilities(caps, presets, settings)
 
     async def presets(self, channel: int = 1) -> tuple[Preset, ...]:
         """Return the presets set on a channel."""

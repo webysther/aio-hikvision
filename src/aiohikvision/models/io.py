@@ -25,6 +25,8 @@ class Port:
     """The name the device gives it, when it gives one."""
     proxy: bool = False
     """Reached through the recorder (``/ISAPI/ContentMgmt/IOProxy``): a port of one of its cameras."""
+    channel: str | None = None
+    """The camera channel of a proxied port, when the recorder identifies one."""
 
     def __str__(self) -> str:
         """Show the kind and the id: "output 1"."""

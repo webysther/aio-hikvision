@@ -19,6 +19,7 @@ PATHS: Final = {
     Detection.SCENE_CHANGE: "/ISAPI/Smart/SceneChangeDetection/{channel}",
     Detection.FACE: "/ISAPI/Smart/FaceDetect/{channel}",
     Detection.PIR: "/ISAPI/WLAlarm/PIR",
+    Detection.VIDEO_LOSS: f"{_CHANNEL}/videoLoss",
 }
 """The document of each detection of a channel; its ``enabled`` switches it."""
 

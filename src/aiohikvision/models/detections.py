@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from aiohikvision.models._coded import CodedEnum, coded
 
 
@@ -15,6 +17,7 @@ from aiohikvision.models._coded import CodedEnum, coded
     SCENE_CHANGE=7,
     FACE=8,
     PIR=9,
+    VIDEO_LOSS=10,
 )
 class Detection(CodedEnum):
     """A detection of a camera; each raises the event of the same name."""
@@ -31,3 +34,14 @@ class Detection(CodedEnum):
     FACE = "face"
     PIR = "pir"
     """The passive infrared sensor of a wireless-alarm camera: one per device, not per channel."""
+    VIDEO_LOSS = "video_loss"
+    """Whether a recorder input has a video signal."""
+
+
+@dataclass(frozen=True, slots=True)
+class DetectionState:
+    """Whether a detection is enabled and whether it has a configured region."""
+
+    enabled: bool
+    area_defined: bool | None = None
+    target_filter: tuple[str, ...] = ()

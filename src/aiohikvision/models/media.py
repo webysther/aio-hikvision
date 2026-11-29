@@ -20,6 +20,10 @@ class Recording:
     """Why it was recorded, as the device says it, in lower case: ``timing``, ``vmd``…"""
     size: int | None = None
     """Its size in bytes, when the device says it."""
+    name: str | None = None
+    """The recording name the device returned, when present."""
+    locked: bool = False
+    """Whether the device protects this recording from deletion."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,3 +51,21 @@ class Preset:
 
     id: int
     name: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class PtzCapability:
+    """Continuous movement and stored presets a PTZ channel offers."""
+
+    pan_tilt: bool = False
+    zoom: bool = False
+    presets: tuple[Preset, ...] = ()
+
+    @property
+    def directions(self) -> list[str]:
+        directions = []
+        if self.pan_tilt:
+            directions.extend(("pan_left", "pan_right", "tilt_up", "tilt_down"))
+        if self.zoom:
+            directions.extend(("zoom_in", "zoom_out"))
+        return directions

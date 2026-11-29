@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import Unsupported
-from aiohikvision.models.detections import Detection
+from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
+from aiohikvision.models.detections import Detection, DetectionState
 from aiohikvision.parsers.detections import paths
 from aiohikvision.services._switch import switch
+from aiohikvision.services._write import VerifyMismatch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -29,13 +33,24 @@ class Detections:
                 states[detection] = found[1]
         return states
 
+    async def read(self, detection: Detection, channel: int = 1) -> DetectionState | None:
+        """Read whether a detection is enabled and whether its region is configured."""
+        for path in paths(detection, channel):
+            document = await self.link.read_xml(path, optional=True)
+            if document is not None and (enabled := document.flag("enabled")) is not None:
+                return _interpret(detection, document, enabled)
+        return None
+
     async def switch(self, detection: Detection, channel: int = 1, *, on: bool) -> None:
         """Switch a detection of a channel on or off; raises ``Unsupported`` when it has none."""
         found = await self._find(detection, channel)
         if found is None:
             msg = f"channel {channel} has no {detection} detection"
             raise Unsupported(msg)
-        await switch(self.link, found[0], on=on)
+        if detection is Detection.MOTION:
+            await _switch_motion(self.link, found[0], on)
+        else:
+            await switch(self.link, found[0], on=on)
 
     async def _find(self, detection: Detection, channel: int) -> tuple[str, bool] | None:
         """Return where a detection of a channel is, and whether it is on; None when it has none."""
@@ -44,3 +59,55 @@ class Detections:
             if document is not None and (on := document.flag("enabled")) is not None:
                 return path, on
         return None
+
+
+def _has_points(nodes: list[XmlNode]) -> bool:
+    return any(
+        (node.numeric("positionX", 0) or 0) or (node.numeric("positionY", 0) or 0)
+        for node in nodes
+    )
+
+
+def _interpret(detection: Detection, document: XmlNode, enabled: bool) -> DetectionState:
+    if detection is Detection.LINE_CROSSING:
+        area = _has_points(list(document.walk("Coordinates")))
+    elif detection in (Detection.INTRUSION, Detection.REGION_ENTRANCE, Detection.REGION_EXITING):
+        area = _has_points(list(document.walk("RegionCoordinates")))
+    elif detection is Detection.MOTION:
+        area = None
+    else:
+        area = None
+    targets = document.text("MotionDetectionLayout/targetType") or ""
+    return DetectionState(enabled, area, tuple(t.strip() for t in targets.split(",") if t.strip()))
+
+
+async def _draws_polygon(link: IsapiLink, path: str, document: XmlNode) -> bool:
+    if (document.text("regionType") or "").lower() != "grid":
+        return False
+    if not _has_points(list(document.walk("RegionCoordinates"))):
+        return False
+    try:
+        caps = await link.read_xml(f"{path}/capabilities", optional=True)
+    except HikvisionError:
+        return False
+    node = caps.first("regionType") if caps is not None else None
+    return bool(
+        node
+        and "region"
+        in (item.strip().lower() for item in node.attrs.get("opt", "").split(","))
+    )
+
+
+async def _switch_motion(link: IsapiLink, path: str, on: bool) -> None:
+    raw = RawDocument((await link.call("GET", path)).text)
+    if not raw.set("enabled", "true" if on else "false"):
+        raise Unsupported(f"{path} has no element enabled")
+    if await _draws_polygon(link, path, parse(raw.text)):
+        raw.set("regionType", "region")
+        grid = raw.get("MotionDetectionLayout/layout/gridMap") or ""
+        raw.set("MotionDetectionLayout/layout/gridMap", "0" * len(grid))
+    await link.write_xml(path, raw.text)
+    actual = RawDocument((await link.call("GET", path)).text).get("enabled")
+    expected = "true" if on else "false"
+    if actual is not None and actual.lower() != expected:
+        raise VerifyMismatch("enabled did not stick", 200, "verify", element="enabled")

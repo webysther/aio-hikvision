@@ -41,13 +41,16 @@ def isapi_time(moment: datetime, offset: timedelta) -> str:
 def read_time(written: str | None, offset: timedelta) -> datetime | None:
     """Read a time of a search answer, written on the device's clock (``offset`` from UTC)."""
     try:
-        wall = datetime.fromisoformat((written or "").strip().removesuffix("Z")[:19])
+        value = (written or "").strip()
+        wall = datetime.fromisoformat(value.removesuffix("Z"))
     except ValueError:
         return None
+    if wall.tzinfo is not None:
+        return wall.astimezone(UTC)
     return wall.replace(tzinfo=UTC) - offset
 
 
-def starting_at(playback_uri: str, moment: datetime, offset: timedelta) -> str | None:
+def starting_at(playback_uri: str, moment: datetime, offset: timedelta = timedelta(0)) -> str | None:
     """Return the playback address of a recording from ``moment`` on; None when it has no start."""
     if "starttime=" not in playback_uri:
         return None
@@ -98,6 +101,8 @@ def parse_search(document: XmlNode | None, offset: timedelta) -> tuple[tuple[Rec
                     uri=uri,
                     kind=descriptor.rstrip("/").rsplit("/", 1)[-1].lower() or None,
                     size=int(size) if size.isdecimal() else None,
+                    name=item.text("mediaSegmentDescriptor/name"),
+                    locked=bool(item.flag("locked", False)),
                 )
             )
     return tuple(found), (document.text("responseStatusStrg") or "").upper() == "MORE"

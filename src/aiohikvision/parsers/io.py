@@ -25,7 +25,13 @@ def parse_ports(document: XmlNode | None, kind: PortKind, *, proxy: bool = False
         return ()
     element = ("IOProxy" if proxy else "IO") + ("InputPort" if kind is PortKind.INPUT else "OutputPort")
     return tuple(
-        Port(kind, number, node.text("name") or None, proxy)
+        Port(
+            kind,
+            number,
+            node.text("name") or None,
+            proxy,
+            str(number // 100) if proxy and number >= 100 else None,
+        )
         for node in document.all(element)
         if (number := node.numeric("id"))
     )
@@ -50,6 +56,17 @@ def parse_states(document: XmlNode | None) -> dict[tuple[PortKind, int], bool]:
         if number and active is not None:
             states[kind, number] = active
     return states
+
+
+def parse_armed(document: XmlNode | None) -> dict[str, bool]:
+    """Return which alarm inputs are armed, keyed by their id."""
+    if document is None:
+        return {}
+    return {
+        str(number): enabled
+        for node in document.all("IOInputPort")
+        if (number := node.numeric("id")) and (enabled := node.flag("enabled")) is not None
+    }
 
 
 def _active(state: str | None) -> bool | None:

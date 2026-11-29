@@ -27,6 +27,7 @@ from aiohikvision.services.events import Events
 from aiohikvision.services.intercom import Intercom
 from aiohikvision.services.io import IO
 from aiohikvision.services.media import Image, Ptz, Recordings
+from aiohikvision.services.privacy import Privacy
 from aiohikvision.services.storage import Storage
 from aiohikvision.services.streaming import Streaming
 from aiohikvision.services.system import System
@@ -67,6 +68,7 @@ class Device:
         self.storage = Storage(link)
         self.recordings = Recordings(link, resolved.behaviours)
         self.image = Image(link)
+        self.privacy = Privacy(link)
         self.ptz = self._service(Domain.PTZ, Ptz)
         self.intercom = self._service(Domain.VIDEO_INTERCOM, Intercom)
 
