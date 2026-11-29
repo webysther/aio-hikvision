@@ -122,10 +122,9 @@ The parts it replaces leave as their replacement comes, without shims.
   document and close it: DS-KB8113-IME1(B) V2.2.60 and DS-KV6113-WPE1(B) V2.2.53, as
   reported by other intercom projects.
 - **Guides to migrate** to aiohikvision (`docs/migration/`): from pyHik (the `hikvision`
-  integration of Home Assistant core), from the ISAPI client of hikvision_next, from
-  aiohikvision 0.1 (Hikvision Bridge), and for the intercom projects of Home Assistant,
-  each with what is available, partial or planned and the code before and after. The
-  README says what the library covers and links them.
+  integration of Home Assistant core) and from the ISAPI client of hikvision_next, with
+  level-3-first replacements, concise before-and-after examples, and clear 0.2.0 boundaries;
+  plus an intercom-project reference. The README says what the library covers and links them.
 - **Tests against a real device, read-only** (`pytest -m device -s`): copy `.env.example`
   to `.env` and fill in the address and account. A guard fails, before it leaves, any request
   that could change the device.
