@@ -77,6 +77,10 @@ Mit `aiohikvision.connect(..., session=session)` übergibst du die `aiohttp`-Ses
 (`camera.streams`), nimmt ein Bild auf (`snapshot()`) und liefert
 die RTSP-Adresse jedes Streams (`stream_url()`).
 
+## Ereignisse und Steuerung
+
+`hik.events` zeigt die vom Gerät gemeldeten Ereignisse und verfolgt deren Zustand. Ereignisse, die nicht mehr gesendet werden, werden nach fünf Sekunden ausgeschaltet; bei Geräten ohne Ereignisse ist `hik.events` `None`. Kameras können Erkennungen mit `detections()` abfragen und mit `switch()` umschalten. `hik.ports` listet Eingänge und Ausgänge; `io_states()` liest deren Zustand und `set_output()` steuert einen Ausgang. Ebenfalls verfügbar sind Speicher, Neustart, Aufzeichnungen, Bildeinstellungen, Privatsphärenmaske und PTZ.
+
 ### 3. Erstelle seinen Bericht
 
 Der Bericht enthält alles, was die Bibliothek vom Gerät liest, und was sie daraus
@@ -137,6 +141,16 @@ Hänge dieses Log zusammen mit dem Bericht an das Issue an. Wähle in Home Assis
 der Integration **Debug-Protokoll aktivieren** (Enable debug logging): Das Log der
 Bibliothek wird dann mit aufgezeichnet.
 
-Der Rest der Dokumentation – wie sich Geräte unterscheiden (Verhaltensweisen und
-Regeln), Türstationen, ihre Anrufe über SIP und die Entwicklung – steht im
-[englischen README](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+## Mehr erfahren
+
+Die Bibliothek hat drei Ebenen: `connect()` und `Hikvision` beantworten die üblichen Fragen einer Integration; `Device` und seine Services bieten typisierte Funktionen pro Bereich; `IsapiLink` und die Parser ermöglichen den vollständigen Zugriff auf jedes ISAPI-Dokument. Wechsle eine Ebene nach unten, wenn du mehr Kontrolle brauchst. Jede höhere Ebene verwendet nur die jeweils darunterliegende.
+
+Modelle und Firmwareversionen können sich unterschiedlich verhalten. `Behaviours` beschreibt diese Unterschiede, und `KNOWN_RULES` wendet die für Geräte ermittelten Regeln an. Eigene Regeln übergibst du mit `connect(..., rules=...)`; `overrides=BehaviourPatch(...)` hat Vorrang vor allen Regeln. Der Code fragt das aufgelöste Verhalten ab, nicht direkt das Modell.
+
+`hik.door_station` bietet Türen, Eingänge, Ausgänge, Einstellungen und Lautsprecher. `CallServer` empfängt SIP-Anrufe, damit die Anwendung sie annehmen, ablehnen oder beenden kann. Während eines Anrufs sendet `call.push(frame)` G.711-Audio und `CallServer(on_audio=...)` empfängt den Ton der Türstation. Erforderlich sind RTP-Pakete mit 40 ms und G.711 als einziger SIP-Codec. Siehe die Entscheidungen zu [hybriden Anrufen](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), [Türstationsaudio über SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) und die [Messergebnisse](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+
+Die Bibliothek unterstützt Geräteidentität und -funktionen, Kameras und Streams, Ereignisse, Erkennungen und Ein-/Ausgänge, Aufzeichnungen, Bildeinstellungen, PTZ, Rekorder und SIP-Anrufe von Türstationen. Live-Video im Browser ist geplant. Migrationsanleitungen: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md), [aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md) und [Intercom-Projekte](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+
+Entwicklung: `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` und `uv run ruff format --check .`. Die Tests verwenden Gerätedoubles unter `tests/fakes` und greifen nie auf echte Geräte zu.
+
+MIT-Lizenz, außer den von [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) abgeleiteten Teilen, die weiterhin der [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt) unterliegen: ISAPI-Schicht, Digest-Authentifizierung sowie zugehörige Tests und Gerätedoubles. Hikvision ist eine Marke des jeweiligen Eigentümers; dieses Projekt ist nicht mit ihm verbunden. Weitere Details stehen im [englischen README](https://github.com/webysther/aio-hikvision/blob/main/README.md).

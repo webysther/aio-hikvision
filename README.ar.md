@@ -78,6 +78,10 @@ Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two
 `hik.camera` تدفقات الجهاز (`camera.streams`)، وتلتقط صورة
 (`snapshot()`)، وتعطي عنوان RTSP لكل تدفق (`stream_url()`).
 
+## الأحداث والتحكم
+
+يعرض `hik.events` الأحداث التي يرسلها الجهاز ويتابع حالتها. يُطفأ الحدث بعد خمس ثوانٍ من توقف إرساله؛ وإذا لم يدعم الجهاز الأحداث تكون قيمة `hik.events` هي `None`. تتيح الكاميرات قراءة عمليات الكشف وتبديلها عبر `detections()` و`switch()`. يعرض `hik.ports` المدخلات والمخرجات؛ ويقرأ `io_states()` حالاتها ويتحكم `set_output()` بمخرج. تتوفر أيضًا الأقراص وإعادة التشغيل والتسجيلات وإعدادات الصورة وقناع الخصوصية وPTZ.
+
 ### 3. أنشئ تقريره
 
 التقرير هو كل ما تقرؤه المكتبة من الجهاز وما تستخلصه منه: مستنداته **مُجهَّلة الهوية**
@@ -133,8 +137,18 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 أرفق هذا السجل بالبلاغ (issue) مع التقرير. وفي Home Assistant، اختر **تفعيل تسجيل
 التصحيح** (Enable debug logging) للتكامل: فيُسجَّل سجل المكتبة معه.
 
-بقية التوثيق — كيف تختلف الأجهزة (السلوكيات والقواعد)، وأجهزة الباب، ومكالماتها عبر
-SIP، والتطوير — موجودة في
-[ملف README باللغة الإنجليزية](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+## المزيد
+
+تتكون المكتبة من ثلاثة مستويات: يجيب `connect()` و`Hikvision` عن أسئلة التكامل المعتادة؛ ويقدم `Device` وخدماته إمكانات ذات أنواع واضحة لكل مجال؛ أما `IsapiLink` والمحللات فتتيح الوصول إلى مستند ISAPI كاملًا. انتقل إلى مستوى أدنى عند الحاجة إلى تحكم أكبر. لا يعتمد كل مستوى أعلى إلا على المستوى الأدنى المجاور.
+
+قد تختلف سلوكيات الأجهزة باختلاف الطراز وإصدار البرنامج الثابت. يصف `Behaviours` هذه الاختلافات، وتطبق `KNOWN_RULES` القواعد المقاسة لكل جهاز. مرّر قواعدك إلى `connect(..., rules=...)`؛ وتكون `overrides=BehaviourPatch(...)` أعلى أولوية من كل القواعد. يقرأ الكود السلوك المحسوم بدلًا من فحص الطراز مباشرة.
+
+يوفر `hik.door_station` الأبواب والمدخلات والمخرجات والإعدادات ومكبر الصوت. يستقبل `CallServer` مكالمات SIP كي يتمكن التطبيق من الرد أو الرفض أو إنهاء المكالمة. أثناء المكالمة، يرسل `call.push(frame)` صوت G.711، ويستقبل `CallServer(on_audio=...)` صوت جهاز الباب. يحتاج الجهاز إلى حزم RTP مدة كل منها 40 مللي ثانية، مع G.711 باعتباره برنامج الترميز SIP الوحيد. راجع قرارات [المكالمة الهجينة](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)، و[صوت الباب عبر SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)، و[النتائج المقاسة](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+
+تغطي المكتبة هوية الجهاز وإمكاناته، والكاميرات والتدفقات، والأحداث، والكشف والإدخال/الإخراج، والتسجيلات وإعدادات الصورة وPTZ، وأجهزة التسجيل ومكالمات SIP لأجهزة الباب. تشغيل الفيديو المباشر في المتصفح مخطط له. أدلة الترحيل: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)، و[hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)، و[aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md)، و[مشاريع الإنترفون](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+
+للتطوير: `uv sync`، ثم `uv run pytest --cov` و`uv run mypy` و`uv run ruff check .` و`uv run ruff format --check .`. تستخدم الاختبارات أجهزة وهمية في `tests/fakes`، ولا تتصل بأجهزة حقيقية.
+
+الترخيص MIT، باستثناء الأجزاء المشتقة من [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)، التي تحتفظ بترخيص [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt): طبقة ISAPI ومصادقة digest والاختبارات والأجهزة الوهمية المرتبطة بهما. Hikvision علامة تجارية لمالكها، وهذا المشروع غير تابع له. لمزيد من التفاصيل، راجع [README باللغة الإنجليزية](https://github.com/webysther/aio-hikvision/blob/main/README.md).
 
 </div>

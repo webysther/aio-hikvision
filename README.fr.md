@@ -76,6 +76,10 @@ Donnez-lui la session `aiohttp` de votre application avec `aiohikvision.connect(
 `hik.camera` liste ses flux (`camera.streams`), prend une photo
 (`snapshot()`) et donne l'adresse RTSP de chacun (`stream_url()`).
 
+## Événements et commandes
+
+`hik.events` indique les événements signalés par l'appareil et suit leur état. Un événement qui n'est plus envoyé est désactivé après cinq secondes ; sur un appareil sans événements, `hik.events` vaut `None`. Les caméras permettent de consulter et de commuter les détections avec `detections()` et `switch()`. `hik.ports` énumère les entrées et sorties ; `io_states()` lit leur état et `set_output()` commande une sortie. Les disques, le redémarrage, les enregistrements, les réglages d'image, le masque de confidentialité et PTZ sont également disponibles.
+
 ### 3. Générer son rapport
 
 Le rapport, c'est tout ce que la bibliothèque lit de l'appareil et ce qu'elle en
@@ -137,7 +141,16 @@ Joignez ce journal à l'issue, avec le rapport. Dans Home Assistant, choisissez
 **Activer la journalisation de débogage** dans l'intégration : le journal de la
 bibliothèque est inclus.
 
-Le reste de la documentation (les différences entre appareils, avec leurs comportements
-et leurs règles ; les portiers vidéo ; leurs appels en SIP ; le développement) se
-trouve dans le
-[README en anglais](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+## Pour aller plus loin
+
+La bibliothèque comporte trois niveaux : `connect()` et `Hikvision` répondent aux questions courantes d'une intégration ; `Device` et ses services offrent des capacités typées par domaine ; `IsapiLink` et les analyseurs donnent accès à chaque document ISAPI complet. Descendez d'un niveau lorsque le précédent ne fournit pas assez de contrôle. Chaque niveau supérieur utilise uniquement le niveau inférieur immédiat.
+
+Les modèles et les versions de firmware peuvent se comporter différemment. `Behaviours` décrit ces différences et `KNOWN_RULES` applique les règles observées pour chaque appareil. Vous pouvez transmettre vos règles à `connect(..., rules=...)` ; `overrides=BehaviourPatch(...)` l'emporte sur toutes les règles. Le code consulte le comportement résolu, et non le modèle directement.
+
+`hik.door_station` expose les portes, entrées, sorties, réglages et le haut-parleur. `CallServer` reçoit les appels SIP afin que l'application puisse répondre, refuser ou raccrocher. Pendant l'appel, `call.push(frame)` envoie l'audio G.711 et `CallServer(on_audio=...)` reçoit le son du portier. Il faut des paquets RTP de 40 ms et G.711 comme seul codec SIP. Consultez les décisions sur les [appels hybrides](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), le [son du portier par SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) et les [résultats mesurés](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+
+La bibliothèque couvre l'identité et les capacités des appareils, les caméras et flux, les événements, les détections et les E/S, les enregistrements, les réglages d'image, PTZ, les enregistreurs et les appels SIP des portiers vidéo. La vidéo en direct dans le navigateur est prévue. Guides de migration : [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md), [aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md) et [projets d'interphone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+
+Développement : `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` et `uv run ruff format --check .`. Les tests utilisent les appareils simulés de `tests/fakes` et ne contactent jamais d'appareil réel.
+
+Licence MIT, sauf les parties dérivées de [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), qui conservent la [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt) : la couche ISAPI, l'authentification digest, ainsi que leurs tests et simulations. Hikvision est une marque de son propriétaire ; ce projet n'y est pas affilié. Pour plus de détails, consultez le [README en anglais](https://github.com/webysther/aio-hikvision/blob/main/README.md).

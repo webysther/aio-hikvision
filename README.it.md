@@ -74,6 +74,10 @@ Passagli la sessione `aiohttp` della tua applicazione con `aiohikvision.connect(
 `hik.camera` elenca i suoi flussi (`camera.streams`), scatta
 una foto (`snapshot()`) e dà l'indirizzo RTSP di ciascuno (`stream_url()`).
 
+## Eventi e controlli
+
+`hik.events` indica gli eventi notificati dal dispositivo e ne segue lo stato. Un evento che non viene più inviato si disattiva dopo cinque secondi; se il dispositivo non ha eventi, `hik.events` è `None`. Le telecamere consentono di consultare e commutare i rilevamenti con `detections()` e `switch()`. `hik.ports` elenca ingressi e uscite; `io_states()` ne legge gli stati e `set_output()` controlla un'uscita. Sono disponibili anche dischi, riavvio, registrazioni, impostazioni immagine, maschera privacy e PTZ.
+
 ### 3. Genera il suo rapporto
 
 Il rapporto è tutto ciò che la libreria legge del dispositivo e ciò che ne ricava: i
@@ -131,6 +135,16 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 Allega quel log alla issue insieme al rapporto. In Home Assistant, usa **Abilita la
 registrazione di debug** dell'integrazione: il log della libreria è incluso.
 
-Il resto della documentazione (come differiscono i dispositivi, con i comportamenti e
-le regole; i citofoni; le loro chiamate via SIP; lo sviluppo) è nel
-[README in inglese](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+## Per approfondire
+
+La libreria ha tre livelli: `connect()` e `Hikvision` rispondono alle domande comuni di un'integrazione; `Device` e i suoi servizi offrono capacità tipizzate per dominio; `IsapiLink` e i parser danno accesso completo a ogni documento ISAPI. Scendi di un livello quando serve più controllo. Ogni livello superiore usa solo quello immediatamente inferiore.
+
+Modelli e versioni firmware possono comportarsi diversamente. `Behaviours` descrive queste differenze e `KNOWN_RULES` applica le regole osservate per ciascun dispositivo. Passa regole personalizzate a `connect(..., rules=...)`; `overrides=BehaviourPatch(...)` prevale su tutte. Il codice consulta il comportamento risolto, non direttamente il modello.
+
+`hik.door_station` espone porte, ingressi, uscite, impostazioni e altoparlante. `CallServer` riceve le chiamate SIP affinché l'applicazione possa rispondere, rifiutare o riagganciare. Durante la chiamata, `call.push(frame)` invia audio G.711 e `CallServer(on_audio=...)` riceve l'audio del videocitofono. Servono pacchetti RTP da 40 ms e G.711 come unico codec SIP. Consulta le decisioni sulle [chiamate ibride](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), sull'[audio del citofono via SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) e i [risultati misurati](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+
+La libreria copre identità e funzionalità del dispositivo, telecamere e stream, eventi, rilevazioni e I/O, registrazioni, impostazioni immagine, PTZ, videoregistratori e chiamate SIP dei videocitofoni. Il video live nel browser è pianificato. Guide alla migrazione: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md), [aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md) e [progetti intercom](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+
+Sviluppo: `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` e `uv run ruff format --check .`. I test usano dispositivi simulati in `tests/fakes` e non contattano mai dispositivi reali.
+
+Licenza MIT, tranne le parti derivate da [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), che mantengono la [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt): livello ISAPI, autenticazione digest e relativi test e dispositivi simulati. Hikvision è un marchio del rispettivo proprietario; questo progetto non è affiliato. Per altri dettagli, consulta il [README in inglese](https://github.com/webysther/aio-hikvision/blob/main/README.md).

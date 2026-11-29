@@ -77,6 +77,10 @@ Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two
 (`camera.streams`), делает снимок (`snapshot()`) и выдаёт RTSP-адрес
 каждого потока (`stream_url()`).
 
+## События и управление
+
+`hik.events` показывает события устройства и отслеживает их состояния. Если событие перестаёт поступать, оно выключается через пять секунд; если устройство не поддерживает события, `hik.events` равен `None`. Для камеры можно просматривать и переключать детекторы через `detections()` и `switch()`. `hik.ports` перечисляет входы и выходы; `io_states()` читает их состояния, а `set_output()` управляет выходом. Также доступны диски, перезагрузка, записи, настройки изображения, маска приватности и PTZ.
+
 ### 3. Создание отчёта
 
 Отчёт — это всё, что библиотека считывает с устройства, и выводы, которые она из этого
@@ -136,6 +140,16 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 интеграции **Начать отладку** (Enable debug logging): журнал библиотеки включится
 вместе с ней.
 
-Остальная документация — чем различаются устройства (особенности поведения и правила),
-вызывные панели, их вызовы по SIP, разработка — находится в
-[README на английском](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+## Подробнее
+
+У библиотеки три уровня: `connect()` и `Hikvision` отвечают на обычные вопросы интеграции; `Device` и его сервисы предоставляют типизированные возможности по доменам; `IsapiLink` и парсеры дают полный доступ к каждому документу ISAPI. Переходите на уровень ниже, когда требуется больше контроля. Каждый верхний уровень использует только непосредственно нижний.
+
+Модели и версии прошивки могут вести себя по-разному. `Behaviours` описывает различия, а `KNOWN_RULES` применяет правила, измеренные для устройств. Собственные правила передаются через `connect(..., rules=...)`; `overrides=BehaviourPatch(...)` имеет приоритет над всеми правилами. Код использует итоговое поведение, а не проверяет модель напрямую.
+
+`hik.door_station` предоставляет двери, входы, выходы, настройки и динамик. `CallServer` принимает SIP-вызовы, чтобы приложение могло ответить, отклонить или завершить вызов. Во время звонка `call.push(frame)` отправляет звук G.711, а `CallServer(on_audio=...)` получает звук вызывной панели. Нужны RTP-пакеты длительностью 40 мс и только кодек G.711 для SIP. Подробнее: решения о [гибридном вызове](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), [звуке панели через SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) и [результаты измерений](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+
+Библиотека поддерживает идентификацию устройства и его возможности, камеры и потоки, события, детекторы и ввод-вывод, записи, настройки изображения, PTZ, видеорегистраторы и SIP-вызовы вызывных панелей. Видео в браузере в реальном времени запланировано. Руководства по миграции: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md), [aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md) и [проекты домофонов](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+
+Разработка: `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` и `uv run ruff format --check .`. Тесты используют копии устройств из `tests/fakes` и не обращаются к реальным устройствам.
+
+Лицензия MIT, кроме частей, производных от [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), которые сохраняют [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt): слой ISAPI, digest-аутентификация, связанные тесты и симуляторы. Hikvision — торговая марка её владельца; проект не связан с ним. Подробнее — в [README на английском](https://github.com/webysther/aio-hikvision/blob/main/README.md).

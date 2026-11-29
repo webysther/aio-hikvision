@@ -74,6 +74,10 @@ Pásale la sesión `aiohttp` de tu aplicación con `aiohikvision.connect(..., se
 `hik.camera` lista sus flujos (`camera.streams`), captura una
 imagen (`snapshot()`) y da la dirección RTSP de cada uno (`stream_url()`).
 
+## Eventos y controles
+
+`hik.events` indica qué eventos notifica el dispositivo y sigue sus estados. Los eventos que dejan de llegar se desactivan tras cinco segundos; en dispositivos sin eventos, `hik.events` es `None`. Las cámaras permiten consultar y cambiar detecciones con `detections()` y `switch()`. `hik.ports` enumera las entradas y salidas; `io_states()` consulta sus estados y `set_output()` controla una salida. También están disponibles discos, reinicio, grabaciones, ajustes de imagen, máscara de privacidad y PTZ.
+
 ### 3. Genera su informe
 
 El informe es todo lo que la biblioteca lee del dispositivo y lo que deduce de ello:
@@ -132,6 +136,16 @@ Adjunta ese registro al issue junto con el informe. En Home Assistant, usa **Hab
 el registro de depuración** en la integración: el registro de la biblioteca viene
 incluido.
 
-El resto de la documentación (en qué difieren los dispositivos, con sus
-comportamientos y reglas; los videoporteros; sus llamadas por SIP; el desarrollo) está
-en el [README en inglés](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+## Para profundizar
+
+La biblioteca tiene tres niveles: `connect()` y `Hikvision` responden a las preguntas habituales de una integración; `Device` y sus servicios ofrecen capacidades tipadas por dominio; `IsapiLink` y los parsers permiten acceder a cada documento ISAPI completo. Baja un nivel cuando necesites más control. Cada nivel superior solo utiliza el inmediatamente inferior.
+
+Los modelos y las versiones de firmware pueden comportarse de forma distinta. `Behaviours` describe esas diferencias y `KNOWN_RULES` aplica reglas observadas para cada dispositivo. Puedes pasar reglas propias a `connect(..., rules=...)`; `overrides=BehaviourPatch(...)` prevalece sobre todas ellas. El código consulta el comportamiento resuelto, no el modelo directamente.
+
+`hik.door_station` ofrece las puertas, entradas, salidas, ajustes y el altavoz. Las llamadas SIP se reciben con `CallServer`, para que la aplicación pueda responder, rechazar o colgar. Durante la llamada, `call.push(frame)` envía audio G.711 y `CallServer(on_audio=...)` recibe el audio del portero. Se necesitan paquetes RTP de 40 ms y G.711 como único códec SIP. Consulta las decisiones sobre [llamadas híbridas](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), [audio del portero por SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) y los [resultados medidos](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+
+La biblioteca cubre identidad y capacidades del dispositivo, cámaras y streams, eventos, detecciones y E/S, grabaciones, ajustes de imagen, PTZ, grabadores y llamadas SIP de videoporteros. El vídeo en directo en el navegador está planeado. Guías de migración: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md), [aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md) y [proyectos de interfono](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+
+Desarrollo: `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` y `uv run ruff format --check .`. Las pruebas usan réplicas en `tests/fakes` y nunca acceden a dispositivos reales.
+
+Licencia MIT, salvo las partes derivadas de [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), que conservan la [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt): la capa ISAPI, la autenticación digest y sus pruebas y réplicas. Hikvision es una marca registrada de su propietario; este proyecto no está afiliado. Consulta el [README en inglés](https://github.com/webysther/aio-hikvision/blob/main/README.md) para más detalles.
