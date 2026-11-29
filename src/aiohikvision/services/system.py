@@ -38,7 +38,9 @@ class System:
 
     async def capabilities(self) -> Capabilities:
         """Return what the device says it can do; a device that does not say has UNKNOWN domains."""
-        return parse_capabilities(await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True))
+        return parse_capabilities(
+            await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True)
+        )
 
     async def protocols(self) -> tuple[Protocol, ...]:
         """Return the protocols the device is reached by, with their ports."""
@@ -46,7 +48,9 @@ class System:
 
     async def proxy_channels(self) -> tuple[ProxyChannel, ...]:
         """Return the cameras a recorder reaches through its input proxy channels."""
-        return parse_proxy_channels(await self.link.read_xml(PROXY_CHANNELS, optional=True))
+        return parse_proxy_channels(
+            await self.link.read_xml(PROXY_CHANNELS, optional=True)
+        )
 
     async def holidays(self) -> tuple[Holiday, ...]:
         """Return the holidays of the device's schedules; none when it has no holidays."""

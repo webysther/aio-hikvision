@@ -38,12 +38,14 @@ from aiohikvision.parsers.media import (
 from aiohikvision.services._switch import switch
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
-    from collections.abc import Iterable
+    from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 
     from aiohikvision.behaviours import Behaviours
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.media import ImageSetting, Preset, Recording
+    from aiohikvision.isapi.wire.xmlview import XmlNode
+
+    Searcher = Callable[[str, datetime, datetime], Awaitable[tuple[Recording, ...]]]
 
 OFFSET_TTL: Final = 3600
 """Seconds before the device clock is read again, to account for daylight saving changes."""
@@ -146,17 +148,20 @@ class Recordings:
         self._planning = asyncio.Lock()
         self._searched: list[_Searched] = []
 
-    async def days(self, track: str, year: int, month: int) -> tuple[int, ...]:
-        """Return the days of a month with recordings of a track; none when the device cannot say."""
+    async def days(self, track: str, year: int, month: int) -> tuple[int, ...] | None:
+        """Return the recorded days, or ``None`` when the device cannot provide a calendar."""
+        path = DAYS.format(track=track)
+        if path in self.link.unsupported:
+            return None
         try:
-            reply = await self.link.call(
-                "POST", DAYS.format(track=track), body=days_document(year, month)
-            )
+            reply = await self.link.call("POST", path, body=days_document(year, month))
         except Unsupported:
-            return ()
+            self.link.unsupported.add(path)
+            return None
         except DeviceRejected as err:
             if err.status in CLIENT_ERRORS:
-                return ()
+                self.link.unsupported.add(path)
+                return None
             raise
         return parse_days(reply.xml())
 
@@ -258,6 +263,7 @@ class Recordings:
         fresh: bool = False,
         *,
         full_search_seconds: float = FULL_SEARCH_SECONDS,
+        searcher: Searcher | None = None,
     ) -> tuple[Recording, ...]:
         """Share a recent or running search that covers this span."""
         async with self._planning:
@@ -304,11 +310,17 @@ class Recordings:
                 if fresh and base is not None and end >= at - NOW_TOLERANCE:
                     since = max(start, base.at - NOW_TOLERANCE)
                     task = asyncio.create_task(
-                        self._added(track, start, end, base.task.result(), since, wall)
+                        self._added(
+                            track, start, end, base.task.result(), since, wall, searcher
+                        )
                     )
                     full = base.full
                 else:
-                    task = asyncio.create_task(self.search(track, start, end))
+                    task = asyncio.create_task(
+                        searcher(track, start, end)
+                        if searcher is not None
+                        else self.search(track, start, end)
+                    )
                     full = now
                 kept.append(_Searched(track, start, end, wall, at, now, full, task))
                 self._searched = kept[-SEARCHES_KEPT:]
@@ -323,14 +335,18 @@ class Recordings:
         known: tuple[Recording, ...],
         since: datetime,
         wall: timedelta,
+        searcher: Searcher | None,
     ) -> tuple[Recording, ...]:
         def key(item: Recording) -> tuple[str, datetime, str]:
             return item.track, item.start, item.name or item.uri
 
         merged = {key(item): item for item in known}
-        merged.update(
-            (key(item), item) for item in await self._search(track, since, end, wall)
+        added = (
+            await searcher(track, since, end)
+            if searcher is not None
+            else await self._search(track, since, end, wall)
         )
+        merged.update((key(item), item) for item in added)
         return tuple(
             sorted(
                 (
@@ -409,7 +425,11 @@ class Image:
         await switch(self.link, PRIVACY_MASK.format(channel=channel), on=on)
 
 
-def parse_ptz_capabilities(caps, presets, settings=None) -> PtzCapability | None:
+def parse_ptz_capabilities(
+    caps: XmlNode | None,
+    presets: XmlNode | None,
+    settings: XmlNode | None = None,
+) -> PtzCapability | None:
     """Parse continuous movement and presets, excluding disabled or fixed-lens serial PTZ."""
     if caps is None or caps.flag("enabled") is False:
         return None

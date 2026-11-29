@@ -121,10 +121,10 @@ def days_document(year: int, month: int) -> str:
     return f"<trackDailyParam><year>{year}</year><monthOfYear>{month}</monthOfYear></trackDailyParam>"
 
 
-def parse_days(document: XmlNode | None) -> tuple[int, ...]:
-    """Return the days of the month with recordings."""
-    if document is None:
-        return ()
+def parse_days(document: XmlNode | None) -> tuple[int, ...] | None:
+    """Return the recorded days, or ``None`` when the answer has no calendar."""
+    if document is None or document.first("dayList") is None:
+        return None
     return tuple(
         sorted(
             number

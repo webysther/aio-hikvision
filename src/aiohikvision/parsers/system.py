@@ -8,7 +8,13 @@ from datetime import date
 from typing import TYPE_CHECKING, Final
 from xml.sax.saxutils import escape
 
-from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol, ProxyChannel
+from aiohikvision.models.system import (
+    AlarmServer,
+    Disk,
+    Holiday,
+    Protocol,
+    ProxyChannel,
+)
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
@@ -28,7 +34,11 @@ def parse_protocols(document: XmlNode | None) -> tuple[Protocol, ...]:
     if document is None:
         return ()
     return tuple(
-        Protocol((node.text("protocol") or "").lower(), port, node.flag("enabled") is not False)
+        Protocol(
+            (node.text("protocol") or "").lower(),
+            port,
+            node.flag("enabled") is not False,
+        )
         for node in document.all("AdminAccessProtocol")
         if node.text("protocol") and (port := node.numeric("portNo"))
     )
@@ -80,7 +90,11 @@ def parse_alarm_servers(document: XmlNode | None) -> tuple[AlarmServer, ...]:
     """Return the alarm servers of an ``HttpHostNotificationList``, or the one of a document."""
     if document is None:
         return ()
-    nodes = [document] if document.name == "HttpHostNotification" else document.all("HttpHostNotification")
+    nodes = (
+        [document]
+        if document.name == "HttpHostNotification"
+        else document.all("HttpHostNotification")
+    )
     return tuple(
         AlarmServer(
             number,
@@ -131,7 +145,9 @@ def parse_disks(document: XmlNode | None) -> tuple[Disk, ...]:
     )
 
 
-def switched(text: str, *, on: bool, element: str | None = None, number: int | None = None) -> str:
+def switched(
+    text: str, *, on: bool, element: str | None = None, number: int | None = None
+) -> str:
     """Return a document with its first ``enabled`` set, or that of the ``element`` of id ``number``.
 
     The rest of the document stays as the device wrote it, so a PUT of it changes nothing else.
@@ -140,8 +156,11 @@ def switched(text: str, *, on: bool, element: str | None = None, number: int | N
     if element is None:
         return _ENABLED.sub(rf"\g<1>{value}\g<3>", text, count=1)
     block = re.compile(
-        rf"<{element}\b[^>]*>(?:(?!</{element}>).)*?<id>\s*{number}\s*</id>.*?</{element}>", re.DOTALL
+        rf"<{element}\b[^>]*>(?:(?!</{element}>).)*?<id>\s*{number}\s*</id>.*?</{element}>",
+        re.DOTALL,
     )
     return block.sub(
-        lambda found: _ENABLED.sub(rf"\g<1>{value}\g<3>", found.group(0), count=1), text, count=1
+        lambda found: _ENABLED.sub(rf"\g<1>{value}\g<3>", found.group(0), count=1),
+        text,
+        count=1,
     )

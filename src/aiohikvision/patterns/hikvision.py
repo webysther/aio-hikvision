@@ -63,7 +63,10 @@ class Kind(CodedEnum):
     def of(cls, device_type: str | None, capabilities: Capabilities) -> Kind:
         """Return what a device is, from its ``deviceType`` and, when it says little, its domains."""
         written = (device_type or "").lower()
-        if written == "vis" or capabilities.support(Domain.VIDEO_INTERCOM) is Support.PRESENT:
+        if (
+            written == "vis"
+            or capabilities.support(Domain.VIDEO_INTERCOM) is Support.PRESENT
+        ):
             return cls.DOOR_STATION
         if any(word in written for word in _RECORDER_TYPES):
             return cls.RECORDER
@@ -183,7 +186,9 @@ class Camera:
         if isinstance(stream, StreamId):
             return stream
         listed = self._of(stream)
-        index = {StreamKind.MAIN: 1, StreamKind.SUB: 2, StreamKind.THIRD: 3}.get(stream, 1)
+        index = {StreamKind.MAIN: 1, StreamKind.SUB: 2, StreamKind.THIRD: 3}.get(
+            stream, 1
+        )
         return listed.id if listed else StreamId(self.channel, index)
 
     async def snapshot(self, stream: StreamKind | StreamId = StreamKind.MAIN) -> bytes:
@@ -191,7 +196,10 @@ class Camera:
         return await self.streaming.snapshot(self._id(stream))
 
     async def stream_url(
-        self, stream: StreamKind | StreamId = StreamKind.MAIN, *, credentials: bool = True
+        self,
+        stream: StreamKind | StreamId = StreamKind.MAIN,
+        *,
+        credentials: bool = True,
     ) -> str:
         """Return the RTSP address of the camera, its main stream unless told another.
 
@@ -199,7 +207,9 @@ class Camera:
         """
         return await self.streaming.rtsp_url(self._id(stream), credentials=credentials)
 
-    def live(self, stream: StreamKind | StreamId = StreamKind.MAIN, *, audio: bool = False) -> LiveView:
+    def live(
+        self, stream: StreamKind | StreamId = StreamKind.MAIN, *, audio: bool = False
+    ) -> LiveView:
         """Return a viewer of the camera live, its main stream unless told another.
 
         Enter it and read it: a ``DecoderConfig``, then H.264 pictures (``VideoChunk``) and,
@@ -207,7 +217,9 @@ class Camera:
         Viewers of a stream share one RTSP session.
         """
         stream_id = self._id(stream)
-        return self._live.hub.view(lambda: self.streaming.rtsp_url(stream_id), audio=audio)
+        return self._live.hub.view(
+            lambda: self.streaming.rtsp_url(stream_id), audio=audio
+        )
 
     @property
     def hub(self) -> LiveHub:
@@ -222,7 +234,7 @@ class Camera:
         """Switch a detection of the camera on or off (``Unsupported`` when it has none)."""
         await self.device.detections.switch(detection, self.channel, on=on)
 
-    async def recorded_days(self, year: int, month: int) -> tuple[int, ...]:
+    async def recorded_days(self, year: int, month: int) -> tuple[int, ...] | None:
         """Return the days of a month with recordings of the camera."""
         return await self.device.recordings.days(self._track, year, month)
 
@@ -256,7 +268,9 @@ class Camera:
 
     async def goto(self, preset: Preset | int) -> None:
         """Turn the camera to a preset."""
-        await self._ptz().goto(preset if isinstance(preset, int) else preset.id, self.channel)
+        await self._ptz().goto(
+            preset if isinstance(preset, int) else preset.id, self.channel
+        )
 
     async def move(self, *, pan: int = 0, tilt: int = 0, zoom: int = 0) -> None:
         """Move the camera on until :meth:`stop`: each speed from -100 to 100."""
@@ -277,7 +291,9 @@ class Camera:
 
     def __repr__(self) -> str:
         """Show the channel and its streams."""
-        listed = ", ".join(stream.id.isapi for stream in self.streams) or "no streams listed"
+        listed = (
+            ", ".join(stream.id.isapi for stream in self.streams) or "no streams listed"
+        )
         return f"<Camera {self.channel}: {listed}>"
 
 
@@ -314,12 +330,21 @@ class Hikvision:
         self.supports = Supports.of(device.capabilities)
 
     @classmethod
-    async def from_device(cls, device: Device, client: HikvisionClient | None = None) -> Self:
+    async def from_device(
+        cls, device: Device, client: HikvisionClient | None = None
+    ) -> Self:
         """Read the cameras (its streams, by channel) and the events of a device (level 2)."""
-        events = None if device.events is None else EventMonitor(device.events, await device.events.sources())
+        events = (
+            None
+            if device.events is None
+            else EventMonitor(device.events, await device.events.sources())
+        )
         ports = () if device.io is None else await device.io.ports()
         door_station = None
-        if Kind.of(device.identity.device_type, device.capabilities) is Kind.DOOR_STATION:
+        if (
+            Kind.of(device.identity.device_type, device.capabilities)
+            is Kind.DOOR_STATION
+        ):
             door_station = await DoorStation.from_device(device)
         return cls(device, await _cameras(device), events, client, ports, door_station)
 
@@ -410,7 +435,12 @@ class Connecting:
     """The connection :func:`connect` makes: awaited, or used in ``async with``."""
 
     def __init__(
-        self, client: HikvisionClient, host: str, username: str, password: str, options: dict[str, Any]
+        self,
+        client: HikvisionClient,
+        host: str,
+        username: str,
+        password: str,
+        options: dict[str, Any],
     ) -> None:
         """Hold what to connect to."""
         self._client = client
@@ -466,5 +496,10 @@ def connect(
     device. ``rules`` and ``overrides`` change how devices behave (``aiohikvision.behaviours``).
     """
     client = HikvisionClient(session, rules=rules, overrides=overrides)
-    options = {"port": port, "https": https, "ssl_context": ssl_context, "trusted": trusted}
+    options = {
+        "port": port,
+        "https": https,
+        "ssl_context": ssl_context,
+        "trusted": trusted,
+    }
     return Connecting(client, host, username, password, options)

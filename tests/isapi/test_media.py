@@ -9,7 +9,15 @@ import pytest
 from aiohttp import web
 
 import aiohikvision
-from aiohikvision import BehaviourPatch, ImageSetting, Match, Preset, Recording, Rule, SearchClock
+from aiohikvision import (
+    BehaviourPatch,
+    ImageSetting,
+    Match,
+    Preset,
+    Recording,
+    Rule,
+    SearchClock,
+)
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.media import (
     image_resource,
@@ -29,9 +37,7 @@ if TYPE_CHECKING:
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 
 START = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
-NOT_SUPPORTED = (
-    "<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>"
-)
+NOT_SUPPORTED = "<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>"
 
 
 def _match(start: str, end: str, name: str) -> str:
@@ -56,13 +62,19 @@ def test_times_on_the_clock_of_the_device() -> None:
     assert isapi_time(START, three) == "2026-11-27T12:00:00Z"
     assert read_time("2026-11-27T12:00:00Z", three) == START
     assert read_time("yesterday", three) is None
-    assert wall_offset("2026-11-27T12:07:00-03:00", START) == three  # rounded to the quarter hour
+    assert (
+        wall_offset("2026-11-27T12:07:00-03:00", START) == three
+    )  # rounded to the quarter hour
     assert wall_offset(None, START) == timedelta(0)
 
 
 def test_a_page_of_a_search() -> None:
     page = parse(
-        _page("MORE", _match("2026-11-27T09:00:00Z", "2026-11-27T09:10:00Z", "a"), "<searchMatchItem/>")
+        _page(
+            "MORE",
+            _match("2026-11-27T09:00:00Z", "2026-11-27T09:10:00Z", "a"),
+            "<searchMatchItem/>",
+        )
     )
     recordings, more = parse_search(page, timedelta(0))
     assert more
@@ -85,14 +97,22 @@ async def test_search_days_and_download(serve: Serve) -> None:
         [
             _page("MORE", _match("2026-11-27T12:10:00Z", "2026-11-27T12:20:00Z", "b")),
             _page("MORE", _match("2026-11-27T12:00:00Z", "2026-11-27T12:10:00Z", "a")),
-            _page("MORE", _match("2026-11-27T12:00:00Z", "2026-11-27T12:10:00Z", "a")),  # nothing new
+            _page(
+                "MORE", _match("2026-11-27T12:00:00Z", "2026-11-27T12:10:00Z", "a")
+            ),  # nothing new
         ]
     )
     asked: list[str] = []
 
     def search(method: str, body: str) -> web.StreamResponse:
         asked.append(body)
-        return web.Response(text=next(pages, _page("NO MATCHES")), content_type="application/xml")
+        if "2026-11-27" not in body:
+            return web.Response(
+                text=_page("NO MATCHES"), content_type="application/xml"
+            )
+        return web.Response(
+            text=next(pages, _page("NO MATCHES")), content_type="application/xml"
+        )
 
     fake.responders["/ISAPI/ContentMgmt/search"] = search
     fake.responders["/ISAPI/ContentMgmt/record/tracks/101/dailyDistribution"] = (
@@ -109,17 +129,29 @@ async def test_search_days_and_download(serve: Serve) -> None:
         f"<Time><localTime>{(datetime.now(UTC) + timedelta(hours=3)).replace(tzinfo=None).isoformat()}</localTime></Time>"
     )
     server = await serve(fake)
-    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port
+    ) as hik:
         camera = hik.camera
         assert camera is not None
         found = await camera.recordings(START, START + timedelta(hours=1))
-        assert [recording.start for recording in found] == [START, START + timedelta(minutes=10)]
-        assert "<startTime>2026-11-27T12:00:00Z</startTime>" in asked[0]  # on the device's clock
-        assert "<searchResultPostion>1</searchResultPostion>" in asked[1]
-        assert await camera.recordings(START, START + timedelta(hours=1)) == ()  # the clock read once
+        assert [recording.start for recording in found] == [
+            START,
+            START + timedelta(minutes=10),
+        ]
+        assert (
+            "<startTime>2026-11-27T12:00:00Z</startTime>" in asked[-3]
+        )  # on the device's clock
+        assert "<searchResultPostion>1</searchResultPostion>" in asked[-2]
+        assert (
+            await camera.recordings(START, START + timedelta(hours=1)) == ()
+        )  # the clock read once
         assert fake.requests.count(("GET", "/ISAPI/System/time")) == 1
         assert await camera.recorded_days(2026, 11) == (3,)
-        assert b"".join([chunk async for chunk in camera.download(found[0])]) == b"\x00\x00\x01\xba" * 3
+        assert (
+            b"".join([chunk async for chunk in camera.download(found[0])])
+            == b"\x00\x00\x01\xba" * 3
+        )
 
 
 async def test_a_device_that_searches_in_utc(serve: Serve) -> None:
@@ -142,8 +174,10 @@ async def test_a_device_that_searches_in_utc(serve: Serve) -> None:
         assert ("GET", "/ISAPI/System/time") not in fake.requests
 
 
-@pytest.mark.parametrize(("status", "days"), [(404, ()), (400, ()), (501, ())])
-async def test_a_device_without_a_calendar(serve: Serve, status: int, days: tuple[int, ...]) -> None:
+@pytest.mark.parametrize(("status", "days"), [(404, None), (400, None), (501, None)])
+async def test_a_device_without_a_calendar(
+    serve: Serve, status: int, days: tuple[int, ...] | None
+) -> None:
     fake = FakeIsapiDevice("camera_g3")
     fake.responders["/ISAPI/ContentMgmt/record/tracks/101/dailyDistribution"] = (
         lambda method, body: web.Response(
@@ -153,7 +187,9 @@ async def test_a_device_without_a_calendar(serve: Serve, status: int, days: tupl
         )
     )
     server = await serve(fake)
-    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port
+    ) as hik:
         assert hik.camera is not None
         assert await hik.camera.recorded_days(2026, 11) == days
 
@@ -168,7 +204,9 @@ async def test_a_busy_device_raises(serve: Serve) -> None:
         )
     )
     server = await serve(fake)
-    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port
+    ) as hik:
         assert hik.camera is not None
         with pytest.raises(aiohikvision.DeviceRejected):
             await hik.camera.recorded_days(2026, 11)
@@ -181,15 +219,21 @@ def test_image_settings_from_capabilities() -> None:
         "<NoiseReduce><GeneralMode><generalLevel min='0' max='100'>50</generalLevel></GeneralMode></NoiseReduce>"
         "</ImageChannel>"
     )
-    values = parse("<ImageChannel><Color><brightnessLevel>70</brightnessLevel></Color></ImageChannel>")
+    values = parse(
+        "<ImageChannel><Color><brightnessLevel>70</brightnessLevel></Color></ImageChannel>"
+    )
     assert parse_image(capabilities, values) == (
         ImageSetting("Color", "brightnessLevel", "70", 0, 100),
         ImageSetting("WDR", "mode", "open", options=("close", "open")),
         ImageSetting("NoiseReduce", "GeneralMode/generalLevel", "50", 0, 100),
     )
     assert parse_image(None, values) == ()
-    assert str(ImageSetting("Color", "brightnessLevel", "70")) == "Color/brightnessLevel"
-    assert [image_resource(name) for name in ("Color", "WDR", "IrcutFilter", "NoiseReduce")] == [
+    assert (
+        str(ImageSetting("Color", "brightnessLevel", "70")) == "Color/brightnessLevel"
+    )
+    assert [
+        image_resource(name) for name in ("Color", "WDR", "IrcutFilter", "NoiseReduce")
+    ] == [
         "color",
         "WDR",
         "IrcutFilter",
@@ -203,15 +247,23 @@ async def test_the_picture_of_a_door_station(serve: Serve) -> None:
         "<Color><brightnessLevel>50</brightnessLevel><contrastLevel>50</contrastLevel></Color>"
     )
     server = await serve(fake)
-    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port
+    ) as hik:
         camera = hik.camera
         assert camera is not None
         settings = {str(setting): setting for setting in await camera.image()}
         assert settings["Color/brightnessLevel"].maximum == 100
-        assert settings["BLC/enabled"].options == ("ture", "false")  # as the device spells it
+        assert settings["BLC/enabled"].options == (
+            "ture",
+            "false",
+        )  # as the device spells it
         await camera.set_image(settings["Color/brightnessLevel"], 80)
         assert fake.writes[-1][1] == "/ISAPI/Image/channels/1/color"
-        assert "<brightnessLevel>80</brightnessLevel><contrastLevel>50</contrastLevel>" in fake.writes[-1][2]
+        assert (
+            "<brightnessLevel>80</brightnessLevel><contrastLevel>50</contrastLevel>"
+            in fake.writes[-1][2]
+        )
         with pytest.raises(aiohikvision.Unsupported):
             await camera.set_image(settings["WDR/mode"], "close")
 
@@ -223,8 +275,12 @@ async def test_a_recorder_sets_the_picture_of_a_camera_it_relays(serve: Serve) -
         "<ImageChannel><Color><brightnessLevel min='0' max='100'>40</brightnessLevel></Color></ImageChannel>",
     )
     server = await serve(fake)
-    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
-        assert await hik.cameras[1].image() == (ImageSetting("Color", "brightnessLevel", "40", 0, 100),)
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port
+    ) as hik:
+        assert await hik.cameras[1].image() == (
+            ImageSetting("Color", "brightnessLevel", "40", 0, 100),
+        )
         assert await hik.cameras[2].image() == ()
 
 
@@ -235,7 +291,9 @@ async def test_privacy_mask_and_ptz(serve: Serve) -> None:
         "<PTZPreset><id>2</id><enabled>false</enabled></PTZPreset></PTZPresetList>"
     )
     server = await serve(fake)
-    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port
+    ) as hik:
         camera = hik.camera
         assert camera is not None
         assert await camera.privacy_mask() is False
@@ -252,4 +310,6 @@ async def test_privacy_mask_and_ptz(serve: Serve) -> None:
         await camera.stop()
         assert "<pan>0</pan>" in fake.writes[-1][2]
         await camera.goto(2)
-        assert hik.device.ptz is None or hik.device.ptz is camera._ptz()  # the same service
+        assert (
+            hik.device.ptz is None or hik.device.ptz is camera._ptz()
+        )  # the same service
