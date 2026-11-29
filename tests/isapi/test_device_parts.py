@@ -1,0 +1,164 @@
+"""The parts of a device beyond its cameras and events: IO, detections, system, storage."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import TYPE_CHECKING
+
+import pytest
+
+import aiohikvision
+from aiohikvision import AlarmServer, Detection, Disk, Holiday, Port, PortKind, Protocol
+from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.parsers.io import parse_state, parse_states, port_path
+from aiohikvision.parsers.system import alarm_server_document, parse_alarm_servers, switched
+from tests.fakes import FakeIsapiDevice
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from aiohttp.test_utils import TestServer
+
+type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
+
+HOLIDAYS = """<HolidayList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<holiday><id>1</id><enabled>false</enabled><holidayName>Summer</holidayName><holidayMode>date</holidayMode>
+<holidayDate><startDate>2026-12-20</startDate><endDate>2027-01-06</endDate></holidayDate></holiday>
+<holiday><id>2</id><enabled>false</enabled><holidayName></holidayName><holidayMode>week</holidayMode></holiday>
+</HolidayList>"""
+IO_STATUS = """<IOPortStatusList>
+<IOPortStatus><inputIOPortID>1</inputIOPortID><ioPortType>input</ioPortType><ioState>active</ioState></IOPortStatus>
+<IOPortStatus><outputIOPortID>1</outputIOPortID><ioPortType>output</ioPortType><ioState>inactive</ioState></IOPortStatus>
+<IOPortStatus><inputIOPortID>2</inputIOPortID><ioPortType>input</ioPortType><ioState>unknown</ioState></IOPortStatus>
+</IOPortStatusList>"""
+OK = "<ResponseStatus><statusCode>1</statusCode><subStatusCode>ok</subStatusCode></ResponseStatus>"
+
+
+async def test_the_ports_of_a_recorder_their_state_and_the_outputs(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    fake.overrides["/ISAPI/System/IO/status"] = (200, IO_STATUS)
+    fake.documents["/ISAPI/System/IO/inputs/2"] = (
+        "<IOInputPort><id>2</id><enabled>false</enabled></IOInputPort>"
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        inputs = [port for port in hik.ports if port.kind is PortKind.INPUT]
+        outputs = [port for port in hik.ports if port.kind is PortKind.OUTPUT]
+        assert [port.id for port in inputs] == [1, 2, 3, 4]
+        assert [port.id for port in outputs][:3] == [1, 101, 102]
+        assert str(outputs[0]) == "output 1"
+        assert await hik.io_states() == {inputs[0]: True, outputs[0]: False}
+        await hik.set_output(outputs[0], on=True)
+        assert fake.writes[-1][:2] == ("PUT", "/ISAPI/System/IO/outputs/1/trigger")
+        assert "<outputState>high</outputState>" in fake.writes[-1][2]
+        await hik.device.io.arm(inputs[1], on=True)
+        assert fake.writes[-1][1] == "/ISAPI/System/IO/inputs/2"
+        assert "<enabled>true</enabled>" in fake.writes[-1][2]
+
+
+async def test_a_device_without_the_list_of_states_is_read_port_by_port(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    fake.overrides["/ISAPI/System/IO/inputs/1/status"] = (
+        200,
+        "<IOPortStatus><ioState>active</ioState></IOPortStatus>",
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        first_input = next(port for port in hik.ports if port.kind is PortKind.INPUT)
+        assert await hik.io_states() == {first_input: True}
+
+
+def test_states_of_ports() -> None:
+    assert parse_states(parse(IO_STATUS)) == {(PortKind.INPUT, 1): True, (PortKind.OUTPUT, 1): False}
+    assert parse_states(None) == {}
+    assert parse_state(parse("<IOPortStatus><ioState>high</ioState></IOPortStatus>")) is True
+    assert parse_state(None) is None
+    proxied = Port(PortKind.OUTPUT, 2, proxy=True)
+    assert port_path(proxied) == "/ISAPI/ContentMgmt/IOProxy/outputs/2"
+
+
+async def test_the_detections_of_a_camera(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        assert await camera.detections() == {
+            Detection.MOTION: True,
+            Detection.LINE_CROSSING: False,
+            Detection.INTRUSION: False,
+            Detection.REGION_ENTRANCE: True,
+            Detection.REGION_EXITING: False,
+        }
+        await camera.switch(Detection.LINE_CROSSING, on=True)
+        method, path, body = fake.writes[-1]
+        assert (method, path) == ("PUT", "/ISAPI/Smart/LineDetection/1")
+        assert body.count("<enabled>true</enabled>") == 1  # only the detection's own switch
+        with pytest.raises(aiohikvision.Unsupported):
+            await camera.switch(Detection.PIR, on=True)
+
+
+async def test_a_recorder_switches_the_motion_of_a_camera_it_relays(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    fake.overrides["/ISAPI/ContentMgmt/InputProxy/channels/2/video/motionDetection"] = (
+        200,
+        "<MotionDetection><enabled>false</enabled></MotionDetection>",
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert (await hik.cameras[1].detections())[Detection.MOTION] is False
+        await hik.cameras[1].switch(Detection.MOTION, on=True)
+        assert fake.writes[-1][1] == "/ISAPI/ContentMgmt/InputProxy/channels/2/video/motionDetection"
+
+
+async def test_system_storage_and_alarm_servers(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    fake.documents["/ISAPI/System/Holidays"] = HOLIDAYS
+    fake.overrides["/ISAPI/System/reboot"] = (200, OK)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        system = hik.device.system
+        protocols = await system.protocols()
+        assert protocols[:2] == (Protocol("http", 80, enabled=True), Protocol("https", 443, enabled=True))
+        assert [protocol.name for protocol in protocols][3] == "rtsp"
+        assert await system.holidays() == (
+            Holiday(1, "Summer", enabled=False, start=date(2026, 12, 20), end=date(2027, 1, 6)),
+            Holiday(2, None, enabled=False),
+        )
+        await system.set_holiday(2, enabled=True)
+        assert (await system.holidays())[1].enabled
+        assert not (await system.holidays())[0].enabled
+        assert await hik.disks() == (Disk(1, "SD1", nas=False, status="ok", capacity_mb=244016, free_mb=0),)
+        servers = await hik.device.events.alarm_servers()
+        assert servers[0] == AlarmServer(1, "198.51.100.4", 8123, "/api/hikvision", "http")
+        await hik.device.events.set_alarm_server(AlarmServer(1, "ha.example", 8123, "/api/hikvision"))
+        assert fake.writes[-1][1] == "/ISAPI/Event/notification/httpHosts/1"
+        assert "<hostName>ha.example</hostName>" in fake.writes[-1][2]
+        await hik.reboot()
+        assert fake.writes[-1][:2] == ("PUT", "/ISAPI/System/reboot")
+
+
+def test_documents_written_back() -> None:
+    server = AlarmServer(2, "198.51.100.4", 8123, "/a&b", "https")
+    document = alarm_server_document(server)
+    assert "<ipAddress>198.51.100.4</ipAddress>" in document
+    assert "<url>/a&amp;b</url>" in document
+    assert parse_alarm_servers(parse(document)) == (AlarmServer(2, "198.51.100.4", 8123, "/a&b", "https"),)
+    assert switched("<a><enabled> false </enabled><enabled>false</enabled></a>", on=True) == (
+        "<a><enabled>true</enabled><enabled>false</enabled></a>"
+    )
+
+
+async def test_a_device_without_io_detections_or_disks(serve: Serve) -> None:
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        assert await hik.disks() == ()
+        bare = aiohikvision.Camera(camera.streaming, 1, ())
+        assert await bare.detections() == {}
+        await bare.switch(Detection.MOTION, on=True)  # nothing to switch
+        hik.device.io = None  # as a device whose capabilities rule out IO
+        assert await hik.io_states() == {}
+        await hik.set_output(Port(PortKind.OUTPUT, 1), on=True)  # nothing to drive

@@ -31,10 +31,13 @@ from aiohikvision.behaviours import (
 from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, VersionRange, resolve
 from aiohikvision.errors import HikvisionError, MissingExtra
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
+from aiohikvision.models.detections import Detection
 from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
+from aiohikvision.models.io import Port, PortKind
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
+from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
 
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
@@ -137,6 +140,7 @@ def __dir__() -> list[str]:
 
 __all__ = [
     "KNOWN_RULES",
+    "AlarmServer",
     "AlertStream",
     "AudioCodec",
     "BadCredentials",
@@ -148,8 +152,10 @@ __all__ = [
     "CallStatusRead",
     "Camera",
     "Capabilities",
+    "Detection",
     "Device",
     "DeviceRejected",
+    "Disk",
     "Domain",
     "DoorCall",
     "DoorRegistrar",
@@ -170,6 +176,7 @@ __all__ = [
     "Hikvision",
     "HikvisionClient",
     "HikvisionError",
+    "Holiday",
     "Identity",
     "ImageCapability",
     "ImageValue",
@@ -188,6 +195,9 @@ __all__ = [
     "OutputUse",
     "PacketTime",
     "Packetizer",
+    "Port",
+    "PortKind",
+    "Protocol",
     "Registration",
     "Resolved",
     "RtpPacket",

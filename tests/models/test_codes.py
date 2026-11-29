@@ -7,6 +7,8 @@ import pytest
 from aiohikvision import AlertStream, CallStatusRead, Domain, PacketTime, Support, TriggerSource
 from aiohikvision.behaviours.rules import Source
 from aiohikvision.models._coded import CodedEnum, coded
+from aiohikvision.models.detections import Detection
+from aiohikvision.models.io import PortKind
 from aiohikvision.models.streaming import AudioCodec, StreamKind, VideoCodec
 from aiohikvision.patterns.hikvision import Kind
 
@@ -31,6 +33,18 @@ RELEASED = {
     StreamKind: {"MAIN": 1, "SUB": 2, "THIRD": 3, "OTHER": 4},
     Kind: {"CAMERA": 1, "RECORDER": 2, "DOOR_STATION": 3, "OTHER": 4},
     VideoCodec: {"H264": 1, "H265": 2, "MJPEG": 3, "OTHER": 4},
+    PortKind: {"INPUT": 1, "OUTPUT": 2},
+    Detection: {
+        "MOTION": 1,
+        "TAMPER": 2,
+        "LINE_CROSSING": 3,
+        "INTRUSION": 4,
+        "REGION_ENTRANCE": 5,
+        "REGION_EXITING": 6,
+        "SCENE_CHANGE": 7,
+        "FACE": 8,
+        "PIR": 9,
+    },
     AudioCodec: {
         "G711_ULAW": 1,
         "G711_ALAW": 2,

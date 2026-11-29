@@ -136,6 +136,41 @@ end. An integration runs `hik.events.run()` as a task of its own and subscribes 
 entity, `hik.events.subscribe(entity.update, source)`, which then reads
 `hik.events.state(source)`. A device without events has `hik.events` None.
 
+## What it switches
+
+A camera says which detections it runs, and switches them; the device lists its alarm
+inputs and relay outputs:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import Detection
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        detections = await hik.camera.detections()
+        print(", ".join(f"{detection} {'on' if on else 'off'}" for detection, on in detections.items()))
+        print(", ".join(map(str, hik.ports)))
+        # await hik.camera.switch(Detection.MOTION, on=False)
+        # await hik.set_output(hik.ports[-1], on=True)
+
+
+asyncio.run(main())
+```
+
+```text
+motion on, line_crossing off, intrusion off, region_entrance on, region_exiting off
+input 1, output 1
+```
+
+`await hik.io_states()` says which inputs are alarmed and which outputs on,
+`await hik.disks()` what the device records on, and `await hik.reboot()` restarts it.
+
 ## When something does not work
 
 Make the report of your device, and send it to us:
@@ -324,7 +359,8 @@ point its VoIP line at your server, and set its SIP audio to G.711 only.
 | Door stations: doors, inputs and outputs, settings, speaker, calls over SIP | Available |
 | Events: which a device notifies, their state, the alert stream | Available |
 | Recorders: a camera per channel, its name, the relayed picture of a channel | Available |
-| Live video in the browser, PTZ, smart detections, recordings | Planned |
+| Detections and their switches, alarm inputs and relay outputs, disks, reboot; holidays, alarm servers and protocols (level 2) | Available |
+| Live video in the browser, PTZ, image settings, recordings | Planned |
 
 aiohikvision aims to be the one library the Hikvision projects of Home Assistant need.
 These guides map what each one uses to aiohikvision, with the code before and after:

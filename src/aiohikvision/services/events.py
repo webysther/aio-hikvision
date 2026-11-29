@@ -12,6 +12,7 @@ from aiohikvision.isapi.wire.feed import AlarmFeed, FeedFrame
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.events import EventSource, EventState
 from aiohikvision.parsers.events import EVENT_TRIGGERS, TRIGGERS_CAP, parse_triggers, parse_triggers_cap
+from aiohikvision.parsers.system import ALARM_SERVERS, alarm_server_document, parse_alarm_servers
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from aiohikvision.behaviours import Behaviours
     from aiohikvision.isapi.wire.feed import StateHandler
     from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.models.system import AlarmServer
 
 _LOGGER = scrubbed_logger(__name__)
 
@@ -72,6 +74,14 @@ class Events:
 
     async def _from_cap(self) -> tuple[EventSource, ...]:
         return parse_triggers_cap(await self.link.read_xml(TRIGGERS_CAP, optional=True))
+
+    async def alarm_servers(self) -> tuple[AlarmServer, ...]:
+        """Return where the device posts its events over HTTP."""
+        return parse_alarm_servers(await self.link.read_xml(ALARM_SERVERS, optional=True))
+
+    async def set_alarm_server(self, server: AlarmServer) -> None:
+        """Point the device's HTTP notifications (its ``id``) at a server."""
+        await self.link.write_xml(f"{ALARM_SERVERS}/{server.id}", alarm_server_document(server))
 
     def feed(self, on_frame: Callable[[Frame], None], on_state: StateHandler) -> AlarmFeed | None:
         """Return the alert stream of the device, to run; None when it has none."""

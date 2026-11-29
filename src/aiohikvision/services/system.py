@@ -6,11 +6,14 @@ from typing import TYPE_CHECKING
 
 from aiohikvision.parsers.capabilities import SYSTEM_CAPABILITIES, parse_capabilities
 from aiohikvision.parsers.identity import DEVICE_INFO, parse_identity
+from aiohikvision.parsers.system import HOLIDAYS, PROTOCOLS, REBOOT, parse_holidays, parse_protocols
+from aiohikvision.services._switch import switch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.capabilities import Capabilities
     from aiohikvision.models.identity import Identity
+    from aiohikvision.models.system import Holiday, Protocol
 
 
 class System:
@@ -27,3 +30,19 @@ class System:
     async def capabilities(self) -> Capabilities:
         """Return what the device says it can do; a device that does not say has UNKNOWN domains."""
         return parse_capabilities(await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True))
+
+    async def protocols(self) -> tuple[Protocol, ...]:
+        """Return the protocols the device is reached by, with their ports."""
+        return parse_protocols(await self.link.read_xml(PROTOCOLS, optional=True))
+
+    async def holidays(self) -> tuple[Holiday, ...]:
+        """Return the holidays of the device's schedules; none when it has no holidays."""
+        return parse_holidays(await self.link.read_xml(HOLIDAYS, optional=True))
+
+    async def set_holiday(self, holiday: int, *, enabled: bool) -> None:
+        """Enable or disable a holiday of the schedules (the recordings follow its plan)."""
+        await switch(self.link, HOLIDAYS, on=enabled, element="holiday", number=holiday)
+
+    async def reboot(self) -> None:
+        """Restart the device: it is unreachable for a minute or two."""
+        await self.link.write_xml(REBOOT, "")

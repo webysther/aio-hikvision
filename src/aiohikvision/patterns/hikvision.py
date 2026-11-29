@@ -33,7 +33,11 @@ if TYPE_CHECKING:
     from aiohikvision.behaviours import BehaviourPatch
     from aiohikvision.behaviours.rules import Rule
     from aiohikvision.device import Device
+    from aiohikvision.models.detections import Detection
+    from aiohikvision.models.io import Port
+    from aiohikvision.models.system import Disk
     from aiohikvision.report import CapabilityReport
+    from aiohikvision.services.detections import Detections
     from aiohikvision.services.streaming import Streaming
 
 _RECORDER_TYPES = ("nvr", "dvr", "hvr", "dvs", "recorder")
@@ -113,9 +117,16 @@ class Camera:
     A camera or a door station has one; a recorder has one per channel.
     """
 
-    def __init__(self, streaming: Streaming, channel: int, streams: tuple[Stream, ...]) -> None:
+    def __init__(
+        self,
+        streaming: Streaming,
+        channel: int,
+        streams: tuple[Stream, ...],
+        detections: Detections | None = None,
+    ) -> None:
         """Make the camera of a channel, with the streams the device listed for it."""
         self.streaming = streaming
+        self.detections_service = detections
         self.channel = channel
         self.streams = streams
         self.name = next((stream.name for stream in streams if stream.name), None)
@@ -154,6 +165,15 @@ class Camera:
         """
         return await self.streaming.rtsp_url(self._id(stream), credentials=credentials)
 
+    async def detections(self) -> dict[Detection, bool]:
+        """Return each detection the camera runs, and whether it is on."""
+        return {} if self.detections_service is None else await self.detections_service.states(self.channel)
+
+    async def switch(self, detection: Detection, *, on: bool) -> None:
+        """Switch a detection of the camera on or off (``Unsupported`` when it has none)."""
+        if self.detections_service is not None:
+            await self.detections_service.switch(detection, self.channel, on=on)
+
     def __repr__(self) -> str:
         """Show the channel and its streams."""
         listed = ", ".join(stream.id.isapi for stream in self.streams) or "no streams listed"
@@ -169,12 +189,15 @@ class Hikvision:
         cameras: tuple[Camera, ...],
         events: EventMonitor | None = None,
         client: HikvisionClient | None = None,
+        ports: tuple[Port, ...] = (),
     ) -> None:
         """Make the device of what was read from it; :func:`connect` reads it."""
         self.device = device
         self.cameras = cameras
         self.events = events
         """Its events; None when the device has none."""
+        self.ports = ports
+        """Its alarm inputs and relay outputs, a recorder's cameras' too."""
         self._client = client
         identity = device.identity
         self.id = identity.stable_id
@@ -189,12 +212,30 @@ class Hikvision:
     async def from_device(cls, device: Device, client: HikvisionClient | None = None) -> Self:
         """Read the cameras (its streams, by channel) and the events of a device (level 2)."""
         events = None if device.events is None else EventMonitor(device.events, await device.events.sources())
-        return cls(device, await _cameras(device.streaming), events, client)
+        ports = () if device.io is None else await device.io.ports()
+        return cls(device, await _cameras(device), events, client, ports)
 
     @property
     def camera(self) -> Camera | None:
         """Return the first camera: the camera of a camera or of a door station."""
         return self.cameras[0] if self.cameras else None
+
+    async def io_states(self) -> dict[Port, bool]:
+        """Return whether each input is alarmed and each output on, read now."""
+        return {} if self.device.io is None else await self.device.io.states(self.ports)
+
+    async def set_output(self, port: Port, *, on: bool) -> None:
+        """Turn a relay output on or off."""
+        if self.device.io is not None:
+            await self.device.io.switch(port, on=on)
+
+    async def disks(self) -> tuple[Disk, ...]:
+        """Return the disks the device records on, read now."""
+        return await self.device.storage.disks()
+
+    async def reboot(self) -> None:
+        """Restart the device: it is unreachable for a minute or two."""
+        await self.device.system.reboot()
 
     async def report(self) -> CapabilityReport:
         """Return what the device is and answers, anonymized, to send to aiohikvision."""
@@ -227,13 +268,19 @@ class Hikvision:
         return f"<Hikvision {self.kind} {self.model} {self.firmware}>"
 
 
-async def _cameras(streaming: Streaming | None) -> tuple[Camera, ...]:
+async def _cameras(device: Device) -> tuple[Camera, ...]:
+    streaming = device.streaming
     if streaming is None:
         return ()
     streams = await streaming.streams()
     channels = sorted({stream.id.channel for stream in streams}) or [1]
     return tuple(
-        Camera(streaming, channel, tuple(stream for stream in streams if stream.id.channel == channel))
+        Camera(
+            streaming,
+            channel,
+            tuple(stream for stream in streams if stream.id.channel == channel),
+            device.detections,
+        )
         for channel in channels
     )
 

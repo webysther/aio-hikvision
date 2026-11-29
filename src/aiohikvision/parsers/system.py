@@ -1,0 +1,128 @@
+"""The protocols, holidays, alarm servers and disks of a device, and the switch of a document."""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from datetime import date
+from typing import TYPE_CHECKING, Final
+from xml.sax.saxutils import escape
+
+from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
+
+if TYPE_CHECKING:
+    from aiohikvision.isapi.wire.xmlview import XmlNode
+
+PROTOCOLS: Final = "/ISAPI/Security/adminAccesses"
+HOLIDAYS: Final = "/ISAPI/System/Holidays"
+ALARM_SERVERS: Final = "/ISAPI/Event/notification/httpHosts"
+STORAGE: Final = "/ISAPI/ContentMgmt/Storage"
+REBOOT: Final = "/ISAPI/System/reboot"
+
+_ENABLED = re.compile(r"(<enabled>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
+
+
+def parse_protocols(document: XmlNode | None) -> tuple[Protocol, ...]:
+    """Return the protocols of an ``AdminAccessProtocolList``."""
+    if document is None:
+        return ()
+    return tuple(
+        Protocol((node.text("protocol") or "").lower(), port, node.flag("enabled") is not False)
+        for node in document.all("AdminAccessProtocol")
+        if node.text("protocol") and (port := node.numeric("portNo"))
+    )
+
+
+def parse_holidays(document: XmlNode | None) -> tuple[Holiday, ...]:
+    """Return the holidays of a ``HolidayList``."""
+    if document is None:
+        return ()
+    return tuple(
+        Holiday(
+            number,
+            node.text("holidayName") or None,
+            node.flag("enabled") is True,
+            _date(node.text("holidayDate/startDate")),
+            _date(node.text("holidayDate/endDate")),
+        )
+        for node in document.all("holiday")
+        if (number := node.numeric("id"))
+    )
+
+
+def _date(written: str | None) -> date | None:
+    try:
+        return date.fromisoformat(written or "")
+    except ValueError:
+        return None
+
+
+def parse_alarm_servers(document: XmlNode | None) -> tuple[AlarmServer, ...]:
+    """Return the alarm servers of an ``HttpHostNotificationList``, or the one of a document."""
+    if document is None:
+        return ()
+    nodes = [document] if document.name == "HttpHostNotification" else document.all("HttpHostNotification")
+    return tuple(
+        AlarmServer(
+            number,
+            node.text("ipAddress") or node.text("hostName") or None,
+            node.numeric("portNo"),
+            node.text("url") or "/",
+            (node.text("protocolType") or "http").lower(),
+        )
+        for node in nodes
+        if (number := node.numeric("id"))
+    )
+
+
+def alarm_server_document(server: AlarmServer) -> str:
+    """Return the ``HttpHostNotification`` that points the device's events at a server."""
+    host = escape(server.host or "")
+    try:
+        ipaddress.ip_address(host)
+        address = f"<addressingFormatType>ipaddress</addressingFormatType><ipAddress>{host}</ipAddress>"
+    except ValueError:
+        address = f"<addressingFormatType>hostname</addressingFormatType><hostName>{host}</hostName>"
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<HttpHostNotification version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
+        f"<id>{server.id}</id><url>{escape(server.path)}</url>"
+        f"<protocolType>{server.protocol.upper()}</protocolType>"
+        f"<parameterFormatType>XML</parameterFormatType>{address}"
+        f"<portNo>{server.port or 80}</portNo>"
+        "<httpAuthenticationMethod>none</httpAuthenticationMethod></HttpHostNotification>"
+    )
+
+
+def parse_disks(document: XmlNode | None) -> tuple[Disk, ...]:
+    """Return the local disks (``hdd``) and the NAS (``nas``) of a ``storage`` document."""
+    if document is None:
+        return ()
+    return tuple(
+        Disk(
+            number,
+            node.text("hddName") or node.text("ipAddress") or None,
+            node.name == "nas",
+            (node.text("status") or "").lower() or None,
+            node.numeric("capacity"),
+            node.numeric("freeSpace"),
+        )
+        for node in (*document.all("hddList/hdd"), *document.all("nasList/nas"))
+        if (number := node.numeric("id"))
+    )
+
+
+def switched(text: str, *, on: bool, element: str | None = None, number: int | None = None) -> str:
+    """Return a document with its first ``enabled`` set, or that of the ``element`` of id ``number``.
+
+    The rest of the document stays as the device wrote it, so a PUT of it changes nothing else.
+    """
+    value = "true" if on else "false"
+    if element is None:
+        return _ENABLED.sub(rf"\g<1>{value}\g<3>", text, count=1)
+    block = re.compile(
+        rf"<{element}\b[^>]*>(?:(?!</{element}>).)*?<id>\s*{number}\s*</id>.*?</{element}>", re.DOTALL
+    )
+    return block.sub(
+        lambda found: _ENABLED.sub(rf"\g<1>{value}\g<3>", found.group(0), count=1), text, count=1
+    )

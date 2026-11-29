@@ -33,6 +33,21 @@ The parts it replaces leave as their replacement comes, without shims.
 - **Recorders**: a camera has the name the device gives its channel (`camera.name`), and a
   channel without a picture of its own gives the picture its recorder relays
   (`/ISAPI/ContentMgmt/StreamingProxy`).
+- **Detections** (`Detection`: motion, tamper, line crossing, intrusion, region entrance
+  and exiting, scene change, face, PIR): `await camera.detections()` says which a camera
+  runs and whether each is on, `await camera.switch(detection, on=...)` switches one,
+  through the recorder for a camera it relays. Only the switch changes: the rest of the
+  device's document is written back as it was.
+- **Alarm inputs and relay outputs** (`Port`, `PortKind`): `hik.ports` lists them, a
+  recorder's cameras' too (`IOProxy`); `await hik.io_states()` says which are active, in
+  one request when the device lists them all; `await hik.set_output(port, on=...)`.
+  Level 2: `device.io` (`IO`: `ports()`, `states()`, `switch()`, `arm()`).
+- **The rest of the device**: `await hik.disks()` (`Disk`: local disks and NAS, their
+  status, capacity and free space), `await hik.reboot()`; at level 2,
+  `device.system.protocols()` (`Protocol`: HTTP, HTTPS, RTSP… and their ports),
+  `device.system.holidays()` and `set_holiday()` (`Holiday`),
+  `device.events.alarm_servers()` and `set_alarm_server()` (`AlarmServer`, the
+  `httpHosts` the device posts its events to).
 - **The faults are names of the package**: `aiohikvision.BadCredentials`, `Unreachable`,
   `LockedOut`, `Forbidden`, `Unsupported`, `DeviceRejected`, `InsecureAuth`, `NotIsapi`.
 - **`HikvisionClient` and `Device`**: `await HikvisionClient(session).connect(host, user,
