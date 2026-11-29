@@ -44,14 +44,6 @@ from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
     from aiohikvision.device import Device
-    from aiohikvision.isapi.door_station import (
-        DoorStation,
-        DoorStationHealth,
-        DoorStationInfo,
-        NotADoorStation,
-        NotALock,
-        Setting,
-    )
     from aiohikvision.isapi.model.features.image import ImageCapability, ImageValue
     from aiohikvision.isapi.model.features.inputs import Input, InputUse
     from aiohikvision.isapi.model.features.outputs import Output, OutputUse
@@ -66,16 +58,27 @@ if TYPE_CHECKING:
         Unreachable,
         Unsupported,
     )
+    from aiohikvision.patterns.door_station import DoorStation
     from aiohikvision.patterns.events import EventMonitor
     from aiohikvision.patterns.hikvision import Camera, Hikvision, Kind, Supports, connect
     from aiohikvision.rtp.door_sound import DoorSound, DoorSoundStats, Dropped
     from aiohikvision.rtp.packets import RtpPacket
     from aiohikvision.rtp.talkback import Packetizer, Talkback, TalkbackStats
     from aiohikvision.services.events import Events
+    from aiohikvision.services.intercom import (
+        CallStatus,
+        DoorStationHealth,
+        DoorStationInfo,
+        Intercom,
+        NotADoorStation,
+        NotALock,
+        Setting,
+    )
     from aiohikvision.services.streaming import Streaming
-    from aiohikvision.sip.calls import CallError, CallServer, CallState, DoorCall, EndReason
-    from aiohikvision.sip.registrar import DoorRegistrar, Registration
-    from aiohikvision.sip.transport import DoorTransport, is_keepalive
+    from aiohikvision.sip.calls import Call, CallError, CallServer, CallState, EndReason
+    from aiohikvision.sip.profiles import SipPeerProfile
+    from aiohikvision.sip.registrar import Registrar, Registration
+    from aiohikvision.sip.transport import Transport, is_keepalive
 
 __version__ = "0.2.0"
 
@@ -102,8 +105,20 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("aiohikvision.isapi.wire.faults", "isapi"),
     ),
     **dict.fromkeys(
-        ("DoorStation", "DoorStationHealth", "DoorStationInfo", "NotADoorStation", "NotALock", "Setting"),
-        ("aiohikvision.isapi.door_station", "isapi"),
+        (
+            "CallStatus",
+            "DoorStationHealth",
+            "DoorStationInfo",
+            "Intercom",
+            "NotADoorStation",
+            "NotALock",
+            "Setting",
+        ),
+        ("aiohikvision.services.intercom", "isapi"),
+    ),
+    **dict.fromkeys(
+        ("DoorStation",),
+        ("aiohikvision.patterns.door_station", "isapi"),
     ),
     **dict.fromkeys(("ImageCapability", "ImageValue"), ("aiohikvision.isapi.model.features.image", "isapi")),
     **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.isapi.model.features.inputs", "isapi")),
@@ -115,10 +130,11 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("RtpPacket",), ("aiohikvision.rtp.packets", "rtp")),
     **dict.fromkeys(("Packetizer", "Talkback", "TalkbackStats"), ("aiohikvision.rtp.talkback", "rtp")),
     **dict.fromkeys(
-        ("CallError", "CallServer", "CallState", "DoorCall", "EndReason"), ("aiohikvision.sip.calls", "sip")
+        ("CallError", "CallServer", "CallState", "Call", "EndReason"), ("aiohikvision.sip.calls", "sip")
     ),
-    **dict.fromkeys(("DoorRegistrar", "Registration"), ("aiohikvision.sip.registrar", "sip")),
-    **dict.fromkeys(("DoorTransport", "is_keepalive"), ("aiohikvision.sip.transport", "sip")),
+    **dict.fromkeys(("Registrar", "Registration"), ("aiohikvision.sip.registrar", "sip")),
+    **dict.fromkeys(("Transport", "is_keepalive"), ("aiohikvision.sip.transport", "sip")),
+    **dict.fromkeys(("SipPeerProfile",), ("aiohikvision.sip.profiles", "sip")),
 }
 """The names of the parts behind an extra: their module, and the extra that installs what it needs."""
 
@@ -148,9 +164,11 @@ __all__ = [
     "BadCredentials",
     "BehaviourPatch",
     "Behaviours",
+    "Call",
     "CallError",
     "CallServer",
     "CallState",
+    "CallStatus",
     "CallStatusRead",
     "Camera",
     "Capabilities",
@@ -159,14 +177,11 @@ __all__ = [
     "DeviceRejected",
     "Disk",
     "Domain",
-    "DoorCall",
-    "DoorRegistrar",
     "DoorSound",
     "DoorSoundStats",
     "DoorStation",
     "DoorStationHealth",
     "DoorStationInfo",
-    "DoorTransport",
     "Dropped",
     "EndReason",
     "EventMonitor",
@@ -186,6 +201,7 @@ __all__ = [
     "Input",
     "InputUse",
     "InsecureAuth",
+    "Intercom",
     "Kind",
     "LockedOut",
     "Match",
@@ -203,12 +219,14 @@ __all__ = [
     "Preset",
     "Protocol",
     "Recording",
+    "Registrar",
     "Registration",
     "Resolved",
     "RtpPacket",
     "Rule",
     "SearchClock",
     "Setting",
+    "SipPeerProfile",
     "Stream",
     "StreamId",
     "StreamKind",
@@ -219,6 +237,7 @@ __all__ = [
     "TalkError",
     "Talkback",
     "TalkbackStats",
+    "Transport",
     "Trigger",
     "TriggerSource",
     "TwoWayAudio",

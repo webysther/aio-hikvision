@@ -52,7 +52,9 @@ From the simplest to the rawest, in three levels like the constructs of the AWS 
 src/aiohikvision/
   patterns/      level 3: connect() → Hikvision (who it is, Supports, its cameras,
                  its events), Camera (a channel: snapshot(), stream_url()),
-                 EventMonitor (sources, state(), subscribe(), run(), watch()); the
+                 EventMonitor (sources, state(), subscribe(), run(), watch()),
+                 door_station.py DoorStation (hik.door_station: doors, inputs,
+                 outputs, settings, speaker, on the Intercom service); the
                  questions an integration asks, answered by attributes read once
                                                                                 [isapi]
   client.py      HikvisionClient(session, rules=, overrides=): connect() → Device  [isapi]
@@ -62,7 +64,8 @@ src/aiohikvision/
                  __main__.py: python -m aiohikvision report <address>          [isapi]
   services/      one class per domain of ISAPI (system.py System, streaming.py
                  Streaming, events.py Events, io.py IO, detections.py Detections,
-                 storage.py Storage, media.py Recordings, Image, Ptz), I/O only;
+                 storage.py Storage, media.py Recordings, Image, Ptz,
+                 intercom.py Intercom and CallStatus), I/O only;
                  _switch.py flips a document's
                  enabled and writes the rest back untouched; events.py also holds
                  EventStates, the pure state of each event                     [isapi]
@@ -78,19 +81,21 @@ src/aiohikvision/
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
   auth/          digest.py: HTTP digest, for ISAPI and RTSP (from Hikvision Bridge)
   errors.py      HikvisionError, MissingExtra; _extras.py require()
-  sip/           transport.py DoorTransport (only the configured doors; drops
-                 their jaK keepalives), registrar.py DoorRegistrar, calls.py
-                 CallServer and DoorCall (ring, answer, reject, hang up; every
-                 command names its call), messages.py
-  rtp/           talkback.py Talkback: the microphone to the door, 40 ms G.711
-                 packets on an absolute clock, in bursts; door_sound.py
+  sip/           transport.py Transport (only the configured doors; drops
+                 their jaK keepalives), registrar.py Registrar, calls.py
+                 CallServer and Call (ring, answer, reject, hang up; every
+                 command names its call), profiles.py SipPeerProfile (how a
+                 peer wants its calls, from its device's behaviours),
+                 messages.py
+  rtp/           talkback.py Talkback: the microphone to the door, G.711 in
+                 the packets of its profile (40 ms for a DS-KD8003) on an
+                 absolute clock, in bursts; door_sound.py
                  DoorSound: the door's sound of a call, in order (pure);
                  packets.py RtpPacket
   media/         g711.py: reference µ-law and A-law encoders, tones, frames
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML) and model/ (discovery and
-                 features); door_station.py DoorStation, the ISAPI side of a
-                 door station; model/features/talk.py TwoWayAudio
+                 features); model/features/talk.py TwoWayAudio
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
@@ -121,10 +126,10 @@ consumer has to combine level-2 calls to answer a question, the answer belongs
 in level 3.
 
 The 0.2 series moves the library onto this layout, a part at a time (see
-CHANGELOG): `DoorStation`, `isapi.model` (discovery and the features) and the
-`Door*` classes of SIP leave in the release that brings their replacement,
-without shims (before 1.0 a minor version may change the API), and the
-consumers move with it.
+CHANGELOG): what it replaces leaves in the release that brings the
+replacement, without shims (before 1.0 a minor version may change the API),
+and the consumers move with it. Left to go: `isapi.model` (discovery and the
+features), once Hikvision Bridge moves.
 
 ### Extras
 
@@ -195,7 +200,7 @@ measured when it moved (77%), while the library's own code stays at 100%.
   unmodified: they guard the formats. Never edit them by hand; add a new profile from
   a new capture, anonymized as the ground rules say.
 - Never depend on the clock or on timing luck: wait for a condition with a timeout
-  (`until()`), and inject clocks where a module takes one (`DoorRegistrar(clock=)`).
+  (`until()`), and inject clocks where a module takes one (`Registrar(clock=)`).
 
 ## Documentation
 

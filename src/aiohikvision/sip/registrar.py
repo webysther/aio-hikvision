@@ -34,11 +34,11 @@ class Registration:
     user_agent: str | None
 
 
-class DoorRegistrar:
+class Registrar:
     """Accepts the REGISTER of door stations and remembers them.
 
     A Hikvision door asks for an hour (Expires 3600) and sends no credentials, because it is
-    never challenged. Only the transport's known hosts get here (see DoorTransport), so there is
+    never challenged. Only the transport's known hosts get here (see Transport), so there is
     no challenge.
 
     The granted time can be shorter than the door asks (``max_expires``), so that a door which

@@ -279,25 +279,22 @@ asyncio.run(main())
 
 ### Doors and speaker
 
-`DoorStation` opens the doors of a door station, reads what it has, and plays sound
-through its speaker outside a call:
+A door station has `hik.door_station`: it opens the doors, says what the door station
+has, and plays sound through its speaker outside a call:
 
 ```python
 import asyncio
 import os
 
-import aiohttp
-
-from aiohikvision import DoorStation
+import aiohikvision
 
 
 async def main() -> None:
-    async with aiohttp.ClientSession() as session:
-        door = DoorStation(
-            session, os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
-        )
-        info = await door.read_info()
-        print("Doors:", info.doors, "Speaker:", info.talk)
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        door = hik.door_station
+        print("Doors:", door.info.doors, "Speaker:", door.info.talk)
         # await door.open_door(1)  # opens the lock of door 1
 
 
@@ -314,15 +311,15 @@ server of its VoIP line and answers, refuses or hangs up its calls
 import asyncio
 import os
 
-from aiohikvision import CallServer, CallState, DoorCall, DoorRegistrar, DoorTransport
+from aiohikvision import Call, CallServer, CallState, PacketTime, Registrar, SipPeerProfile, Transport
 
 
 async def main() -> None:
     door_ip = os.environ["DOOR_IP"]  # the address its SIP packets come from
-    transport = DoorTransport(local_addr=("0.0.0.0", 5060), allowed_hosts={door_ip})
+    transport = Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={door_ip})
     tasks: set[asyncio.Task[object]] = set()
 
-    def changed(call: DoorCall) -> None:
+    def changed(call: Call) -> None:
         print(call.state.value, call.callee, call.end_reason)
         if call.state is CallState.RINGING:
             # Refuse it: the door shows "busy". calls.answer(call.id) would answer
@@ -334,7 +331,9 @@ async def main() -> None:
         transport,
         advertise=os.environ["MY_IP"],  # this machine's address, as the door reaches it
         on_change=changed,
-        registrar=DoorRegistrar(),
+        registrar=Registrar(),
+        # A DS-KD8003 plays 20 ms packets slowly: SipPeerProfile.of(hik.device.behaviours) says so
+        profiles={door_ip: SipPeerProfile(PacketTime.MS_40)},
     )
     await calls.start()
     try:
@@ -347,7 +346,7 @@ asyncio.run(main())
 ```
 
 During an answered call, `call.push(frame)` sends your microphone to the door (G.711,
-in the 40 ms packets it needs), and `CallServer(on_audio=...)` hands on the door's
+in the packets of its profile), and `CallServer(on_audio=...)` hands on the door's
 sound ([why](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
 `scripts/door_server.py` runs the library as the server of a real door station, from
 a terminal. What the door station does, measured, is in

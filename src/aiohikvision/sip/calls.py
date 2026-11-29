@@ -25,22 +25,22 @@ from aiosipua.sdp_negotiate import negotiate_sdp
 from aiohikvision.rtp.door_sound import DoorSound
 from aiohikvision.rtp.talkback import Talkback
 from aiohikvision.sip.messages import SERVER, response
+from aiohikvision.sip.profiles import SipPeerProfile
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from aiosipua import SdpMessage, SipRequest
 
-    from aiohikvision.sip.registrar import DoorRegistrar
-    from aiohikvision.sip.transport import DoorTransport
+    from aiohikvision.behaviours import PacketTime
+    from aiohikvision.sip.registrar import Registrar
+    from aiohikvision.sip.transport import Transport
 
 _LOGGER = logging.getLogger(__name__)
 # Ended calls kept in CallServer.calls, newest last, for whoever looks back at them; the
 # older ones are forgotten.
 KEPT_ENDED_CALLS = 20
 
-PTIME = 40
-"""The packet time the door station sends, and must be sent (see aiohikvision.rtp.talkback)."""
 G711 = (0, 8)
 _LOCK_NUM = re.compile(rb"<lockNum>\s*(\d+)\s*</lockNum>")
 _DIRECTIONS = ("sendrecv", "sendonly", "recvonly", "inactive")
@@ -76,7 +76,7 @@ class CallError(Exception):
 
 
 @dataclass(eq=False)
-class DoorCall:
+class Call:
     """A call from a door station."""
 
     id: str
@@ -114,19 +114,21 @@ class CallServer:
 
     def __init__(
         self,
-        transport: DoorTransport,
+        transport: Transport,
         *,
         advertise: str,
         rtp_host: str = "0.0.0.0",  # noqa: S104 (the door station is on the LAN)
-        on_change: Callable[[DoorCall], None] | None = None,
-        on_audio: Callable[[DoorCall, bytes], None] | None = None,
-        registrar: DoorRegistrar | None = None,
+        on_change: Callable[[Call], None] | None = None,
+        on_audio: Callable[[Call, bytes], None] | None = None,
+        registrar: Registrar | None = None,
         user_agent: str = SERVER,
+        profiles: dict[str, SipPeerProfile] | None = None,
     ) -> None:
         """Serve calls on a transport; ``advertise`` is our address as the doors reach it.
 
-        ``on_audio`` takes the door's sound of each answered call: 40 ms G.711 payloads in
-        the law of ``call.talkback.codec``, in order.
+        ``on_audio`` takes the door's sound of each answered call: G.711 payloads in the law of
+        ``call.talkback.codec``, in order. ``profiles`` says, by address, how each peer wants its
+        calls (``SipPeerProfile.of(device.behaviours)``); a peer without one gets the default.
         """
         self.transport = transport
         self.advertise = advertise
@@ -144,7 +146,8 @@ class CallServer:
         self._uas._handlers["MESSAGE"] = self._on_message  # noqa: SLF001
         if registrar is not None:
             registrar.attach(self._uas)
-        self.calls: dict[str, DoorCall] = {}
+        self.calls: dict[str, Call] = {}
+        self.profiles: dict[str, SipPeerProfile] = profiles if profiles is not None else {}
         self._tasks: set[asyncio.Task[None]] = set()
         # Calls whose answer is under way: a second answer (another phone) is refused.
         self._answering: set[str] = set()
@@ -172,14 +175,14 @@ class CallServer:
             await asyncio.gather(*self._tasks, return_exceptions=True)
         await self._uas.stop()
 
-    def current(self, door: str) -> DoorCall | None:
+    def current(self, door: str) -> Call | None:
         """Return the call of a door station that has not ended, if any."""
         for call in self.calls.values():
             if call.door == door and call.state is not CallState.ENDED:
                 return call
         return None
 
-    async def answer(self, call_id: str) -> DoorCall:
+    async def answer(self, call_id: str) -> Call:
         """Answer a ringing call: 200 OK, and the microphone ready to talk."""
         call = self._live(call_id, CallState.RINGING)
         incoming = call._incoming  # noqa: SLF001
@@ -198,10 +201,12 @@ class CallServer:
             raise CallError(msg)
         self._answering.add(call_id)
         sound = self._sound_of(call, offer.rtp_address[0], payload_type)
+        profile = self.profiles.get(call.door, SipPeerProfile())
         try:
             talkback = Talkback(
                 offer.rtp_address,
                 payload_type,
+                packet=profile.packet,
                 local=(self.rtp_host, 0),
                 received=sound.received if sound is not None else None,
             )
@@ -213,7 +218,14 @@ class CallServer:
             await talkback.close()
             msg = f"Call {call_id} ended before it was answered"
             raise CallError(msg)
-        answer = _answer(offer, self.advertise, talkback.local_port, payload_type, receive=sound is not None)
+        answer = _answer(
+            offer,
+            self.advertise,
+            talkback.local_port,
+            payload_type,
+            profile.packet,
+            receive=sound is not None,
+        )
         incoming.accept(answer)
         call.talkback = talkback
         call.sound = sound
@@ -223,7 +235,7 @@ class CallServer:
         self._notify(call)
         return call
 
-    async def reject(self, call_id: str, code: int = 486) -> DoorCall:
+    async def reject(self, call_id: str, code: int = 486) -> Call:
         """Refuse a ringing call; with 486 the door shows "busy"."""
         call = self._live(call_id, CallState.RINGING)
         if call._incoming is not None:  # noqa: SLF001
@@ -231,7 +243,7 @@ class CallServer:
         await self._end(call, EndReason.REJECTED)
         return call
 
-    async def hangup(self, call_id: str) -> DoorCall:
+    async def hangup(self, call_id: str) -> Call:
         """Hang up an answered call (BYE)."""
         call = self._live(call_id, CallState.ANSWERED)
         if call._incoming is not None:  # noqa: SLF001
@@ -239,7 +251,7 @@ class CallServer:
         await self._end(call, EndReason.HUNG_UP)
         return call
 
-    def _sound_of(self, call: DoorCall, media_host: str, payload_type: int) -> DoorSound | None:
+    def _sound_of(self, call: Call, media_host: str, payload_type: int) -> DoorSound | None:
         """Return the door's sound of a call, handed to ``on_audio``; None without it.
 
         It comes from the address of the door's SDP, which is the one it calls from.
@@ -249,7 +261,7 @@ class CallServer:
             return None
         return DoorSound({call.door, media_host}, payload_type, lambda payload: on_audio(call, payload))
 
-    def _live(self, call_id: str, state: CallState) -> DoorCall:
+    def _live(self, call_id: str, state: CallState) -> Call:
         call = self.calls.get(call_id)
         if call is None or call.state is not state:
             msg = f"Call {call_id} is not {state.value}"
@@ -263,7 +275,7 @@ class CallServer:
             incoming.reject(486)
             return
         caller = parse_address(incoming.invite.get_header("from") or "")
-        call = DoorCall(
+        call = Call(
             id=incoming.call_id,
             door=door,
             callee=parse_uri(incoming.invite.uri).user or "",
@@ -299,7 +311,7 @@ class CallServer:
             call.lock_count = int(found.group(1))
             self._notify(call)
 
-    def _end_now(self, call: DoorCall, reason: EndReason) -> None:
+    def _end_now(self, call: Call, reason: EndReason) -> None:
         """End a call from a callback of the SIP stack, which cannot wait."""
         call.state = CallState.ENDED
         call.end_reason = reason
@@ -313,7 +325,7 @@ class CallServer:
         _LOGGER.info("Call %s of door station %s ended: %s", call.id, call.door, reason.value)
         self._notify(call)
 
-    async def _end(self, call: DoorCall, reason: EndReason) -> None:
+    async def _end(self, call: Call, reason: EndReason) -> None:
         call.sound = None
         if call.talkback is not None:
             talkback, call.talkback = call.talkback, None
@@ -324,7 +336,7 @@ class CallServer:
         _LOGGER.info("Call %s of door station %s ended: %s", call.id, call.door, reason.value)
         self._notify(call)
 
-    def _notify(self, call: DoorCall) -> None:
+    def _notify(self, call: Call) -> None:
         if call.state is CallState.ENDED:
             self._forget_old_calls()
         if self._on_change is not None:
@@ -348,18 +360,25 @@ def _first_g711(offer: SdpMessage) -> int | None:
     return None
 
 
-def _answer(offer: SdpMessage, address: str, port: int, payload_type: int, *, receive: bool) -> SdpMessage:
-    """Our answer: G.711 in 40 ms packets, sent only by us unless we ``receive`` too, no video."""
+def _answer(
+    offer: SdpMessage, address: str, port: int, payload_type: int, packet: PacketTime, *, receive: bool
+) -> SdpMessage:
+    """Our answer: G.711 in the peer's packets, sent only by us unless we ``receive`` too, no video."""
     events = [
         c for c in (offer.audio.codecs if offer.audio else []) if c.encoding_name.lower() == "telephone-event"
     ]
     telephone_event = int(events[0].payload_type) if events else 101
     answer, _ = negotiate_sdp(
-        offer, address, port, supported_codecs=[payload_type], dtmf_payload_type=telephone_event, ptime=PTIME
+        offer,
+        address,
+        port,
+        supported_codecs=[payload_type],
+        dtmf_payload_type=telephone_event,
+        ptime=packet.milliseconds,
     )
     if answer.audio is not None:
         for direction in _DIRECTIONS:
             answer.audio.attributes.pop(direction, None)
         answer.audio.attributes["sendrecv" if receive else "sendonly"] = []
-        answer.audio.attributes["ptime"] = [str(PTIME)]
+        answer.audio.attributes["ptime"] = [str(packet.milliseconds)]
     return answer

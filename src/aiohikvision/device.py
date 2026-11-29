@@ -24,6 +24,7 @@ from aiohikvision.models.capabilities import Domain, Support
 from aiohikvision.report import COVERAGE, collect_report
 from aiohikvision.services.detections import Detections
 from aiohikvision.services.events import Events
+from aiohikvision.services.intercom import Intercom
 from aiohikvision.services.io import IO
 from aiohikvision.services.media import Image, Ptz, Recordings
 from aiohikvision.services.storage import Storage
@@ -67,6 +68,7 @@ class Device:
         self.recordings = Recordings(link, resolved.behaviours)
         self.image = Image(link)
         self.ptz = self._service(Domain.PTZ, Ptz)
+        self.intercom = self._service(Domain.VIDEO_INTERCOM, Intercom)
 
     def _service[S](self, domain: Domain, service: Callable[[IsapiLink], S]) -> S | None:
         """Return the service of a domain, unless the capabilities say the device has none."""

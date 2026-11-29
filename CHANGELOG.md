@@ -33,6 +33,14 @@ The parts it replaces leave as their replacement comes, without shims.
 - **Recorders**: a camera has the name the device gives its channel (`camera.name`), and a
   channel without a picture of its own gives the picture its recorder relays
   (`/ISAPI/ContentMgmt/StreamingProxy`).
+- **Door stations at level 3**: a door station has `hik.door_station` (`DoorStation`), read
+  when it connects, on the device's one link: `info` (doors, call status, speaker, outputs,
+  inputs), `open_door()`, `read_outputs()`, `read_inputs()`, `read_health()`,
+  `read_settings()`, `read_setting_values()`, `write_setting()`, `call_status()`
+  (`CallStatus`: idle, ringing, on call), `talk()`. Level 2: `device.intercom` (`Intercom`).
+- **How a SIP peer wants its calls** (`SipPeerProfile`, from its device's `talk_packet`
+  behaviour): `CallServer(profiles={address: profile})`, or `server.profiles[address]`;
+  the answer's `ptime` and the packets of the microphone (`Talkback(packet=...)`) follow it.
 - **Detections** (`Detection`: motion, tamper, line crossing, intrusion, region entrance
   and exiting, scene change, face, PIR): `await camera.detections()` says which a camera
   runs and whether each is on, `await camera.switch(detection, on=...)` switches one,
@@ -115,6 +123,13 @@ The parts it replaces leave as their replacement comes, without shims.
   layer, the digest authentication, the fake ISAPI device of the tests) keep its Apache
   License 2.0, in `LICENSES/Apache-2.0.txt`; the License section of the README says which,
   and replaces the NOTICE file. Releases 0.1.x stay Apache-2.0.
+- **SIP is not only for door stations**: `DoorTransport`, `DoorRegistrar` and `DoorCall`
+  are `Transport`, `Registrar` and `Call`. A peer without a profile gets RFC 3551's 20 ms
+  packets: give a door station its profile (`SipPeerProfile.of(device.behaviours)`, 40 ms
+  for a DS-KD8003), or it plays your microphone slowly.
+- **`DoorStation` comes from `connect()`** (`hik.door_station`), no longer from
+  `DoorStation(session, host, username, password)`; `read_info()` reads again what
+  `connect()` read, and `call_status()` returns a `CallStatus`.
 - **Each part is an extra; the default install has no dependency.** Install
   `aiohikvision[isapi]` for the HTTP API, `[sip]` for the calls of door stations, `[rtp]`,
   `[scrambling]`, or `[all]`. A part used without its extra raises `MissingExtra`, saying
@@ -131,6 +146,9 @@ The parts it replaces leave as their replacement comes, without shims.
 
 ### Removed
 
+- `aiohikvision.isapi.door_station`: `DoorStation` is level 3 (`aiohikvision.patterns`), the
+  rest level 2 (`aiohikvision.services.intercom`). The constants `sip.calls.PTIME`,
+  `rtp.talkback.PACKET_BYTES` and `PACKET_SECONDS`: the packet time is the peer's profile.
 - `isapi.model.discover.read_identity` and `read_identity_only`: `Device.identity`, or
   `services.system.System(link).identity()`.
 - `DoorStation.snapshot()`, `DoorStation.rtsp_url()`, `DoorStationInfo.stream` and

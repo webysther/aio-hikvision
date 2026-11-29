@@ -9,15 +9,17 @@ from typing import TYPE_CHECKING
 import pytest
 
 from aiohikvision import (
+    Call,
     CallError,
     CallServer,
     CallState,
-    DoorCall,
-    DoorRegistrar,
-    DoorTransport,
     EndReason,
+    Registrar,
     Talkback,
+    Transport,
 )
+from aiohikvision.behaviours import PacketTime
+from aiohikvision.sip.profiles import SipPeerProfile
 from tests.fakes import FULL_OFFER, FakeDoorStation
 
 if TYPE_CHECKING:
@@ -41,13 +43,18 @@ class Server:
     def __init__(self) -> None:
         """Build it; start() opens it."""
         self.changes: list[tuple[str, CallState, EndReason | None]] = []
-        self.registrar = DoorRegistrar()
-        self.transport = DoorTransport(local_addr=(HOST, 0), allowed_hosts={HOST})
+        self.registrar = Registrar()
+        self.transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
         self.calls = CallServer(
-            self.transport, advertise=HOST, rtp_host=HOST, on_change=self._changed, registrar=self.registrar
+            self.transport,
+            advertise=HOST,
+            rtp_host=HOST,
+            on_change=self._changed,
+            registrar=self.registrar,
+            profiles={HOST: SipPeerProfile(PacketTime.MS_40)},  # a DS-KD8003
         )
 
-    def _changed(self, call: DoorCall) -> None:
+    def _changed(self, call: Call) -> None:
         self.changes.append((call.id, call.state, call.end_reason))
 
     @property
@@ -57,7 +64,7 @@ class Server:
         assert udp is not None
         return HOST, int(udp.get_extra_info("sockname")[1])
 
-    def call(self) -> DoorCall:
+    def call(self) -> Call:
         """Return the door's current call."""
         call = self.calls.current(HOST)
         assert call is not None
@@ -363,7 +370,7 @@ async def test_only_the_latest_ended_calls_are_kept(server: Server, monkeypatch:
     """A door rings for years: the calls that ended long ago are forgotten."""
     monkeypatch.setattr("aiohikvision.sip.calls.KEPT_ENDED_CALLS", 2)
     for number in range(4):
-        call = DoorCall(id=f"call-{number}", door=HOST, callee="REDACTED", caller="100")
+        call = Call(id=f"call-{number}", door=HOST, callee="REDACTED", caller="100")
         server.calls.calls[call.id] = call
         await server.calls._end(call, EndReason.CANCELLED)
     assert list(server.calls.calls) == ["call-2", "call-3"]
@@ -372,7 +379,7 @@ async def test_only_the_latest_ended_calls_are_kept(server: Server, monkeypatch:
 async def test_the_door_sound_is_handed_on() -> None:
     """With on_audio the answer asks for the door's RTP, and its G.711 payloads come in order."""
     heard: list[tuple[str, bytes]] = []
-    transport = DoorTransport(local_addr=(HOST, 0), allowed_hosts={HOST})
+    transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
     calls = CallServer(
         transport,
         advertise=HOST,

@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from aiohikvision import Packetizer, Talkback
+from aiohikvision.behaviours import Behaviours, PacketTime
+from aiohikvision.sip.profiles import SipPeerProfile
 
 if TYPE_CHECKING:
     from .conftest import Collector
@@ -191,3 +193,27 @@ def test_the_codec_is_named_as_isapi_names_it() -> None:
     alaw = Talkback(("127.0.0.1", 9), 8)
     assert alaw.codec == "G.711alaw"
     assert alaw.payload_type == 8
+
+
+async def test_twenty_millisecond_packets(collector: tuple[Collector, tuple[str, int]]) -> None:
+    """A peer that takes RFC 3551's 20 ms gets one frame per packet, every 20 ms."""
+    protocol, address = collector
+    talkback = Talkback(address, local=("127.0.0.1", 0), packet=PacketTime.MS_20)
+    await talkback.start()
+    try:
+        for value in range(10):
+            talkback.push(frame(value))
+            await asyncio.sleep(0.02)
+        await asyncio.sleep(0.2)
+    finally:
+        await talkback.close()
+    packets = [data for _, data in protocol.received]
+    assert [p[12:] for p in packets] == [frame(i) for i in range(10)]
+    timestamps = [header(p)[4] for p in packets]
+    assert all((b - a) & 0xFFFFFFFF == 160 for a, b in pairwise(timestamps))
+
+
+def test_the_profile_of_a_peer() -> None:
+    """A peer gets RFC 3551's 20 ms, unless its device behaves otherwise."""
+    assert SipPeerProfile().packet is PacketTime.MS_20
+    assert SipPeerProfile.of(Behaviours(talk_packet=PacketTime.MS_40)).packet is PacketTime.MS_40

@@ -23,13 +23,15 @@ import signal
 import sys
 from typing import TYPE_CHECKING, Any
 
-from aiohikvision import CallError, CallServer, CallState, DoorRegistrar, DoorTransport
+from aiohikvision import CallError, CallServer, CallState, Registrar, Transport
+from aiohikvision.behaviours import PacketTime
 from aiohikvision.media.g711 import encode, frames, tone
+from aiohikvision.sip.profiles import SipPeerProfile
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Sequence
 
-    from aiohikvision import DoorCall, Registration
+    from aiohikvision import Call, Registration
 
 _LOGGER = logging.getLogger("door_server")
 
@@ -41,14 +43,16 @@ class DoorServer:
         """Build the server from the command line."""
         self.args = args
         host, _, port = args.bind.rpartition(":")
-        self.transport = DoorTransport(local_addr=(host, int(port)), allowed_hosts=set(args.door))
-        self.registrar = DoorRegistrar(max_expires=args.max_expires, on_change=self._registration)
+        self.transport = Transport(local_addr=(host, int(port)), allowed_hosts=set(args.door))
+        self.registrar = Registrar(max_expires=args.max_expires, on_change=self._registration)
         self.calls = CallServer(
             self.transport,
             advertise=args.advertise,
             rtp_host=host,
             on_change=self._changed,
             registrar=self.registrar,
+            # The door stations this server was measured with (DS-KD8003) want 40 ms packets
+            profiles=dict.fromkeys(args.door, SipPeerProfile(PacketTime.MS_40)),
         )
         self._tasks: set[asyncio.Task[None]] = set()
         self._tone = frames(encode(tone(1000, args.burst)))
@@ -88,7 +92,7 @@ class DoorServer:
                 "Door station %s is no longer registered (line %s)", registration.host, registration.user
             )
 
-    def _changed(self, call: DoorCall) -> None:
+    def _changed(self, call: Call) -> None:
         if call.state is CallState.RINGING:
             _LOGGER.info("Door station %s calls %s (%s)", call.door, call.callee, call.id)
             if self.args.mode == "hybrid":
@@ -99,12 +103,12 @@ class DoorServer:
         else:
             _LOGGER.info("Call %s ended: %s", call.id, call.end_reason)
 
-    async def _answer_later(self, call: DoorCall) -> None:
+    async def _answer_later(self, call: Call) -> None:
         await asyncio.sleep(self.args.answer_after)
         with contextlib.suppress(CallError):  # the visitor may have walked away
             await self.calls.answer(call.id)
 
-    async def _talk(self, call: DoorCall) -> None:
+    async def _talk(self, call: Call) -> None:
         """Push-to-talk with a tone: the frames go at the pace a browser sends them."""
         loop = asyncio.get_running_loop()
         end = loop.time() + self.args.seconds

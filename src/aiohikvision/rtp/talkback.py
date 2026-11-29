@@ -18,6 +18,8 @@ from collections import deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from aiohikvision.behaviours import PacketTime
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -27,9 +29,6 @@ RATE = 8000
 """G.711 samples a second: one byte each."""
 FRAME_BYTES = 160
 """A browser frame: 20 ms."""
-PACKET_BYTES = 320
-"""A packet to the door station: 40 ms, the size it sends itself."""
-PACKET_SECONDS = PACKET_BYTES / RATE
 CODECS = {0: "G.711ulaw", 8: "G.711alaw"}
 SILENCE = {0: b"\xff", 8: b"\xd5"}
 """Digital silence of PCMU (payload type 0) and PCMA (8)."""
@@ -115,11 +114,13 @@ class Talkback:
         local: tuple[str, int] = ("0.0.0.0", 0),  # noqa: S104 (the door station is on the LAN)
         max_delay: float = 0.12,
         received: Callable[[bytes, tuple[str, int]], None] | None = None,
+        packet: PacketTime = PacketTime.MS_40,
     ) -> None:
         """Talk to ``remote`` from ``local``, the address our SDP gave the door.
 
         ``received`` takes what arrives on that socket: the door's own RTP, when the
-        answer asked for it (aiohikvision.rtp.door_sound).
+        answer asked for it (aiohikvision.rtp.door_sound). ``packet`` is the sound each packet
+        carries: 40 ms for a Hikvision door station, which sends that itself.
         """
         if payload_type not in SILENCE:
             msg = f"G.711 payload type expected (0 or 8), not {payload_type}"
@@ -129,7 +130,9 @@ class Talkback:
         self.stats = TalkbackStats()
         self._packetizer = Packetizer(payload_type)
         self._silence = SILENCE[payload_type] * FRAME_BYTES
-        self._max_frames = max(2, round(max_delay * RATE / FRAME_BYTES))
+        self._per_packet = max(1, packet.milliseconds * RATE // 1000 // FRAME_BYTES)
+        self._packet_seconds = self._per_packet * FRAME_BYTES / RATE
+        self._max_frames = max(self._per_packet, round(max_delay * RATE / FRAME_BYTES))
         self._frames: deque[bytes] = deque()
         self._arrived = asyncio.Event()
         self._transport: asyncio.DatagramTransport | None = None
@@ -193,8 +196,8 @@ class Talkback:
             self._arrived.clear()
             if not self._frames:
                 continue
-            # Let up to three frames gather, unless the speech is shorter than that
-            await self._gather(3, PACKET_SECONDS)
+            # Let a packet and a frame gather, unless the speech is shorter than that
+            await self._gather(self._per_packet + 1, self._packet_seconds)
             self._resume_timestamp(loop.time())
             await self._burst()
 
@@ -209,7 +212,7 @@ class Talkback:
     def _resume_timestamp(self, now: float) -> None:
         """Count the silence since the last packet into the RTP timestamp."""
         if self._last_packet_at is not None:
-            silent = now - self._last_packet_at - PACKET_SECONDS
+            silent = now - self._last_packet_at - self._packet_seconds
             if silent > 0:
                 self._packetizer.skip(round(silent * RATE))
 
@@ -219,18 +222,21 @@ class Talkback:
         marker = True
         deadline = loop.time()
         while self._frames:
-            if len(self._frames) == 1 and loop.time() - self._last_frame_at < PACKET_SECONDS:
+            if (
+                len(self._frames) < self._per_packet
+                and loop.time() - self._last_frame_at < self._packet_seconds
+            ):
                 # The next frame is probably on its way: give it a little time
-                await self._gather(2, PACKET_SECONDS / 2)
-            first = self._frames.popleft()
-            second = self._frames.popleft() if self._frames else self._silence
-            self._send(self._packetizer.packet(first + second, marker=marker))
+                await self._gather(self._per_packet, self._packet_seconds / 2)
+            frames = [self._frames.popleft() for _ in range(min(self._per_packet, len(self._frames)))]
+            frames += [self._silence] * (self._per_packet - len(frames))
+            self._send(self._packetizer.packet(b"".join(frames), marker=marker))
             marker = False
-            deadline += PACKET_SECONDS
+            deadline += self._packet_seconds
             await asyncio.sleep(max(0.0, deadline - loop.time()))
             if not self._frames:
                 # A last chance for frames that are only late, before the burst ends
-                await self._gather(1, PACKET_SECONDS / 2)
+                await self._gather(1, self._packet_seconds / 2)
         self._arrived.clear()
 
     def _send(self, packet: bytes) -> None:

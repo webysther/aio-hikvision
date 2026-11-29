@@ -1,4 +1,4 @@
-"""A Hikvision video door station over ISAPI: who it is, its doors and its speaker.
+"""The video intercom of a door station: its doors, inputs, outputs, settings and speaker.
 
 The calls of a door station are SIP (``aiohikvision.sip``); everything else a door station does
 for its indoor station is here, on one authenticated link:
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -27,15 +26,13 @@ from aiohikvision.isapi.model.features.image import ImageCapability, ImageSettin
 from aiohikvision.isapi.model.features.inputs import Input
 from aiohikvision.isapi.model.features.outputs import Output, OutputUse
 from aiohikvision.isapi.model.features.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
-from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
-from aiohikvision.services.system import System
+from aiohikvision.models._coded import CodedEnum, coded
+from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 
 if TYPE_CHECKING:
-    import ssl
+    from collections.abc import Callable
 
-    import aiohttp
-
-    from aiohikvision.models.identity import Identity
+    from aiohikvision.isapi.wire.link import IsapiLink
 
 # The camera and the audio of a door station are its channel 1.
 CAMERA_CHANNEL = "1"
@@ -45,18 +42,19 @@ CAMERA_CHANNEL = "1"
 SETTING_SOURCES = ("image", "audio", "door", "access")
 
 
-class NotADoorStation(HikvisionError):
+class NotADoorStation(HikvisionError):  # noqa: N818  # a name users catch since 0.1
     """The device answers ISAPI, but it is no video door station."""
 
     translation_key = "not_door_station"
 
 
-class NotALock(HikvisionError):
+class NotALock(HikvisionError):  # noqa: N818  # a name users catch since 0.1
     """The output of the door drives no lock (a doorbell, or nothing): it cannot open."""
 
     translation_key = "not_a_lock"
 
     def __init__(self, door: int, use: OutputUse) -> None:
+        """Say which door, and what its output drives instead."""
         super().__init__(f"the output of door {door} drives no lock: {use}")
         self.door = door
         self.use = use
@@ -79,7 +77,7 @@ class DoorStationInfo:
     inputs: tuple[Input, ...] = ()
 
     def output_of(self, door: int) -> Output | None:
-        """The output that drives a door, if the door station lists it."""
+        """Return the output that drives a door, if the door station lists it."""
         return next((output for output in self.outputs if output.number == door), None)
 
     @property
@@ -103,8 +101,9 @@ class DoorStationHealth:
 
 @dataclass(frozen=True, slots=True)
 class Setting:
-    """A setting a door station offers: which one (``key``, of ``adjust.BY_KEY``), on which
-    channel (the camera, or the number of a door), and its choices or range.
+    """A setting a door station offers: which one, on which channel, and its choices or range.
+
+    ``key`` is one of ``adjust.BY_KEY``; the channel is the camera, or the number of a door.
     """
 
     key: str
@@ -122,44 +121,41 @@ class Setting:
         return (self.key, self.channel)
 
 
-class DoorStation:
-    """One door station, reached over ISAPI."""
+@coded(IDLE=1, RINGING=2, ON_CALL=3)
+class CallStatus(CodedEnum):
+    """Where a door station's call stands, as ``/ISAPI/VideoIntercom/callStatus`` says."""
 
-    def __init__(
-        self,
-        session: aiohttp.ClientSession,
-        host: str,
-        username: str,
-        password: str,
-        *,
-        port: int = 80,
-        https: bool = False,
-        trusted: bool = False,
-        ssl_context: ssl.SSLContext | None = None,
-    ) -> None:
-        """``trusted``: the credentials are stored ones that already worked (not a new login)."""
-        self.link = IsapiLink(
-            session,
-            Endpoint(host, port, "https" if https else "http"),
-            username,
-            password,
-            trusted=trusted,
-            ssl_context=ssl_context,
-        )
+    IDLE = "idle"
+    RINGING = "ringing"
+    ON_CALL = "on_call"
+
+    @classmethod
+    def of(cls, written: str | None) -> CallStatus | None:
+        """Return the status a door station wrote; None for one it did not, or one unknown."""
+        return next((status for status in cls if status.value == written), None)
+
+
+class Intercom:
+    """The video intercom of a door station, on the link of its device."""
+
+    def __init__(self, link: IsapiLink) -> None:
+        """Talk to the door station through the link of its device."""
+        self.link = link
         self.info: DoorStationInfo | None = None
         self._talk: TwoWayAudio | None = None
         self._talk_lock = asyncio.Lock()
 
     @property
     def host(self) -> str:
+        """Return the address of the door station."""
         return self.link.endpoint.host
 
-    async def read_info(self) -> DoorStationInfo:
-        """Ask the device what it is; refuse a device that is no door station."""
-        identity = await System(self.link).identity()
+    async def read(self, identity: Identity) -> DoorStationInfo:
+        """Read what the door station has; refuse a device that is no door station."""
         capabilities = await intercom.read_capabilities(self.link)
         if capabilities is None and (identity.device_type or "").upper() != "VIS":
-            raise NotADoorStation(f"{identity.model} is no video intercom")
+            msg = f"{identity.model} is no video intercom"
+            raise NotADoorStation(msg)
         self.info = DoorStationInfo(
             identity=identity,
             doors=capabilities.doors if capabilities else (),
@@ -199,15 +195,16 @@ class DoorStation:
         )
 
     def _setting_channels(self, source: str) -> tuple[str, ...]:
-        """The channels a source has here: each door for the doors, the camera otherwise."""
+        """Return the channels of a source: each door for the doors, the camera otherwise."""
         if source == "door":
             doors = self.info.doors if self.info is not None and self.info.doors else (1,)
             return tuple(str(door) for door in doors)
         return (CAMERA_CHANNEL,)
 
     async def read_settings(self) -> tuple[Setting, ...]:
-        """The settings the door station offers, from its capabilities (read once: they do not
-        change while it runs).
+        """Return the settings the door station offers, from its capabilities.
+
+        Read them once: they do not change while it runs.
         """
         found: list[Setting] = []
         for source in SETTING_SOURCES:
@@ -217,8 +214,9 @@ class DoorStation:
         return tuple(found)
 
     async def read_setting_values(self, settings: tuple[Setting, ...]) -> dict[tuple[str, str], ImageValue]:
-        """The values of these settings now, by ``Setting.ref``; one the device did not
-        answer is left out.
+        """Return the values of these settings now, by ``Setting.ref``.
+
+        One the device did not answer is left out.
         """
         wanted: dict[tuple[str, str], set[str]] = {}
         for setting in settings:
@@ -231,16 +229,11 @@ class DoorStation:
         return values
 
     async def write_setting(self, setting: Setting, field: str, value: str) -> None:
-        """Change a setting (``field`` is the element its value was read from) and read it
-        back: a value the device does not keep raises ``VerifyMismatch``.
+        """Change a setting and read it back; a value the device does not keep raises ``VerifyMismatch``.
+
+        ``field`` is the element its value was read from.
         """
         await adjust.write(self.link, setting.channel, setting.key, field, value)
-
-    async def check(self) -> None:
-        """Ask the device who it is, the lightest request: it raises when the device does not
-        answer (``Unreachable``) or refuses the account (``BadCredentials``, ``LockedOut``).
-        """
-        await System(self.link).identity()
 
     async def open_door(self, door: int = 1) -> None:
         """Pulse the lock relay of a door; a door whose output drives no lock raises NotALock."""
@@ -249,9 +242,9 @@ class DoorStation:
             raise NotALock(door, output.use)
         await intercom.remote_open_door(self.link, door)
 
-    async def call_status(self) -> str | None:
-        """idle, ringing or on_call; None if the device does not say."""
-        return await intercom.read_call_status(self.link)
+    async def call_status(self) -> CallStatus | None:
+        """Return whether the door station is idle, ringing or in a call; None if it does not say."""
+        return CallStatus.of(await intercom.read_call_status(self.link))
 
     @property
     def talking(self) -> TwoWayAudio | None:
@@ -262,13 +255,14 @@ class DoorStation:
         """Open the speaker, ending the talk already there; ``on_end`` hears why it ended."""
         channel = self.info.talk if self.info is not None else None
         if channel is None:
-            raise TalkError("no_talk")
+            msg = "no_talk"
+            raise TalkError(msg)
         async with self._talk_lock:
             if self._talk is not None:
                 await self._talk.close(TalkEnd.REPLACED)
 
             def ended(reason: TalkEnd) -> None:
-                if self._talk is session:
+                if self._talk is session:  # pragma: no branch  # not when it ends before it is the open one
                     self._talk = None
                 on_end(reason)
 

@@ -8,19 +8,37 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 
-from aiohikvision.isapi.door_station import DoorStation, DoorStationInfo, NotADoorStation, NotALock
+import aiohikvision
 from aiohikvision.isapi.model.features.outputs import Output, OutputUse, parse_outputs
 from aiohikvision.isapi.model.features.talk import TalkChannel, TalkEnd, TalkError
 from aiohikvision.isapi.wire.faults import BadCredentials
+from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
+from aiohikvision.services.intercom import CallStatus, DoorStationInfo, Intercom, NotADoorStation, NotALock
+from aiohikvision.services.system import System
 from tests.fakes import FakeIsapiDevice, FakeTalkDevice
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
 
     from aiohttp.test_utils import TestServer
+
+
+class Station(Intercom):
+    """The intercom of a door station on its own link, as level 3 has it (who it is read here)."""
+
+    async def read_info(self) -> DoorStationInfo:
+        return await self.read(await System(self.link).identity())
+
+    async def check(self) -> None:
+        await System(self.link).identity()
+
+
+def _station(session: aiohttp.ClientSession, host: str, username: str, password: str, port: int) -> Station:
+    return Station(IsapiLink(session, Endpoint(host, port), username, password))
+
 
 FRAME = bytes(range(160))
 
@@ -43,9 +61,9 @@ async def station(
     session: aiohttp.ClientSession,
     device: FakeIsapiDevice,
     password: str | None = None,
-) -> DoorStation:
+) -> Station:
     server = await serve(device)
-    return DoorStation(session, "127.0.0.1", device.username, password or device.password, port=server.port)
+    return _station(session, "127.0.0.1", device.username, password or device.password, server.port)
 
 
 async def test_what_a_door_station_is(serve, session) -> None:
@@ -165,9 +183,9 @@ async def speaker() -> AsyncIterator[FakeTalkDevice]:
     await device.close()
 
 
-async def talking_station(session: aiohttp.ClientSession, speaker: FakeTalkDevice) -> DoorStation:
+async def talking_station(session: aiohttp.ClientSession, speaker: FakeTalkDevice) -> Station:
     host, port = await speaker.start()
-    door = DoorStation(session, host, speaker.username, speaker.password, port=port)
+    door = _station(session, host, speaker.username, speaker.password, port)
     with pytest.raises(TalkError, match="no_talk"):
         await door.talk(lambda _: None)
     door.info = DoorStationInfo(
@@ -204,3 +222,36 @@ async def test_checking_the_door_station(serve, session) -> None:
     bad = await station(serve, session, FakeIsapiDevice("door_station"), password="wrong")
     with pytest.raises(BadCredentials):
         await bad.check()
+
+
+async def test_a_door_station_through_connect(serve) -> None:
+    """Level 3: connect gives the door station of a device whose kind is a door station."""
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        door = hik.door_station
+        assert door is not None
+        assert door.device is hik.device
+        assert door.link is hik.device.link  # one link: one count of failed logins
+        assert door.host == "127.0.0.1"
+        assert door.info.doors == (1, 2)
+        assert (await door.read_info()).identity == hik.device.identity
+        await door.check()
+        await door.open_door(1)
+        assert fake.writes[-1][1] == "/ISAPI/AccessControl/RemoteControl/door/1"
+        status = await door.call_status()
+        assert status is None or isinstance(status, CallStatus)
+
+
+async def test_a_camera_has_no_door_station(serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.door_station is None
+
+
+def test_the_call_status_a_door_station_writes() -> None:
+    assert CallStatus.of("ringing") is CallStatus.RINGING
+    assert CallStatus.of("on_call") is CallStatus.ON_CALL
+    assert CallStatus.of(None) is None
+    assert CallStatus.of("dialing") is None

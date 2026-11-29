@@ -20,7 +20,7 @@ def is_keepalive(data: bytes) -> bool:
 
 
 @dataclass
-class DoorTransport(UdpSipTransport):
+class Transport(UdpSipTransport):
     """A UDP SIP transport that only hears the door stations it knows.
 
     - Keepalives are counted and dropped. aiosipua would otherwise log a parse error, with a

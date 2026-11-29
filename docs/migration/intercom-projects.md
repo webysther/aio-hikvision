@@ -66,9 +66,9 @@ the library, and how the project could do the same with aiohikvision.
 | Item | Detail (where) | aiohikvision today |
 |---|---|---|
 | Does | SIP registrar and callee for door stations, bridged to browsers over WebRTC with GStreamer; optional vendor HTTP APIs | — |
-| REGISTER | digest MD5, `qop="auth"`, nonce TTL 300 s, `stale=true` (`src/sip_indoor_station/sip/digest.py:72`, `94-97`) | `DoorRegistrar` without challenge; digest: not yet (notes P2#4) |
-| Methods | REGISTER, OPTIONS (200 with `Allow`), INVITE, ACK, BYE, CANCEL; others 405 (`src/sip_indoor_station/sip/server.py:138-150`) | `DoorRegistrar`, `CallServer`; OPTIONS answered by aiosipua's UAS |
-| INVITE | retransmissions absorbed by Call-ID, CSeq and source; 403 from an unregistered source; 488 without SDP (`src/sip_indoor_station/sip/server.py:241-262`) | retransmissions: not yet (notes P1); unknown sources: `DoorTransport.allowed_hosts` drops them; 488 at once: not yet (notes P3) |
+| REGISTER | digest MD5, `qop="auth"`, nonce TTL 300 s, `stale=true` (`src/sip_indoor_station/sip/digest.py:72`, `94-97`) | `Registrar` without challenge; digest: not yet (notes P2#4) |
+| Methods | REGISTER, OPTIONS (200 with `Allow`), INVITE, ACK, BYE, CANCEL; others 405 (`src/sip_indoor_station/sip/server.py:138-150`) | `Registrar`, `CallServer`; OPTIONS answered by aiosipua's UAS |
+| INVITE | retransmissions absorbed by Call-ID, CSeq and source; 403 from an unregistered source; 488 without SDP (`src/sip_indoor_station/sip/server.py:241-262`) | retransmissions: not yet (notes P1); unknown sources: `Transport.allowed_hosts` drops them; 488 at once: not yet (notes P3) |
 | Answer | PCMA first, else PCMU; `a=sendrecv`; video rejected with `m=video 0` (`src/sip_indoor_station/sip/sdp.py:58-88`) | `CallServer.answer()`: the door's first G.711, `a=ptime:40`, `m=video 0`, `a=sendrecv` with `on_audio` |
 | Media | jitter buffer 60 ms (`src/sip_indoor_station/media/gstreamer_webrtc_bridge.py:56`) | `DoorSound` (no jitter buffer: the consumer plays) |
 | ISAPI | `callStatus` (`src/sip_indoor_station/vendor/hikvision/call.py:18`), `callSignal` reject/hangUp (`src/sip_indoor_station/vendor/hikvision/call.py:25-38`), `RemoteControl/door/{relay}` (`src/sip_indoor_station/vendor/hikvision/door.py:43`), `Streaming/channels/{ch}/picture` (`src/sip_indoor_station/vendor/hikvision/snapshot.py:13`), `deviceInfo` as health check and `PUT /ISAPI/System/reboot` (`src/sip_indoor_station/vendor/hikvision/maintenance.py:17`, `25`) | `DoorStation.call_status()`, `DoorStation.open_door()`, `Camera.snapshot()`, `Hikvision.check()`; reboot not yet |
@@ -78,21 +78,21 @@ the library, and how the project could do the same with aiohikvision.
 | Item | Detail (where) | aiohikvision today |
 |---|---|---|
 | Does | Home Assistant integration that polls the SIS add-on's HTTP API and opens its WebRTC socket | — |
-| Relies on | SIS's `GET /api/state`, `/api/config`, `/api/call_history` (`custom_components/sip_indoor_station/api.py:59-96`); no ISAPI or SIP of its own | the same state in process: `CallServer(on_change=...)`, `DoorRegistrar(on_change=...)`, `CallServer.calls` (the latest ended calls) |
+| Relies on | SIS's `GET /api/state`, `/api/config`, `/api/call_history` (`custom_components/sip_indoor_station/api.py:59-96`); no ISAPI or SIP of its own | the same state in process: `CallServer(on_change=...)`, `Registrar(on_change=...)`, `CallServer.calls` (the latest ended calls) |
 
 ### arturzx/sip-indoor-station-card
 
 | Item | Detail (where) | aiohikvision today |
 |---|---|---|
 | Does | Lovelace card: WebRTC to SIS, microphone, call history | — |
-| Relies on | `/api/sip_indoor_station/webrtc/*` (`sip-indoor-station-card.js:1-4`); `getUserMedia` at 8 kHz with echo cancellation (`sip-indoor-station-card.js:309-314`) | server side: `DoorCall.push()` (20 ms G.711 frames in), `CallServer(on_audio=...)` (40 ms G.711 out) |
+| Relies on | `/api/sip_indoor_station/webrtc/*` (`sip-indoor-station-card.js:1-4`); `getUserMedia` at 8 kHz with echo cancellation (`sip-indoor-station-card.js:309-314`) | server side: `Call.push()` (20 ms G.711 frames in), `CallServer(on_audio=...)` (40 ms G.711 out) |
 
 ### arturzx/hass-addons
 
 | Item | Detail (where) | aiohikvision today |
 |---|---|---|
 | Does | Packages SIS as a Home Assistant add-on | — |
-| Relies on | UDP 5060 (SIP), a fixed RTP port 40000, UDP 8556 (ICE) (`sip_indoor_station/config.yaml:16-18`) | SIP port: `DoorTransport(local_addr=...)`; RTP: one ephemeral port per call (`Talkback`); a fixed range: not yet (notes P3) |
+| Relies on | UDP 5060 (SIP), a fixed RTP port 40000, UDP 8556 (ICE) (`sip_indoor_station/config.yaml:16-18`) | SIP port: `Transport(local_addr=...)`; RTP: one ephemeral port per call (`Talkback`); a fixed range: not yet (notes P3) |
 
 ### acardace/hikvision-doorbell-integration
 
@@ -158,7 +158,7 @@ the library, and how the project could do the same with aiohikvision.
 | Volumes | `AudioOut/channels/1` `volume` and `talkVolume`, `AudioIn/channels/1` `volume`, 0-10 (`intercom_homekit/src/drivers/hikvision/isapi.ts:47-52`, `197-218`) | `DoorStation.read_settings()`: `output_volume`, `talk_volume`, `input_volume` |
 | Sessions | `GET /ISAPI/Streaming/status` (`totalStreamingSessions`, client addresses), `GET /ISAPI/Security/onlineUser` (`intercom_homekit/src/drivers/hikvision/isapi.ts:220-235`, `intercom_homekit/DOCS.md:200-214`) | `Streaming.sessions()`, `DoorStationHealth.video_sessions`; onlineUser not yet (notes P2#12) |
 | Snapshot | `Streaming/channels/101/picture`, 3 s timeout, JPEG check, else a frame of RTSP (`intercom_homekit/src/drivers/hikvision/isapi.ts:237-246`, `intercom_homekit/CHANGELOG.md:49-51`) | `Camera.snapshot()` (JPEG check); no timeout parameter |
-| Talk-back | ISAPI two-way audio refused (`invalidOperation`) on DS-KV61xx; SDK voice forwarding instead (`intercom_homekit/DOCS.md:279-282`) | `DoorStation.talk()` would fail there; talk in a SIP call: `DoorCall.push()` |
+| Talk-back | ISAPI two-way audio refused (`invalidOperation`) on DS-KV61xx; SDK voice forwarding instead (`intercom_homekit/DOCS.md:279-282`) | `DoorStation.talk()` would fail there; talk in a SIP call: `Call.push()` |
 
 ### emilianogetino/hikvision-isapi-bridge
 
@@ -360,27 +360,27 @@ SIS writes its own SIP stack, registrar and RTP. The library has them, with the 
 ```python
 import asyncio
 
-from aiohikvision import CallServer, CallState, DoorCall, DoorRegistrar, DoorTransport
+from aiohikvision import CallServer, CallState, Call, Registrar, Transport
 
 DOOR = "192.0.2.10"  # the door station
 ME = "192.0.2.2"  # this machine, as the door reaches it
 MU_LAW_SILENCE = b"\xff" * 160  # 20 ms
 
 
-def door_sound(call: DoorCall, payload: bytes) -> None:
+def door_sound(call: Call, payload: bytes) -> None:
     """40 ms of the door's G.711, in the law of call.talkback.codec: hand it to the browser."""
 
 
 async def main() -> None:
-    ringing: asyncio.Queue[DoorCall] = asyncio.Queue()
+    ringing: asyncio.Queue[Call] = asyncio.Queue()
 
-    def changed(call: DoorCall) -> None:
+    def changed(call: Call) -> None:
         if call.state is CallState.RINGING:
             ringing.put_nowait(call)
 
-    transport = DoorTransport(local_addr=("0.0.0.0", 5060), allowed_hosts={DOOR})
+    transport = Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={DOOR})
     calls = CallServer(
-        transport, advertise=ME, on_change=changed, on_audio=door_sound, registrar=DoorRegistrar()
+        transport, advertise=ME, on_change=changed, on_audio=door_sound, registrar=Registrar()
     )
     await calls.start()
     try:
@@ -404,7 +404,7 @@ asyncio.run(main())
 The integration polls an add-on over HTTP for state the library pushes in process.
 
 ```python
-from aiohikvision import CallServer, CallState, DoorCall, DoorRegistrar, DoorTransport, Registration
+from aiohikvision import CallServer, CallState, Call, Registrar, Transport, Registration
 
 CALL_STATE = {CallState.RINGING: "ringing", CallState.ANSWERED: "in_call", CallState.ENDED: "idle"}
 
@@ -415,21 +415,21 @@ class Station:
     def __init__(self, door: str, advertise: str) -> None:
         self.call_state = "idle"
         self.registered = False
-        self.registrar = DoorRegistrar(max_expires=300, on_change=self._registration)
+        self.registrar = Registrar(max_expires=300, on_change=self._registration)
         self.calls = CallServer(
-            DoorTransport(local_addr=("0.0.0.0", 5060), allowed_hosts={door}),
+            Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={door}),
             advertise=advertise,
             on_change=self._call,
             registrar=self.registrar,
         )
 
-    def _call(self, call: DoorCall) -> None:
+    def _call(self, call: Call) -> None:
         self.call_state = CALL_STATE[call.state]  # call.end_reason says how it ended
 
     def _registration(self, registration: Registration, registered: bool) -> None:
         self.registered = registered
 
-    def history(self) -> list[DoorCall]:
+    def history(self) -> list[Call]:
         """The latest ended calls the server keeps (aiohikvision.sip.calls.KEPT_ENDED_CALLS)."""
         return [call for call in self.calls.calls.values() if call.state is CallState.ENDED]
 
@@ -446,7 +446,7 @@ for the sound of a call.
 import base64
 from collections.abc import Callable
 
-from aiohikvision import CallServer, DoorCall
+from aiohikvision import CallServer, Call
 
 
 def microphone(calls: CallServer, call_id: str, frame: bytes) -> None:
@@ -456,10 +456,10 @@ def microphone(calls: CallServer, call_id: str, frame: bytes) -> None:
         call.push(frame)  # leaves as 40 ms RTP packets; ignored unless the call is answered
 
 
-def door_sound_to(send: Callable[[dict[str, str]], None]) -> Callable[[DoorCall, bytes], None]:
+def door_sound_to(send: Callable[[dict[str, str]], None]) -> Callable[[Call, bytes], None]:
     """The CallServer's on_audio: each 40 ms of the door, for the card to play with Web Audio."""
 
-    def forward(call: DoorCall, payload: bytes) -> None:
+    def forward(call: Call, payload: bytes) -> None:
         codec = call.talkback.codec if call.talkback is not None else "G.711ulaw"
         send({"call_id": call.id, "codec": codec, "audio": base64.b64encode(payload).decode()})
 
@@ -476,13 +476,13 @@ import asyncio
 import json
 from pathlib import Path
 
-from aiohikvision import CallServer, DoorRegistrar, DoorTransport
+from aiohikvision import CallServer, Registrar, Transport
 
 
 async def main() -> None:
     options = json.loads(Path("/data/options.json").read_text())  # the add-on's options
-    transport = DoorTransport(local_addr=("0.0.0.0", 5060), allowed_hosts={options["door_host"]})
-    calls = CallServer(transport, advertise=options["local_address"], registrar=DoorRegistrar())
+    transport = Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={options["door_host"]})
+    calls = CallServer(transport, advertise=options["local_address"], registrar=Registrar())
     # planned: a fixed RTP port range for containers without host networking (notes P3)
     await calls.start()
     try:

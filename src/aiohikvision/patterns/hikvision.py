@@ -21,6 +21,7 @@ from aiohikvision.client import HikvisionClient
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
+from aiohikvision.patterns.door_station import DoorStation
 from aiohikvision.patterns.events import EventMonitor
 from aiohikvision.services.media import Ptz
 
@@ -244,6 +245,7 @@ class Hikvision:
         events: EventMonitor | None = None,
         client: HikvisionClient | None = None,
         ports: tuple[Port, ...] = (),
+        door_station: DoorStation | None = None,
     ) -> None:
         """Make the device of what was read from it; :func:`connect` reads it."""
         self.device = device
@@ -252,6 +254,8 @@ class Hikvision:
         """Its events; None when the device has none."""
         self.ports = ports
         """Its alarm inputs and relay outputs, a recorder's cameras' too."""
+        self.door_station = door_station
+        """Its doors, settings and speaker, when it is a door station; None otherwise."""
         self._client = client
         identity = device.identity
         self.id = identity.stable_id
@@ -267,7 +271,10 @@ class Hikvision:
         """Read the cameras (its streams, by channel) and the events of a device (level 2)."""
         events = None if device.events is None else EventMonitor(device.events, await device.events.sources())
         ports = () if device.io is None else await device.io.ports()
-        return cls(device, await _cameras(device), events, client, ports)
+        door_station = None
+        if Kind.of(device.identity.device_type, device.capabilities) is Kind.DOOR_STATION:
+            door_station = await DoorStation.from_device(device)
+        return cls(device, await _cameras(device), events, client, ports, door_station)
 
     @property
     def camera(self) -> Camera | None:
@@ -300,7 +307,12 @@ class Hikvision:
         await self.device.check()
 
     async def close(self) -> None:
-        """Close the session :func:`connect` opened; a session it was given stays open."""
+        """End a talk through a door station's speaker, and close the session :func:`connect` opened.
+
+        A session it was given stays open.
+        """
+        if self.door_station is not None:
+            await self.door_station.close()
         if self._client is not None:
             await self._client.close()
 
@@ -349,14 +361,16 @@ class Connecting:
         self._client = client
         self._args = (host, username, password)
         self._options = options
+        self._hik: Hikvision | None = None
 
     async def _connect(self) -> Hikvision:
         try:
             device = await self._client.connect(*self._args, **self._options)
-            return await Hikvision.from_device(device, self._client)
+            self._hik = await Hikvision.from_device(device, self._client)
         except BaseException:
             await self._client.close()
             raise
+        return self._hik
 
     def __await__(self) -> Generator[Any, None, Hikvision]:
         """Connect: ``hik = await aiohikvision.connect(...)`` (then ``await hik.close()``)."""
@@ -372,8 +386,9 @@ class Connecting:
         exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        """Close the session the connection opened (a session it was given stays open)."""
-        await self._client.close()
+        """End a door station's talk, and close the session the connection opened (not one given)."""
+        if self._hik is not None:  # pragma: no branch  # entered only once connected
+            await self._hik.close()
 
 
 def connect(

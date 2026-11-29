@@ -8,11 +8,13 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 
-from aiohikvision.isapi.door_station import DoorStation, DoorStationHealth, Setting
 from aiohikvision.isapi.model.features import access, adjust, audio, doors, health
 from aiohikvision.isapi.model.features.image import ImageCapability, ImageValue
 from aiohikvision.isapi.model.features.inputs import Input, InputUse, input_use, parse_inputs
+from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom, Setting
+from aiohikvision.services.system import System
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -26,6 +28,20 @@ IMAGE_CHANNEL = """<ImageChannel><id>1</id><IrcutFilter><IrcutFilterType>auto</I
 <Color><brightnessLevel>50</brightnessLevel></Color></ImageChannel>"""
 
 
+class Station(Intercom):
+    """The intercom of a door station on its own link, as level 3 has it (who it is read here)."""
+
+    async def read_info(self) -> DoorStationInfo:
+        return await self.read(await System(self.link).identity())
+
+    async def check(self) -> None:
+        await System(self.link).identity()
+
+
+def _station(session: aiohttp.ClientSession, host: str, username: str, password: str, port: int) -> Station:
+    return Station(IsapiLink(session, Endpoint(host, port), username, password))
+
+
 @pytest.fixture
 async def session() -> AsyncIterator[aiohttp.ClientSession]:
     async with aiohttp.ClientSession() as client:
@@ -36,9 +52,9 @@ async def opened(
     serve: Callable[[FakeIsapiDevice], Awaitable[TestServer]],
     session: aiohttp.ClientSession,
     device: FakeIsapiDevice,
-) -> DoorStation:
+) -> Station:
     server = await serve(device)
-    door = DoorStation(session, "127.0.0.1", device.username, device.password, port=server.port)
+    door = _station(session, "127.0.0.1", device.username, device.password, server.port)
     await door.read_info()
     return door
 
