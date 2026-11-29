@@ -6,12 +6,13 @@
 # Usage: ./publish.sh VERSION [--dry-run]
 #
 #   ./publish.sh 0.2.0            publish v0.2.0
+#   ./publish.sh 0.2.0b1          publish v0.2.0b1 as a pre-release
 #   ./publish.sh 0.1.0            v0.1.0 exists: only update its notes
 #   ./publish.sh 0.2.0 --dry-run  show the notes and run the checks, change nothing
 #
 # Before publishing, __version__ in src/aiohikvision/__init__.py must be VERSION and
-# CHANGELOG.md must have a "## [VERSION]" section; "Unreleased" in its title is
-# replaced by today's date and committed.
+# CHANGELOG.md must have a "## [VERSION]" section. A beta takes its notes from the
+# unreleased section of its base version; a stable release dates and commits that section.
 set -euo pipefail
 
 readonly CHANGELOG=CHANGELOG.md
@@ -65,10 +66,13 @@ for arg in "$@"; do
 done
 [[ -n $version ]] || usage 2
 
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-  die "invalid version '$version', expected X.Y.Z (e.g. 0.2.0)"
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(b[0-9]+)?$ ]] ||
+  die "invalid version '$version', expected X.Y.Z or X.Y.ZbN (e.g. 0.2.0 or 0.2.0b1)"
 readonly tag="v$version"
-readonly heading="## [$version]"
+beta=false
+[[ $version == *b* ]] && beta=true
+release_version=${version%%b*}
+readonly heading="## [$release_version]"
 
 cd "$(dirname "$0")"
 command -v gh >/dev/null || die "the GitHub CLI (gh) is required"
@@ -127,7 +131,7 @@ if ((problems)); then
   die "dry run: $problems problem(s) would stop the release"
 fi
 
-if grep -qxF "$heading - Unreleased" "$CHANGELOG"; then
+if ! $beta && grep -qxF "$heading - Unreleased" "$CHANGELOG"; then
   step "Dating the $version section of $CHANGELOG"
   if $dry_run; then
     echo "[dry-run] '$heading - Unreleased' -> '$heading - $(date +%F)', commit"
@@ -141,9 +145,11 @@ if grep -qxF "$heading - Unreleased" "$CHANGELOG"; then
 fi
 
 step "Publishing $tag"
+release_flags=()
+$beta && release_flags+=(--prerelease)
 run git push --quiet origin "$BRANCH"
 run gh release create "$tag" --title "$tag" --notes-file "$notes_file" \
-  --target "$(git rev-parse HEAD)"
+  --target "$(git rev-parse HEAD)" "${release_flags[@]}"
 if $dry_run; then
   echo
   echo "Dry run: nothing was changed."
