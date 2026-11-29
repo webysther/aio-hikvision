@@ -40,7 +40,7 @@ def test_the_core_needs_no_dependency() -> None:
         door = Identity("S", "DS-KD8003-IME1(B)", "N", Firmware.parse("V3.7.3"))
         print(resolve(door, KNOWN_RULES).behaviours.talk_packet)
         loaded = {name.split(".")[0] for name, module in sys.modules.items() if module is not None}
-        print(sorted(loaded & {"aiohttp", "yarl", "defusedxml", "aiosipua", "cryptography", "av"}))
+        print(sorted(loaded & {"aiohttp", "yarl", "defusedxml", "aiosipua", "aiortc", "cryptography", "av"}))
         """,
     )
     assert printed.split() == ["40ms", "[]"]
@@ -95,10 +95,10 @@ def test_isapi_without_defusedxml() -> None:
     assert printed.split() == ["Device", "1"]
 
 
-def test_rtp_needs_only_audioop() -> None:
-    """RTP needs audioop-lts alone (G.711), which Home Assistant installs."""
+def test_rtp_needs_aiortc_and_audioop() -> None:
+    """RTP needs aiortc and audioop-lts (G.711); aiortc brings PyAV and cryptography."""
     printed = run_without(
-        [module for module in DEPENDENCIES if module != "audioop"],
+        [module for module in DEPENDENCIES if module not in {"aiortc", "audioop", "av", "cryptography"}],
         """
         import aiohikvision
 

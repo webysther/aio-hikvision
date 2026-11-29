@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import struct
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock
 
 import pytest
+from aiosipua.sdp import parse_sdp
 
 from aiohikvision import (
     AudioSender,
@@ -14,13 +16,20 @@ from aiohikvision import (
     CallError,
     CallServer,
     CallState,
+    DecoderConfig,
     EndReason,
     Registrar,
     Transport,
+    VideoAnswer,
+    VideoChunk,
+    VideoSource,
 )
 from aiohikvision.behaviours import PacketTime
 from aiohikvision.sip.profiles import SipPeerProfile
+from aiohikvision.sip.calls import _answer, _first_h264, _rtcp_address
+from aiohikvision.sip.video import AiortcVideoCall
 from tests.fakes import FULL_OFFER, FakeDoorStation
+from tests.fakes.door import G711_OFFER
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -40,9 +49,15 @@ async def until(condition: Callable[[], object], timeout: float = 2.0) -> None: 
 class Server:
     """A call server on loopback, with what it reported."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        video: VideoAnswer = VideoAnswer.NONE,
+        video_source: VideoSource = VideoSource.AIORTC,
+    ) -> None:
         """Build it; start() opens it."""
         self.changes: list[tuple[str, CallState, EndReason | None]] = []
+        self.video_items: list[DecoderConfig | VideoChunk] = []
         self.registrar = Registrar()
         self.transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
         self.calls = CallServer(
@@ -50,6 +65,9 @@ class Server:
             advertise=HOST,
             rtp_host=HOST,
             on_change=self._changed,
+            on_video=lambda _call, item: self.video_items.append(item),
+            video=video,
+            video_source=video_source,
             registrar=self.registrar,
             profiles={HOST: SipPeerProfile(PacketTime.MS_40)},  # a DS-KD8003
         )
@@ -374,6 +392,266 @@ async def test_only_the_latest_ended_calls_are_kept(server: Server, monkeypatch:
         server.calls.calls[call.id] = call
         await server.calls._end(call, EndReason.CANCELLED)
     assert list(server.calls.calls) == ["call-2", "call-3"]
+
+
+@pytest.mark.parametrize("video_source", list(VideoSource))
+async def test_video_is_received_by_the_selected_backend(video_source: VideoSource) -> None:
+    """Both video strategies answer H.264 and hand its key picture to the callback."""
+    server = Server(video=VideoAnswer.RECEIVE, video_source=video_source)
+    await server.calls.start()
+    door = FakeDoorStation(HOST)
+    await door.start(server.address)
+    try:
+        fake = door.call("REDACTED")
+        await until(lambda: server.calls.current(HOST) is not None)
+        call = server.call()
+        await server.calls.answer(call.id)
+        await fake.answered()
+
+        answer = fake.answer
+        assert answer is not None
+        assert answer.video is not None
+        assert answer.video.port > 0
+        assert "recvonly" in answer.video.attributes
+        assert call._video is not None
+        assert answer.video.attributes["rtcp"] == [f"{call._video.local_rtcp_port} IN IP4 {HOST}"]
+
+        sequence = 0
+        timestamp = 0
+        async with asyncio.timeout(3):
+            while not any(isinstance(item, VideoChunk) for item in server.video_items):
+                for payload in (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"):
+                    sequence += 1
+                    packet = (
+                        struct.pack(
+                            "!BBHII",
+                            0x80,
+                            96 | (0x80 if payload[0] == 0x65 else 0),
+                            sequence,
+                            timestamp,
+                            7,
+                        )
+                        + payload
+                    )
+                    fake.send_video(packet)
+                timestamp += 3000
+                await asyncio.sleep(0.01)
+
+        assert isinstance(server.video_items[0], DecoderConfig)
+        picture = next(item for item in server.video_items if isinstance(item, VideoChunk))
+        assert picture.keyframe
+        call.request_keyframe()
+        await server.calls.hangup(call.id)
+        assert call._video is None
+    finally:
+        await door.stop()
+        await server.calls.stop()
+
+
+async def test_server_start_with_fixed_port_and_waits_for_media_tasks() -> None:
+    """A configured SIP port is retained and pending cleanup tasks are joined."""
+    server = CallServer(Transport(local_addr=(HOST, 5061)), advertise=HOST)
+    server._uas.start = AsyncMock()
+    server._uas.stop = AsyncMock()
+    await server.start()
+    assert server._uas.advertised_addr == (HOST, 5061)
+
+    task = asyncio.create_task(asyncio.sleep(0))
+    await task
+    server._tasks.add(task)
+    await server.stop()
+    call = Call(id="idle", door=HOST, callee="REDACTED", caller="100")
+    call.request_keyframe()
+    server._notify(call)
+    assert server.current(HOST) is None
+
+
+async def test_video_callback_removed_before_answer_leaves_audio_only() -> None:
+    """If the video consumer has gone away, the call still answers with audio."""
+    server = Server(video=VideoAnswer.RECEIVE)
+    server.calls._on_video = None
+    await server.calls.start()
+    door = FakeDoorStation(HOST)
+    await door.start(server.address)
+    try:
+        fake = door.call("REDACTED")
+        await until(lambda: server.calls.current(HOST) is not None)
+        call = server.call()
+        await server.calls.answer(call.id)
+        await fake.answered()
+        assert fake.answer is not None
+        assert fake.answer.video is None or fake.answer.video.port == 0
+        assert call._video is None
+    finally:
+        await door.stop()
+        await server.calls.stop()
+
+
+def test_sip_video_format_and_rtcp_address_resolution() -> None:
+    """H.264 is accepted only when sendable, and RTCP follows SDP attributes."""
+    offer = parse_sdp(G711_OFFER.format(host=HOST, audio=5004, video=5006))
+    video = offer.video
+    assert video is not None
+    remote_rtp = offer.video_rtp_address
+    assert remote_rtp is not None
+    assert _first_h264(offer) == (96, "profile-level-id=42801F;packetization-mode=1")
+    assert _rtcp_address(video, remote_rtp) == (HOST, 5007)
+
+    video.attributes["rtcp-mux"] = []
+    assert _rtcp_address(video, remote_rtp) == remote_rtp
+    video.attributes.pop("rtcp-mux")
+    video.attributes["rtcp"] = ["7001 IN IP4 192.0.2.8"]
+    assert _rtcp_address(video, remote_rtp) == ("192.0.2.8", 7001)
+    video.attributes["rtcp"] = ["7002"]
+    assert _rtcp_address(video, remote_rtp) == (HOST, 7002)
+    video.attributes["rtcp"] = ["invalid"]
+    assert _rtcp_address(video, remote_rtp) == (HOST, 5007)
+
+    video.attributes.pop("rtcp")
+    video.attributes.pop("sendrecv")
+    video.attributes["recvonly"] = []
+    assert _first_h264(offer) is None
+    video.attributes.pop("recvonly")
+    video.attributes["sendrecv"] = []
+    video.codecs[0].clock_rate = 8000
+    assert _first_h264(offer) is None
+    offer.media = [media for media in offer.media if media.media != "video"]
+    assert _first_h264(offer) is None
+
+
+def test_audio_answer_rejects_video_when_no_local_rtcp_port_is_given() -> None:
+    """A partial local video endpoint does not accidentally accept an m-line."""
+    offer = parse_sdp(G711_OFFER.format(host=HOST, audio=5004, video=5006))
+    answer = _answer(
+        offer,
+        HOST,
+        6000,
+        0,
+        PacketTime.MS_40,
+        receive=False,
+        video_port=6002,
+    )
+    assert answer.video is None or answer.video.port == 0
+
+
+async def test_unavailable_video_format_answers_audio_only() -> None:
+    """An offer without H.264 still receives the normal G.711 answer."""
+    offer = G711_OFFER.replace("H264/90000", "VP8/90000")
+    server = Server(video=VideoAnswer.RECEIVE)
+    await server.calls.start()
+    door = FakeDoorStation(HOST, offer=offer)
+    await door.start(server.address)
+    try:
+        fake = door.call("REDACTED")
+        await until(lambda: server.calls.current(HOST) is not None)
+        call = server.call()
+        await server.calls.answer(call.id)
+        await fake.answered()
+        assert fake.answer is not None
+        assert fake.answer.video is None or fake.answer.video.port == 0
+        assert call._video is None
+    finally:
+        await door.stop()
+        await server.calls.stop()
+
+
+def test_call_server_requires_a_video_callback_when_video_is_enabled() -> None:
+    """A video stream without an item consumer is rejected at construction."""
+    with pytest.raises(ValueError, match="on_video is required"):
+        CallServer(
+            Transport(local_addr=(HOST, 0), allowed_hosts={HOST}),
+            advertise=HOST,
+            video=VideoAnswer.RECEIVE,
+        )
+
+
+async def test_stop_handles_calls_without_incoming_dialogs() -> None:
+    """Stopping safely ends calls whose signaling dialog is already unavailable."""
+    server = Server()
+    await server.calls.start()
+    ringing = Call(id="ringing", door=HOST, callee="REDACTED", caller="100")
+    answered = Call(
+        id="answered",
+        door="192.0.2.2",
+        callee="REDACTED",
+        caller="100",
+        state=CallState.ANSWERED,
+    )
+    server.calls.calls[ringing.id] = ringing
+    server.calls.calls[answered.id] = answered
+    assert server.calls.current("192.0.2.99") is None
+    await server.calls.stop()
+    assert ringing.end_reason is EndReason.STOPPED
+    assert answered.end_reason is EndReason.STOPPED
+
+
+async def test_answer_failure_closes_audio_and_started_video(
+    server: Server, door: FakeDoorStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed SDP answer closes media sockets already opened for the call."""
+    server.calls.video_answer = VideoAnswer.RECEIVE
+    fake = door.call("REDACTED")
+    await until(lambda: server.calls.current(HOST) is not None)
+    closed: list[bool] = []
+    real_close = AiortcVideoCall.close
+
+    async def close_video(video: AiortcVideoCall) -> None:
+        closed.append(True)
+        await real_close(video)
+
+    def fail_answer(*_args: object, **_kwargs: object) -> object:
+        raise RuntimeError("SDP answer failed")
+
+    monkeypatch.setattr(AiortcVideoCall, "close", close_video)
+    monkeypatch.setattr("aiohikvision.sip.calls._answer", fail_answer)
+    with pytest.raises(RuntimeError, match="SDP answer failed"):
+        await server.calls.answer(server.call().id)
+    assert closed == [True]
+    assert server.call().state is CallState.RINGING
+    assert fake.answer is None
+
+
+async def test_cancel_during_video_start_closes_video_and_microphone(
+    server: Server, door: FakeDoorStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A visitor CANCEL during video startup closes both media sources."""
+    server.calls.video_answer = VideoAnswer.RECEIVE
+    fake = door.call("REDACTED")
+    await until(lambda: server.calls.current(HOST) is not None)
+    started = asyncio.Event()
+    release_video = asyncio.Event()
+    video_closed: list[bool] = []
+    audio_closed: list[bool] = []
+    real_start = AiortcVideoCall.start
+    real_close = AiortcVideoCall.close
+    real_audio_close = AudioSender.close
+
+    async def slow_start(video: AiortcVideoCall) -> None:
+        await real_start(video)
+        started.set()
+        await release_video.wait()
+
+    async def close_video(video: AiortcVideoCall) -> None:
+        video_closed.append(True)
+        await real_close(video)
+
+    async def close_audio(sender: AudioSender) -> None:
+        audio_closed.append(True)
+        await real_audio_close(sender)
+
+    monkeypatch.setattr(AiortcVideoCall, "start", slow_start)
+    monkeypatch.setattr(AiortcVideoCall, "close", close_video)
+    monkeypatch.setattr(AudioSender, "close", close_audio)
+    call = server.call()
+    answering = asyncio.create_task(server.calls.answer(call.id))
+    await started.wait()
+    fake.cancel()
+    await until(lambda: call.state is CallState.ENDED)
+    release_video.set()
+    with pytest.raises(CallError, match="before it was answered"):
+        await answering
+    assert video_closed == [True]
+    assert audio_closed == [True]
 
 
 async def test_the_door_sound_is_handed_on() -> None:

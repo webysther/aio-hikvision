@@ -395,6 +395,10 @@ asyncio.run(main())
 During an answered call, `call.push(frame)` sends your microphone to the door (G.711,
 in the packets of its profile), and `CallServer(on_audio=...)` hands on the door's
 sound ([why](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+To receive the door's H.264 picture over that call instead of RTSP, set
+`video=VideoAnswer.RECEIVE`, choose `video_source=VideoSource.AIORTC` (the default) or
+`VideoSource.PYAV`, and provide `on_video(call, item)`. The callback receives
+`DecoderConfig` and `VideoChunk`; call `call.request_keyframe()` when a viewer joins.
 `scripts/door_server.py` runs the library as the server of a real door station, from
 a terminal. What the door station does, measured, is in
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -430,7 +434,7 @@ its extra raises `MissingExtra`, which says what to install.
 | `isapi` | aiohttp, yarl, defusedxml | the devices over ISAPI: everything above but the calls |
 | `rtsp` | av (PyAV) | live video (`camera.live()`, `LiveHub`) |
 | `sip` | aiosipua | the calls of door stations |
-| `rtp` | nothing | RTP, which `sip` uses |
+| `rtp` | aiortc 1.17.0, audioop-lts | RTP/RTCP, G.711 and H.264 call media |
 | `scrambling` | cryptography | encrypted program streams of recordings |
 | `all` | everything | |
 

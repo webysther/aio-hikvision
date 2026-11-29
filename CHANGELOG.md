@@ -41,6 +41,10 @@ The parts it replaces leave as their replacement comes, without shims.
 - **How a SIP peer wants its calls** (`SipPeerProfile`, from its device's `talk_packet`
   behaviour): `CallServer(profiles={address: profile})`, or `server.profiles[address]`;
   the answer's `ptime` and the packets of the microphone (`AudioSender(packet=...)`) follow it.
+- **H.264 video during SIP calls**: `CallServer(video=VideoAnswer.RECEIVE,
+  video_source=VideoSource.AIORTC, on_video=...)` receives the door's picture over RTP and
+  hands WebCodecs `DecoderConfig` and `VideoChunk` items to the callback. PyAV is available as
+  the alternate strategy; `call.request_keyframe()` asks for a fresh key picture.
 - **Live video for browsers** (`[rtsp]`, which installs PyAV, the FFmpeg Home Assistant
   already ships): `async with camera.live() as view`, then `async for item in view`, gives
   what WebCodecs decoders take, not decoded: a `DecoderConfig` (`codec`: `avc1.…` for H.264,

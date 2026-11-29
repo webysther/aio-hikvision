@@ -1,11 +1,9 @@
-"""Calls from a door station: it rings, someone answers and talks, someone hangs up.
+"""Calls from a door station: ringing, audio, optional video, and hangup.
 
-The call and our microphone go over SIP, and no video (``m=video 0``): the door's picture is
-read over RTSP (docs/ADR-0001-hybrid-call.md). Its sound is too, unless the server is given
-``on_audio``: then the answer asks for the door's own RTP (``a=sendrecv``) and hands its G.711
-payloads on, for browsers that cannot play the sound of the RTSP stream
-(docs/ADR-0002-door-sound-over-sip.md). Otherwise the door is asked to send none
-(``a=sendonly``).
+The call and microphone go over SIP. The door's picture normally comes over RTSP; with
+``video=VideoAnswer.RECEIVE`` its H.264 stream comes over the call's RTP instead. Its sound
+also comes over RTP when the server is given ``on_audio``; otherwise the door is asked to
+send none (``a=sendonly``).
 """
 
 from __future__ import annotations
@@ -16,23 +14,34 @@ import re
 import time
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from aiosipua import IncomingCall, SipUAS
 from aiosipua.header_codec import parse_address, parse_uri
 from aiosipua.sdp_negotiate import negotiate_sdp
+from aiosipua.sdp_video import negotiate_video_sdp
 
 from aiohikvision.rtp.pacing import AudioSender
 from aiohikvision.rtp.receiver import RtpReceiver
+from aiohikvision.rtp.video import VIDEO_CLOCK_RATE
 from aiohikvision.sip.messages import SERVER, response
 from aiohikvision.sip.profiles import SipPeerProfile
+from aiohikvision.sip.video import (
+    AiortcVideoCall,
+    PyAvVideoCall,
+    VideoAnswer,
+    VideoCallSession,
+    VideoSource,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from aiosipua import SdpMessage, SipRequest
+    from aiosipua.sdp import MediaDescription
 
     from aiohikvision.behaviours import PacketTime
+    from aiohikvision.rtp.video import VideoItem
     from aiohikvision.sip.registrar import Registrar
     from aiohikvision.sip.transport import Transport
 
@@ -42,6 +51,7 @@ _LOGGER = logging.getLogger(__name__)
 KEPT_ENDED_CALLS = 20
 
 G711 = (0, 8)
+RTCP_ADDRESS_FIELDS: Final = 4
 _LOCK_NUM = re.compile(rb"<lockNum>\s*(\d+)\s*</lockNum>")
 _DIRECTIONS = ("sendrecv", "sendonly", "recvonly", "inactive")
 
@@ -98,12 +108,18 @@ class Call:
     """Our microphone to the door, while the call is answered."""
     sound: RtpReceiver | None = field(default=None, repr=False)
     """The door's sound, while the call is answered, when the server hands it on."""
+    _video: VideoCallSession | None = field(default=None, repr=False)
     _incoming: IncomingCall | None = field(default=None, repr=False)
 
     def push(self, frame: bytes) -> None:
         """Send a 20 ms G.711 frame of the microphone to the door, if the call is answered."""
         if self.microphone is not None and self.state is CallState.ANSWERED:
             self.microphone.push(frame)
+
+    def request_keyframe(self) -> None:
+        """Ask the door for a fresh video key picture, for example when a viewer joins."""
+        if self._video is not None and self.state is CallState.ANSWERED:
+            self._video.request_keyframe()
 
 
 class CallServer:
@@ -120,6 +136,9 @@ class CallServer:
         rtp_host: str = "0.0.0.0",  # noqa: S104 (the door station is on the LAN)
         on_change: Callable[[Call], None] | None = None,
         on_audio: Callable[[Call, bytes], None] | None = None,
+        video: VideoAnswer = VideoAnswer.NONE,
+        video_source: VideoSource = VideoSource.AIORTC,
+        on_video: Callable[[Call, VideoItem], None] | None = None,
         registrar: Registrar | None = None,
         user_agent: str = SERVER,
         profiles: dict[str, SipPeerProfile] | None = None,
@@ -129,12 +148,19 @@ class CallServer:
         ``on_audio`` takes the door's sound of each answered call: G.711 payloads in the law of
         ``call.microphone.codec``, in order. ``profiles`` says, by address, how each peer wants its
         calls (``SipPeerProfile.of(device.behaviours)``); a peer without one gets the default.
+        Set ``video=VideoAnswer.RECEIVE`` and ``on_video`` to receive H.264 WebCodecs items.
         """
+        if video is VideoAnswer.RECEIVE and on_video is None:
+            msg = "on_video is required when receiving call video"
+            raise ValueError(msg)
         self.transport = transport
         self.advertise = advertise
         self.rtp_host = rtp_host
         self._on_change = on_change
         self._on_audio = on_audio
+        self.video_answer = video
+        self.video_source = video_source
+        self._on_video = on_video
         self._uas = SipUAS(
             transport, user_agent=user_agent, advertised_addr=(advertise, transport.local_addr[1])
         )
@@ -187,7 +213,8 @@ class CallServer:
         call = self._live(call_id, CallState.RINGING)
         incoming = call._incoming  # noqa: SLF001
         offer = incoming.sdp_offer if incoming is not None else None
-        if incoming is None or offer is None or offer.rtp_address is None:
+        remote_audio = offer.rtp_address if offer is not None else None
+        if incoming is None or offer is None or remote_audio is None:
             msg = f"Call {call_id} has no audio to answer"
             raise CallError(msg)
         payload_type = _first_g711(offer)
@@ -200,40 +227,71 @@ class CallServer:
             msg = f"Call {call_id} is already being answered"
             raise CallError(msg)
         self._answering.add(call_id)
-        sound = self._sound_of(call, offer.rtp_address[0], payload_type)
+        sound = self._sound_of(call, remote_audio[0], payload_type)
         profile = self.profiles.get(call.door, SipPeerProfile())
         try:
-            microphone = AudioSender(
-                offer.rtp_address,
-                payload_type,
-                packet=profile.packet,
-                local=(self.rtp_host, 0),
-                received=sound.received if sound is not None else None,
+            microphone, video_call = await self._answer_media(
+                call, incoming, offer, remote_audio, payload_type, profile, sound
             )
-            await microphone.start()
         finally:
             self._answering.discard(call_id)
-        if call.state is not CallState.RINGING:
-            # The visitor walked away (CANCEL) while the microphone was being readied
-            await microphone.close()
-            msg = f"Call {call_id} ended before it was answered"
-            raise CallError(msg)
-        answer = _answer(
-            offer,
-            self.advertise,
-            microphone.local_port,
-            payload_type,
-            profile.packet,
-            receive=sound is not None,
-        )
-        incoming.accept(answer)
         call.microphone = microphone
         call.sound = sound
+        call._video = video_call  # noqa: SLF001
         call.state = CallState.ANSWERED
         call.answered_at = time.monotonic()
+        if video_call is not None:
+            video_call.request_keyframe()
         _LOGGER.info("Answered call %s of door station %s", call.id, call.door)
         self._notify(call)
         return call
+
+    async def _answer_media(
+        self,
+        call: Call,
+        incoming: IncomingCall,
+        offer: SdpMessage,
+        remote_audio: tuple[str, int],
+        payload_type: int,
+        profile: SipPeerProfile,
+        sound: RtpReceiver | None,
+    ) -> tuple[AudioSender, VideoCallSession | None]:
+        """Start media, accept the answer if the visitor is still there, and clean up on failure."""
+        microphone = AudioSender(
+            remote_audio,
+            payload_type,
+            packet=profile.packet,
+            local=(self.rtp_host, 0),
+            received=sound.received if sound is not None else None,
+        )
+        video_call: VideoCallSession | None = None
+        try:
+            await microphone.start()
+            video_call = await self._video_of(call, offer)
+            if call.state is CallState.RINGING:
+                answer = _answer(
+                    offer,
+                    self.advertise,
+                    microphone.local_port,
+                    payload_type,
+                    profile.packet,
+                    receive=sound is not None,
+                    video_port=video_call.local_rtp_port if video_call is not None else None,
+                    video_rtcp_port=video_call.local_rtcp_port if video_call is not None else None,
+                )
+                incoming.accept(answer)
+        except BaseException:
+            await microphone.close()
+            if video_call is not None:
+                await video_call.close()
+            raise
+        if call.state is not CallState.RINGING:
+            await microphone.close()
+            if video_call is not None:
+                await video_call.close()
+            msg = f"Call {call.id} ended before it was answered"
+            raise CallError(msg)
+        return microphone, video_call
 
     async def reject(self, call_id: str, code: int = 486) -> Call:
         """Refuse a ringing call; with 486 the door shows "busy"."""
@@ -262,6 +320,48 @@ class CallServer:
         return RtpReceiver(
             {call.door, media_host}, payload_type, lambda packet: on_audio(call, packet.payload)
         )
+
+    async def _video_of(self, call: Call, offer: SdpMessage) -> VideoCallSession | None:
+        """Start the selected video receiver when the offer carries H.264."""
+        if self.video_answer is not VideoAnswer.RECEIVE:
+            return None
+        video = offer.video
+        remote_rtp = offer.video_rtp_address
+        codec = _first_h264(offer)
+        if video is None or video.port == 0 or remote_rtp is None or codec is None:
+            return None
+        payload_type, fmtp = codec
+        remote_rtcp = _rtcp_address(video, remote_rtp)
+        sources = {call.door, remote_rtp[0]}
+        on_video = self._on_video
+        if on_video is None:
+            return None
+
+        def deliver(item: VideoItem) -> None:
+            on_video(call, item)
+
+        receiver: VideoCallSession
+        if self.video_source is VideoSource.PYAV:
+            receiver = PyAvVideoCall(
+                self.rtp_host,
+                remote_rtp,
+                remote_rtcp,
+                sources,
+                payload_type,
+                fmtp,
+                deliver,
+            )
+        else:
+            receiver = AiortcVideoCall(
+                self.rtp_host,
+                remote_rtp,
+                remote_rtcp,
+                sources,
+                payload_type,
+                deliver,
+            )
+        await receiver.start()
+        return receiver
 
     def _live(self, call_id: str, state: CallState) -> Call:
         call = self.calls.get(call_id)
@@ -319,19 +419,25 @@ class CallServer:
         call.end_reason = reason
         call.ended_at = time.monotonic()
         call.sound = None
-        if call.microphone is not None:
-            microphone, call.microphone = call.microphone, None
-            task = asyncio.get_running_loop().create_task(microphone.close())
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
+        media = [call.microphone, call._video]  # noqa: SLF001
+        call.microphone = None
+        call._video = None  # noqa: SLF001
+        for item in media:
+            if item is not None:
+                task = asyncio.get_running_loop().create_task(item.close())
+                self._tasks.add(task)
+                task.add_done_callback(self._tasks.discard)
         _LOGGER.info("Call %s of door station %s ended: %s", call.id, call.door, reason.value)
         self._notify(call)
 
     async def _end(self, call: Call, reason: EndReason) -> None:
         call.sound = None
-        if call.microphone is not None:
-            microphone, call.microphone = call.microphone, None
-            await microphone.close()
+        media = [call.microphone, call._video]  # noqa: SLF001
+        call.microphone = None
+        call._video = None  # noqa: SLF001
+        for item in media:
+            if item is not None:
+                await item.close()
         call.state = CallState.ENDED
         call.end_reason = reason
         call.ended_at = time.monotonic()
@@ -362,10 +468,46 @@ def _first_g711(offer: SdpMessage) -> int | None:
     return None
 
 
+def _first_h264(offer: SdpMessage) -> tuple[int, str] | None:
+    """Return the first sendable H.264 format in the offer, in its preference order."""
+    video = offer.video
+    if video is None or video.direction not in {"sendrecv", "sendonly"}:
+        return None
+    for codec in video.codecs:
+        if codec.encoding_name.lower() == "h264" and codec.clock_rate == VIDEO_CLOCK_RATE:
+            return int(codec.payload_type), codec.fmtp or ""
+    return None
+
+
+def _rtcp_address(video: MediaDescription, remote_rtp: tuple[str, int]) -> tuple[str, int]:
+    """Resolve the peer's RTCP endpoint from the video media attributes or RTP default."""
+    if "rtcp-mux" in video.attributes:
+        return remote_rtp
+    values = video.attributes.get("rtcp", [])
+    if values:
+        parts = values[0].split()
+        try:
+            port = int(parts[0])
+        except (IndexError, ValueError):
+            port = remote_rtp[1] + 1
+        if len(parts) >= RTCP_ADDRESS_FIELDS and parts[1] == "IN" and parts[2] in {"IP4", "IP6"}:
+            return parts[3], port
+        return remote_rtp[0], port
+    return remote_rtp[0], remote_rtp[1] + 1
+
+
 def _answer(
-    offer: SdpMessage, address: str, port: int, payload_type: int, packet: PacketTime, *, receive: bool
+    offer: SdpMessage,
+    address: str,
+    port: int,
+    payload_type: int,
+    packet: PacketTime,
+    *,
+    receive: bool,
+    video_port: int | None = None,
+    video_rtcp_port: int | None = None,
 ) -> SdpMessage:
-    """Our answer: G.711 in the peer's packets, sent only by us unless we ``receive`` too, no video."""
+    """Build the media answer: G.711 and optional receive-only H.264 video."""
     events = [
         c for c in (offer.audio.codecs if offer.audio else []) if c.encoding_name.lower() == "telephone-event"
     ]
@@ -383,4 +525,20 @@ def _answer(
             answer.audio.attributes.pop(direction, None)
         answer.audio.attributes["sendrecv" if receive else "sendonly"] = []
         answer.audio.attributes["ptime"] = [str(packet.milliseconds)]
+    if video_port is not None and video_rtcp_port is not None:
+        video_answer, _ = negotiate_video_sdp(
+            offer,
+            address,
+            video_port,
+            supported_video_codecs=["H264"],
+        )
+        video = video_answer.video
+        index = next((i for i, media in enumerate(offer.media) if media is offer.video), None)
+        if video is not None and index is not None:
+            for direction in _DIRECTIONS:
+                video.attributes.pop(direction, None)
+            video.attributes["recvonly"] = []
+            address_type = "IP6" if ":" in address else "IP4"
+            video.attributes["rtcp"] = [f"{video_rtcp_port} IN {address_type} {address}"]
+            answer.media[index] = video
     return answer

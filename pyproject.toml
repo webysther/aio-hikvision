@@ -39,7 +39,7 @@ isapi = [
   "yarl>=1.9",
 ]
 # G.711 on audioop-lts (Home Assistant ships it); live video on PyAV (FFmpeg)
-rtp = ["audioop-lts>=0.2.1"]
+rtp = ["aiortc==1.17.0", "audioop-lts>=0.2.1"]
 rtsp = ["av>=19"]
 sip = [
   "aiohikvision[rtp]",
@@ -57,6 +57,7 @@ Issues = "https://github.com/webysther/aio-hikvision/issues"
 [dependency-groups]
 dev = [
   "aiohttp>=3.10",
+  "aiortc==1.17.0",
   "audioop-lts>=0.2.1",
   "python-dotenv>=1.0",
   "av>=19",

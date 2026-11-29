@@ -99,6 +99,11 @@ class FakeCall:
         """The RTP packets the door received so far."""
         return self.door.rtp.packets
 
+    @property
+    def video_rtp(self) -> list[bytes]:
+        """The RTP packets the door sent for video."""
+        return self.door.video_rtp.packets
+
     async def answered(self, timeout: float = 2.0) -> None:  # noqa: ASYNC109 (aiosipua's API)
         """Wait for the 200 OK; RuntimeError if the call was refused."""
         await self.call.wait_answered(timeout=timeout)
@@ -112,6 +117,16 @@ class FakeCall:
         assert transport is not None
         for packet in packets:
             transport.sendto(packet, answer.rtp_address)
+
+    def send_video(self, *packets: bytes) -> None:
+        """Send RTP from the door's video port to the address of the answer."""
+        answer = self.call.sdp_answer
+        transport = self.door._video_transport
+        assert answer is not None
+        assert answer.video_rtp_address is not None
+        assert transport is not None
+        for packet in packets:
+            transport.sendto(packet, answer.video_rtp_address)
 
     def cancel(self) -> None:
         """Give up while it rings (the visitor walked away, or the ring time ran out)."""
@@ -137,7 +152,9 @@ class FakeDoorStation:
         self.uas = SipUAS(self.transport, uac=self.uac, user_agent=USER_AGENT)
         self.uas.on_bye = self._on_bye
         self.rtp = _Rtp()
+        self.video_rtp = _Rtp()
         self._rtp_transport: asyncio.DatagramTransport | None = None
+        self._video_transport: asyncio.DatagramTransport | None = None
         self.calls: dict[str, FakeCall] = {}
 
     @property
@@ -153,6 +170,13 @@ class FakeDoorStation:
             return 0
         return int(self._rtp_transport.get_extra_info("sockname")[1])
 
+    @property
+    def video_rtp_port(self) -> int:
+        """The door's video port."""
+        if self._video_transport is None:
+            return 0
+        return int(self._video_transport.get_extra_info("sockname")[1])
+
     async def start(self, server: tuple[str, int]) -> None:
         """Open its SIP and audio ports, toward a server."""
         self.server = server
@@ -163,11 +187,16 @@ class FakeDoorStation:
         self._rtp_transport, _ = await loop.create_datagram_endpoint(
             lambda: self.rtp, local_addr=(self.host, 0)
         )
+        self._video_transport, _ = await loop.create_datagram_endpoint(
+            lambda: self.video_rtp, local_addr=(self.host, 0)
+        )
 
     async def stop(self) -> None:
         """Close its ports."""
         if self._rtp_transport is not None:
             self._rtp_transport.close()
+        if self._video_transport is not None:
+            self._video_transport.close()
         await self.uas.stop()
 
     def register(self, expires: int = 3600) -> None:
@@ -196,7 +225,7 @@ class FakeDoorStation:
 
     def call(self, callee: str) -> FakeCall:
         """Call a number through the server, as its button does."""
-        offer = parse_sdp(self.offer.format(host=self.host, audio=self.rtp_port, video=self.rtp_port + 2))
+        offer = parse_sdp(self.offer.format(host=self.host, audio=self.rtp_port, video=self.video_rtp_port))
         outgoing = self.uac.send_invite(
             f"sip:{self.number}@{self.server[0]}",
             f"sip:{callee}@{self.server[0]}:{self.server[1]}",

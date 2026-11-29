@@ -7,7 +7,8 @@ it:
 
 - ``aiohikvision[isapi]``: :class:`HikvisionClient` and :class:`Device`, the HTTP API of
   cameras, recorders and door stations (``aiohikvision.isapi``);
-- ``aiohikvision[rtp]``: RTP, the microphone to a door during a call (``aiohikvision.rtp``);
+- ``aiohikvision[rtp]``: aiortc RTP/RTCP, G.711 audio and H.264 video during calls
+    (``aiohikvision.rtp``);
 - ``aiohikvision[rtsp]``: the live video of the streams, for WebCodecs players, read with PyAV
   (``aiohikvision.rtsp``: :class:`LiveHub`);
 - ``aiohikvision[sip]``: the SIP calls of door stations (``aiohikvision.sip``, see
@@ -85,6 +86,7 @@ if TYPE_CHECKING:
     from aiohikvision.sip.profiles import SipPeerProfile
     from aiohikvision.sip.registrar import Registrar, Registration
     from aiohikvision.sip.transport import Transport, is_keepalive
+    from aiohikvision.sip.video import VideoAnswer, VideoSource
 
 __version__ = "0.2.0b1"
 
@@ -145,6 +147,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("Registrar", "Registration"), ("aiohikvision.sip.registrar", "sip")),
     **dict.fromkeys(("Transport", "is_keepalive"), ("aiohikvision.sip.transport", "sip")),
     **dict.fromkeys(("SipPeerProfile",), ("aiohikvision.sip.profiles", "sip")),
+    **dict.fromkeys(("VideoAnswer", "VideoSource"), ("aiohikvision.sip.video", "sip")),
 }
 """The names of the parts behind an extra: their module, and the extra that installs what it needs."""
 
@@ -268,9 +271,11 @@ __all__ = [
     "UnsupportedCodec",
     "VerifyMismatch",
     "VersionRange",
+    "VideoAnswer",
     "VideoChunk",
     "VideoCodec",
     "VideoFormat",
+    "VideoSource",
     "__version__",
     "connect",
     "is_keepalive",
