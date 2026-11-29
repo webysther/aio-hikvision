@@ -9,13 +9,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from aiohikvision import (
+    AudioSender,
     Call,
     CallError,
     CallServer,
     CallState,
     EndReason,
     Registrar,
-    Talkback,
     Transport,
 )
 from aiohikvision.behaviours import PacketTime
@@ -121,7 +121,7 @@ async def test_ring_answer_talk_hang_up(server: Server, door: FakeDoorStation) -
     await asyncio.wait_for(fake.ended.wait(), 2)
     assert ended.state is CallState.ENDED
     assert call.end_reason is EndReason.HUNG_UP
-    assert call.talkback is None
+    assert call.microphone is None
     assert [state for _, state, _ in server.changes] == [
         CallState.RINGING,
         CallState.ANSWERED,
@@ -139,7 +139,7 @@ async def test_the_door_hangs_up(server: Server, door: FakeDoorStation) -> None:
     fake.hangup()
     await until(lambda: call.state is CallState.ENDED)
     assert call.end_reason is EndReason.DOOR_HUNG_UP
-    await until(lambda: call.talkback is None)
+    await until(lambda: call.microphone is None)
 
 
 async def test_the_visitor_gives_up(server: Server, door: FakeDoorStation) -> None:
@@ -288,7 +288,7 @@ async def test_a_lost_answer(server: Server, door: FakeDoorStation) -> None:
     assert call._incoming is not None
     server.calls._on_ack_timeout(call._incoming)
     assert call.end_reason is EndReason.LOST
-    await until(lambda: call.talkback is None)
+    await until(lambda: call.microphone is None)
 
 
 async def test_an_offer_without_audio(server: Server) -> None:
@@ -330,20 +330,20 @@ async def test_the_visitor_leaves_during_the_answer(
     await asyncio.wait_for(fake.ringing.wait(), 2)
     started = asyncio.Event()
     closed: list[bool] = []
-    real_start = Talkback.start
-    real_close = Talkback.close
+    real_start = AudioSender.start
+    real_close = AudioSender.close
 
-    async def slow_start(self: Talkback) -> None:
+    async def slow_start(self: AudioSender) -> None:
         await real_start(self)
         started.set()
         await asyncio.sleep(0.2)
 
-    async def close(self: Talkback) -> None:
+    async def close(self: AudioSender) -> None:
         closed.append(True)
         await real_close(self)
 
-    monkeypatch.setattr(Talkback, "start", slow_start)
-    monkeypatch.setattr(Talkback, "close", close)
+    monkeypatch.setattr(AudioSender, "start", slow_start)
+    monkeypatch.setattr(AudioSender, "close", close)
     answering = asyncio.create_task(server.calls.answer(call.id))
     await started.wait()
     fake.cancel()

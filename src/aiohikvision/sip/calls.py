@@ -22,8 +22,8 @@ from aiosipua import IncomingCall, SipUAS
 from aiosipua.header_codec import parse_address, parse_uri
 from aiosipua.sdp_negotiate import negotiate_sdp
 
-from aiohikvision.rtp.door_sound import DoorSound
-from aiohikvision.rtp.talkback import Talkback
+from aiohikvision.rtp.pacing import AudioSender
+from aiohikvision.rtp.receiver import RtpReceiver
 from aiohikvision.sip.messages import SERVER, response
 from aiohikvision.sip.profiles import SipPeerProfile
 
@@ -94,16 +94,16 @@ class Call:
     started_at: float = field(default_factory=time.monotonic)
     answered_at: float | None = None
     ended_at: float | None = None
-    talkback: Talkback | None = field(default=None, repr=False)
+    microphone: AudioSender | None = field(default=None, repr=False)
     """Our microphone to the door, while the call is answered."""
-    sound: DoorSound | None = field(default=None, repr=False)
+    sound: RtpReceiver | None = field(default=None, repr=False)
     """The door's sound, while the call is answered, when the server hands it on."""
     _incoming: IncomingCall | None = field(default=None, repr=False)
 
     def push(self, frame: bytes) -> None:
         """Send a 20 ms G.711 frame of the microphone to the door, if the call is answered."""
-        if self.talkback is not None and self.state is CallState.ANSWERED:
-            self.talkback.push(frame)
+        if self.microphone is not None and self.state is CallState.ANSWERED:
+            self.microphone.push(frame)
 
 
 class CallServer:
@@ -127,7 +127,7 @@ class CallServer:
         """Serve calls on a transport; ``advertise`` is our address as the doors reach it.
 
         ``on_audio`` takes the door's sound of each answered call: G.711 payloads in the law of
-        ``call.talkback.codec``, in order. ``profiles`` says, by address, how each peer wants its
+        ``call.microphone.codec``, in order. ``profiles`` says, by address, how each peer wants its
         calls (``SipPeerProfile.of(device.behaviours)``); a peer without one gets the default.
         """
         self.transport = transport
@@ -203,31 +203,31 @@ class CallServer:
         sound = self._sound_of(call, offer.rtp_address[0], payload_type)
         profile = self.profiles.get(call.door, SipPeerProfile())
         try:
-            talkback = Talkback(
+            microphone = AudioSender(
                 offer.rtp_address,
                 payload_type,
                 packet=profile.packet,
                 local=(self.rtp_host, 0),
                 received=sound.received if sound is not None else None,
             )
-            await talkback.start()
+            await microphone.start()
         finally:
             self._answering.discard(call_id)
         if call.state is not CallState.RINGING:
             # The visitor walked away (CANCEL) while the microphone was being readied
-            await talkback.close()
+            await microphone.close()
             msg = f"Call {call_id} ended before it was answered"
             raise CallError(msg)
         answer = _answer(
             offer,
             self.advertise,
-            talkback.local_port,
+            microphone.local_port,
             payload_type,
             profile.packet,
             receive=sound is not None,
         )
         incoming.accept(answer)
-        call.talkback = talkback
+        call.microphone = microphone
         call.sound = sound
         call.state = CallState.ANSWERED
         call.answered_at = time.monotonic()
@@ -251,7 +251,7 @@ class CallServer:
         await self._end(call, EndReason.HUNG_UP)
         return call
 
-    def _sound_of(self, call: Call, media_host: str, payload_type: int) -> DoorSound | None:
+    def _sound_of(self, call: Call, media_host: str, payload_type: int) -> RtpReceiver | None:
         """Return the door's sound of a call, handed to ``on_audio``; None without it.
 
         It comes from the address of the door's SDP, which is the one it calls from.
@@ -259,7 +259,9 @@ class CallServer:
         on_audio = self._on_audio
         if on_audio is None:
             return None
-        return DoorSound({call.door, media_host}, payload_type, lambda payload: on_audio(call, payload))
+        return RtpReceiver(
+            {call.door, media_host}, payload_type, lambda packet: on_audio(call, packet.payload)
+        )
 
     def _live(self, call_id: str, state: CallState) -> Call:
         call = self.calls.get(call_id)
@@ -317,9 +319,9 @@ class CallServer:
         call.end_reason = reason
         call.ended_at = time.monotonic()
         call.sound = None
-        if call.talkback is not None:
-            talkback, call.talkback = call.talkback, None
-            task = asyncio.get_running_loop().create_task(talkback.close())
+        if call.microphone is not None:
+            microphone, call.microphone = call.microphone, None
+            task = asyncio.get_running_loop().create_task(microphone.close())
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
         _LOGGER.info("Call %s of door station %s ended: %s", call.id, call.door, reason.value)
@@ -327,9 +329,9 @@ class CallServer:
 
     async def _end(self, call: Call, reason: EndReason) -> None:
         call.sound = None
-        if call.talkback is not None:
-            talkback, call.talkback = call.talkback, None
-            await talkback.close()
+        if call.microphone is not None:
+            microphone, call.microphone = call.microphone, None
+            await microphone.close()
         call.state = CallState.ENDED
         call.end_reason = reason
         call.ended_at = time.monotonic()

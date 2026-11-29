@@ -70,7 +70,7 @@ the library, and how the project could do the same with aiohikvision.
 | Methods | REGISTER, OPTIONS (200 with `Allow`), INVITE, ACK, BYE, CANCEL; others 405 (`src/sip_indoor_station/sip/server.py:138-150`) | `Registrar`, `CallServer`; OPTIONS answered by aiosipua's UAS |
 | INVITE | retransmissions absorbed by Call-ID, CSeq and source; 403 from an unregistered source; 488 without SDP (`src/sip_indoor_station/sip/server.py:241-262`) | retransmissions: not yet (notes P1); unknown sources: `Transport.allowed_hosts` drops them; 488 at once: not yet (notes P3) |
 | Answer | PCMA first, else PCMU; `a=sendrecv`; video rejected with `m=video 0` (`src/sip_indoor_station/sip/sdp.py:58-88`) | `CallServer.answer()`: the door's first G.711, `a=ptime:40`, `m=video 0`, `a=sendrecv` with `on_audio` |
-| Media | jitter buffer 60 ms (`src/sip_indoor_station/media/gstreamer_webrtc_bridge.py:56`) | `DoorSound` (no jitter buffer: the consumer plays) |
+| Media | jitter buffer 60 ms (`src/sip_indoor_station/media/gstreamer_webrtc_bridge.py:56`) | `RtpReceiver` (no jitter buffer: the consumer plays) |
 | ISAPI | `callStatus` (`src/sip_indoor_station/vendor/hikvision/call.py:18`), `callSignal` reject/hangUp (`src/sip_indoor_station/vendor/hikvision/call.py:25-38`), `RemoteControl/door/{relay}` (`src/sip_indoor_station/vendor/hikvision/door.py:43`), `Streaming/channels/{ch}/picture` (`src/sip_indoor_station/vendor/hikvision/snapshot.py:13`), `deviceInfo` as health check and `PUT /ISAPI/System/reboot` (`src/sip_indoor_station/vendor/hikvision/maintenance.py:17`, `25`) | `DoorStation.call_status()`, `DoorStation.open_door()`, `Camera.snapshot()`, `Hikvision.check()`; reboot not yet |
 
 ### arturzx/sip-indoor-station-integration
@@ -368,7 +368,7 @@ MU_LAW_SILENCE = b"\xff" * 160  # 20 ms
 
 
 def door_sound(call: Call, payload: bytes) -> None:
-    """40 ms of the door's G.711, in the law of call.talkback.codec: hand it to the browser."""
+    """40 ms of the door's G.711, in the law of call.microphone.codec: hand it to the browser."""
 
 
 async def main() -> None:
@@ -460,7 +460,7 @@ def door_sound_to(send: Callable[[dict[str, str]], None]) -> Callable[[Call, byt
     """The CallServer's on_audio: each 40 ms of the door, for the card to play with Web Audio."""
 
     def forward(call: Call, payload: bytes) -> None:
-        codec = call.talkback.codec if call.talkback is not None else "G.711ulaw"
+        codec = call.microphone.codec if call.microphone is not None else "G.711ulaw"
         send({"call_id": call.id, "codec": codec, "audio": base64.b64encode(payload).decode()})
 
     return forward

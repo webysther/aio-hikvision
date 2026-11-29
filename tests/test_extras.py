@@ -104,6 +104,19 @@ def test_rtp_needs_no_extra_dependency() -> None:
     assert printed.split() == ["True", "Packetizer"]
 
 
+def test_live_video_needs_no_extra_dependency() -> None:
+    """The RTSP client and the live hub work with the standard library alone."""
+    printed = run_without(
+        DEPENDENCIES,
+        """
+        import aiohikvision
+
+        print(aiohikvision.LiveHub.__name__, aiohikvision.RtspClient.__name__)
+        """,
+    )
+    assert printed.split() == ["LiveHub", "RtspClient"]
+
+
 def test_the_names_of_the_package() -> None:
     """Every name of the package is listed and reachable; an unknown one is an AttributeError."""
     import aiohikvision  # noqa: PLC0415  # the module under test

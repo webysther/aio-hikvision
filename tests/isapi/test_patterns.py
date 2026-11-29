@@ -10,11 +10,12 @@ import aiohttp
 import pytest
 
 import aiohikvision
-from aiohikvision import Camera, Hikvision, Kind, StreamId, StreamKind, Supports
+from aiohikvision import Camera, DecoderConfig, Hikvision, Kind, StreamId, StreamKind, Supports
 from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.parsers.capabilities import parse_capabilities
-from tests.fakes import FakeIsapiDevice
+from tests.fakes import FakeIsapiDevice, FakeRtspServer
+from tests.rtsp.conftest import until
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -106,6 +107,36 @@ async def test_a_device_awaited_then_used_in_async_with(serve: Serve) -> None:
         await from_device.close()
         assert not session.closed
     assert session.closed
+
+
+async def test_a_camera_live(serve: Serve) -> None:
+    """``camera.live()`` plays its main stream over RTSP, at the port and with the account of the device."""
+    rtsp = FakeRtspServer()
+    await rtsp.start()
+    accesses = (
+        '<AdminAccessProtocolList xmlns="http://www.isapi.org/ver20/XMLSchema"><AdminAccessProtocol>'
+        f"<protocol>RTSP</protocol><portNo>{rtsp.port}</portNo></AdminAccessProtocol></AdminAccessProtocolList>"
+    )
+    fake = FakeIsapiDevice("door_station", overrides={"/ISAPI/Security/adminAccesses": (200, accesses)})
+    rtsp.username, rtsp.password = fake.username, fake.password
+    server = await serve(fake)
+    try:
+        async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+            camera = hik.camera
+            assert camera is not None
+            assert camera.hub is hik.hub
+            async with camera.live() as view:
+                assert view.stream == rtsp.url(account=False)
+                await until(lambda: rtsp.playing)
+                await rtsp.picture(key=True)
+                config = await anext(view)
+                assert isinstance(config, DecoderConfig)
+                assert config.codec == "avc1.4d401f"
+            assert hik.hub.streams == (view.stream,)
+        # Closing the device ends its live sessions
+        await until(lambda: "TEARDOWN" in rtsp.methods())
+    finally:
+        await rtsp.stop()
 
 
 async def test_a_camera_that_does_not_list_its_streams(serve: Serve) -> None:

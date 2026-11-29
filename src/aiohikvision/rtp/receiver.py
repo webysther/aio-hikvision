@@ -1,11 +1,10 @@
-"""The door's sound during a call: its G.711 RTP packets, in order, for a listener.
+"""RTP packets of a peer, in order, for a listener: the door's sound of a call, or its video.
 
 A door station sends 40 ms PCMU or PCMA packets through the whole call. They come in a
 burst of about 200 ms at the start, then a packet every 33 ms (median) and up to 106 ms
-late (docs/DEVICE_FINDINGS.md). DoorSound keeps the packets of the door and of the codec
-of the call, and drops one that comes again or behind one already handed on. It has no
-jitter buffer: the player of the sound has one. It is pure: the socket of the call feeds
-it.
+late (docs/DEVICE_FINDINGS.md). RtpReceiver keeps the packets of the peer's addresses and of
+the payload type of the call, and drops one that comes again or behind one already handed on.
+It has no jitter buffer: the player has one. It is pure: the socket of the call feeds it.
 """
 
 from __future__ import annotations
@@ -25,11 +24,11 @@ HALF_SEQUENCE = 0x8000
 
 
 class Dropped(StrEnum):
-    """Why a datagram on the socket of the call is not the door's sound."""
+    """Why a datagram on the socket of a call is not the peer's media."""
 
     NOT_RTP = "not_rtp"
     FOREIGN = "foreign"
-    """From another address than the door's."""
+    """From an address that is not the peer's."""
     OTHER_PAYLOAD = "other_payload"
     """Another payload type: a key press (telephone-event), comfort noise."""
     LATE = "late"
@@ -37,25 +36,23 @@ class Dropped(StrEnum):
 
 
 @dataclass(slots=True)
-class DoorSoundStats:
-    """What the door sent: the packets handed on, and those dropped, by why."""
+class ReceiverStats:
+    """What the peer sent: the packets handed on, and those dropped, by why."""
 
     packets: int = 0
     dropped: Counter[Dropped] = field(default_factory=Counter)
 
 
-class DoorSound:
-    """The door's G.711 payloads of one call, in order, handed to a listener.
+class RtpReceiver:
+    """The RTP packets of one payload type from a peer, in order, handed to a listener."""
 
-    Each payload is 40 ms of the door's microphone in the law of the call (µ-law for
-    payload type 0, A-law for 8), as the door sent it.
-    """
-
-    def __init__(self, doors: Collection[str], payload_type: int, listener: Callable[[bytes], None]) -> None:
-        """Hand on the packets of a payload type from the addresses of a door."""
+    def __init__(
+        self, sources: Collection[str], payload_type: int, listener: Callable[[RtpPacket], None]
+    ) -> None:
+        """Hand on the packets of a payload type from the addresses of a peer."""
         self.payload_type = payload_type
-        self.stats = DoorSoundStats()
-        self._doors = frozenset(doors)
+        self.stats = ReceiverStats()
+        self._sources = frozenset(sources)
         self._listener = listener
         self._ssrc: int | None = None
         self._sequence = 0
@@ -71,11 +68,11 @@ class DoorSound:
             return
         self._ssrc, self._sequence = packet.ssrc, packet.sequence
         self.stats.packets += 1
-        self._listener(packet.payload)
+        self._listener(packet)
 
     def judge(self, packet: RtpPacket, host: str) -> Dropped | None:
-        """Return why a packet from a host is not the door's sound, or None when it is."""
-        if host not in self._doors:
+        """Return why a packet from a host is not the peer's media, or None when it is."""
+        if host not in self._sources:
             return Dropped.FOREIGN
         if packet.payload_type != self.payload_type:
             return Dropped.OTHER_PAYLOAD

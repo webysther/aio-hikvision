@@ -6,9 +6,11 @@
         print(hik.name, hik.model, hik.firmware, hik.kind, hik.supports)
         jpeg = await hik.camera.snapshot()
         url = await hik.camera.stream_url()
+        async with hik.camera.live() as view:   # pictures for a browser's WebCodecs
+            async for item in view: ...
 
 What a device is and has is read once, when it connects, and answered by attributes; only
-the verbs (``snapshot()``, ``stream_url()``, ``report()``, ``check()``) ask the device. Level 2
+the verbs (``snapshot()``, ``stream_url()``, ``live()``, ``report()``, ``check()``) ask the device. Level 2
 stays one step away: ``hik.device``.
 """
 
@@ -23,6 +25,7 @@ from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
 from aiohikvision.patterns.door_station import DoorStation
 from aiohikvision.patterns.events import EventMonitor
+from aiohikvision.rtsp.live import LiveHub
 from aiohikvision.services.media import Ptz
 
 if TYPE_CHECKING:
@@ -41,6 +44,7 @@ if TYPE_CHECKING:
     from aiohikvision.models.media import ImageSetting, Preset, Recording
     from aiohikvision.models.system import Disk
     from aiohikvision.report import CapabilityReport
+    from aiohikvision.rtsp.live import LiveView
     from aiohikvision.services.streaming import Streaming
 
 _RECORDER_TYPES = ("nvr", "dvr", "hvr", "dvs", "recorder")
@@ -126,10 +130,16 @@ class Camera:
         channel: int,
         streams: tuple[Stream, ...],
         device: Device,
+        hub: LiveHub | None = None,
     ) -> None:
-        """Make the camera of a channel, with the streams the device listed for it."""
+        """Make the camera of a channel, with the streams the device listed for it.
+
+        ``hub`` shares the live sessions among the cameras of a device; each camera has its own
+        without one.
+        """
         self.streaming = streaming
         self.device = device
+        self.hub = hub or LiveHub()
         self.channel = channel
         self.streams = streams
         self.name = next((stream.name for stream in streams if stream.name), None)
@@ -167,6 +177,16 @@ class Camera:
         With ``credentials`` (the default) the account is in the address: keep it out of logs.
         """
         return await self.streaming.rtsp_url(self._id(stream), credentials=credentials)
+
+    def live(self, stream: StreamKind | StreamId = StreamKind.MAIN, *, audio: bool = False) -> LiveView:
+        """Return a viewer of the camera live, its main stream unless told another.
+
+        Enter it and read it: a ``DecoderConfig``, then H.264 pictures (``VideoChunk``) and,
+        with ``audio``, its G.711 sound (``AudioChunk``), as a browser's WebCodecs take them.
+        Viewers of a stream share one RTSP session.
+        """
+        stream_id = self._id(stream)
+        return self.hub.view(lambda: self.streaming.rtsp_url(stream_id), audio=audio)
 
     async def detections(self) -> dict[Detection, bool]:
         """Return each detection the camera runs, and whether it is on."""
@@ -250,6 +270,8 @@ class Hikvision:
         """Make the device of what was read from it; :func:`connect` reads it."""
         self.device = device
         self.cameras = cameras
+        self.hub = cameras[0].hub if cameras else LiveHub()
+        """The live sessions of its cameras, shared by their viewers."""
         self.events = events
         """Its events; None when the device has none."""
         self.ports = ports
@@ -307,12 +329,13 @@ class Hikvision:
         await self.device.check()
 
     async def close(self) -> None:
-        """End a talk through a door station's speaker, and close the session :func:`connect` opened.
+        """End a door station's talk and the live sessions, and close the session :func:`connect` opened.
 
         A session it was given stays open.
         """
         if self.door_station is not None:
             await self.door_station.close()
+        await self.hub.close()
         if self._client is not None:
             await self._client.close()
 
@@ -340,12 +363,14 @@ async def _cameras(device: Device) -> tuple[Camera, ...]:
         return ()
     streams = await streaming.streams()
     channels = sorted({stream.id.channel for stream in streams}) or [1]
+    hub = LiveHub()
     return tuple(
         Camera(
             streaming,
             channel,
             tuple(stream for stream in streams if stream.id.channel == channel),
             device,
+            hub,
         )
         for channel in channels
     )

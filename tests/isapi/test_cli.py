@@ -6,8 +6,11 @@ import asyncio
 import json
 from typing import TYPE_CHECKING
 
-from aiohikvision.__main__ import PASSWORD_VARIABLE, main, run_report
-from tests.fakes import FakeIsapiDevice
+from aiohikvision import VideoChunk
+from aiohikvision.__main__ import PASSWORD_VARIABLE, LiveTally, main, run_report
+from tests.fakes import FakeIsapiDevice, FakeRtspServer
+from tests.fakes.rtsp import sdp
+from tests.rtsp.conftest import until
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -86,3 +89,74 @@ def test_the_password_is_asked_for(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aiohikvision.__main__.asyncio.run", lambda coroutine: coroutine.close() or 7)
     assert main(["report", "192.0.2.10"]) == 7
     assert asked == ["Password of admin: "]
+
+
+def rtsp_at(port: int) -> dict[str, tuple[int, str]]:
+    """Return the answer of a device whose RTSP is on ``port``."""
+    accesses = (
+        '<AdminAccessProtocolList xmlns="http://www.isapi.org/ver20/XMLSchema"><AdminAccessProtocol>'
+        f"<protocol>RTSP</protocol><portNo>{port}</portNo></AdminAccessProtocol></AdminAccessProtocolList>"
+    )
+    return {"/ISAPI/Security/adminAccesses": (200, accesses)}
+
+
+async def test_a_stream_played_from_the_terminal(
+    serve: Serve, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``live`` plays the stream for the seconds asked, then says how it came."""
+    rtsp = FakeRtspServer()
+    await rtsp.start()
+    fake = FakeIsapiDevice("door_station", overrides=rtsp_at(rtsp.port))
+    rtsp.username, rtsp.password = fake.username, fake.password
+    server = await serve(fake)
+    monkeypatch.setenv(PASSWORD_VARIABLE, fake.password)
+    argv = ["live", "127.0.0.1", "--port", str(server.port), "--username", fake.username]
+    playing = asyncio.ensure_future(asyncio.to_thread(main, [*argv, "--seconds", "1", "--audio"]))
+    await until(lambda: rtsp.playing)
+    for key in (True, False, True, False):
+        await rtsp.picture(key=key)
+        await rtsp.sound()
+    assert await playing == 0
+    printed = capsys.readouterr().out
+    assert "Codec: avc1.4d401f" in printed
+    assert "First picture after" in printed
+    assert "4 pictures, 40.0 a second" in printed
+    assert "2 key pictures, every 0.07 s" in printed
+    assert "4 chunks of sound" in printed
+    await rtsp.stop()
+
+
+async def test_what_the_terminal_says_of_a_stream_it_cannot_play(
+    serve: Serve, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A stream that does not play, one that sends nothing, a device without a camera."""
+    rtsp = FakeRtspServer(description=sdp("H265"))
+    await rtsp.start()
+    fake = FakeIsapiDevice("door_station", overrides=rtsp_at(rtsp.port))
+    rtsp.username, rtsp.password = fake.username, fake.password
+    server = await serve(fake)
+    monkeypatch.setenv(PASSWORD_VARIABLE, fake.password)
+    argv = ["live", "127.0.0.1", "--port", str(server.port), "--username", fake.username, "--seconds", "0.3"]
+    assert await asyncio.to_thread(main, argv) == 1
+    assert "The stream could not be played: UnsupportedCodec" in capsys.readouterr().err
+    rtsp.description = sdp()
+    assert await asyncio.to_thread(main, argv) == 1
+    assert "No picture in 0.3 s" in capsys.readouterr().out
+    await rtsp.stop()
+    ns = 'xmlns="http://www.isapi.org/ver20/XMLSchema"'
+    blind = FakeIsapiDevice(
+        "camera_g3",
+        overrides={"/ISAPI/System/capabilities": (200, f"<DeviceCap {ns}><EventCap/></DeviceCap>")},
+    )
+    server = await serve(blind)
+    monkeypatch.setenv(PASSWORD_VARIABLE, blind.password)
+    argv = ["live", "127.0.0.1", "--port", str(server.port), "--username", blind.username]
+    assert await asyncio.to_thread(main, argv) == 1
+    assert "has no camera" in capsys.readouterr().err
+
+
+def test_a_tally_of_one_picture() -> None:
+    """One key picture: no rate to say, and no interval between key pictures."""
+    tally = LiveTally()
+    tally.take(VideoChunk(0, keyframe=True, data=b"1234"))
+    assert tally.lines(1)[2:] == ["1 pictures", "4 bytes", "1 key picture", "0 chunks of sound"]

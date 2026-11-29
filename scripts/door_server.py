@@ -117,8 +117,8 @@ class DoorServer:
                 call.push(frame)
                 await asyncio.sleep(0.02)
             await asyncio.sleep(self.args.burst)
-        if call.state is CallState.ANSWERED and call.talkback is not None:
-            _LOGGER.info("Hanging up %s: %s", call.id, call.talkback.stats)
+        if call.state is CallState.ANSWERED and call.microphone is not None:
+            _LOGGER.info("Hanging up %s: %s", call.id, call.microphone.stats)
         with contextlib.suppress(CallError):
             await self.calls.hangup(call.id)
 

@@ -1,4 +1,4 @@
-"""Our microphone to a door station during a call: G.711 in 40 ms RTP packets, sent on time.
+"""Our microphone to a peer during a call: G.711 RTP packets of the peer's size, sent on time.
 
 A Hikvision door station sends 40 ms packets, and the size of the packets it receives matters.
 While it receives 20 ms ones, its own audio slows to about 0.7 of real time, and the delay keeps
@@ -51,8 +51,12 @@ class Packetizer:
         self.sequence = secrets.randbits(16) if sequence is None else sequence
         self.timestamp = secrets.randbits(32) if timestamp is None else timestamp
 
-    def packet(self, payload: bytes, *, marker: bool = False) -> bytes:
-        """Build a packet of G.711 payload; the sequence and the timestamp then move on."""
+    def packet(self, payload: bytes, *, marker: bool = False, samples: int | None = None) -> bytes:
+        """Build a packet; the sequence and the timestamp then move on.
+
+        The timestamp moves by ``samples``, or by the length of the payload: a byte is a sample of
+        G.711.
+        """
         header = struct.pack(
             "!BBHII",
             0x80,
@@ -62,7 +66,7 @@ class Packetizer:
             self.ssrc,
         )
         self.sequence = (self.sequence + 1) & 0xFFFF
-        self.timestamp = (self.timestamp + len(payload)) & 0xFFFFFFFF
+        self.timestamp = (self.timestamp + (len(payload) if samples is None else samples)) & 0xFFFFFFFF
         return header + payload
 
     def skip(self, samples: int) -> None:
@@ -71,8 +75,8 @@ class Packetizer:
 
 
 @dataclass(slots=True)
-class TalkbackStats:
-    """What a talk-back sent and threw away."""
+class AudioSenderStats:
+    """What an audio sender sent and threw away."""
 
     packets: int = 0
     bursts: int = 0
@@ -91,8 +95,8 @@ class _Endpoint(asyncio.DatagramProtocol):
             self._received(data, addr)
 
 
-class Talkback:
-    """Sends a microphone's 20 ms G.711 frames to a door station, 40 ms per RTP packet.
+class AudioSender:
+    """Sends a microphone's 20 ms G.711 frames to a peer, paced, a packet of its size at a time.
 
     Frames go in with push() as they arrive from the browser.
 
@@ -116,10 +120,10 @@ class Talkback:
         received: Callable[[bytes, tuple[str, int]], None] | None = None,
         packet: PacketTime = PacketTime.MS_40,
     ) -> None:
-        """Talk to ``remote`` from ``local``, the address our SDP gave the door.
+        """Talk to ``remote`` from ``local``, the address our SDP gave the peer.
 
-        ``received`` takes what arrives on that socket: the door's own RTP, when the
-        answer asked for it (aiohikvision.rtp.door_sound). ``packet`` is the sound each packet
+        ``received`` takes what arrives on that socket: the peer's own RTP, when the
+        answer asked for it (aiohikvision.rtp.receiver). ``packet`` is the sound each packet
         carries: 40 ms for a Hikvision door station, which sends that itself.
         """
         if payload_type not in SILENCE:
@@ -127,7 +131,7 @@ class Talkback:
             raise ValueError(msg)
         self.remote = remote
         self.local = local
-        self.stats = TalkbackStats()
+        self.stats = AudioSenderStats()
         self._packetizer = Packetizer(payload_type)
         self._silence = SILENCE[payload_type] * FRAME_BYTES
         self._per_packet = max(1, packet.milliseconds * RATE // 1000 // FRAME_BYTES)
@@ -164,7 +168,7 @@ class Talkback:
         self._transport, _ = await loop.create_datagram_endpoint(
             lambda: _Endpoint(self._received), local_addr=self.local
         )
-        self._task = loop.create_task(self._run(), name="aiohikvision talkback")
+        self._task = loop.create_task(self._run(), name="aiohikvision audio sender")
 
     def push(self, frame: bytes) -> None:
         """Queue a 20 ms frame of the microphone, in the stream's G.711 law."""

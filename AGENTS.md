@@ -87,19 +87,26 @@ src/aiohikvision/
                  command names its call), profiles.py SipPeerProfile (how a
                  peer wants its calls, from its device's behaviours),
                  messages.py
-  rtp/           talkback.py Talkback: the microphone to the door, G.711 in
+  rtp/           pacing.py AudioSender: the microphone to a peer, G.711 in
                  the packets of its profile (40 ms for a DS-KD8003) on an
-                 absolute clock, in bursts; door_sound.py
-                 DoorSound: the door's sound of a call, in order (pure);
-                 packets.py RtpPacket
-  media/         g711.py: reference µ-law and A-law encoders, tones, frames
+                 absolute clock, in bursts; receiver.py RtpReceiver: a peer's
+                 RTP of one payload type, in order (pure); rtcp.py receiver
+                 report, PLI, FIR; packets.py RtpPacket
+  rtsp/          client.py RtspClient (RFC 2326, interleaved over TCP, digest
+                 tried once, keepalive, TEARDOWN); live.py LiveHub and LiveView:
+                 one session per stream shared by its viewers, what WebCodecs
+                 takes (a new viewer starts from the last key picture)
+  media/         g711.py: reference µ-law and A-law encoders, tones, frames;
+                 h264.py H264Depacketizer (RFC 6184) -> AccessUnit; sdp.py the
+                 description of an RTSP stream; webcodecs.py DecoderConfig
+                 (avc1 codec, avcC), VideoChunk, AudioChunk, RtpClock (pure)
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML) and model/ (discovery and
                  features); model/features/talk.py TwoWayAudio
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
-                 two-way audio endpoint)
+                 two-way audio endpoint, an RTSP server of synthetic H.264)
 scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal) and sip_probe.py (the measuring tool of the findings)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
@@ -255,7 +262,7 @@ side. Facts that are easy to get wrong:
 - Readable, descriptive code over clever code: descriptive names, typed models and
   enums instead of raw dicts, small focused helpers, docstrings that say what and why.
 - No magic numbers: a constant whose comment or docstring says where its value comes
-  from (see `KEPT_ENDED_CALLS`, the 40 ms of `Talkback`).
+  from (see `KEPT_ENDED_CALLS`, the 40 ms of `PacketTime`).
 - Pure parsing and I/O apart: SDP, SIP headers and XML are read without sockets.
 - mypy strict, ruff with every rule. A `# noqa` or `# type: ignore[code]` needs a
   reason.

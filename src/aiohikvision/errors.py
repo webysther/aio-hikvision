@@ -31,3 +31,9 @@ class MissingExtra(HikvisionError, ImportError):  # noqa: N818  # named for what
             name=module,
         )
         self.extra = extra
+
+
+class SessionsExhausted(HikvisionError):  # noqa: N818  # named for what ran out
+    """A device serves no more video sessions now: close a player of it, or share one."""
+
+    translation_key = "sessions_exhausted"

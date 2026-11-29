@@ -20,9 +20,10 @@ with the delay of HLS.
 - **`CallServer(on_audio=...)`** answers `a=sendrecv` and hands on the door's sound of each
   answered call: its 40 ms G.711 payloads, in order, in the law of the call. Without
   `on_audio` the answer stays `a=sendonly`, as before.
-- **The same socket** carries both directions: the one our SDP names, on which `Talkback`
-  sends the microphone. What arrives on it goes to a `DoorSound`.
-- **`DoorSound` is pure.** It keeps the packets of the door's addresses and of the payload type
+- **The same socket** carries both directions: the one our SDP names, on which `AudioSender`
+  sends the microphone. What arrives on it goes to an `RtpReceiver`. (In 0.1 they were
+  `Talkback` and `DoorSound`.)
+- **`RtpReceiver` is pure.** It keeps the packets of the door's addresses and of the payload type
   of the call, and drops a packet that comes again or behind one already handed on. It counts
   what it drops, by why. It has no jitter buffer: the player has one.
 - **`RtpPacket`** reads a datagram (RFC 3550): the contributing sources, the header extension

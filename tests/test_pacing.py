@@ -1,4 +1,4 @@
-"""Talkback: 20 ms frames in, 40 ms packets out, on time, in bursts."""
+"""AudioSender: 20 ms frames in, packets of the peer's size out, on time, in bursts."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from aiohikvision import Packetizer, Talkback
+from aiohikvision import AudioSender, Packetizer
 from aiohikvision.behaviours import Behaviours, PacketTime
 from aiohikvision.sip.profiles import SipPeerProfile
 
@@ -51,21 +51,21 @@ def test_random_start() -> None:
 def test_only_g711() -> None:
     """Talk-back is G.711: the door station is set to offer nothing else."""
     with pytest.raises(ValueError, match=r"G\.711"):
-        Talkback(("127.0.0.1", 9), payload_type=96)
+        AudioSender(("127.0.0.1", 9), payload_type=96)
 
 
 async def test_a_burst_at_the_pace_of_speech(collector: tuple[Collector, tuple[str, int]]) -> None:
     """Frames every 20 ms go out two per packet, every 40 ms, in order, marker on the first."""
     protocol, address = collector
-    talkback = Talkback(address, local=("127.0.0.1", 0))
-    await talkback.start()
+    sender = AudioSender(address, local=("127.0.0.1", 0))
+    await sender.start()
     try:
         for value in range(20):
-            talkback.push(frame(value))
+            sender.push(frame(value))
             await asyncio.sleep(0.02)
         await asyncio.sleep(0.3)
     finally:
-        await talkback.close()
+        await sender.close()
     packets = [data for _, data in protocol.received]
     assert len(packets) == 10
     assert [header(p)[1] for p in packets] == [True] + [False] * 9
@@ -77,44 +77,44 @@ async def test_a_burst_at_the_pace_of_speech(collector: tuple[Collector, tuple[s
     times = [t for t, _ in protocol.received]
     gaps = [b - a for a, b in pairwise(times)]
     assert 0.03 < sum(gaps) / len(gaps) < 0.05
-    assert talkback.stats.packets == 10
-    assert talkback.stats.bursts == 1
-    assert talkback.stats.frames_dropped == 0
+    assert sender.stats.packets == 10
+    assert sender.stats.bursts == 1
+    assert sender.stats.frames_dropped == 0
 
 
 async def test_silence_between_bursts(collector: tuple[Collector, tuple[str, int]]) -> None:
     """Nothing is sent between bursts; the next one has the marker and a timestamp that counted the gap."""
     protocol, address = collector
-    talkback = Talkback(address, local=("127.0.0.1", 0))
-    await talkback.start()
+    sender = AudioSender(address, local=("127.0.0.1", 0))
+    await sender.start()
     try:
         for _ in range(2):
             for value in range(6):
-                talkback.push(frame(value))
+                sender.push(frame(value))
                 await asyncio.sleep(0.02)
             await asyncio.sleep(0.4)
     finally:
-        await talkback.close()
+        await sender.close()
     packets = [data for _, data in protocol.received]
     assert len(packets) == 6
     assert [header(p)[1] for p in packets] == [True, False, False, True, False, False]
     jump = (header(packets[3])[4] - header(packets[2])[4]) & 0xFFFFFFFF
     # About 0.4 s of silence plus the burst's own length: far more than one packet
     assert 3200 < jump < 8000
-    assert talkback.stats.bursts == 2
+    assert sender.stats.bursts == 2
 
 
 async def test_a_lone_last_frame_is_padded(collector: tuple[Collector, tuple[str, int]]) -> None:
     """Three frames make two packets; the second ends in silence."""
     protocol, address = collector
-    talkback = Talkback(address, local=("127.0.0.1", 0))
-    await talkback.start()
+    sender = AudioSender(address, local=("127.0.0.1", 0))
+    await sender.start()
     try:
         for value in (1, 2, 3):
-            talkback.push(frame(value))
+            sender.push(frame(value))
         await asyncio.sleep(0.3)
     finally:
-        await talkback.close()
+        await sender.close()
     payloads = [data[12:] for _, data in protocol.received]
     assert payloads == [frame(1) + frame(2), frame(3) + b"\xff" * FRAME]
 
@@ -122,13 +122,13 @@ async def test_a_lone_last_frame_is_padded(collector: tuple[Collector, tuple[str
 async def test_a_law_silence(collector: tuple[Collector, tuple[str, int]]) -> None:
     """PCMA pads with its own silence."""
     protocol, address = collector
-    talkback = Talkback(address, payload_type=8, local=("127.0.0.1", 0))
-    await talkback.start()
+    sender = AudioSender(address, payload_type=8, local=("127.0.0.1", 0))
+    await sender.start()
     try:
-        talkback.push(frame(7))
+        sender.push(frame(7))
         await asyncio.sleep(0.2)
     finally:
-        await talkback.close()
+        await sender.close()
     assert [data[12:] for _, data in protocol.received] == [frame(7) + b"\xd5" * FRAME]
     assert header(protocol.received[0][1])[2] == 8
 
@@ -136,40 +136,40 @@ async def test_a_law_silence(collector: tuple[Collector, tuple[str, int]]) -> No
 async def test_the_delay_stays_short(collector: tuple[Collector, tuple[str, int]]) -> None:
     """A pile of late frames loses its oldest, so the door hears the newest."""
     protocol, address = collector
-    talkback = Talkback(address, local=("127.0.0.1", 0), max_delay=0.12)
-    await talkback.start()
+    sender = AudioSender(address, local=("127.0.0.1", 0), max_delay=0.12)
+    await sender.start()
     try:
         for value in range(10):
-            talkback.push(frame(value))
+            sender.push(frame(value))
         await asyncio.sleep(0.3)
     finally:
-        await talkback.close()
+        await sender.close()
     payloads = [data[12:] for _, data in protocol.received]
     assert payloads == [frame(4) + frame(5), frame(6) + frame(7), frame(8) + frame(9)]
-    assert talkback.stats.frames_dropped == 4
+    assert sender.stats.frames_dropped == 4
 
 
 async def test_wrong_frames_are_dropped() -> None:
     """Only 20 ms frames go in."""
-    talkback = Talkback(("127.0.0.1", 9), local=("127.0.0.1", 0))
-    await talkback.start()
+    sender = AudioSender(("127.0.0.1", 9), local=("127.0.0.1", 0))
+    await sender.start()
     try:
-        talkback.push(b"\xff" * 80)
-        assert talkback.stats.frames_dropped == 1
-        assert talkback.local_port > 0
+        sender.push(b"\xff" * 80)
+        assert sender.stats.frames_dropped == 1
+        assert sender.local_port > 0
     finally:
-        await talkback.close()
-        await talkback.close()
-    assert talkback.local_port == 0
+        await sender.close()
+        await sender.close()
+    assert sender.local_port == 0
 
 
 async def test_what_arrives_on_the_socket() -> None:
     """What arrives goes to ``received``; without it, it is left alone."""
     arrived: list[tuple[bytes, tuple[str, int]]] = []
-    listening = Talkback(
+    listening = AudioSender(
         ("127.0.0.1", 9), local=("127.0.0.1", 0), received=lambda data, addr: arrived.append((data, addr))
     )
-    deaf = Talkback(("127.0.0.1", 9), local=("127.0.0.1", 0))
+    deaf = AudioSender(("127.0.0.1", 9), local=("127.0.0.1", 0))
     await listening.start()
     await deaf.start()
     loop = asyncio.get_running_loop()
@@ -189,8 +189,8 @@ async def test_what_arrives_on_the_socket() -> None:
 
 def test_the_codec_is_named_as_isapi_names_it() -> None:
     """The browser encodes in the variant the talk names, during a call or not."""
-    assert Talkback(("127.0.0.1", 9)).codec == "G.711ulaw"
-    alaw = Talkback(("127.0.0.1", 9), 8)
+    assert AudioSender(("127.0.0.1", 9)).codec == "G.711ulaw"
+    alaw = AudioSender(("127.0.0.1", 9), 8)
     assert alaw.codec == "G.711alaw"
     assert alaw.payload_type == 8
 
@@ -198,15 +198,15 @@ def test_the_codec_is_named_as_isapi_names_it() -> None:
 async def test_twenty_millisecond_packets(collector: tuple[Collector, tuple[str, int]]) -> None:
     """A peer that takes RFC 3551's 20 ms gets one frame per packet, every 20 ms."""
     protocol, address = collector
-    talkback = Talkback(address, local=("127.0.0.1", 0), packet=PacketTime.MS_20)
-    await talkback.start()
+    sender = AudioSender(address, local=("127.0.0.1", 0), packet=PacketTime.MS_20)
+    await sender.start()
     try:
         for value in range(10):
-            talkback.push(frame(value))
+            sender.push(frame(value))
             await asyncio.sleep(0.02)
         await asyncio.sleep(0.2)
     finally:
-        await talkback.close()
+        await sender.close()
     packets = [data for _, data in protocol.received]
     assert [p[12:] for p in packets] == [frame(i) for i in range(10)]
     timestamps = [header(p)[4] for p in packets]

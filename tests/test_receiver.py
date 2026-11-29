@@ -1,4 +1,4 @@
-"""The door's sound: RTP packets read, and those of the door handed on in order."""
+"""RTP packets read, and those of the peer handed on in order (the door's sound of a call)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import struct
 
 import pytest
 
-from aiohikvision import DoorSound, Dropped, RtpPacket
+from aiohikvision import Dropped, RtpPacket, RtpReceiver
 
 DOOR = "192.0.2.10"
 PAYLOAD = bytes([0xFF]) * 320  # 40 ms of PCMU silence
@@ -65,10 +65,10 @@ def test_what_is_no_rtp(data: bytes) -> None:
     assert RtpPacket.parse(data) is None
 
 
-def listen() -> tuple[DoorSound, list[bytes]]:
-    """Return the sound of a PCMU call of the door, and what it handed on."""
+def listen() -> tuple[RtpReceiver, list[bytes]]:
+    """Return the sound of a PCMU call of the door, and the payloads it handed on."""
     heard: list[bytes] = []
-    return DoorSound({DOOR}, 0, heard.append), heard
+    return RtpReceiver({DOOR}, 0, lambda packet: heard.append(packet.payload)), heard
 
 
 def test_the_door_is_heard_in_order() -> None:

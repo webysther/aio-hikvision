@@ -8,6 +8,8 @@ it:
 - ``aiohikvision[isapi]``: :class:`HikvisionClient` and :class:`Device`, the HTTP API of
   cameras, recorders and door stations (``aiohikvision.isapi``);
 - ``aiohikvision[rtp]``: RTP, the microphone to a door during a call (``aiohikvision.rtp``);
+- ``aiohikvision[rtsp]``: the live video of the streams, for WebCodecs players
+  (``aiohikvision.rtsp``: :class:`LiveHub`);
 - ``aiohikvision[sip]``: the SIP calls of door stations (``aiohikvision.sip``, see
   docs/ADR-0001-hybrid-call.md);
 - ``aiohikvision[all]``: everything.
@@ -30,7 +32,8 @@ from aiohikvision.behaviours import (
     TriggerSource,
 )
 from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, VersionRange, resolve
-from aiohikvision.errors import HikvisionError, MissingExtra
+from aiohikvision.errors import HikvisionError, MissingExtra, SessionsExhausted
+from aiohikvision.media.webcodecs import AudioChunk, DecoderConfig, VideoChunk
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.events import EventSource, EventState, Trigger
@@ -61,9 +64,11 @@ if TYPE_CHECKING:
     from aiohikvision.patterns.door_station import DoorStation
     from aiohikvision.patterns.events import EventMonitor
     from aiohikvision.patterns.hikvision import Camera, Hikvision, Kind, Supports, connect
-    from aiohikvision.rtp.door_sound import DoorSound, DoorSoundStats, Dropped
+    from aiohikvision.rtp.pacing import AudioSender, AudioSenderStats, Packetizer
     from aiohikvision.rtp.packets import RtpPacket
-    from aiohikvision.rtp.talkback import Packetizer, Talkback, TalkbackStats
+    from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
+    from aiohikvision.rtsp.client import RtspAuthFailed, RtspClient, RtspError
+    from aiohikvision.rtsp.live import LiveHub, LiveView, SessionBudget, UnsupportedCodec
     from aiohikvision.services.events import Events
     from aiohikvision.services.intercom import (
         CallStatus,
@@ -126,9 +131,13 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(
         ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.isapi.model.features.talk", "isapi")
     ),
-    **dict.fromkeys(("DoorSound", "DoorSoundStats", "Dropped"), ("aiohikvision.rtp.door_sound", "rtp")),
+    **dict.fromkeys(("Dropped", "ReceiverStats", "RtpReceiver"), ("aiohikvision.rtp.receiver", "rtp")),
     **dict.fromkeys(("RtpPacket",), ("aiohikvision.rtp.packets", "rtp")),
-    **dict.fromkeys(("Packetizer", "Talkback", "TalkbackStats"), ("aiohikvision.rtp.talkback", "rtp")),
+    **dict.fromkeys(("AudioSender", "AudioSenderStats", "Packetizer"), ("aiohikvision.rtp.pacing", "rtp")),
+    **dict.fromkeys(("RtspAuthFailed", "RtspClient", "RtspError"), ("aiohikvision.rtsp.client", "rtsp")),
+    **dict.fromkeys(
+        ("LiveHub", "LiveView", "SessionBudget", "UnsupportedCodec"), ("aiohikvision.rtsp.live", "rtsp")
+    ),
     **dict.fromkeys(
         ("CallError", "CallServer", "CallState", "Call", "EndReason"), ("aiohikvision.sip.calls", "sip")
     ),
@@ -160,7 +169,10 @@ __all__ = [
     "KNOWN_RULES",
     "AlarmServer",
     "AlertStream",
+    "AudioChunk",
     "AudioCodec",
+    "AudioSender",
+    "AudioSenderStats",
     "BadCredentials",
     "BehaviourPatch",
     "Behaviours",
@@ -172,13 +184,12 @@ __all__ = [
     "CallStatusRead",
     "Camera",
     "Capabilities",
+    "DecoderConfig",
     "Detection",
     "Device",
     "DeviceRejected",
     "Disk",
     "Domain",
-    "DoorSound",
-    "DoorSoundStats",
     "DoorStation",
     "DoorStationHealth",
     "DoorStationInfo",
@@ -203,6 +214,8 @@ __all__ = [
     "InsecureAuth",
     "Intercom",
     "Kind",
+    "LiveHub",
+    "LiveView",
     "LockedOut",
     "Match",
     "Measured",
@@ -218,13 +231,20 @@ __all__ = [
     "PortKind",
     "Preset",
     "Protocol",
+    "ReceiverStats",
     "Recording",
     "Registrar",
     "Registration",
     "Resolved",
     "RtpPacket",
+    "RtpReceiver",
+    "RtspAuthFailed",
+    "RtspClient",
+    "RtspError",
     "Rule",
     "SearchClock",
+    "SessionBudget",
+    "SessionsExhausted",
     "Setting",
     "SipPeerProfile",
     "Stream",
@@ -235,15 +255,15 @@ __all__ = [
     "Supports",
     "TalkEnd",
     "TalkError",
-    "Talkback",
-    "TalkbackStats",
     "Transport",
     "Trigger",
     "TriggerSource",
     "TwoWayAudio",
     "Unreachable",
     "Unsupported",
+    "UnsupportedCodec",
     "VersionRange",
+    "VideoChunk",
     "VideoCodec",
     "VideoFormat",
     "__version__",
