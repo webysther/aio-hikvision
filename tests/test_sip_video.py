@@ -237,9 +237,7 @@ async def test_aiortc_video_session_filters_foreign_sources() -> None:
         protocol = _VideoRtpProtocol(video.sources, video._receiver)
         protocol.datagram_received(b"not RTP", ("192.0.2.99", 5004))
         assert items == []
-        for sequence, payload in enumerate(
-            (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"), 1
-        ):
+        for sequence, payload in enumerate((b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"), 1):
             protocol.datagram_received(
                 rtp_datagram(sequence, payload, marker=sequence == 3), ("192.0.2.10", 5004)
             )
@@ -255,9 +253,7 @@ async def test_aiortc_video_start_closes_rtp_if_rtcp_binding_fails(
 ) -> None:
     """The RTP socket is closed when the second socket cannot bind."""
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(
-        asyncio.DatagramProtocol, local_addr=("127.0.0.1", 0)
-    )
+    transport, _ = await loop.create_datagram_endpoint(asyncio.DatagramProtocol, local_addr=("127.0.0.1", 0))
     video = AiortcVideoCall(
         "127.0.0.1", ("127.0.0.1", 5004), ("127.0.0.1", 5005), {"127.0.0.1"}, 96, lambda _item: None
     )
@@ -309,15 +305,11 @@ def test_pyav_relays_filter_hosts_and_payloads() -> None:
     capture = _DatagramCapture()
     source_ssrcs: list[int] = []
     target = ("127.0.0.1", 7000)
-    relay = _RelayProtocol(
-        {"192.0.2.10"}, target, payload_type=96, on_ssrc=source_ssrcs.append
-    )
+    relay = _RelayProtocol({"192.0.2.10"}, target, payload_type=96, on_ssrc=source_ssrcs.append)
     relay.connection_made(capture)
     relay.datagram_received(b"bad", ("192.0.2.99", 5004))
     relay.datagram_received(b"bad", ("192.0.2.10", 5004))
-    relay.datagram_received(
-        rtp_datagram(1, b"\x65\x00", payload_type=97), ("192.0.2.10", 5004)
-    )
+    relay.datagram_received(rtp_datagram(1, b"\x65\x00", payload_type=97), ("192.0.2.10", 5004))
     accepted = rtp_datagram(2, b"\x65\x00", ssrc=9)
     relay.datagram_received(accepted, ("192.0.2.10", 5004))
     assert capture.sent == [(accepted, target)]
@@ -334,9 +326,7 @@ def test_pyav_relays_filter_hosts_and_payloads() -> None:
 
     no_ssrc_callback = _RelayProtocol({"192.0.2.10"}, target, payload_type=96)
     no_ssrc_callback.connection_made(capture)
-    no_ssrc_callback.datagram_received(
-        rtp_datagram(3, b"\x65\x00"), ("192.0.2.10", 5004)
-    )
+    no_ssrc_callback.datagram_received(rtp_datagram(3, b"\x65\x00"), ("192.0.2.10", 5004))
 
 
 def test_pyav_pair_fails_when_every_rtcp_port_is_busy(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -365,9 +355,7 @@ async def test_pyav_start_cleans_up_if_a_relay_socket_fails(
 ) -> None:
     """The temporary SDP and any first relay socket are cleaned after bind failures."""
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(
-        asyncio.DatagramProtocol, local_addr=("127.0.0.1", 0)
-    )
+    transport, _ = await loop.create_datagram_endpoint(asyncio.DatagramProtocol, local_addr=("127.0.0.1", 0))
     results: list[object] = []
     if failure_at == 1:
         results.append(OSError("first bind failed"))
@@ -417,9 +405,7 @@ async def test_pyav_reader_delivers_packet_times_and_skips_empty_packets(
         [
             _FakePacket(b"", size=0),
             _FakePacket(
-                b"\x00\x00\x00\x01\x67\x42\x80\x1f"
-                b"\x00\x00\x00\x01\x68\xce\x06\xe2"
-                b"\x00\x00\x00\x01\x65\x00",
+                b"\x00\x00\x00\x01\x67\x42\x80\x1f\x00\x00\x00\x01\x68\xce\x06\xe2\x00\x00\x00\x01\x65\x00",
                 pts=90_000,
                 time_base=Fraction(1, 90_000),
             ),
@@ -487,9 +473,7 @@ async def test_pyav_reader_stops_before_forwarding_when_closed(
     """A closed reader stops at the next packet without delivering it."""
     loop = asyncio.get_running_loop()
     container = _FakeContainer([_FakePacket(b"\x00\x00\x00\x01\x65\x00")])
-    monkeypatch.setattr(
-        "aiohikvision.sip.video.av.open", lambda *_args, **_kwargs: container
-    )
+    monkeypatch.setattr("aiohikvision.sip.video.av.open", lambda *_args, **_kwargs: container)
     items: list[DecoderConfig | VideoChunk] = []
     video = PyAvVideoCall(
         "127.0.0.1",

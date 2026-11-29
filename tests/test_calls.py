@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 import struct
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 from unittest.mock import AsyncMock
 
 import pytest
-from aiosipua.sdp import parse_sdp
+from aiosipua import SipMessage, SipRequest
+from aiosipua.sdp import MediaDescription, SdpMessage, parse_sdp
 
 from aiohikvision import (
     AudioSender,
@@ -26,7 +28,13 @@ from aiohikvision import (
 )
 from aiohikvision.behaviours import PacketTime
 from aiohikvision.sip.profiles import SipPeerProfile
-from aiohikvision.sip.calls import _answer, _first_h264, _rtcp_address
+from aiohikvision.sip.calls import (
+    _answer,
+    _first_g711,
+    _first_h264,
+    _rtcp_address,
+    negotiate_sdp as _real_negotiate_sdp,
+)
 from aiohikvision.sip.video import AiortcVideoCall
 from tests.fakes import FULL_OFFER, FakeDoorStation
 from tests.fakes.door import G711_OFFER
@@ -534,6 +542,63 @@ def test_audio_answer_rejects_video_when_no_local_rtcp_port_is_given() -> None:
     assert answer.video is None or answer.video.port == 0
 
 
+def test_sdp_helpers_handle_missing_media_and_unmatched_answers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Audio/video helper guards preserve an audio-only answer for malformed capabilities."""
+    offer = parse_sdp(G711_OFFER.format(host=HOST, audio=5004, video=5006))
+    audio_only = parse_sdp("v=0\no=- 1 1 IN IP4 127.0.0.1\ns=-\nt=0 0\nm=video 5006 RTP/AVP 96\n")
+    assert _first_g711(audio_only) is None
+
+    def no_audio(*_args: object, **_kwargs: object) -> tuple[SdpMessage, int]:
+        return SdpMessage(), 0
+
+    monkeypatch.setattr("aiohikvision.sip.calls.negotiate_sdp", no_audio)
+    answer = _answer(offer, HOST, 6000, 0, PacketTime.MS_40, receive=False)
+    assert answer.audio is None
+
+    def no_video(*_args: object, **_kwargs: object) -> tuple[SdpMessage, int]:
+        return SdpMessage(), 96
+
+    monkeypatch.setattr("aiohikvision.sip.calls.negotiate_sdp", _real_negotiate_sdp)
+    monkeypatch.setattr("aiohikvision.sip.calls.negotiate_video_sdp", no_video)
+    answer = _answer(
+        offer,
+        HOST,
+        6000,
+        0,
+        PacketTime.MS_40,
+        receive=False,
+        video_port=6002,
+        video_rtcp_port=6003,
+    )
+    assert answer.video is None or answer.video.port == 0
+
+
+async def test_reject_and_hangup_work_without_a_sip_request(server: Server) -> None:
+    """Stored calls can be ended even if their incoming SIP transaction is gone."""
+    ringing = Call(id="ringing-no-request", door=HOST, callee="REDACTED", caller="100")
+    answered = Call(
+        id="answered-no-request",
+        door=HOST,
+        callee="REDACTED",
+        caller="100",
+        state=CallState.ANSWERED,
+    )
+    server.calls.calls[ringing.id] = ringing
+    server.calls.calls[answered.id] = answered
+    assert (await server.calls.reject(ringing.id)).end_reason is EndReason.REJECTED
+    assert (await server.calls.hangup(answered.id)).end_reason is EndReason.HUNG_UP
+
+
+def test_video_keyframe_request_is_noop_without_video() -> None:
+    """Calls that use RTSP only do not send SIP video feedback."""
+    call = Call(id="audio-only", door=HOST, callee="REDACTED", caller="100")
+    call.request_keyframe()
+    call.state = CallState.ANSWERED
+    call.request_keyframe()
+
+
 async def test_unavailable_video_format_answers_audio_only() -> None:
     """An offer without H.264 still receives the normal G.711 answer."""
     offer = G711_OFFER.replace("H264/90000", "VP8/90000")
@@ -652,6 +717,64 @@ async def test_cancel_during_video_start_closes_video_and_microphone(
         await answering
     assert video_closed == [True]
     assert audio_closed == [True]
+
+
+async def test_audio_start_failure_closes_microphone_without_video(
+    server: Server, door: FakeDoorStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An audio socket failure cleans up even when no video session was created."""
+    fake = door.call("REDACTED")
+    await until(lambda: server.calls.current(HOST) is not None)
+    closed: list[bool] = []
+
+    async def fail_start(_sender: AudioSender) -> None:
+        raise RuntimeError("audio bind failed")
+
+    async def close(_sender: AudioSender) -> None:
+        closed.append(True)
+
+    monkeypatch.setattr(AudioSender, "start", fail_start)
+    monkeypatch.setattr(AudioSender, "close", close)
+    with pytest.raises(RuntimeError, match="audio bind failed"):
+        await server.calls.answer(server.call().id)
+    assert closed == [True]
+    assert fake.answer is None
+
+
+async def test_stale_sip_callbacks_and_message_without_lock_are_ignored(
+    server: Server, door: FakeDoorStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Unknown CANCEL and ended-call BYE/ACK/MESSAGE do not change call state."""
+    fake = door.call("REDACTED")
+    await until(lambda: server.calls.current(HOST) is not None)
+    call = server.call()
+    await server.calls.answer(call.id)
+    await fake.answered()
+    incoming = call._incoming
+    assert incoming is not None
+    await server.calls.hangup(call.id)
+    ended_at = call.ended_at
+
+    def request(method: str, call_id: str, body: str = "") -> SipRequest:
+        raw = (
+            f"{method} sip:100@{HOST} SIP/2.0\r\n"
+            f"Via: SIP/2.0/UDP {HOST}:5060;branch=z9hG4bK1\r\n"
+            f"From: <sip:100@{HOST}>;tag=1\r\n"
+            f"To: <sip:server@{HOST}>;tag=2\r\n"
+            f"Call-ID: {call_id}\r\nCSeq: 2 {method}\r\n"
+            f"Content-Length: {len(body)}\r\n\r\n{body}"
+        )
+        parsed = SipMessage.parse(raw.encode())
+        assert isinstance(parsed, SipRequest)
+        return parsed
+
+    server.calls._on_cancel(request("CANCEL", "unknown"), (HOST, 5060))
+    server.calls._on_bye(incoming, request("BYE", call.id))
+    server.calls._on_ack_timeout(incoming)
+    monkeypatch.setattr(server.transport, "send_reply", Mock())
+    server.calls._on_message(request("MESSAGE", "unknown", "no lock"), (HOST, 5060))
+    assert call.state is CallState.ENDED
+    assert call.ended_at == ended_at
 
 
 async def test_the_door_sound_is_handed_on() -> None:
