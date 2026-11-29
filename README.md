@@ -418,7 +418,6 @@ These guides map what each one uses to aiohikvision, with the code before and af
 
 - [from pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), the `hikvision` integration of Home Assistant core;
 - [from the ISAPI client of hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md);
-- [from aiohikvision 0.1](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md), Hikvision Bridge;
 - [for the intercom projects](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) of Home Assistant.
 
 ## Extras
