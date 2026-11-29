@@ -1,0 +1,255 @@
+"""What a camera recorded, how its picture is set, and its PTZ (levels 2 and 3)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+import pytest
+from aiohttp import web
+
+import aiohikvision
+from aiohikvision import BehaviourPatch, ImageSetting, Match, Preset, Recording, Rule, SearchClock
+from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.parsers.media import (
+    image_resource,
+    isapi_time,
+    parse_image,
+    parse_search,
+    read_time,
+    wall_offset,
+)
+from tests.fakes import FakeIsapiDevice
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from aiohttp.test_utils import TestServer
+
+type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
+
+START = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
+NOT_SUPPORTED = (
+    "<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>"
+)
+
+
+def _match(start: str, end: str, name: str) -> str:
+    return (
+        f"<searchMatchItem><trackID>101</trackID><timeSpan><startTime>{start}</startTime>"
+        f"<endTime>{end}</endTime></timeSpan><mediaSegmentDescriptor><playbackURI>"
+        f"rtsp://192.0.2.10/Streaming/tracks/101/?starttime={start}&amp;name={name}&amp;size=2048"
+        "</playbackURI></mediaSegmentDescriptor><metadataMatches><metadataDescriptor>"
+        "recordType.meta.hikvision.com/timing</metadataDescriptor></metadataMatches></searchMatchItem>"
+    )
+
+
+def _page(status: str, *matches: str) -> str:
+    return (
+        f"<CMSearchResult><responseStatusStrg>{status}</responseStatusStrg>"
+        f"<matchList>{''.join(matches)}</matchList></CMSearchResult>"
+    )
+
+
+def test_times_on_the_clock_of_the_device() -> None:
+    three = timedelta(hours=3)
+    assert isapi_time(START, three) == "2026-11-27T12:00:00Z"
+    assert read_time("2026-11-27T12:00:00Z", three) == START
+    assert read_time("yesterday", three) is None
+    assert wall_offset("2026-11-27T12:07:00-03:00", START) == three  # rounded to the quarter hour
+    assert wall_offset(None, START) == timedelta(0)
+
+
+def test_a_page_of_a_search() -> None:
+    page = parse(
+        _page("MORE", _match("2026-11-27T09:00:00Z", "2026-11-27T09:10:00Z", "a"), "<searchMatchItem/>")
+    )
+    recordings, more = parse_search(page, timedelta(0))
+    assert more
+    assert recordings == (
+        Recording(
+            "101",
+            START,
+            START + timedelta(minutes=10),
+            "rtsp://192.0.2.10/Streaming/tracks/101/?starttime=2026-11-27T09:00:00Z&name=a&size=2048",
+            "timing",
+            2048,
+        ),
+    )
+    assert parse_search(None, timedelta(0)) == ((), False)
+
+
+async def test_search_days_and_download(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    pages = iter(
+        [
+            _page("MORE", _match("2026-11-27T12:10:00Z", "2026-11-27T12:20:00Z", "b")),
+            _page("MORE", _match("2026-11-27T12:00:00Z", "2026-11-27T12:10:00Z", "a")),
+            _page("MORE", _match("2026-11-27T12:00:00Z", "2026-11-27T12:10:00Z", "a")),  # nothing new
+        ]
+    )
+    asked: list[str] = []
+
+    def search(method: str, body: str) -> web.StreamResponse:
+        asked.append(body)
+        return web.Response(text=next(pages, _page("NO MATCHES")), content_type="application/xml")
+
+    fake.responders["/ISAPI/ContentMgmt/search"] = search
+    fake.responders["/ISAPI/ContentMgmt/record/tracks/101/dailyDistribution"] = (
+        lambda method, body: web.Response(
+            text="<trackDailyDistribution><dayList><day><dayOfMonth>3</dayOfMonth><record>true</record></day>"
+            "<day><dayOfMonth>4</dayOfMonth><record>false</record></day></dayList></trackDailyDistribution>",
+            content_type="application/xml",
+        )
+    )
+    fake.responders["/ISAPI/ContentMgmt/download"] = lambda method, body: web.Response(
+        body=b"\x00\x00\x01\xba" * 3
+    )
+    fake.documents["/ISAPI/System/time"] = (
+        f"<Time><localTime>{(datetime.now(UTC) + timedelta(hours=3)).replace(tzinfo=None).isoformat()}</localTime></Time>"
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        found = await camera.recordings(START, START + timedelta(hours=1))
+        assert [recording.start for recording in found] == [START, START + timedelta(minutes=10)]
+        assert "<startTime>2026-11-27T12:00:00Z</startTime>" in asked[0]  # on the device's clock
+        assert "<searchResultPostion>1</searchResultPostion>" in asked[1]
+        assert await camera.recordings(START, START + timedelta(hours=1)) == ()  # the clock read once
+        assert fake.requests.count(("GET", "/ISAPI/System/time")) == 1
+        assert await camera.recorded_days(2026, 11) == (3,)
+        assert b"".join([chunk async for chunk in camera.download(found[0])]) == b"\x00\x00\x01\xba" * 3
+
+
+async def test_a_device_that_searches_in_utc(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    asked: list[str] = []
+
+    def search(method: str, body: str) -> web.StreamResponse:
+        asked.append(body)
+        return web.Response(text=_page("NO MATCHES"), content_type="application/xml")
+
+    fake.responders["/ISAPI/ContentMgmt/search"] = search
+    server = await serve(fake)
+    rule = Rule(Match(model="*"), BehaviourPatch(search_clock=SearchClock.UTC))
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port, rules=[rule]
+    ) as hik:
+        assert hik.camera is not None
+        assert await hik.camera.recordings(START, START + timedelta(hours=1)) == ()
+        assert "<startTime>2026-11-27T09:00:00Z</startTime>" in asked[0]
+        assert ("GET", "/ISAPI/System/time") not in fake.requests
+
+
+@pytest.mark.parametrize(("status", "days"), [(404, ()), (400, ()), (501, ())])
+async def test_a_device_without_a_calendar(serve: Serve, status: int, days: tuple[int, ...]) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    fake.responders["/ISAPI/ContentMgmt/record/tracks/101/dailyDistribution"] = (
+        lambda method, body: web.Response(
+            status=status,
+            text="<ResponseStatus><statusCode>4</statusCode><subStatusCode>badParameters</subStatusCode></ResponseStatus>",
+            content_type="application/xml",
+        )
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.camera is not None
+        assert await hik.camera.recorded_days(2026, 11) == days
+
+
+async def test_a_busy_device_raises(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    fake.responders["/ISAPI/ContentMgmt/record/tracks/101/dailyDistribution"] = (
+        lambda method, body: web.Response(
+            status=500,
+            text="<ResponseStatus><statusCode>6</statusCode><subStatusCode>deviceBusy</subStatusCode></ResponseStatus>",
+            content_type="application/xml",
+        )
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.camera is not None
+        with pytest.raises(aiohikvision.DeviceRejected):
+            await hik.camera.recorded_days(2026, 11)
+
+
+def test_image_settings_from_capabilities() -> None:
+    capabilities = parse(
+        "<ImageChannel><id>1</id><Color><brightnessLevel min='0' max='100'>50</brightnessLevel></Color>"
+        "<WDR><mode opt='close,open'>open</mode><only opt='one'>one</only></WDR>"
+        "<NoiseReduce><GeneralMode><generalLevel min='0' max='100'>50</generalLevel></GeneralMode></NoiseReduce>"
+        "</ImageChannel>"
+    )
+    values = parse("<ImageChannel><Color><brightnessLevel>70</brightnessLevel></Color></ImageChannel>")
+    assert parse_image(capabilities, values) == (
+        ImageSetting("Color", "brightnessLevel", "70", 0, 100),
+        ImageSetting("WDR", "mode", "open", options=("close", "open")),
+        ImageSetting("NoiseReduce", "GeneralMode/generalLevel", "50", 0, 100),
+    )
+    assert parse_image(None, values) == ()
+    assert str(ImageSetting("Color", "brightnessLevel", "70")) == "Color/brightnessLevel"
+    assert [image_resource(name) for name in ("Color", "WDR", "IrcutFilter", "NoiseReduce")] == [
+        "color",
+        "WDR",
+        "IrcutFilter",
+        "noiseReduce",
+    ]
+
+
+async def test_the_picture_of_a_door_station(serve: Serve) -> None:
+    fake = FakeIsapiDevice("door_station")
+    fake.documents["/ISAPI/Image/channels/1/color"] = (
+        "<Color><brightnessLevel>50</brightnessLevel><contrastLevel>50</contrastLevel></Color>"
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        settings = {str(setting): setting for setting in await camera.image()}
+        assert settings["Color/brightnessLevel"].maximum == 100
+        assert settings["BLC/enabled"].options == ("ture", "false")  # as the device spells it
+        await camera.set_image(settings["Color/brightnessLevel"], 80)
+        assert fake.writes[-1][1] == "/ISAPI/Image/channels/1/color"
+        assert "<brightnessLevel>80</brightnessLevel><contrastLevel>50</contrastLevel>" in fake.writes[-1][2]
+        with pytest.raises(aiohikvision.Unsupported):
+            await camera.set_image(settings["WDR/mode"], "close")
+
+
+async def test_a_recorder_sets_the_picture_of_a_camera_it_relays(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    fake.overrides["/ISAPI/ContentMgmt/ImageProxy/channels/2/capabilities"] = (
+        200,
+        "<ImageChannel><Color><brightnessLevel min='0' max='100'>40</brightnessLevel></Color></ImageChannel>",
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert await hik.cameras[1].image() == (ImageSetting("Color", "brightnessLevel", "40", 0, 100),)
+        assert await hik.cameras[2].image() == ()
+
+
+async def test_privacy_mask_and_ptz(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    fake.documents["/ISAPI/PTZCtrl/channels/1/presets"] = (
+        "<PTZPresetList><PTZPreset><id>1</id><enabled>true</enabled><presetName>Gate</presetName></PTZPreset>"
+        "<PTZPreset><id>2</id><enabled>false</enabled></PTZPreset></PTZPresetList>"
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        assert await camera.privacy_mask() is False
+        await camera.set_privacy_mask(on=True)
+        assert fake.writes[-1][1] == "/ISAPI/System/Video/inputs/channels/1/privacyMask"
+        assert await camera.presets() == (Preset(1, "Gate"),)
+        await camera.goto(Preset(1, "Gate"))
+        assert fake.writes[-1][1] == "/ISAPI/PTZCtrl/channels/1/presets/1/goto"
+        await camera.move(pan=50, zoom=-10)
+        assert fake.writes[-1][1:] == (
+            "/ISAPI/PTZCtrl/channels/1/continuous",
+            "<PTZData><pan>50</pan><tilt>0</tilt><zoom>-10</zoom></PTZData>",
+        )
+        await camera.stop()
+        assert "<pan>0</pan>" in fake.writes[-1][2]
+        await camera.goto(2)
+        assert hik.device.ptz is None or hik.device.ptz is camera._ptz()  # the same service

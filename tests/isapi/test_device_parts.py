@@ -156,9 +156,7 @@ async def test_a_device_without_io_detections_or_disks(serve: Serve) -> None:
         camera = hik.camera
         assert camera is not None
         assert await hik.disks() == ()
-        bare = aiohikvision.Camera(camera.streaming, 1, ())
-        assert await bare.detections() == {}
-        await bare.switch(Detection.MOTION, on=True)  # nothing to switch
+        assert await camera.detections() == {}
         hik.device.io = None  # as a device whose capabilities rule out IO
         assert await hik.io_states() == {}
         await hik.set_output(Port(PortKind.OUTPUT, 1), on=True)  # nothing to drive

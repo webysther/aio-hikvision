@@ -62,7 +62,8 @@ src/aiohikvision/
                  __main__.py: python -m aiohikvision report <address>          [isapi]
   services/      one class per domain of ISAPI (system.py System, streaming.py
                  Streaming, events.py Events, io.py IO, detections.py Detections,
-                 storage.py Storage), I/O only; _switch.py flips a document's
+                 storage.py Storage, media.py Recordings, Image, Ptz), I/O only;
+                 _switch.py flips a document's
                  enabled and writes the rest back untouched; events.py also holds
                  EventStates, the pure state of each event                     [isapi]
   parsers/       the documents of a domain as models, without I/O              [isapi]
@@ -70,6 +71,7 @@ src/aiohikvision/
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
                  Detection, system.py Protocol, Holiday, AlarmServer, Disk,
+                 media.py Recording, ImageSetting, Preset,
                  capabilities.py Capabilities (Domain, Support), _coded.py
                  CodedEnum (every value has a numeric code that never changes)
   behaviours/    how devices differ: Behaviours (one named enum per quirk);

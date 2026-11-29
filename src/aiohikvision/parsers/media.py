@@ -1,0 +1,175 @@
+"""Recordings (search, days, download), image settings, and PTZ, as ISAPI writes them."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Final
+from urllib.parse import parse_qsl, urlsplit
+from xml.sax.saxutils import escape
+
+from aiohikvision.models.media import ImageSetting, Preset, Recording
+
+if TYPE_CHECKING:
+    from aiohikvision.isapi.wire.xmlview import XmlNode
+
+SEARCH: Final = "/ISAPI/ContentMgmt/search"
+DOWNLOAD: Final = "/ISAPI/ContentMgmt/download"
+DAYS: Final = "/ISAPI/ContentMgmt/record/tracks/{track}/dailyDistribution"
+TIME: Final = "/ISAPI/System/time"
+IMAGE: Final = "/ISAPI/Image/channels/{channel}"
+RELAYED_IMAGE: Final = "/ISAPI/ContentMgmt/ImageProxy/channels/{channel}"
+"""The picture of a camera a recorder relays."""
+PRIVACY_MASK: Final = "/ISAPI/System/Video/inputs/channels/{channel}/privacyMask"
+PTZ: Final = "/ISAPI/PTZCtrl/channels/{channel}"
+
+PAGE: Final = 50
+"""Recordings asked for in one page of a search."""
+QUARTER_HOUR: Final = 900
+"""Time zones are whole quarters of an hour: a device's clock is UTC plus some of them."""
+KEPT_NAMES: Final = frozenset({"IrcutFilter"})
+"""Sections whose sub-resource keeps their name as written; the others start in lower case
+unless all capitals (``Color`` → ``color``, ``WDR`` → ``WDR``)."""
+
+
+def isapi_time(moment: datetime, offset: timedelta) -> str:
+    """Write a time the way a search takes it: the device's clock (``offset`` from UTC), "Z"."""
+    return (moment.astimezone(UTC) + offset).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def read_time(written: str | None, offset: timedelta) -> datetime | None:
+    """Read a time of a search answer, written on the device's clock (``offset`` from UTC)."""
+    try:
+        wall = datetime.fromisoformat((written or "").strip().removesuffix("Z")[:19])
+    except ValueError:
+        return None
+    return wall.replace(tzinfo=UTC) - offset
+
+
+def wall_offset(local_time: str | None, now: datetime) -> timedelta:
+    """Return how far a device's clock is ahead of UTC, from its ``localTime``, in quarter hours."""
+    try:
+        wall = datetime.fromisoformat((local_time or "").strip()[:19]).replace(tzinfo=UTC)
+    except ValueError:
+        return timedelta(0)
+    return timedelta(seconds=round((wall - now).total_seconds() / QUARTER_HOUR) * QUARTER_HOUR)
+
+
+def search_document(track: str, start: str, end: str, position: int) -> str:
+    """Return a ``CMSearchDescription`` of one page of recordings of a track."""
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<CMSearchDescription version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
+        f"<searchID>{{{uuid.uuid4()}}}</searchID>"
+        f"<trackList><trackID>{escape(track)}</trackID></trackList>"
+        f"<timeSpanList><timeSpan><startTime>{start}</startTime><endTime>{end}</endTime></timeSpan></timeSpanList>"
+        f"<maxResults>{PAGE}</maxResults><searchResultPostion>{position}</searchResultPostion>"
+        "<metadataList><metadataDescriptor>//recordType.meta.std-cgi.com</metadataDescriptor></metadataList>"
+        "</CMSearchDescription>"
+    )
+
+
+def parse_search(document: XmlNode | None, offset: timedelta) -> tuple[tuple[Recording, ...], bool]:
+    """Return the recordings of one page of a search, and whether the device has more."""
+    if document is None:
+        return (), False
+    found = []
+    for item in document.all("matchList/searchMatchItem"):
+        start = read_time(item.text("timeSpan/startTime"), offset)
+        end = read_time(item.text("timeSpan/endTime"), offset)
+        uri = item.text("mediaSegmentDescriptor/playbackURI")
+        if start and end and uri:
+            size = dict(parse_qsl(urlsplit(uri).query)).get("size", "")
+            descriptor = item.text("metadataMatches/metadataDescriptor") or ""
+            found.append(
+                Recording(
+                    track=item.text("trackID") or "",
+                    start=start,
+                    end=end,
+                    uri=uri,
+                    kind=descriptor.rstrip("/").rsplit("/", 1)[-1].lower() or None,
+                    size=int(size) if size.isdecimal() else None,
+                )
+            )
+    return tuple(found), (document.text("responseStatusStrg") or "").upper() == "MORE"
+
+
+def days_document(year: int, month: int) -> str:
+    """Return the question of which days of a month have recordings."""
+    return f"<trackDailyParam><year>{year}</year><monthOfYear>{month}</monthOfYear></trackDailyParam>"
+
+
+def parse_days(document: XmlNode | None) -> tuple[int, ...]:
+    """Return the days of the month with recordings."""
+    if document is None:
+        return ()
+    return tuple(
+        sorted(
+            number
+            for day in document.all("dayList/day")
+            if (number := day.numeric("dayOfMonth")) and (day.text("record") or "").lower() == "true"
+        )
+    )
+
+
+def download_document(uri: str) -> str:
+    """Return the request of the download of a recorded file."""
+    return f"<downloadRequest><playbackURI>{escape(uri)}</playbackURI></downloadRequest>"
+
+
+def parse_image(capabilities: XmlNode | None, values: XmlNode | None) -> tuple[ImageSetting, ...]:
+    """Return each setting the capabilities describe (a level or a choice), with its value now.
+
+    A setting absent from ``values`` is not adjustable now (another mode is on): left out.
+    """
+    if capabilities is None:
+        return ()
+    settings = []
+    for section in capabilities.children():
+        for name, node in _leaves(section, ""):
+            options = tuple(node.options(""))
+            low, high = _number(node.attrs.get("min")), _number(node.attrs.get("max"))
+            path = f"{section.name}/{name}"
+            value = (values.text(path) if values is not None else None) or node.value
+            if (low is not None or len(options) > 1) and value is not None:
+                settings.append(ImageSetting(section.name, name, value, low, high, options))
+    return tuple(settings)
+
+
+def _leaves(node: XmlNode, prefix: str) -> list[tuple[str, XmlNode]]:
+    leaves = []
+    for child in node.children():
+        name = f"{prefix}{child.name}"
+        inner = list(child.children())
+        leaves.extend(_leaves(child, f"{name}/") if inner else [(name, child)])
+    return leaves
+
+
+def _number(written: str | None) -> int | None:
+    try:
+        return int(written or "")
+    except ValueError:
+        return None
+
+
+def image_resource(section: str) -> str:
+    """Return the sub-resource of a section of the picture: ``Color`` is ``color``."""
+    if section in KEPT_NAMES or section.isupper():
+        return section
+    return section[0].lower() + section[1:]
+
+
+def parse_presets(document: XmlNode | None) -> tuple[Preset, ...]:
+    """Return the presets of a ``PTZPresetList`` a PTZ camera has set."""
+    if document is None:
+        return ()
+    return tuple(
+        Preset(number, node.text("presetName") or None)
+        for node in document.all("PTZPreset")
+        if (number := node.numeric("id")) and node.flag("enabled") is not False
+    )
+
+
+def move_document(pan: int, tilt: int, zoom: int) -> str:
+    """Return a continuous move: each speed from -100 to 100, 0 to stop."""
+    return f"<PTZData><pan>{pan}</pan><tilt>{tilt}</tilt><zoom>{zoom}</zoom></PTZData>"

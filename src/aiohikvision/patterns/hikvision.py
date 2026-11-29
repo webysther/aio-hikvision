@@ -22,10 +22,12 @@ from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
 from aiohikvision.patterns.events import EventMonitor
+from aiohikvision.services.media import Ptz
 
 if TYPE_CHECKING:
     import ssl
-    from collections.abc import Generator, Iterable
+    from collections.abc import AsyncIterator, Generator, Iterable
+    from datetime import datetime
     from types import TracebackType
 
     import aiohttp
@@ -35,9 +37,9 @@ if TYPE_CHECKING:
     from aiohikvision.device import Device
     from aiohikvision.models.detections import Detection
     from aiohikvision.models.io import Port
+    from aiohikvision.models.media import ImageSetting, Preset, Recording
     from aiohikvision.models.system import Disk
     from aiohikvision.report import CapabilityReport
-    from aiohikvision.services.detections import Detections
     from aiohikvision.services.streaming import Streaming
 
 _RECORDER_TYPES = ("nvr", "dvr", "hvr", "dvs", "recorder")
@@ -122,11 +124,11 @@ class Camera:
         streaming: Streaming,
         channel: int,
         streams: tuple[Stream, ...],
-        detections: Detections | None = None,
+        device: Device,
     ) -> None:
         """Make the camera of a channel, with the streams the device listed for it."""
         self.streaming = streaming
-        self.detections_service = detections
+        self.device = device
         self.channel = channel
         self.streams = streams
         self.name = next((stream.name for stream in streams if stream.name), None)
@@ -167,12 +169,64 @@ class Camera:
 
     async def detections(self) -> dict[Detection, bool]:
         """Return each detection the camera runs, and whether it is on."""
-        return {} if self.detections_service is None else await self.detections_service.states(self.channel)
+        return await self.device.detections.states(self.channel)
 
     async def switch(self, detection: Detection, *, on: bool) -> None:
         """Switch a detection of the camera on or off (``Unsupported`` when it has none)."""
-        if self.detections_service is not None:
-            await self.detections_service.switch(detection, self.channel, on=on)
+        await self.device.detections.switch(detection, self.channel, on=on)
+
+    async def recorded_days(self, year: int, month: int) -> tuple[int, ...]:
+        """Return the days of a month with recordings of the camera."""
+        return await self.device.recordings.days(self._track, year, month)
+
+    async def recordings(self, start: datetime, end: datetime) -> tuple[Recording, ...]:
+        """Return the recordings of the camera that overlap a period, oldest first."""
+        return await self.device.recordings.search(self._track, start, end)
+
+    def download(self, recording: Recording) -> AsyncIterator[bytes]:
+        """Yield a recorded file, a piece at a time."""
+        return self.device.recordings.download(recording)
+
+    async def image(self) -> tuple[ImageSetting, ...]:
+        """Return each setting of the camera's picture, with its range or choices and its value."""
+        return await self.device.image.settings(self.channel)
+
+    async def set_image(self, setting: ImageSetting, value: str | int) -> None:
+        """Change one setting of the picture."""
+        await self.device.image.set(setting, value, self.channel)
+
+    async def privacy_mask(self) -> bool | None:
+        """Return whether the privacy mask is on; None for a camera without one."""
+        return await self.device.image.privacy_mask(self.channel)
+
+    async def set_privacy_mask(self, *, on: bool) -> None:
+        """Turn the privacy mask on or off."""
+        await self.device.image.set_privacy_mask(self.channel, on=on)
+
+    async def presets(self) -> tuple[Preset, ...]:
+        """Return the PTZ presets of the camera; none for a camera without PTZ."""
+        return await self._ptz().presets(self.channel)
+
+    async def goto(self, preset: Preset | int) -> None:
+        """Turn the camera to a preset."""
+        await self._ptz().goto(preset if isinstance(preset, int) else preset.id, self.channel)
+
+    async def move(self, *, pan: int = 0, tilt: int = 0, zoom: int = 0) -> None:
+        """Move the camera on until :meth:`stop`: each speed from -100 to 100."""
+        await self._ptz().move(self.channel, pan=pan, tilt=tilt, zoom=zoom)
+
+    async def stop(self) -> None:
+        """Stop the camera's move."""
+        await self._ptz().stop(self.channel)
+
+    @property
+    def _track(self) -> str:
+        """The recordings of the camera: those of its main stream."""
+        return self._id(StreamKind.MAIN).isapi
+
+    def _ptz(self) -> Ptz:
+        """Return the PTZ of the device; one that says it has none answers ``Unsupported`` itself."""
+        return self.device.ptz or Ptz(self.device.link)
 
     def __repr__(self) -> str:
         """Show the channel and its streams."""
@@ -279,7 +333,7 @@ async def _cameras(device: Device) -> tuple[Camera, ...]:
             streaming,
             channel,
             tuple(stream for stream in streams if stream.id.channel == channel),
-            device.detections,
+            device,
         )
         for channel in channels
     )

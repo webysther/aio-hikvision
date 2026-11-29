@@ -61,6 +61,16 @@ class TriggerSource(CodedEnum):
     """``/ISAPI/Event/triggersCap``: the device fails on ``/ISAPI/Event/triggers``."""
 
 
+@coded(WALL_CLOCK=1, UTC=2)
+class SearchClock(CodedEnum):
+    """The clock of the times in a search of recordings (``/ISAPI/ContentMgmt/search``)."""
+
+    WALL_CLOCK = "wall_clock"
+    """The device's own clock, written as if it were UTC ("Z"): what most devices do."""
+    UTC = "utc"
+    """Real UTC."""
+
+
 @dataclass(frozen=True, slots=True)
 class Behaviours:
     """How a device behaves; each default is what a generic Hikvision device does."""
@@ -69,6 +79,7 @@ class Behaviours:
     alert_stream: AlertStream = AlertStream.MULTIPART
     call_status: CallStatusRead = CallStatusRead.ADVERTISED
     triggers: TriggerSource = TriggerSource.EVENT_TRIGGERS
+    search_clock: SearchClock = SearchClock.WALL_CLOCK
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +90,7 @@ class BehaviourPatch:
     alert_stream: AlertStream | None = None
     call_status: CallStatusRead | None = None
     triggers: TriggerSource | None = None
+    search_clock: SearchClock | None = None
 
     def apply(self, behaviours: Behaviours) -> Behaviours:
         """Return the behaviours with the ones of the patch changed."""
@@ -87,6 +99,7 @@ class BehaviourPatch:
             alert_stream=self.alert_stream or behaviours.alert_stream,
             call_status=self.call_status or behaviours.call_status,
             triggers=self.triggers or behaviours.triggers,
+            search_clock=self.search_clock or behaviours.search_clock,
         )
 
     def changes(self) -> dict[str, CodedEnum]:

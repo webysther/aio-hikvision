@@ -23,6 +23,7 @@ from aiohikvision import (
     VersionRange,
     resolve,
 )
+from aiohikvision.behaviours import SearchClock
 from aiohikvision.behaviours.rules import Source, ambiguities
 
 
@@ -176,6 +177,7 @@ def test_a_patch_changes_what_it_names() -> None:
         alert_stream=AlertStream.NONE,
         call_status=CallStatusRead.ALWAYS,
         triggers=TriggerSource.TRIGGERS_CAP,
+        search_clock=SearchClock.UTC,
     )
     changed = every.apply(Behaviours())
     for item in fields(Behaviours):

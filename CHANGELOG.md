@@ -48,6 +48,19 @@ The parts it replaces leave as their replacement comes, without shims.
   `device.system.holidays()` and `set_holiday()` (`Holiday`),
   `device.events.alarm_servers()` and `set_alarm_server()` (`AlarmServer`, the
   `httpHosts` the device posts its events to).
+- **Recordings**: `await camera.recorded_days(year, month)`, `await
+  camera.recordings(start, end)` (`Recording`: its start, end, why it was recorded, size and
+  playback address; every page of the search), and `camera.download(recording)`, which
+  yields the file as the device sends it. Most devices write the times of a search on
+  their own clock marked as UTC: the library reads that clock once and converts; the
+  `search_clock` behaviour (`SearchClock.UTC`) is for those that use real UTC.
+- **The picture of a camera**: `await camera.image()` returns every setting its
+  capabilities describe (`ImageSetting`: a level with its range, or a choice with its
+  options, and its value now), and `await camera.set_image(setting, value)` changes one,
+  writing the rest of its section back as the device has it; through the recorder for a
+  camera it relays (`ImageProxy`). `privacy_mask()` and `set_privacy_mask()`.
+- **PTZ**: `await camera.presets()` (`Preset`), `goto()`, `move(pan=, tilt=, zoom=)` and
+  `stop()`; a camera without PTZ answers `Unsupported`.
 - **The faults are names of the package**: `aiohikvision.BadCredentials`, `Unreachable`,
   `LockedOut`, `Forbidden`, `Unsupported`, `DeviceRejected`, `InsecureAuth`, `NotIsapi`.
 - **`HikvisionClient` and `Device`**: `await HikvisionClient(session).connect(host, user,

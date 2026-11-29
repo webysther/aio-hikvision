@@ -170,6 +170,10 @@ input 1, output 1
 
 `await hik.io_states()` says which inputs are alarmed and which outputs on,
 `await hik.disks()` what the device records on, and `await hik.reboot()` restarts it.
+A camera also has its recordings (`recorded_days()`, `recordings(start, end)`,
+`download()`), the settings of its picture as its capabilities describe them
+(`image()`, `set_image()`), its privacy mask, and PTZ (`presets()`, `goto()`, `move()`,
+`stop()`).
 
 ## When something does not work
 
@@ -360,7 +364,8 @@ point its VoIP line at your server, and set its SIP audio to G.711 only.
 | Events: which a device notifies, their state, the alert stream | Available |
 | Recorders: a camera per channel, its name, the relayed picture of a channel | Available |
 | Detections and their switches, alarm inputs and relay outputs, disks, reboot; holidays, alarm servers and protocols (level 2) | Available |
-| Live video in the browser, PTZ, image settings, recordings | Planned |
+| Recordings (days, search, download), picture settings, privacy mask, PTZ | Available |
+| Live video in the browser | Planned |
 
 aiohikvision aims to be the one library the Hikvision projects of Home Assistant need.
 These guides map what each one uses to aiohikvision, with the code before and after:

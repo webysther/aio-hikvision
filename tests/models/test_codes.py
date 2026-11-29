@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from aiohikvision import AlertStream, CallStatusRead, Domain, PacketTime, Support, TriggerSource
+from aiohikvision.behaviours import SearchClock
 from aiohikvision.behaviours.rules import Source
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.detections import Detection
@@ -29,6 +30,7 @@ RELEASED = {
     AlertStream: {"MULTIPART": 1, "NONE": 2},
     CallStatusRead: {"ADVERTISED": 1, "ALWAYS": 2},
     TriggerSource: {"EVENT_TRIGGERS": 1, "TRIGGERS_CAP": 2},
+    SearchClock: {"WALL_CLOCK": 1, "UTC": 2},
     Source: {"DEFAULT": 1, "RULE": 2, "OVERRIDE": 3},
     StreamKind: {"MAIN": 1, "SUB": 2, "THIRD": 3, "OTHER": 4},
     Kind: {"CAMERA": 1, "RECORDER": 2, "DOOR_STATION": 3, "OTHER": 4},

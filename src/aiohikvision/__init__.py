@@ -26,6 +26,7 @@ from aiohikvision.behaviours import (
     CallStatusRead,
     Measured,
     PacketTime,
+    SearchClock,
     TriggerSource,
 )
 from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, VersionRange, resolve
@@ -36,6 +37,7 @@ from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
 from aiohikvision.models.io import Port, PortKind
+from aiohikvision.models.media import ImageSetting, Preset, Recording
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
 from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
 
@@ -179,6 +181,7 @@ __all__ = [
     "Holiday",
     "Identity",
     "ImageCapability",
+    "ImageSetting",
     "ImageValue",
     "Input",
     "InputUse",
@@ -197,11 +200,14 @@ __all__ = [
     "Packetizer",
     "Port",
     "PortKind",
+    "Preset",
     "Protocol",
+    "Recording",
     "Registration",
     "Resolved",
     "RtpPacket",
     "Rule",
+    "SearchClock",
     "Setting",
     "Stream",
     "StreamId",
