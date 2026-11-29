@@ -6,7 +6,15 @@ from typing import TYPE_CHECKING
 
 from aiohikvision.parsers.capabilities import SYSTEM_CAPABILITIES, parse_capabilities
 from aiohikvision.parsers.identity import DEVICE_INFO, parse_identity
-from aiohikvision.parsers.system import HOLIDAYS, PROTOCOLS, REBOOT, parse_holidays, parse_protocols
+from aiohikvision.parsers.system import (
+    HOLIDAYS,
+    PROTOCOLS,
+    PROXY_CHANNELS,
+    REBOOT,
+    parse_holidays,
+    parse_protocols,
+    parse_proxy_channels,
+)
 from aiohikvision.services._switch import switch
 
 if TYPE_CHECKING:
@@ -14,6 +22,7 @@ if TYPE_CHECKING:
     from aiohikvision.models.capabilities import Capabilities
     from aiohikvision.models.identity import Identity
     from aiohikvision.models.system import Holiday, Protocol
+    from aiohikvision.models.system import ProxyChannel
 
 
 class System:
@@ -34,6 +43,10 @@ class System:
     async def protocols(self) -> tuple[Protocol, ...]:
         """Return the protocols the device is reached by, with their ports."""
         return parse_protocols(await self.link.read_xml(PROTOCOLS, optional=True))
+
+    async def proxy_channels(self) -> tuple[ProxyChannel, ...]:
+        """Return the cameras a recorder reaches through its input proxy channels."""
+        return parse_proxy_channels(await self.link.read_xml(PROXY_CHANNELS, optional=True))
 
     async def holidays(self) -> tuple[Holiday, ...]:
         """Return the holidays of the device's schedules; none when it has no holidays."""

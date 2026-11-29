@@ -50,3 +50,15 @@ class Disk:
     """As the device says it, in lower case: ``ok``, ``unformatted``, ``error``…"""
     capacity_mb: int | None
     free_mb: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class ProxyChannel:
+    """A camera reached through a recorder's input proxy channel."""
+
+    id: int
+    name: str | None
+    address: str | None
+    model: str | None
+    serial: str | None
+    firmware: str | None

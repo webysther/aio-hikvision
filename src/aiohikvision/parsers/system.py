@@ -8,7 +8,7 @@ from datetime import date
 from typing import TYPE_CHECKING, Final
 from xml.sax.saxutils import escape
 
-from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
+from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol, ProxyChannel
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
@@ -18,6 +18,7 @@ HOLIDAYS: Final = "/ISAPI/System/Holidays"
 ALARM_SERVERS: Final = "/ISAPI/Event/notification/httpHosts"
 STORAGE: Final = "/ISAPI/ContentMgmt/Storage"
 REBOOT: Final = "/ISAPI/System/reboot"
+PROXY_CHANNELS: Final = "/ISAPI/ContentMgmt/InputProxy/channels"
 
 _ENABLED = re.compile(r"(<enabled>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
 
@@ -30,6 +31,24 @@ def parse_protocols(document: XmlNode | None) -> tuple[Protocol, ...]:
         Protocol((node.text("protocol") or "").lower(), port, node.flag("enabled") is not False)
         for node in document.all("AdminAccessProtocol")
         if node.text("protocol") and (port := node.numeric("portNo"))
+    )
+
+
+def parse_proxy_channels(document: XmlNode | None) -> tuple[ProxyChannel, ...]:
+    """Return camera identity and address details from an InputProxyChannelList."""
+    if document is None:
+        return ()
+    return tuple(
+        ProxyChannel(
+            number,
+            node.text("name") or None,
+            node.text("sourceInputPortDescriptor/ipAddress") or None,
+            node.text("sourceInputPortDescriptor/model") or None,
+            node.text("sourceInputPortDescriptor/serialNumber") or None,
+            node.text("sourceInputPortDescriptor/firmwareVersion") or None,
+        )
+        for node in document.all("InputProxyChannel")
+        if (number := node.numeric("id"))
     )
 
 
