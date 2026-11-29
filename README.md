@@ -450,7 +450,7 @@ The tests never reach a device: they run against doubles of the measured ones
 MIT, except the parts derived from
 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), by yannik2480 and its
 contributors, which keep its
-[Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt)
+[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
 and were changed for this library: the ISAPI layer (`aiohikvision.isapi.wire`,
 `aiohikvision.isapi.model`), the digest authentication (`aiohikvision.auth.digest`), and,
 in the tests, the fake ISAPI device with its answers (`tests/fakes`) and the tests of
