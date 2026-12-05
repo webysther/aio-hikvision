@@ -167,6 +167,11 @@ The parts it replaces leave as their replacement comes, without shims.
 - `Identity.device_id`: the `deviceID` the device reports, as it is.
 - Every value of the new models is an enum with a numeric code that never changes
   (`.code`, `from_code()`).
+- **Writing what the library has no service for**: `patch_and_verify(link, path, edits)`
+  changes only the given elements of an XML resource, writes it back and reads it again;
+  `patch_json_and_verify(link, path, root, edits)` does the same for a JSON one. A value the
+  device did not keep raises `VerifyMismatch`, which names the element. Both are names of the
+  package, from `aiohikvision.services.write` (formerly the private `services._write`).
 
 ### Changed
 

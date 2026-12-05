@@ -18,7 +18,7 @@ from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.media import PTZ, parse_presets
-from aiohikvision.services._write import patch_and_verify
+from aiohikvision.services.write import patch_and_verify
 
 PARK_PATH = "/ISAPI/PTZCtrl/channels/{ch}/parkaction"
 

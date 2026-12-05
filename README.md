@@ -472,7 +472,7 @@ and were changed for this library: the ISAPI layer (`aiohikvision.isapi.wire`), 
 digest authentication (`aiohikvision.auth.digest`), what came from its device model
 (`aiohikvision.services.settings`, the parts of `aiohikvision.services.intercom` that read
 capabilities, inputs, outputs, two-way audio and the access log, `aiohikvision.services`
-`._write`, `.health`, `.linkage` and `.scrambling`, `aiohikvision.parsers.ids` and
+`.write`, `.health`, `.linkage` and `.scrambling`, `aiohikvision.parsers.ids` and
 `.vocabulary`, `aiohikvision.media.program_stream`), and, in the tests, the fake ISAPI device
 with its answers (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) and the tests of
 `aiohikvision.isapi` and of those services. Hikvision is a trademark of its owner; this project is not

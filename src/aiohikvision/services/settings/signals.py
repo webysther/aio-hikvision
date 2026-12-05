@@ -14,7 +14,7 @@ from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
-from aiohikvision.services._write import patch_json_and_verify
+from aiohikvision.services.write import patch_json_and_verify
 
 STROBE_PATH = "/ISAPI/Event/triggers/notifications/channels/{ch}/whiteLightAlarm"
 SIREN_PATH = "/ISAPI/Event/triggers/notifications/AudioAlarm"

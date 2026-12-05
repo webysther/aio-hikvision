@@ -1,9 +1,17 @@
-"""Per-feature reading and writing on top of the transport layer."""
+"""Writing a setting of a device and checking that it took.
+
+A device can answer 200 to a write and keep its old value (a firmware that ignores an
+element, a value out of its range). :func:`patch_and_verify` (XML) and
+:func:`patch_json_and_verify` (JSON) change only the elements they are given, write the
+document back and read it again; a value that did not stick raises :class:`VerifyMismatch`.
+The services of the library write their settings this way, and so can an integration that
+writes a resource the library has no service for.
+"""
 
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Final
 
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.link import IsapiLink
@@ -11,7 +19,7 @@ from aiohikvision.isapi.wire.xmlview import RawDocument
 
 # Elements whose read-back value may be shown when it differs: protocol and addressing names.
 # Everything else can hold a secret (a webhook id, an address) and is only named.
-SHOWN_ON_MISMATCH = frozenset({"protocoltype", "addressingformattype", "portno"})
+SHOWN_ON_MISMATCH: Final = frozenset({"protocoltype", "addressingformattype", "portno"})
 
 
 class VerifyMismatch(DeviceRejected):
@@ -130,3 +138,6 @@ async def _edit(link: IsapiLink, path: str, edits: dict[str, str]) -> RawDocumen
             raise Unsupported(f"{path} has no element {element}")
     await link.write_xml(path, document.text)
     return document
+
+
+__all__ = ["SHOWN_ON_MISMATCH", "VerifyMismatch", "patch_and_verify", "patch_json_and_verify"]

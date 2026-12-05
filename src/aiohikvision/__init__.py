@@ -68,7 +68,6 @@ if TYPE_CHECKING:
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
     from aiohikvision.rtsp.live import LiveHub, LiveView, SessionBudget
     from aiohikvision.rtsp.source import RtspAuthFailed, RtspError, UnsupportedCodec
-    from aiohikvision.services._write import VerifyMismatch
     from aiohikvision.services.events import Events
     from aiohikvision.services.intercom import (
         CallStatus,
@@ -83,13 +82,14 @@ if TYPE_CHECKING:
     from aiohikvision.services.intercom.talk import TalkEnd, TalkError, TwoWayAudio
     from aiohikvision.services.settings import Setting, Settings
     from aiohikvision.services.streaming import Streaming
+    from aiohikvision.services.write import VerifyMismatch, patch_and_verify, patch_json_and_verify
     from aiohikvision.sip.calls import Call, CallError, CallServer, CallState, EndReason
     from aiohikvision.sip.profiles import SipPeerProfile
     from aiohikvision.sip.registrar import Registrar, Registration
     from aiohikvision.sip.transport import Transport, is_keepalive
     from aiohikvision.sip.video_options import VideoAnswer, VideoSource
 
-__version__ = "0.2.0b3"
+__version__ = "0.2.0b4"
 
 _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),
@@ -129,7 +129,10 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("aiohikvision.patterns.door_station", "isapi"),
     ),
     **dict.fromkeys(("Setting", "Settings"), ("aiohikvision.services.settings", "isapi")),
-    **dict.fromkeys(("VerifyMismatch",), ("aiohikvision.services._write", "isapi")),
+    **dict.fromkeys(
+        ("VerifyMismatch", "patch_and_verify", "patch_json_and_verify"),
+        ("aiohikvision.services.write", "isapi"),
+    ),
     **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.services.intercom.inputs", "isapi")),
     **dict.fromkeys(("Output", "OutputUse"), ("aiohikvision.services.intercom.outputs", "isapi")),
     **dict.fromkeys(
@@ -281,5 +284,7 @@ __all__ = [
     "__version__",
     "connect",
     "is_keepalive",
+    "patch_and_verify",
+    "patch_json_and_verify",
     "resolve",
 ]

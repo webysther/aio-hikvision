@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
-from aiohikvision.services._write import VerifyMismatch
+from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink

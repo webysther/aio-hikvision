@@ -5,7 +5,7 @@ from __future__ import annotations
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
-from aiohikvision.services._write import patch_and_verify
+from aiohikvision.services.write import patch_and_verify
 
 PATH = "/ISAPI/System/TwoWayAudio/channels/1"
 

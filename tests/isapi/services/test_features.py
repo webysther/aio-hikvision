@@ -6,9 +6,9 @@ import aiohttp
 import pytest
 from aiohttp.test_utils import TestServer
 
+from aiohikvision import VerifyMismatch, patch_and_verify
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
-from aiohikvision.services._write import VerifyMismatch, patch_and_verify
 from tests.fakes.isapi import FakeIsapiDevice
 
 DOC = '<?xml version="1.0"?><Thing xmlns="urn:x"><enabled>false</enabled><keep>1</keep></Thing>'

@@ -8,7 +8,7 @@ from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
 from aiohikvision.parsers.ids import seg, token_id
 from aiohikvision.parsers.vocabulary import Kind, canonical
-from aiohikvision.services._write import VerifyMismatch
+from aiohikvision.services.write import VerifyMismatch
 
 LIST_PATH = "/ISAPI/Event/triggers"
 _CENTER_ENTRY = (

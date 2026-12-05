@@ -13,7 +13,7 @@ from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
-from aiohikvision.services._write import patch_and_verify
+from aiohikvision.services.write import patch_and_verify
 
 DOOR_PATH = "/ISAPI/AccessControl/Door/param/{door}"
 OPEN_TIME_FIELD = "openDuration"

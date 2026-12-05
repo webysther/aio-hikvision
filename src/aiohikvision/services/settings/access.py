@@ -12,7 +12,7 @@ from typing import Any
 
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
-from aiohikvision.services._write import patch_json_and_verify
+from aiohikvision.services.write import patch_json_and_verify
 
 ROOT = "AcsCfg"
 ACS_PATH = "/ISAPI/AccessControl/AcsCfg?format=json"

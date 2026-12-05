@@ -25,6 +25,7 @@ from aiohikvision.models.media import PtzCapability
 from aiohikvision.parsers.media import (
     image_resource,
     isapi_time,
+    parse_days,
     parse_image,
     parse_search,
     read_time,
@@ -70,6 +71,78 @@ def test_times_on_the_clock_of_the_device() -> None:
     assert read_time("yesterday", three) is None
     assert wall_offset("2026-11-27T12:07:00-03:00", START) == three  # rounded to the quarter hour
     assert wall_offset(None, START) == timedelta(0)
+    assert wall_offset("garbage", START) == timedelta(0)
+    # The clock on the wall counts, not the zone it states (summer time not in it), nor seconds.
+    now = datetime(2026, 10, 22, 14, 27, 46, tzinfo=UTC)
+    assert wall_offset("2026-10-22T16:27:44+01:00", now) == timedelta(hours=2)
+    assert wall_offset("2026-10-22T14:27:40Z", now) == timedelta(0)
+    assert wall_offset("2026-10-22T19:57:50", now) == timedelta(hours=5, minutes=30)
+
+
+def test_the_recorded_days_of_a_month() -> None:
+    document = parse(
+        "<trackDailyDistribution><dayList>"
+        "<day><id>1</id><dayOfMonth>1</dayOfMonth><record>true</record></day>"
+        "<day><id>2</id><dayOfMonth>2</dayOfMonth><record>false</record></day>"
+        "<day><id>3</id><dayOfMonth>3</dayOfMonth><record>true</record>"
+        "<recordType>time</recordType></day>"
+        "</dayList></trackDailyDistribution>"
+    )
+    assert parse_days(document) == (1, 3)
+    # A bare status answer is no calendar.
+    assert parse_days(parse("<ResponseStatus><statusCode>1</statusCode></ResponseStatus>")) is None
+    assert parse_days(None) is None
+
+
+def test_the_clock_of_the_recordings_from_the_newest() -> None:
+    """A recording ending near one of the two presents tells which clock the device searches in."""
+    now = datetime(2026, 11, 1, 15, 48, tzinfo=UTC)
+    ahead, behind = timedelta(hours=2), timedelta(hours=-5)
+    basis_of = media_service.basis_of
+    # Ahead of UTC: an end in the "future" of UTC is on the wall clock, one at UTC's present
+    # is a real UTC recording in progress.
+    assert basis_of(now + ahead, now, ahead) is False
+    assert basis_of(now - timedelta(minutes=1), now, ahead) is True
+    assert basis_of(now - timedelta(hours=1), now, ahead) is None
+    # Behind UTC it's the other way round.
+    assert basis_of(now, now, behind) is True
+    assert basis_of(now + behind, now, behind) is False
+    assert basis_of(now + behind - timedelta(hours=1), now, behind) is None
+    assert basis_of(None, now, ahead) is None
+    assert basis_of(now, now, timedelta(0)) is None
+
+
+def _clip(start: datetime, seconds: int) -> Recording:
+    return Recording("101", start, start + timedelta(seconds=seconds), "rtsp://192.0.2.10/x", "vmd")
+
+
+def test_the_clock_of_the_recordings_from_events() -> None:
+    """A clip holding an event at its real time is in UTC; shifted by the offset, on the wall."""
+    basis_from_events = media_service.basis_from_events
+    wall = timedelta(hours=2)
+    event = datetime(2026, 11, 1, 15, 48, 45, tzinfo=UTC)
+    assert basis_from_events([_clip(event - timedelta(seconds=5), 40)], [event], wall)
+    assert basis_from_events([_clip(event + wall - timedelta(seconds=5), 40)], [event], wall) is False
+    # Unrelated clips or long files that hold it both ways tell nothing.
+    assert basis_from_events([_clip(event - timedelta(hours=1), 40)], [event], wall) is None
+    long = Recording("101", event - wall, event + wall + wall, "rtsp://192.0.2.10/x", "timing")
+    assert basis_from_events([long], [event], wall) is None
+    assert basis_from_events([_clip(event, 40)], [], wall) is None
+
+
+def test_the_clock_of_a_busy_camera_from_events() -> None:
+    """Busy motion cameras: some events fit the wrong way by chance; the clear majority wins."""
+    basis_from_events = media_service.basis_from_events
+    wall = timedelta(hours=2)
+    events = [datetime(2026, 11, 1, 10, tzinfo=UTC) + timedelta(minutes=17 * i) for i in range(6)]
+    real = [_clip(moment - timedelta(seconds=5), 20) for moment in events]
+    # One clip happens to lie where the first event would be on the wall clock.
+    chance = _clip(events[0] + wall - timedelta(seconds=5), 20)
+    assert basis_from_events([*real, chance], events, wall)
+    shifted = [_clip(moment + wall - timedelta(seconds=5), 20) for moment in events]
+    assert basis_from_events([*shifted, _clip(events[1], 20)], events, wall) is False
+    # Evenly split: no answer.
+    assert basis_from_events([*real[:3], *shifted[3:]], events, wall) is None
 
 
 def test_a_page_of_a_search() -> None:

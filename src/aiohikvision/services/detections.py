@@ -10,7 +10,7 @@ from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
 from aiohikvision.models.detections import Detection, DetectionState
 from aiohikvision.parsers.detections import paths
 from aiohikvision.services._switch import switch
-from aiohikvision.services._write import VerifyMismatch
+from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink

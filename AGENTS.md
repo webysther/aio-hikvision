@@ -79,7 +79,7 @@ src/aiohikvision/
                  door station's capabilities, inputs, outputs, two-way audio
                  and access log), health.py, linkage.py, scrambling.py), I/O
                  only; _switch.py flips a document's enabled and writes the rest
-                 back untouched; _write.py patches and reads back
+                 back untouched; write.py patches and reads back
                  (VerifyMismatch); events.py also holds EventStates, the pure
                  state of each event                                           [isapi]
   parsers/       the documents of a domain as models, without I/O; ids.py (ids
