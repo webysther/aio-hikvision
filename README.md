@@ -172,7 +172,7 @@ input 1, output 1
 A camera also has its recordings (`recorded_days()`, `recordings(start, end)`,
 `download()`), the settings of its picture as its capabilities describe them
 (`image()`, `set_image()`), its privacy mask, and PTZ (`presets()`, `goto()`, `move()`,
-`stop()`).
+`stop()`, and `step()` to nudge it).
 
 ## Live video
 

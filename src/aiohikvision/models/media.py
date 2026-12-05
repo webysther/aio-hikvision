@@ -4,6 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime  # the dataclasses read their annotations
+from typing import Final
+
+PTZ_DIRECTIONS: Final[dict[str, tuple[int, int, int]]] = {
+    "pan_left": (-1, 0, 0),
+    "pan_right": (1, 0, 0),
+    "tilt_up": (0, 1, 0),
+    "tilt_down": (0, -1, 0),
+    "zoom_in": (0, 0, 1),
+    "zoom_out": (0, 0, -1),
+}
+"""The steps of a PTZ channel (``Ptz.step``): the sign of its pan, tilt and zoom."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,9 +75,8 @@ class PtzCapability:
     @property
     def directions(self) -> list[str]:
         """Return the directions supported by this PTZ capability."""
-        directions: list[str] = []
-        if self.pan_tilt:
-            directions.extend(("pan_left", "pan_right", "tilt_up", "tilt_down"))
-        if self.zoom:
-            directions.extend(("zoom_in", "zoom_out"))
-        return directions
+        return [
+            direction
+            for direction, (pan, tilt, zoom) in PTZ_DIRECTIONS.items()
+            if (self.pan_tilt and (pan or tilt)) or (self.zoom and zoom)
+        ]

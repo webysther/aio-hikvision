@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,7 @@ from aiohttp import web
 import aiohikvision
 from aiohikvision import (
     BehaviourPatch,
+    Disk,
     ImageSetting,
     Match,
     Preset,
@@ -19,6 +21,7 @@ from aiohikvision import (
     SearchClock,
 )
 from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.models.media import PtzCapability
 from aiohikvision.parsers.media import (
     image_resource,
     isapi_time,
@@ -27,6 +30,7 @@ from aiohikvision.parsers.media import (
     read_time,
     wall_offset,
 )
+from aiohikvision.services import media as media_service
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -295,3 +299,63 @@ async def test_privacy_mask_and_ptz(serve: Serve) -> None:
         assert "<pan>0</pan>" in fake.writes[-1][2]
         await camera.goto(2)
         assert hik.device.ptz is None or hik.device.ptz is camera._ptz()  # the same service
+
+
+OK = (
+    "<ResponseStatus><statusCode>1</statusCode><statusString>OK</statusString>"
+    "<subStatusCode>ok</subStatusCode></ResponseStatus>"
+)
+
+
+async def test_a_step_moves_then_stops(serve: Serve, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A step moves at half speed, then stops; so does a move that fails or is cancelled."""
+    monkeypatch.setattr(media_service, "STEP_SECONDS", 0)
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    continuous = "/ISAPI/PTZCtrl/channels/1/continuous"
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        await camera.step("pan_left")
+        assert [write[1:] for write in fake.writes[-2:]] == [
+            (continuous, "<PTZData><pan>-50</pan><tilt>0</tilt><zoom>0</zoom></PTZData>"),
+            (continuous, "<PTZData><pan>0</pan><tilt>0</tilt><zoom>0</zoom></PTZData>"),
+        ]
+        moved = asyncio.Event()
+        refuse = False
+
+        def answer(method: str, body: str) -> web.Response:
+            if "<pan>0</pan><tilt>0</tilt><zoom>0</zoom>" not in body:
+                moved.set()
+                if refuse:
+                    return web.Response(status=403)
+            return web.Response(text=OK, content_type="application/xml")
+
+        fake.responders[continuous] = answer
+        ptz = camera._ptz()
+        moving = asyncio.create_task(ptz.move_for(60, zoom=10))
+        await moved.wait()
+        moving.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await moving
+        assert fake.writes[-1][2] == "<PTZData><pan>0</pan><tilt>0</tilt><zoom>0</zoom></PTZData>"
+        refuse = True
+        with pytest.raises(aiohikvision.HikvisionError):
+            await ptz.move_for(60, tilt=10)
+        assert fake.writes[-1][2] == "<PTZData><pan>0</pan><tilt>0</tilt><zoom>0</zoom></PTZData>"
+
+
+def test_the_directions_of_a_ptz() -> None:
+    """A channel steps in the directions it can move."""
+    assert PtzCapability(pan_tilt=True).directions == ["pan_left", "pan_right", "tilt_up", "tilt_down"]
+    assert PtzCapability(zoom=True).directions == ["zoom_in", "zoom_out"]
+    assert PtzCapability().directions == []
+
+
+@pytest.mark.parametrize(
+    ("status", "healthy"),
+    [("ok", True), ("idle", True), ("sleeping", True), ("normal", True), ("error", False), (None, False)],
+)
+def test_a_healthy_disk(status: str | None, healthy: bool) -> None:  # parametrized
+    """A disk works when it records, and when the recorder spun it down."""
+    assert Disk(1, None, nas=False, status=status, capacity_mb=None, free_mb=None).healthy is healthy

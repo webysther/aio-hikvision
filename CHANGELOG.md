@@ -96,7 +96,8 @@ The parts it replaces leave as their replacement comes, without shims.
   one request when the device lists them all; `await hik.set_output(port, on=...)`.
   Level 2: `device.io` (`IO`: `ports()`, `states()`, `switch()`, `arm()`).
 - **The rest of the device**: `await hik.disks()` (`Disk`: local disks and NAS, their
-  status, capacity and free space), `await hik.reboot()`; at level 2,
+  status, capacity and free space; `disk.healthy` for one that works, idle and sleeping
+  disks too, as 0.1 had it), `await hik.reboot()`; at level 2,
   `device.system.protocols()` (`Protocol`: HTTP, HTTPS, RTSP… and their ports),
   `device.system.holidays()` and `set_holiday()` (`Holiday`),
   `device.events.alarm_servers()` and `set_alarm_server()` (`AlarmServer`, the
@@ -113,7 +114,9 @@ The parts it replaces leave as their replacement comes, without shims.
   writing the rest of its section back as the device has it; through the recorder for a
   camera it relays (`ImageProxy`). `privacy_mask()` and `set_privacy_mask()`.
 - **PTZ**: `await camera.presets()` (`Preset`), `goto()`, `move(pan=, tilt=, zoom=)` and
-  `stop()`; a camera without PTZ answers `Unsupported`.
+  `stop()`; a camera without PTZ answers `Unsupported`. `camera.step(direction)` nudges it
+  (half speed for half a second, then stop, as 0.1 did), and `Ptz.move_for(seconds, ...)`
+  stops the move even when it fails or is cancelled.
 - **The faults are names of the package**: `aiohikvision.BadCredentials`, `Unreachable`,
   `LockedOut`, `Forbidden`, `Unsupported`, `DeviceRejected`, `InsecureAuth`, `NotIsapi`.
 - **`HikvisionClient` and `Device`**: `await HikvisionClient(session).connect(host, user,

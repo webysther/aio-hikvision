@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from aiohikvision.behaviours import SearchClock
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument
-from aiohikvision.models.media import PtzCapability, Recording
+from aiohikvision.models.media import PTZ_DIRECTIONS, PtzCapability, Recording
 from aiohikvision.parsers.media import (
     DAYS,
     DOWNLOAD,
@@ -59,6 +60,10 @@ RECENT_SEARCH_SECONDS: Final = 90
 FULL_SEARCH_SECONDS: Final = 600
 """Seconds before refreshing the full span instead of only its newest minutes."""
 SEARCHES_KEPT: Final = 8
+STEP_SPEED: Final = 50
+"""The speed of a step of ``Ptz.step``, of -100 to 100: half, as the 0.1 buttons moved."""
+STEP_SECONDS: Final = 0.5
+"""How long a step of ``Ptz.step`` moves, as the 0.1 buttons did: a nudge, not a turn."""
 
 
 def basis_of(newest_end: datetime | None, now: datetime, wall: timedelta) -> bool | None:
@@ -432,3 +437,28 @@ class Ptz:
     async def stop(self, channel: int = 1) -> None:
         """Stop a channel's move."""
         await self.move(channel)
+
+    async def move_for(
+        self, seconds: float, channel: int = 1, *, pan: int = 0, tilt: int = 0, zoom: int = 0
+    ) -> None:
+        """Move a channel for ``seconds``, then stop it: also when the move fails or is cancelled.
+
+        A failing stop is not raised: it would hide why the move ended, and a camera told to
+        move again stops on the next stop.
+        """
+        try:
+            await self.move(channel, pan=pan, tilt=tilt, zoom=zoom)
+            await asyncio.sleep(seconds)
+        finally:
+            with contextlib.suppress(HikvisionError):
+                await self.stop(channel)
+
+    async def step(self, direction: str, channel: int = 1) -> None:
+        """Nudge a channel one step in a direction of ``PtzCapability.directions``.
+
+        It moves at ``STEP_SPEED`` for ``STEP_SECONDS``, then stops: one press of a button.
+        """
+        pan, tilt, zoom = PTZ_DIRECTIONS[direction]
+        await self.move_for(
+            STEP_SECONDS, channel, pan=pan * STEP_SPEED, tilt=tilt * STEP_SPEED, zoom=zoom * STEP_SPEED
+        )

@@ -273,6 +273,10 @@ class Camera:
         """Stop the camera's move."""
         await self._ptz().stop(self.channel)
 
+    async def step(self, direction: str) -> None:
+        """Nudge the camera one step: ``pan_left``, ``tilt_up``, ``zoom_in``… (``Ptz.step``)."""
+        await self._ptz().step(direction, self.channel)
+
     @property
     def _track(self) -> str:
         """The recordings of the camera: those of its main stream."""

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date  # the dataclasses read their annotations
+from typing import Final
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +40,10 @@ class AlarmServer:
     """``http`` or ``https``."""
 
 
+HEALTHY_DISK_STATUSES: Final = frozenset({"ok", "normal", "idle", "sleeping"})
+"""The statuses of a disk that works: recorders spin idle disks down (``idle``, ``sleeping``)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Disk:
     """A disk the device records on: a local one, or a NAS (``/ISAPI/ContentMgmt/Storage``)."""
@@ -50,6 +55,11 @@ class Disk:
     """As the device says it, in lower case: ``ok``, ``unformatted``, ``error``…"""
     capacity_mb: int | None
     free_mb: int | None
+
+    @property
+    def healthy(self) -> bool:
+        """Tell whether the disk works: idle and sleeping disks too (``HEALTHY_DISK_STATUSES``)."""
+        return self.status in HEALTHY_DISK_STATUSES
 
 
 @dataclass(frozen=True, slots=True)
