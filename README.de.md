@@ -27,9 +27,10 @@ Standardinstallation hat keine Abhängigkeiten:
 |---|---|---|
 | (keins) | nichts | die Datenmodelle, wie sich Geräte unterscheiden (`behaviours`), die Fehlerklassen |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `DoorStation`: die HTTP-API der Geräte |
-| `rtp` | noch nichts | RTP: das Mikrofon zur Türstation während eines Anrufs |
+| `rtp` | audioop-lts | RTP: das Mikrofon zur Türstation während eines Anrufs |
 | `sip` | `[rtp]`, aiosipua | die SIP-Anrufe von Türstationen |
 | `scrambling` | `[isapi]`, cryptography | verschlüsselte Program Streams von Aufzeichnungen |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | das Video eines Anrufs, mit aiortc empfangen (`VideoSource.AIORTC`; `VideoSource.PYAV` braucht nur PyAV); der RTP-Parser von aiortc (`RtpParser.AIORTC`) |
 | `all` | alles | |
 
 Wird ein Teil ohne sein Extra verwendet, löst er `MissingExtra` aus, und die Meldung

@@ -27,9 +27,10 @@ pip install "aiohikvision[isapi]"
 |---|---|---|
 | (нет) | ничего | модели данных, различия между устройствами (`behaviours`), ошибки |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `DoorStation`: HTTP API устройств |
-| `rtp` | пока ничего | RTP: микрофон на вызывную панель во время вызова |
+| `rtp` | audioop-lts | RTP: микрофон на вызывную панель во время вызова |
 | `sip` | `[rtp]`, aiosipua | SIP-вызовы вызывных панелей |
 | `scrambling` | `[isapi]`, cryptography | зашифрованные программные потоки (program stream) записей |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
 | `all` | всё | |
 
 Часть, используемая без своего extra, выбрасывает `MissingExtra`, где сказано, что

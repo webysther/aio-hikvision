@@ -281,6 +281,19 @@ KNOWN_RULES: Final[tuple[Rule, ...]] = (
             "aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed",
         ),
     ),
+    # Every video intercom device (deviceType VIS) gets 40 ms packets, as 0.1.x sent every door
+    # station (its PTIME): the one measured plays 20 ms ones slowly, and RFC 3551 lets a peer
+    # take 40 ms. The rule of the model measured stays, the more specific.
+    Rule(
+        Match(device_type="VIS"),
+        BehaviourPatch(talk_packet=PacketTime.MS_40),
+        Measured(
+            "DS-KD8003-IME1(B)",
+            "V3.7.3",
+            dt.date(2026, 11, 24),
+            "aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station",
+        ),
+    ),
     Rule(
         Match(model="SF-VI111", firmware=VersionRange.parse("==2.2.53")),
         BehaviourPatch(call_status=CallStatusRead.ALWAYS),

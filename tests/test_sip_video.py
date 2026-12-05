@@ -1,4 +1,4 @@
-"""The aiortc SIP-video session uses local RTP and RTCP sockets."""
+"""The SIP-video sessions (aiortc, and PyAV) use local RTP and RTCP sockets."""
 
 from __future__ import annotations
 
@@ -16,15 +16,13 @@ import pytest
 from aiortc.rtp import RTCP_PSFB_FIR, RTCP_PSFB_PLI, RtcpPacket, RtcpPsfbPacket
 
 from aiohikvision.media.webcodecs import DecoderConfig, VideoChunk
-from aiohikvision.sip.video import (
-    AiortcVideoCall,
+from aiohikvision.sip.video import AiortcVideoCall, _VideoRtcpProtocol, _VideoRtpProtocol
+from aiohikvision.sip.video_pyav import (
     PyAvVideoCall,
     _free_udp_pair,
     _RelayProtocol,
     _report_pyav_start,
     _settle_ready,
-    _VideoRtcpProtocol,
-    _VideoRtpProtocol,
 )
 
 if TYPE_CHECKING:
@@ -333,7 +331,7 @@ def test_pyav_relays_filter_hosts_and_payloads() -> None:
 def test_pyav_pair_fails_when_every_rtcp_port_is_busy(monkeypatch: pytest.MonkeyPatch) -> None:
     """Port-pair selection reports exhaustion instead of assuming adjacent ports are free."""
     monkeypatch.setattr(
-        "aiohikvision.sip.video.socket.socket",
+        "aiohikvision.sip.video_pyav.socket.socket",
         lambda *_args, **_kwargs: _BusyPortSocket(),
     )
     with pytest.raises(OSError, match="No free RTP/RTCP port pair"):
@@ -343,7 +341,7 @@ def test_pyav_pair_fails_when_every_rtcp_port_is_busy(monkeypatch: pytest.Monkey
 def test_pyav_pair_skips_the_last_udp_port(monkeypatch: pytest.MonkeyPatch) -> None:
     """The last UDP port cannot be the even RTP half of a pair."""
     monkeypatch.setattr(
-        "aiohikvision.sip.video.socket.socket",
+        "aiohikvision.sip.video_pyav.socket.socket",
         lambda *_args, **_kwargs: _MaxPortSocket(),
     )
     with pytest.raises(OSError, match="No free RTP/RTCP port pair"):
@@ -422,7 +420,7 @@ async def test_pyav_reader_delivers_packet_times_and_skips_empty_packets(
     def open_container(*_args: object, **_kwargs: object) -> _FakeContainer:
         return container
 
-    monkeypatch.setattr("aiohikvision.sip.video.av.open", open_container)
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", open_container)
     video._temporary = tempfile.TemporaryDirectory()
     loop = asyncio.get_running_loop()
     ready: asyncio.Future[None] = loop.create_future()
@@ -450,7 +448,7 @@ async def test_pyav_reader_reports_missing_stream_and_open_errors(
         lambda _item: None,
     )
     no_video = _FakeContainer([], has_video=False)
-    monkeypatch.setattr("aiohikvision.sip.video.av.open", lambda *_args, **_kwargs: no_video)
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", lambda *_args, **_kwargs: no_video)
     missing_ready: asyncio.Future[None] = loop.create_future()
     video._temporary = tempfile.TemporaryDirectory()
     video._read(Path("unused.sdp"), missing_ready, loop)
@@ -462,7 +460,7 @@ async def test_pyav_reader_reports_missing_stream_and_open_errors(
         error = OSError("SDP open failed")
         raise error
 
-    monkeypatch.setattr("aiohikvision.sip.video.av.open", fail_open)
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", fail_open)
     failed_ready: asyncio.Future[None] = loop.create_future()
     video._read(Path("unused.sdp"), failed_ready, loop)
     with pytest.raises(OSError, match="SDP open failed"):
@@ -475,7 +473,7 @@ async def test_pyav_reader_stops_before_forwarding_when_closed(
     """A closed reader stops at the next packet without delivering it."""
     loop = asyncio.get_running_loop()
     container = _FakeContainer([_FakePacket(b"\x00\x00\x00\x01\x65\x00")])
-    monkeypatch.setattr("aiohikvision.sip.video.av.open", lambda *_args, **_kwargs: container)
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", lambda *_args, **_kwargs: container)
     items: list[DecoderConfig | VideoChunk] = []
     video = PyAvVideoCall(
         "127.0.0.1",
@@ -496,7 +494,7 @@ async def test_pyav_reader_stops_before_forwarding_when_closed(
 async def test_pyav_fir_and_startup_future_helpers(caplog: pytest.LogCaptureFixture) -> None:
     """PyAV sends FIR feedback and settles/logs startup futures exactly once."""
     loop = asyncio.get_running_loop()
-    caplog.set_level(logging.WARNING, logger="aiohikvision.sip.video")
+    caplog.set_level(logging.WARNING, logger="aiohikvision.sip.video_pyav")
     capture = _DatagramCapture()
     video = PyAvVideoCall(
         "127.0.0.1",
@@ -546,7 +544,7 @@ async def test_pyav_fir_and_startup_future_helpers(caplog: pytest.LogCaptureFixt
 async def test_pyav_reader_logs_an_error_after_startup(caplog: pytest.LogCaptureFixture) -> None:
     """A demux error after startup is logged without changing the completed future."""
     loop = asyncio.get_running_loop()
-    caplog.set_level(logging.DEBUG, logger="aiohikvision.sip.video")
+    caplog.set_level(logging.DEBUG, logger="aiohikvision.sip.video_pyav")
     started = threading.Event()
     release = threading.Event()
     container = _FakeContainer(
@@ -566,7 +564,7 @@ async def test_pyav_reader_logs_an_error_after_startup(caplog: pytest.LogCapture
     def open_container(*_args: object, **_kwargs: object) -> _FakeContainer:
         return container
 
-    monkeypatch.setattr("aiohikvision.sip.video.av.open", open_container)
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", open_container)
     ready: asyncio.Future[None] = loop.create_future()
     reader = threading.Thread(target=video._read, args=(Path("unused.sdp"), ready, loop))
     reader.start()

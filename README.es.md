@@ -26,9 +26,10 @@ predeterminada no tiene ninguna dependencia:
 |---|---|---|
 | (ninguno) | nada | los modelos, en qué difieren los dispositivos (`behaviours`), los errores |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `DoorStation`: la API HTTP de los dispositivos |
-| `rtp` | nada por ahora | RTP: el micrófono hacia el videoportero durante una llamada |
+| `rtp` | audioop-lts | RTP: el micrófono hacia el videoportero durante una llamada |
 | `sip` | `[rtp]`, aiosipua | las llamadas SIP de los videoporteros |
 | `scrambling` | `[isapi]`, cryptography | los flujos de programa cifrados de las grabaciones |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | el vídeo de una llamada, recibido con aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` solo necesita PyAV); el lector RTP de aiortc (`RtpParser.AIORTC`) |
 | `all` | todo | |
 
 Una parte usada sin su extra lanza `MissingExtra`, que indica qué instalar.

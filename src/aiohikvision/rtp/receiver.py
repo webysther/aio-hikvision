@@ -19,6 +19,8 @@ from aiohikvision.rtp.packets import RtpPacket
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
 
+    from aiohikvision.rtp.packets import ParseRtp
+
 HALF_SEQUENCE = 0x8000
 """A sequence this far ahead or more is behind instead: the 16-bit counter wraps (RFC 3550)."""
 
@@ -47,10 +49,20 @@ class RtpReceiver:
     """The RTP packets of one payload type from a peer, in order, handed to a listener."""
 
     def __init__(
-        self, sources: Collection[str], payload_type: int, listener: Callable[[RtpPacket], None]
+        self,
+        sources: Collection[str],
+        payload_type: int,
+        listener: Callable[[RtpPacket], None],
+        *,
+        parse: ParseRtp = RtpPacket.parse,
     ) -> None:
-        """Hand on the packets of a payload type from the addresses of a peer."""
+        """Hand on the packets of a payload type from the addresses of a peer.
+
+        ``parse`` reads the datagrams: ``RtpParser.load()`` gives the one of an implementation
+        (:class:`~aiohikvision.rtp.packets.RtpParser`), the standard library's by default.
+        """
         self.payload_type = payload_type
+        self._parse = parse
         self.stats = ReceiverStats()
         self._sources = frozenset(sources)
         self._listener = listener
@@ -59,7 +71,7 @@ class RtpReceiver:
 
     def received(self, data: bytes, addr: tuple[str, int]) -> None:
         """Take a datagram of the socket of the call."""
-        packet = RtpPacket.parse(data)
+        packet = self._parse(data)
         if packet is None:
             self.stats.dropped[Dropped.NOT_RTP] += 1
             return

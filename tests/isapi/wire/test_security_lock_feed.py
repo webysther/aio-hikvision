@@ -47,9 +47,9 @@ def test_lockout_without_time_falls_back_to_half_an_hour() -> None:
         link._lock(faults.LockedOut("lock"))
         now[0] = 1799
         with pytest.raises(faults.LockedOut):
-            link._raise_if_blocked()
+            link.raise_if_blocked()
         now[0] = 1801
-        link._raise_if_blocked()
+        link.raise_if_blocked()
     assert link.blocked is None
 
 
@@ -60,7 +60,7 @@ def test_bad_credentials_block_stays() -> None:
         patch.object(link_module.time, "monotonic", lambda: 10**9),
         pytest.raises(faults.BadCredentials),
     ):
-        link._raise_if_blocked()
+        link.raise_if_blocked()
 
 
 def _part(name: bytes, body: bytes) -> bytes:

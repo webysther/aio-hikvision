@@ -39,8 +39,12 @@ isapi = [
   "yarl>=1.9",
 ]
 # G.711 on audioop-lts (Home Assistant ships it); live video on PyAV (FFmpeg)
-rtp = ["aiortc==1.17.0", "audioop-lts>=0.2.1"]
+rtp = ["audioop-lts>=0.2.1"]
 rtsp = ["av>=19"]
+# The video of a call, received with aiortc. It is pinned, as the library reaches into its
+# modules that are no public API (rtp, jitterbuffer, codecs.h264), and aiortc 1.17 requires
+# av>=14,<20: an extra of its own, so that the calls' sound does not hold PyAV back
+video = ["aiohikvision[rtp,rtsp]", "aiortc==1.17.0"]
 sip = [
   "aiohikvision[rtp]",
   # The library reaches into two private parts of aiosipua 0.7 (the method table of the
@@ -48,7 +52,7 @@ sip = [
   "aiosipua==0.7.1",
 ]
 scrambling = ["aiohikvision[isapi]", "cryptography>=42"]
-all = ["aiohikvision[isapi,rtp,rtsp,sip,scrambling]"]
+all = ["aiohikvision[isapi,rtp,rtsp,sip,video,scrambling]"]
 
 [project.urls]
 Homepage = "https://github.com/webysther/aio-hikvision"

@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import struct
+from typing import TYPE_CHECKING
 
 import pytest
 
-from aiohikvision import Dropped, RtpPacket, RtpReceiver
+from aiohikvision import Dropped, MissingExtra, RtpPacket, RtpParser, RtpReceiver
+
+if TYPE_CHECKING:
+    from aiohikvision.rtp.packets import ParseRtp
 
 DOOR = "192.0.2.10"
 PAYLOAD = bytes([0xFF]) * 320  # 40 ms of PCMU silence
@@ -27,9 +31,16 @@ def rtp(
     return struct.pack("!BBHII", first, second, sequence, sequence * 320, ssrc) + extra + payload
 
 
-def test_a_packet_is_read() -> None:
+@pytest.fixture(params=list(RtpParser))
+def parse(request: pytest.FixtureRequest) -> ParseRtp:
+    """Each implementation that reads RTP: they read every datagram alike."""
+    choice: RtpParser = request.param
+    return choice.load()
+
+
+def test_a_packet_is_read(parse: ParseRtp) -> None:
     """The header gives the payload type, sequence, timestamp, source and marker."""
-    packet = RtpPacket.parse(rtp(5, marker=True))
+    packet = parse(rtp(5, marker=True))
     assert packet == RtpPacket(0, 5, 1600, 7, marker=True, payload=PAYLOAD)
 
 
@@ -44,9 +55,9 @@ def test_a_packet_is_read() -> None:
         (rtp(1, b"abc\x00\x02", first=0xA0), b"abc"),
     ],
 )
-def test_what_follows_the_header_is_skipped(data: bytes, payload: bytes) -> None:
+def test_what_follows_the_header_is_skipped(parse: ParseRtp, data: bytes, payload: bytes) -> None:
     """Contributing sources, an extension and the padding are not the payload."""
-    packet = RtpPacket.parse(data)
+    packet = parse(data)
     assert packet is not None
     assert packet.payload == payload
 
@@ -58,11 +69,40 @@ def test_what_follows_the_header_is_skipped(data: bytes, payload: bytes) -> None
         rtp(1, first=0x40),  # version 1
         rtp(1, b"", first=0x90),  # an extension that is not there
         rtp(1, b"\x09", first=0xA0),  # more padding than payload
+        rtp(1, b"abc\x00", first=0xA0),  # padding that does not count itself
+        rtp(1, b"", first=0x82),  # contributing sources that are not there
+        rtp(1, b"\xbe\xde\x00\x02" + bytes(4), first=0x90),  # an extension cut short
     ],
 )
-def test_what_is_no_rtp(data: bytes) -> None:
+def test_what_is_no_rtp(parse: ParseRtp, data: bytes) -> None:
     """A datagram that is not RTP version 2, or is cut short, reads as nothing."""
-    assert RtpPacket.parse(data) is None
+    assert parse(data) is None
+
+
+def test_the_standard_library_is_the_default() -> None:
+    """Without a choice, the standard library reads: nothing more to install."""
+    assert RtpParser.STDLIB.load() == RtpPacket.parse
+    assert RtpParser("aiortc") is RtpParser.AIORTC  # stored as a string, read back
+
+
+def test_a_parser_not_installed_is_refused_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Choosing aiortc without [video] fails when chosen, not at the first packet."""
+    monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+    with pytest.raises(MissingExtra) as raised:
+        RtpParser.AIORTC.load()
+    assert raised.value.extra == "video"
+
+
+def test_the_receiver_reads_with_the_chosen_parser() -> None:
+    """The receiver hands on what its parser reads."""
+    heard: list[bytes] = []
+    receiver = RtpReceiver(
+        {DOOR}, 0, lambda packet: heard.append(packet.payload), parse=RtpParser.AIORTC.load()
+    )
+    receiver.received(rtp(1), (DOOR, 5004))
+    receiver.received(b"no rtp", (DOOR, 5004))
+    assert heard == [PAYLOAD]
+    assert receiver.stats.dropped == {Dropped.NOT_RTP: 1}
 
 
 def listen() -> tuple[RtpReceiver, list[bytes]]:

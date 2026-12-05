@@ -23,7 +23,8 @@ class PacketTime(CodedEnum):
     MS_20 = "20ms"
     """The default of RFC 3551."""
     MS_40 = "40ms"
-    """Door stations that play 20 ms packets slowly (DS-KD8003: docs/DEVICE_FINDINGS.md)."""
+    """Door stations (``deviceType`` VIS): the one measured plays 20 ms packets slowly
+    (DS-KD8003: docs/DEVICE_FINDINGS.md)."""
 
     @property
     def milliseconds(self) -> int:

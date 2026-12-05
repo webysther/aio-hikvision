@@ -100,11 +100,15 @@ src/aiohikvision/
                  CallServer and Call (ring, answer, reject, hang up; every
                  command names its call), profiles.py SipPeerProfile (how a
                  peer wants its calls, from its device's behaviours),
-                 messages.py
+                 messages.py; a call's video, imported only when received:
+                 video.py (aiortc) or video_pyav.py (PyAV only), chosen by
+                 video_options.py VideoSource, and call_video.py CallVideo
+                 (its viewers, call.watch(), as a LiveHub's)
   rtp/           pacing.py AudioSender: the microphone to a peer, G.711 in
                  the packets of its profile (40 ms for a DS-KD8003) on an
                  absolute clock, in bursts; receiver.py RtpReceiver: a peer's
-                 RTP of one payload type, in order (pure); packets.py RtpPacket
+                 RTP of one payload type, in order (pure); packets.py RtpPacket,
+                 RtpParser (what reads it: the standard library or aiortc)
   rtsp/          source.py: a stream read with PyAV in a thread (RTSP over TCP,
                  no probing, accounts scrubbed from FFmpeg's messages); live.py
                  LiveHub and LiveView: one session per stream shared by its
@@ -161,9 +165,10 @@ Each part is an extra, and the default install has no dependency:
 |---|---|---|
 | (none) | nothing | models, behaviours and rules, errors, digest |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `isapi`, `services`, `parsers` |
-| `rtp` | nothing yet | `rtp/` (a place for an optional accelerator) |
-| `rtsp` | `[rtp]` | the RTSP client (to come) |
+| `rtp` | audioop-lts | `rtp/`: RTP and G.711, the sound of calls |
+| `rtsp` | PyAV (av) | `rtsp/`: live video for browsers (`LiveHub`); `sip/video_pyav.py` |
 | `sip` | `[rtp]`, aiosipua | `sip/` |
+| `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
 | `scrambling` | `[isapi]`, cryptography | the program streams of `isapi.model.features.scrambling` |
 | `all` | everything | |
 

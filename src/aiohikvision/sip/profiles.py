@@ -15,10 +15,15 @@ if TYPE_CHECKING:
 class SipPeerProfile:
     """How a SIP peer wants its calls: today, the sound in each RTP packet sent to it."""
 
-    packet: PacketTime = PacketTime.MS_20
-    """20 ms (RFC 3551) unless its device plays those slowly, as a DS-KD8003 does."""
+    packet: PacketTime = PacketTime.MS_40
+    """40 ms unless told otherwise: the peers that call a ``CallServer`` are door stations, and
+    the one measured (a DS-KD8003) plays 20 ms packets slowly (``docs/DEVICE_FINDINGS.md``)."""
 
     @classmethod
     def of(cls, behaviours: Behaviours) -> SipPeerProfile:
-        """Return the profile of a device, from how it behaves (``talk_packet``)."""
+        """Return the profile of a device, from how it behaves (``talk_packet``).
+
+        A door station (``deviceType`` VIS) is 40 ms by a rule of the library; another device
+        has the 20 ms of RFC 3551 unless a rule or an override says otherwise.
+        """
         return cls(packet=behaviours.talk_packet)

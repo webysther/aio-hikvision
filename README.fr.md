@@ -27,9 +27,10 @@ l'installation par défaut n'a aucune dépendance :
 |---|---|---|
 | (aucun) | rien | les modèles, ce qui distingue les appareils (`behaviours`), les erreurs |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `DoorStation` : l'API HTTP des appareils |
-| `rtp` | rien pour l'instant | RTP : le micro vers le portier pendant un appel |
+| `rtp` | audioop-lts | RTP : le micro vers le portier pendant un appel |
 | `sip` | `[rtp]`, aiosipua | les appels SIP des portiers vidéo |
 | `scrambling` | `[isapi]`, cryptography | les flux de programme chiffrés des enregistrements |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le lecteur RTP d'aiortc (`RtpParser.AIORTC`) |
 | `all` | tout | |
 
 Une partie utilisée sans son extra lève `MissingExtra`, qui indique quoi installer.

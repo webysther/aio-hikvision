@@ -216,7 +216,7 @@ def event_xml(
     channel_xml = f"<channelID>{channel}</channelID>" if channel is not None else "<channelID/>"
     return (
         f'<?xml version="1.0" encoding="UTF-8"?>\n<EventNotificationAlert version="2.0" xmlns="{namespace}">\n'
-        f"<ipAddress>198.51.100.92</ipAddress>\n<macAddress>02:00:00:00:01:01</macAddress>\n{channel_xml}\n"
+        f"<ipAddress>198.51.100.92</ipAddress>\n<macAddress>00:00:5e:00:53:11</macAddress>\n{channel_xml}\n"
         f"<dateTime>{when}</dateTime>\n<activePostCount>1</activePostCount>\n"
         f"<eventType>{event_type}</eventType>\n<eventState>{state}</eventState>\n"
         f"<eventDescription>test</eventDescription>\n{extra}</EventNotificationAlert>\n"

@@ -9,6 +9,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import textwrap
+import types
 
 import pytest
 
@@ -96,7 +97,7 @@ def test_isapi_without_defusedxml() -> None:
 
 
 def test_rtp_needs_aiortc_and_audioop() -> None:
-    """RTP needs aiortc and audioop-lts (G.711); aiortc brings PyAV and cryptography."""
+    """RTP needs aiortc and audioop-lts (G.711) installed; aiortc brings PyAV and cryptography."""
     printed = run_without(
         [module for module in DEPENDENCIES if module not in {"aiortc", "audioop", "av", "cryptography"}],
         """
@@ -106,6 +107,56 @@ def test_rtp_needs_aiortc_and_audioop() -> None:
         """,
     )
     assert printed.split() == ["True", "Packetizer"]
+
+
+def test_calls_without_video_load_neither_aiortc_nor_pyav() -> None:
+    """The sound of a call and a CallServer without video import neither: only the video of a call does."""
+    printed = run_without(
+        [],
+        """
+        import aiohikvision
+        from aiohikvision.sip.calls import CallServer
+
+        def loaded():
+            names = {name.split(".")[0] for name, module in sys.modules.items() if module is not None}
+            return ",".join(sorted(names & {"aiortc", "av"})) or "-"
+
+        print(aiohikvision.RtpPacket.parse(b"") is None, aiohikvision.VideoAnswer.RECEIVE, loaded())
+        from aiohikvision.sip.video import AiortcVideoCall
+
+        print(AiortcVideoCall.__name__, loaded())
+        """,
+    )
+    assert printed.split() == ["True", "receive", "-", "AiortcVideoCall", "aiortc,av"]
+
+
+def test_the_call_video_with_pyav_needs_no_aiortc() -> None:
+    """VideoSource.PYAV needs PyAV only ([rtsp]): the integration of a door gets it without aiortc."""
+    printed = run_without(
+        ["aiortc"],
+        """
+        import aiohikvision
+        from aiohikvision.sip.calls import CallServer
+        from aiohikvision.sip.transport import Transport
+
+        server = CallServer(
+            Transport(local_addr=("127.0.0.1", 0)),
+            advertise="127.0.0.1",
+            video=aiohikvision.VideoAnswer.RECEIVE,
+            video_source=aiohikvision.VideoSource.PYAV,
+        )
+        from aiohikvision.sip.video_pyav import PyAvVideoCall
+        from aiohikvision.sip.call_video import CallVideo
+
+        print(PyAvVideoCall.__name__, CallVideo.__name__)
+        try:
+            transport = Transport(local_addr=("127.0.0.1", 0))
+            CallServer(transport, advertise="127.0.0.1", video=aiohikvision.VideoAnswer.RECEIVE)
+        except aiohikvision.MissingExtra as err:
+            print(err.extra)
+        """,
+    )
+    assert printed.split() == ["PyAvVideoCall", "CallVideo", "video"]
 
 
 def test_level_3_without_live_video() -> None:
@@ -141,7 +192,15 @@ def test_require_an_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     """An extra whose modules are installed is required silently; a missing one raises."""
     require("isapi")
     require("rtp")
+    require("video")
+    monkeypatch.setitem(sys.modules, "aiortc", None)
+    with pytest.raises(MissingExtra, match=r'pip install "aiohikvision\[video\]"'):
+        require("video")
     monkeypatch.setitem(sys.modules, "aiosipua", None)
+    with pytest.raises(MissingExtra, match=r'pip install "aiohikvision\[sip\]"'):
+        require("sip")
+    # A module whose import half failed is no module either
+    monkeypatch.setitem(sys.modules, "aiosipua", types.ModuleType("aiosipua"))
     with pytest.raises(MissingExtra, match=r'pip install "aiohikvision\[sip\]"'):
         require("sip")
     error = MissingExtra("sip", "aiosipua")

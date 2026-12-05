@@ -7,12 +7,13 @@ it:
 
 - ``aiohikvision[isapi]``: :class:`HikvisionClient` and :class:`Device`, the HTTP API of
   cameras, recorders and door stations (``aiohikvision.isapi``);
-- ``aiohikvision[rtp]``: aiortc RTP/RTCP, G.711 audio and H.264 video during calls
-    (``aiohikvision.rtp``);
+- ``aiohikvision[rtp]``: RTP and G.711, the sound of calls (``aiohikvision.rtp``);
 - ``aiohikvision[rtsp]``: the live video of the streams, for WebCodecs players, read with PyAV
-  (``aiohikvision.rtsp``: :class:`LiveHub`);
+  (``aiohikvision.rtsp``: :class:`LiveHub`), and the video of a call read with PyAV
+  (``VideoSource.PYAV``);
 - ``aiohikvision[sip]``: the SIP calls of door stations (``aiohikvision.sip``, see
   docs/ADR-0001-hybrid-call.md);
+- ``aiohikvision[video]``: the video of a call, received with aiortc (``VideoSource.AIORTC``);
 - ``aiohikvision[all]``: everything.
 """
 
@@ -63,7 +64,7 @@ if TYPE_CHECKING:
     from aiohikvision.patterns.events import EventMonitor
     from aiohikvision.patterns.hikvision import Camera, Hikvision, Kind, Supports, connect
     from aiohikvision.rtp.pacing import AudioSender, AudioSenderStats, Packetizer
-    from aiohikvision.rtp.packets import RtpPacket
+    from aiohikvision.rtp.packets import RtpPacket, RtpParser
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
     from aiohikvision.rtsp.live import LiveHub, LiveView, SessionBudget
     from aiohikvision.rtsp.source import RtspAuthFailed, RtspError, UnsupportedCodec
@@ -86,9 +87,9 @@ if TYPE_CHECKING:
     from aiohikvision.sip.profiles import SipPeerProfile
     from aiohikvision.sip.registrar import Registrar, Registration
     from aiohikvision.sip.transport import Transport, is_keepalive
-    from aiohikvision.sip.video import VideoAnswer, VideoSource
+    from aiohikvision.sip.video_options import VideoAnswer, VideoSource
 
-__version__ = "0.2.0b2"
+__version__ = "0.2.0b3"
 
 _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),
@@ -135,7 +136,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.services.intercom.talk", "isapi")
     ),
     **dict.fromkeys(("Dropped", "ReceiverStats", "RtpReceiver"), ("aiohikvision.rtp.receiver", "rtp")),
-    **dict.fromkeys(("RtpPacket",), ("aiohikvision.rtp.packets", "rtp")),
+    **dict.fromkeys(("RtpPacket", "RtpParser"), ("aiohikvision.rtp.packets", "rtp")),
     **dict.fromkeys(("AudioSender", "AudioSenderStats", "Packetizer"), ("aiohikvision.rtp.pacing", "rtp")),
     **dict.fromkeys(("LiveHub", "LiveView", "SessionBudget"), ("aiohikvision.rtsp.live", "rtsp")),
     **dict.fromkeys(
@@ -147,7 +148,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("Registrar", "Registration"), ("aiohikvision.sip.registrar", "sip")),
     **dict.fromkeys(("Transport", "is_keepalive"), ("aiohikvision.sip.transport", "sip")),
     **dict.fromkeys(("SipPeerProfile",), ("aiohikvision.sip.profiles", "sip")),
-    **dict.fromkeys(("VideoAnswer", "VideoSource"), ("aiohikvision.sip.video", "sip")),
+    **dict.fromkeys(("VideoAnswer", "VideoSource"), ("aiohikvision.sip.video_options", "sip")),
 }
 """The names of the parts behind an extra: their module, and the extra that installs what it needs."""
 
@@ -240,6 +241,7 @@ __all__ = [
     "Registration",
     "Resolved",
     "RtpPacket",
+    "RtpParser",
     "RtpReceiver",
     "RtspAuthFailed",
     "RtspError",

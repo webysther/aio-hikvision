@@ -28,6 +28,10 @@ with the delay of HLS.
   what it drops, by why. It has no jitter buffer: the player has one.
 - **`RtpPacket`** reads a datagram (RFC 3550): the contributing sources, the header extension
   and the padding are skipped.
+- **What reads it is a choice** (`CallServer(rtp_parser=...)`, an `RtpParser`): the standard
+  library by default, which needs nothing beyond `[rtp]`, or aiortc's parser (`[video]`), which
+  imports PyAV with it. Both give the same `RtpPacket`, and the tests run each case through both.
+  A parser that is not installed refuses the `CallServer` at once.
 
 ## Evidence (docs/DEVICE_FINDINGS.md, 2026-11-24)
 

@@ -4,7 +4,7 @@
 <deviceID>TESTDEVICEID</deviceID>
 <model>DS-0000NVR-T8</model>
 <serialNumber>TESTSERIAL101</serialNumber>
-<macAddress>02:00:00:00:01:01</macAddress>
+<macAddress>00:00:5e:00:53:11</macAddress>
 <firmwareVersion>V1.0.0</firmwareVersion>
 <firmwareReleasedDate>build 260101</firmwareReleasedDate>
 <encoderVersion>V1.0</encoderVersion>

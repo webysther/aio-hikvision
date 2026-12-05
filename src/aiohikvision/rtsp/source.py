@@ -40,7 +40,13 @@ VIDEO_CODECS: Final = frozenset({"h264", "hevc", "mjpeg"})
 """What a browser decodes: H.264 and H.265 with WebCodecs, MJPEG as JPEG pictures."""
 AUDIO_CODECS: Final = {"pcm_mulaw": "ulaw", "pcm_alaw": "alaw", "aac": "mp4a.40.2", "opus": "opus"}
 """The sound WebCodecs decodes, by FFmpeg's name; G.722, G.726 and MP2 are left out."""
-_ACCOUNT: Final = re.compile(r"(?<=://)[^/@\s'\"]*@")
+_ACCOUNT: Final = re.compile(r"(?<=://)[^/\s]*@")
+"""The account of an address: everything from ``://`` to the last ``@`` before its path.
+
+Greedy, and blind to quotes: FFmpeg's messages quote the address with ``'``, or with ``"``
+when it holds a ``'`` (Python's ``repr``), and a password may hold either, or an ``@`` of
+its own when the address was not percent-encoded. Only a ``/`` or a space ends it, as they end
+the host of an address."""
 
 
 class RtspError(HikvisionError):
@@ -99,7 +105,11 @@ def without_account(url: str) -> str:
 
 
 def scrub(message: str) -> str:
-    """Take every account out of the addresses in a message."""
+    """Take every account out of the addresses in a message.
+
+    Whatever the password holds (quotes, ``@``, ``:``, escapes), up to the last ``@`` before the
+    host; a password with a raw ``/`` or space is no address FFmpeg opens.
+    """
     return _ACCOUNT.sub("", message)
 
 

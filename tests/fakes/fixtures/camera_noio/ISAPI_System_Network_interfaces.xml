@@ -82,7 +82,7 @@
 
 <Link version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
 
-<MACAddress>02:00:00:00:ff:01</MACAddress>
+<MACAddress>00:00:5e:00:53:ff</MACAddress>
 
 <autoNegotiation>true</autoNegotiation>
 

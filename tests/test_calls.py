@@ -20,7 +20,9 @@ from aiohikvision import (
     CallState,
     DecoderConfig,
     EndReason,
+    MissingExtra,
     Registrar,
+    RtpParser,
     Transport,
     VideoAnswer,
     VideoChunk,
@@ -36,7 +38,7 @@ from aiohikvision.sip.calls import (
 from aiohikvision.sip.profiles import SipPeerProfile
 from aiohikvision.sip.video import AiortcVideoCall
 from tests.fakes import FULL_OFFER, FakeDoorStation
-from tests.fakes.door import G711_OFFER
+from tests.fakes.door import G711_OFFER, FakeCall
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -165,6 +167,50 @@ async def test_the_door_hangs_up(server: Server, door: FakeDoorStation) -> None:
     await until(lambda: call.state is CallState.ENDED)
     assert call.end_reason is EndReason.DOOR_HUNG_UP
     await until(lambda: call.microphone is None)
+
+
+async def test_the_door_hangs_up_while_we_do(
+    server: Server, door: FakeDoorStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A BYE that comes while our hang-up closes the media: one ended, ours, said once."""
+    fake = door.call("REDACTED")
+    await until(lambda: server.calls.current(HOST) is not None)
+    call = server.call()
+    await server.calls.answer(call.id)
+    await fake.answered()
+    closing = asyncio.Event()
+    release = asyncio.Event()
+    close = AudioSender.close
+
+    async def slow_close(sender: AudioSender) -> None:
+        closing.set()
+        await release.wait()
+        await close(sender)
+
+    monkeypatch.setattr(AudioSender, "close", slow_close)
+    hanging_up = asyncio.create_task(server.calls.hangup(call.id))
+    await asyncio.wait_for(closing.wait(), 2)
+    assert call.state is CallState.ENDED  # before the media closed
+    incoming = call._incoming
+    assert incoming is not None
+    server.calls._on_bye(incoming, incoming.invite)
+    release.set()
+    await hanging_up
+    assert call.end_reason is EndReason.HUNG_UP
+    ended = [change for change in server.changes if change[1] is CallState.ENDED]
+    assert ended == [(call.id, CallState.ENDED, EndReason.HUNG_UP)]
+
+
+async def test_a_door_without_a_profile_gets_40_ms(server: Server, door: FakeDoorStation) -> None:
+    """A door the server has no profile of still gets 40 ms packets, as 0.1.x sent every door."""
+    server.calls.profiles.clear()
+    fake = door.call("REDACTED")
+    await until(lambda: server.calls.current(HOST) is not None)
+    await server.calls.answer(server.call().id)
+    await fake.answered()
+    assert fake.answer is not None
+    assert fake.answer.audio is not None
+    assert fake.answer.audio.attributes.get("ptime") == ["40"]
 
 
 async def test_the_visitor_gives_up(server: Server, door: FakeDoorStation) -> None:
@@ -475,10 +521,24 @@ async def test_server_start_with_fixed_port_and_waits_for_media_tasks(
     assert server.current(HOST) is None
 
 
-async def test_video_callback_removed_before_answer_leaves_audio_only() -> None:
-    """If the video consumer has gone away, the call still answers with audio."""
-    server = Server(video=VideoAnswer.RECEIVE)
-    server.calls._on_video = None
+async def send_pictures(fake: FakeCall, done: Callable[[], bool]) -> None:
+    """Send the door's H.264 (SPS, PPS, a key picture) until ``done``."""
+    sequence = timestamp = 0
+    async with asyncio.timeout(3):
+        while not done():
+            for payload in (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"):
+                sequence += 1
+                marker = 0x80 if payload[0] == 0x65 else 0
+                fake.send_video(struct.pack("!BBHII", 0x80, 96 | marker, sequence, timestamp, 7) + payload)
+            timestamp += 3000
+            await asyncio.sleep(0.01)
+
+
+@pytest.mark.parametrize("video_source", list(VideoSource))
+async def test_the_call_video_is_watched(video_source: VideoSource) -> None:
+    """call.watch() reads the call's video as a stream's viewer does, and ends with the call."""
+    server = Server(video_source=video_source)
+    server.calls._on_video = None  # the viewers are enough
     await server.calls.start()
     door = FakeDoorStation(HOST)
     await door.start(server.address)
@@ -486,11 +546,94 @@ async def test_video_callback_removed_before_answer_leaves_audio_only() -> None:
         fake = door.call("REDACTED")
         await until(lambda: server.calls.current(HOST) is not None)
         call = server.call()
-        await server.calls.answer(call.id)
+        with pytest.raises(CallError, match="no video"):
+            call.watch()
+        await server.calls.answer(call.id, video=VideoAnswer.RECEIVE)
         await fake.answered()
         assert fake.answer is not None
+        assert fake.answer.video is not None
+        assert fake.answer.video.port > 0
+        assert call.receives_video
+
+        read: list[object] = []
+        async with call.watch() as view:
+            sending = asyncio.create_task(send_pictures(fake, lambda: len(read) >= 2))
+            async for item in view:
+                read.append(item)
+                if len(read) == 2:
+                    break
+            await sending
+        assert isinstance(read[0], DecoderConfig)
+        assert isinstance(read[1], VideoChunk)
+        assert read[1].keyframe
+
+        # A viewer that comes later starts from the last key picture
+        late = call.watch(max_lag=5)
+        async with late:
+            assert isinstance(await anext(late), DecoderConfig)
+            await server.calls.hangup(call.id)
+            replayed = [item async for item in late]
+        assert replayed
+        assert isinstance(replayed[0], VideoChunk)
+        assert replayed[0].keyframe
+        assert not call.receives_video
+        with pytest.raises(CallError):
+            call.watch()
+    finally:
+        await door.stop()
+        await server.calls.stop()
+
+
+@pytest.mark.parametrize(
+    ("default", "asked", "expected"),
+    [
+        (VideoAnswer.NONE, VideoAnswer.RECEIVE, True),
+        (VideoAnswer.RECEIVE, VideoAnswer.NONE, False),
+        (VideoAnswer.NONE, None, False),
+    ],
+)
+async def test_the_video_is_asked_for_per_call(
+    default: VideoAnswer, asked: VideoAnswer | None, expected: bool
+) -> None:
+    """A server without video answers one call with it; one with video answers one without."""
+    server = Server(video=default)
+    await server.calls.start()
+    door = FakeDoorStation(HOST)
+    await door.start(server.address)
+    try:
+        fake = door.call("REDACTED")
+        await until(lambda: server.calls.current(HOST) is not None)
+        call = server.call()
+        await server.calls.answer(call.id, video=asked)
+        await fake.answered()
+        assert fake.answer is not None
+        received = fake.answer.video is not None and fake.answer.video.port > 0
+        assert (received, call.receives_video) == (expected, expected)
+    finally:
+        await door.stop()
+        await server.calls.stop()
+
+
+async def test_a_video_that_cannot_start_leaves_the_call_answered(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Without what the video source needs, the call is answered with its sound only."""
+    server = Server()
+    await server.calls.start()
+    door = FakeDoorStation(HOST)
+    await door.start(server.address)
+    try:
+        fake = door.call("REDACTED")
+        await until(lambda: server.calls.current(HOST) is not None)
+        call = server.call()
+        monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+        await server.calls.answer(call.id, video=VideoAnswer.RECEIVE)
+        await fake.answered()
+        assert call.state is CallState.ANSWERED
+        assert not call.receives_video
+        assert fake.answer is not None
         assert fake.answer.video is None or fake.answer.video.port == 0
-        assert call._video is None
+        assert "answered without its video" in caplog.text
     finally:
         await door.stop()
         await server.calls.stop()
@@ -621,14 +764,24 @@ async def test_unavailable_video_format_answers_audio_only() -> None:
         await server.calls.stop()
 
 
-def test_call_server_requires_a_video_callback_when_video_is_enabled() -> None:
-    """A video stream without an item consumer is rejected at construction."""
-    with pytest.raises(ValueError, match="on_video is required"):
+@pytest.mark.parametrize(
+    ("video_source", "extra"), [(VideoSource.AIORTC, "video"), (VideoSource.PYAV, "rtsp")]
+)
+def test_a_video_source_not_installed_refuses_the_server(
+    monkeypatch: pytest.MonkeyPatch, video_source: VideoSource, extra: str
+) -> None:
+    """Receiving every call's video with a source that is not installed fails at once."""
+    assert video_source.extra == extra
+    assert VideoSource(video_source.value) is video_source  # stored as a string, read back
+    monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+    with pytest.raises(MissingExtra) as raised:
         CallServer(
             Transport(local_addr=(HOST, 0), allowed_hosts={HOST}),
             advertise=HOST,
             video=VideoAnswer.RECEIVE,
+            video_source=video_source,
         )
+    assert raised.value.extra == extra
 
 
 async def test_stop_handles_calls_without_incoming_dialogs() -> None:
@@ -780,8 +933,12 @@ async def test_stale_sip_callbacks_and_message_without_lock_are_ignored(
     assert call.ended_at == ended_at
 
 
-async def test_the_door_sound_is_handed_on() -> None:
-    """With on_audio the answer asks for the door's RTP, and its G.711 payloads come in order."""
+@pytest.mark.parametrize("rtp_parser", list(RtpParser))
+async def test_the_door_sound_is_handed_on(rtp_parser: RtpParser) -> None:
+    """With on_audio the answer asks for the door's RTP, and its G.711 payloads come in order.
+
+    Whichever implementation reads the RTP.
+    """
     heard: list[tuple[str, bytes]] = []
     transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
     calls = CallServer(
@@ -789,7 +946,9 @@ async def test_the_door_sound_is_handed_on() -> None:
         advertise=HOST,
         rtp_host=HOST,
         on_audio=lambda call, payload: heard.append((call.id, payload)),
+        rtp_parser=rtp_parser,
     )
+    assert calls.rtp_parser is rtp_parser
     await calls.start()
     udp = transport._udp_transport
     assert udp is not None
@@ -822,3 +981,11 @@ async def test_the_door_sound_is_handed_on() -> None:
     finally:
         await door.stop()
         await calls.stop()
+
+
+def test_a_parser_not_installed_refuses_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A call server whose RTP parser is not installed is not built: no call would be heard."""
+    monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+    transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
+    with pytest.raises(MissingExtra):
+        CallServer(transport, advertise=HOST, rtp_parser=RtpParser.AIORTC)

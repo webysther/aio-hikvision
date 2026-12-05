@@ -20,9 +20,10 @@ pip install "aiohikvision[isapi]"
 |---|---|---|
 | （无） | 无 | 数据模型、设备之间的差异（`behaviours`）、错误类型 |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`、`Device`、`DoorStation`：设备的 HTTP API |
-| `rtp` | 暂无 | RTP：通话期间把麦克风的声音送到门口机 |
+| `rtp` | audioop-lts | RTP：通话期间把麦克风的声音送到门口机 |
 | `sip` | `[rtp]`, aiosipua | 门口机的 SIP 通话 |
 | `scrambling` | `[isapi]`, cryptography | 录像的加密节目流（program stream） |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`） |
 | `all` | 全部 | |
 
 在没有安装对应 extra 的情况下使用某个部分，会抛出 `MissingExtra`，它会告诉你需要安装什么。

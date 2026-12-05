@@ -41,7 +41,7 @@
 </Zeroconf>
 </Discovery>
 <Link>
-<MACAddress>02:00:00:00:ff:01</MACAddress>
+<MACAddress>00:00:5e:00:53:ff</MACAddress>
 <autoNegotiation>true</autoNegotiation>
 <speed>0</speed>
 <duplex>half</duplex>

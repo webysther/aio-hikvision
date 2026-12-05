@@ -207,10 +207,14 @@ class Camera:
 
         Enter it and read it: a ``DecoderConfig``, then H.264 pictures (``VideoChunk``) and,
         with ``audio``, its G.711 sound (``AudioChunk``), as a browser's WebCodecs take them.
-        Viewers of a stream share one RTSP session.
+        Viewers of a stream share one RTSP session. When the device refuses the account, the
+        device's link stops (``BadCredentials``) until it is replaced, so that no player nor
+        request tries it again.
         """
         stream_id = self._id(stream)
-        return self._live.hub.view(lambda: self.streaming.rtsp_url(stream_id), audio=audio)
+        return self._live.hub.view(
+            lambda: self.streaming.rtsp_url(stream_id), audio=audio, on_refused=self.streaming.rtsp_refused
+        )
 
     @property
     def hub(self) -> LiveHub:

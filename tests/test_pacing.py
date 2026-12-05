@@ -214,6 +214,7 @@ async def test_twenty_millisecond_packets(collector: tuple[Collector, tuple[str,
 
 
 def test_the_profile_of_a_peer() -> None:
-    """A peer gets RFC 3551's 20 ms, unless its device behaves otherwise."""
-    assert SipPeerProfile().packet is PacketTime.MS_20
+    """A peer without a profile is a door station: 40 ms; a device's profile follows its behaviours."""
+    assert SipPeerProfile().packet is PacketTime.MS_40
     assert SipPeerProfile.of(Behaviours(talk_packet=PacketTime.MS_40)).packet is PacketTime.MS_40
+    assert SipPeerProfile.of(Behaviours()).packet is PacketTime.MS_20

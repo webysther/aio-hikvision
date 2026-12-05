@@ -9,7 +9,7 @@ import pytest
 from aiohttp import web
 
 from aiohikvision import Device
-from aiohikvision.isapi.wire.faults import DeviceRejected
+from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.streaming import (
@@ -115,6 +115,51 @@ async def test_a_picture_of_a_stream(serve: Serve, session: aiohttp.ClientSessio
         await streaming.snapshot()
 
 
+async def test_a_device_error_is_asked_again(
+    serve: Serve, session: aiohttp.ClientSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``statusCode`` 3 with ``subStatusCode`` (a ``DeviceRejected`` of the link) is asked once more."""
+    monkeypatch.setattr("aiohikvision.services.streaming.SNAPSHOT_RETRY_DELAY", 0)
+    fake = FakeIsapiDevice("door_station")
+    streaming = await streaming_of(serve, session, fake)
+    failing = (
+        "<ResponseStatus><statusCode>3</statusCode><statusString>Device Error</statusString>"
+        "<subStatusCode>deviceError</subStatusCode></ResponseStatus>"
+    )
+    attempts = 0
+
+    def busy_once(method: str, body: str) -> web.StreamResponse:
+        nonlocal attempts
+        assert (method, body) == ("GET", "")
+        attempts += 1
+        if attempts == 1:
+            return web.Response(text=failing)
+        return web.Response(body=b"\xff\xd8\xff\xe0fakejpeg\xff\xd9", content_type="image/jpeg")
+
+    fake.responders["/ISAPI/Streaming/channels/101/picture"] = busy_once
+    assert (await streaming.snapshot()).startswith(b"\xff\xd8")
+    assert attempts == 2
+    fake.responders.pop("/ISAPI/Streaming/channels/101/picture")
+    picture = "/ISAPI/Streaming/channels/101/picture"
+    fake.overrides[picture] = (200, failing)
+    fake.overrides["/ISAPI/ContentMgmt/StreamingProxy/channels/101/picture"] = (404, "")
+    asked = len(fake.requests)
+    with pytest.raises(DeviceRejected) as rejected:
+        await streaming.snapshot()
+    assert rejected.value.status_code == 3
+    assert rejected.value.sub_status == "deviceError"
+    assert [path for _, path in fake.requests[asked:]].count(picture) == 2  # once more, not again
+    # Another refusal is not asked again
+    fake.overrides[picture] = (
+        200,
+        "<ResponseStatus><statusCode>4</statusCode><subStatusCode>invalidContent</subStatusCode></ResponseStatus>",
+    )
+    asked = len(fake.requests)
+    with pytest.raises(DeviceRejected):
+        await streaming.snapshot()
+    assert [path for _, path in fake.requests[asked:]].count(picture) == 1
+
+
 async def test_the_rtsp_address(serve: Serve, session: aiohttp.ClientSession) -> None:
     """The RTSP address carries the account, encoded, on the port the device says."""
     fake = FakeIsapiDevice("door_station", password="p@ss:w/rd")
@@ -123,6 +168,24 @@ async def test_the_rtsp_address(serve: Serve, session: aiohttp.ClientSession) ->
         await streaming.rtsp_url() == "rtsp://operator:p%40ss%3Aw%2Frd@127.0.0.1:554/Streaming/Channels/101"
     )
     assert await streaming.rtsp_url("102", credentials=False) == "rtsp://127.0.0.1:554/Streaming/Channels/102"
+
+
+async def test_an_account_rtsp_refused(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """RTSP refusing the account stops the link: no address with it, no request, until it is replaced."""
+    fake = FakeIsapiDevice("door_station")
+    streaming = await streaming_of(serve, session, fake)
+    await streaming.rtsp_port()  # read once, before
+    streaming.rtsp_refused(RuntimeError("rtsp://127.0.0.1:554/Streaming/Channels/101 refused the account"))
+    assert isinstance(streaming.link.blocked, BadCredentials)
+    asked = len(fake.requests)
+    with pytest.raises(BadCredentials):
+        await streaming.rtsp_url()
+    with pytest.raises(BadCredentials):
+        await streaming.streams()
+    assert len(fake.requests) == asked  # nothing reached the device
+    assert await streaming.rtsp_url(credentials=False) == "rtsp://127.0.0.1:554/Streaming/Channels/101"
+    streaming.link.replace_credentials(fake.username, fake.password)
+    assert (await streaming.rtsp_url()).startswith(f"rtsp://{fake.username}:")
 
 
 async def test_a_device_without_streams(serve: Serve, session: aiohttp.ClientSession) -> None:

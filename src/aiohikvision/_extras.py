@@ -7,7 +7,7 @@ that needs more says so when it is imported, with :class:`~aiohikvision.errors.M
 
 from __future__ import annotations
 
-import importlib
+import importlib.util
 from typing import Final
 
 from aiohikvision.errors import MissingExtra
@@ -17,8 +17,9 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     # is read by a guarded parser that refuses DTDs (isapi.wire.xmlview). Home Assistant does
     # not ship it, and checks only the version of a requirement, not its extras.
     "isapi": ("aiohttp", "yarl"),
-    "rtp": ("aiortc", "audioop"),
+    "rtp": ("audioop",),
     "rtsp": ("av",),
+    "video": ("aiortc", "av"),
     "sip": ("aiosipua",),
     "scrambling": ("cryptography",),
 }
@@ -26,9 +27,15 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
 
 
 def require(extra: str) -> None:
-    """Raise :class:`MissingExtra` when a module of the extra is not installed."""
+    """Raise :class:`MissingExtra` when a module of the extra is not installed.
+
+    The modules are found, not imported: a part imports what it uses when it uses it (aiortc,
+    and PyAV with it, only for the video of a call).
+    """
     for module in EXTRAS[extra]:
         try:
-            importlib.import_module(module)
-        except ImportError as err:
+            found = importlib.util.find_spec(module)
+        except (ImportError, ValueError) as err:
             raise MissingExtra(extra, module) from err
+        if found is None:
+            raise MissingExtra(extra, module)

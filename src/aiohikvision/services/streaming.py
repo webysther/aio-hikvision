@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 from yarl import URL
@@ -25,6 +26,14 @@ JPEG_START: Final = b"\xff\xd8"
 
 SNAPSHOT_RETRY_STATUS_CODE: Final = 3
 """``statusCode`` a device can return while it is momentarily unable to take a picture."""
+
+SNAPSHOT_RETRY_DELAY: Final = 0.3
+"""Seconds before asking for the picture again after ``statusCode`` 3 ("Device Error").
+
+The device said it cannot take a picture now (its encoder busy, as when a stream starts):
+asked again at once it tends to answer the same. A few hundred milliseconds is short next to
+the link's timeout of a request, and a snapshot waits for it only when the device failed.
+"""
 
 STREAMING_PROXY: Final = "/ISAPI/ContentMgmt/StreamingProxy/channels"
 """The channels a recorder relays from its cameras; their picture when a channel has none of its own."""
@@ -87,15 +96,23 @@ class Streaming:
             return None
 
     async def _picture(self, path: str) -> Reply:
-        """Read a picture, retrying the transient ISAPI result some cameras send.
+        """Read a picture, asking once more after the transient ISAPI result some cameras send.
 
-        The response is HTTP 200, so the link correctly leaves it to this picture-specific
-        operation instead of treating every ISAPI ``statusCode`` 3 as retryable.
+        Some answer HTTP 200 with a ``ResponseStatus`` of ``statusCode`` 3: with a
+        ``subStatusCode`` (``deviceError``) the link raises it as :class:`DeviceRejected`,
+        without one it hands the document on. Either is retried here, once, and only for a
+        picture: the link does not take every ``statusCode`` 3 as retryable.
         """
-        reply = await self.link.read_bytes(path)
-        if read_status(reply.text).status_code == SNAPSHOT_RETRY_STATUS_CODE:
-            return await self.link.read_bytes(path)
-        return reply
+        try:
+            reply = await self.link.read_bytes(path)
+        except DeviceRejected as err:
+            if err.status_code != SNAPSHOT_RETRY_STATUS_CODE:
+                raise
+        else:
+            if read_status(reply.text).status_code != SNAPSHOT_RETRY_STATUS_CODE:
+                return reply
+        await asyncio.sleep(SNAPSHOT_RETRY_DELAY)
+        return await self.link.read_bytes(path)
 
     async def rtsp_port(self) -> int:
         """Return the RTSP port of the device (554 unless it says another), read once."""
@@ -107,8 +124,12 @@ class Streaming:
         """Return the RTSP address of a stream, its sound with it.
 
         With ``credentials`` (the default) the account is in the address, as players need it:
-        keep that address out of logs.
+        keep that address out of logs. It raises the link's block (``BadCredentials``,
+        ``LockedOut``) instead of handing out an account the device refused: a player would
+        try it again, and the device locks it after a few.
         """
+        if credentials:
+            self.link.raise_if_blocked()
         username, password = self.link.credentials if credentials else (None, None)
         return str(
             URL.build(
@@ -120,6 +141,15 @@ class Streaming:
                 path=f"/Streaming/Channels/{_id(stream).isapi}",
             )
         )
+
+    def rtsp_refused(self, error: Exception) -> None:
+        """Take the refusal of the account by the device's RTSP: the link stops, as for ISAPI.
+
+        Give it to a player of :meth:`rtsp_url` (``LiveHub.view(on_refused=...)``): from then
+        on :meth:`rtsp_url` and every request raise ``BadCredentials`` until the account is
+        replaced (``link.replace_credentials``).
+        """
+        self.link.refuse_credentials(f"RTSP refused the account: {error}")
 
     async def sessions(self) -> int | None:
         """Return how many clients stream from the device now; None when it does not say.

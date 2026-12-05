@@ -5,7 +5,10 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
+import av
+import av.error
 import pytest
+from yarl import URL
 
 from aiohikvision import (
     AudioChunk,
@@ -232,12 +235,42 @@ async def test_the_budget_of_sessions(camera: FakeRtspServer) -> None:
 async def test_a_wrong_password_is_tried_once(camera: FakeRtspServer) -> None:
     """A refused account is not tried again (a device locks it after a few), and is not said."""
     hub = LiveHub()
-    async with hub.view(camera.url().replace(camera.password, "wrong")) as view:
+    wrong = camera.url().replace(camera.password, "wrong")
+    async with hub.view(wrong) as view:
         with pytest.raises(RtspAuthFailed) as refused:
             await read(view, 1)
     assert camera.failed_logins == 1
     assert "wrong" not in str(refused.value)
     assert refused.value.translation_key == "bad_credentials"
+    # Every viewer after it, of any stream of that account, is refused without a login
+    for _ in range(3):
+        with pytest.raises(RtspAuthFailed):
+            async with hub.view(wrong):
+                pass
+    assert camera.failed_logins == 1
+    assert not hub.streams
+    # Another account is another address: it is tried
+    async with hub.view(camera.url()):
+        await until(lambda: camera.playing)
+    assert camera.failed_logins == 1
+    await hub.close()
+
+
+async def test_a_refusal_handed_to_its_caller(camera: FakeRtspServer) -> None:
+    """With ``on_refused`` the caller takes the refusal (it stops giving the address): the hub forgets it."""
+    hub = LiveHub()
+    wrong = camera.url().replace(camera.password, "wrong")
+    refusals: list[RtspAuthFailed] = []
+    async with hub.view(wrong, on_refused=refusals.append) as view, hub.view(wrong) as other:
+        for viewer in (view, other):
+            with pytest.raises(RtspAuthFailed):
+                await read(viewer, 1)
+    assert len(refusals) == 1  # one session, one login, one refusal
+    assert camera.failed_logins == 1
+    async with hub.view(wrong, on_refused=refusals.append) as view:
+        with pytest.raises(RtspAuthFailed):
+            await read(view, 1)
+    assert (len(refusals), camera.failed_logins) == (2, 2)
     await hub.close()
 
 
@@ -348,6 +381,86 @@ async def test_every_codec_a_browser_decodes(
     await hub.close()
 
 
+async def test_a_closing_session_is_not_joined(camera: FakeRtspServer) -> None:
+    """A viewer that comes while a session closes opens a new one; the closing one counts in the budget."""
+    hub = LiveHub(idle=0, budget=SessionBudget(1))
+    async with hub.view(camera.url()):
+        await until(lambda: camera.playing)
+    # Stopped, but its thread waits for the next packet, which the quiet camera does not send
+    await until(lambda: not hub.streams)
+    assert len(camera.playing) == 1
+    with pytest.raises(SessionsExhausted):
+        async with hub.view(camera.url("/Streaming/Channels/102")):
+            pass
+    await camera.picture(key=True)  # the closing session sees it stopped, and tears down
+    await camera.flush()
+    await until(lambda: "TEARDOWN" in camera.methods())
+    async with hub.view(camera.url()) as view:
+        await until(lambda: len(camera.playing) == 1 and len(camera.players) == 2)
+        await camera.picture(key=True)
+        await camera.flush()
+        assert kinds(await read(view, 2)) == ["config", "key"]
+        assert hub.streams == (view.stream,)
+    await hub.close()
+
+
+async def test_a_session_whose_reading_ended(camera: FakeRtspServer) -> None:
+    """Between the end of its reading and the end of its task, a session is not joined either."""
+    hub = LiveHub()
+    async with hub.view(camera.url()) as first:
+        await until(lambda: camera.playing)
+        (session,) = hub._sessions.values()  # the moment the reading thread ends
+        session.stop.set()
+        assert not hub.streams
+        async with hub.view(camera.url()) as second:
+            assert hub._sessions[second.stream or ""] is not session
+            await camera.picture(key=True)  # the first session's thread ends
+            await camera.flush()
+            assert video(await read_all(first)) == []
+            assert hub.streams == (second.stream,)
+    await hub.close()
+
+
+async def test_a_refusal_while_the_session_ends(camera: FakeRtspServer) -> None:
+    """A refusal the reading thread saw, before its task ends, is raised to a viewer of that account."""
+    hub = LiveHub()
+    async with hub.view(camera.url()):
+        await until(lambda: camera.playing)
+        (session,) = hub._sessions.values()
+        # What the reading thread does when the device refuses the account
+        session.refused = RtspAuthFailed("refused")
+        session.finished = True
+        session.stop.set()
+        with pytest.raises(RtspAuthFailed):
+            async with hub.view(camera.url()):
+                pass
+        await hub.close()
+        assert not hub._closing  # its reading had stopped: it holds nothing of the device's
+    await hub.close()
+
+
+async def test_a_new_viewer_with_a_long_group_of_pictures(camera: FakeRtspServer) -> None:
+    """The replayed pictures do not count against ``max_lag``: a long group does not drop the viewer."""
+    hub = LiveHub(max_lag=2)
+    async with hub.view(camera.url()) as first:
+        await until(lambda: camera.playing)
+        await camera.picture(key=True)
+        for _ in range(4):
+            await camera.picture()
+        await camera.flush()
+        await until(lambda: first.skipped == 1)
+        async with hub.view(camera.url()) as late:
+            # Five pictures to replay, more than max_lag, and one more live: none dropped
+            await camera.picture()
+            items = await read(late, 7)
+            assert video(items) == ["config", "key", "delta", "delta", "delta", "delta", "delta"]
+            assert late.skipped == 0
+            for _ in range(3):  # past max_lag unread live pictures, it starts again
+                await camera.picture()
+            await until(lambda: late.skipped == 1)
+    await hub.close()
+
+
 def test_accounts_are_kept_out() -> None:
     """Out of an address to log or compare, and out of FFmpeg's messages."""
     assert without_account("rtsp://a%40b:p%3Ass@192.0.2.10:8554/x?y=1") == "rtsp://192.0.2.10:8554/x?y=1"
@@ -355,3 +468,26 @@ def test_accounts_are_kept_out() -> None:
     assert without_account("/srv/stream.mkv") == "/srv/stream.mkv"
     message = "Server returned 401: 'rtsp://admin:s3cret@192.0.2.10:554/Streaming/Channels/101'"
     assert scrub(message) == "Server returned 401: 'rtsp://192.0.2.10:554/Streaming/Channels/101'"
+
+
+@pytest.mark.parametrize(
+    "password", ["p'ss", 'p"ss', "p@ss", "p:ss", "p%40ss", "it's\"@:%40/ x", "a@b@c", "@"]
+)
+def test_any_password_is_kept_out_of_ffmpeg(password: str) -> None:
+    """Quotes, ``@``, ``:`` or escapes in the password: FFmpeg's messages say none of it."""
+    encoded = str(
+        URL.build(scheme="rtsp", user="ad@min", password=password, host="192.0.2.10", port=554, path="/x")
+    )
+    raw = f"rtsp://admin:{password.replace('/', '').replace(' ', '')}@192.0.2.10:554/x"
+    for url in (encoded, raw):
+        for error in (
+            av.error.HTTPUnauthorizedError(-825242872, "Server returned 401 Unauthorized", url),
+            av.error.ExitError(-1414092869, "Immediate exit requested", url),
+            av.error.FFmpegError(-110, "Connection timed out", url),
+        ):
+            message = scrub(str(error))
+            assert "192.0.2.10:554/x" in message
+            assert "admin" not in message
+            assert "ss" not in message.replace("192.0.2.10", "")
+            assert password.strip("@") == "" or password not in message
+        assert scrub(f"opening {url} failed") == "opening rtsp://192.0.2.10:554/x failed"

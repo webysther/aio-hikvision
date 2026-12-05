@@ -248,8 +248,12 @@ class IsapiLink:
         self._blocked_until = time.monotonic() + wait
         return fault
 
-    def _raise_if_blocked(self) -> None:
-        """Raise the standing block; an expired lockout is cleared for one new attempt."""
+    def raise_if_blocked(self) -> None:
+        """Raise the standing block; an expired lockout is cleared for one new attempt.
+
+        Also for the other protocols of the device that log in with the link's account (RTSP):
+        a device counts their failed logins with those of ISAPI before it locks the account.
+        """
         if self._blocked is None:
             return
         if self._blocked_until is not None and time.monotonic() >= self._blocked_until:
@@ -262,7 +266,7 @@ class IsapiLink:
 
     def _check_open(self) -> None:
         """Raise instead of sending while the link is blocked or pausing after a refusal."""
-        self._raise_if_blocked()
+        self.raise_if_blocked()
         if time.monotonic() < self._quiet_until:
             raise AuthHiccup("pausing after a refused request")
 
@@ -370,7 +374,7 @@ class IsapiLink:
         content_type: str = "application/xml; charset=UTF-8",
     ) -> Reply:
         """Send one request, handling digest nonce refresh. Raises a HikvisionError on errors."""
-        self._raise_if_blocked()
+        self.raise_if_blocked()
         payload = body.encode("utf-8") if isinstance(body, str) else body
         writing = method != "GET"
         timeout = self._write_timeout if writing else self._read_timeout
@@ -515,6 +519,21 @@ class IsapiLink:
             return AuthHiccup("refused after a fresh challenge")
         return self._refuse_credentials(signer, challenges, status)
 
+    def refuse_credentials(self, reason: str) -> BadCredentials:
+        """Block the link because another protocol of the device refused its account (RTSP).
+
+        The device locks the account after a few failed logins, whichever protocol they come
+        from: every request stops, as after a refusal of ISAPI, until the credentials are
+        replaced (:meth:`replace_credentials`).
+        """
+        self._blocked = BadCredentials(reason)
+        _LOGGER.warning(
+            "%s rejected the credentials (%s); all requests stop until they are updated",
+            self.endpoint.host,
+            reason,
+        )
+        return self._blocked
+
     def _refuse_credentials(
         self, signer: Signer | None, challenges: list[str], status: DeviceStatus
     ) -> BadCredentials:
@@ -633,7 +652,7 @@ class IsapiLink:
 
         The request slot is held only until the response headers arrive.
         """
-        self._raise_if_blocked()
+        self.raise_if_blocked()
         payload = body.encode("utf-8") if body is not None else None
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=self._connect_timeout)
         for attempt in range(2):
@@ -692,7 +711,7 @@ class IsapiLink:
         rest of the connection as the body, which HTTP clients cannot send: this is plain
         HTTP/1.1 over a socket, signed and refused the same way as every other request.
         """
-        self._raise_if_blocked()
+        self.raise_if_blocked()
         for attempt in range(2):
             async with self._gate:
                 self._check_open()

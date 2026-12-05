@@ -395,10 +395,17 @@ asyncio.run(main())
 During an answered call, `call.push(frame)` sends your microphone to the door (G.711,
 in the packets of its profile), and `CallServer(on_audio=...)` hands on the door's
 sound ([why](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+`rtp_parser` chooses what reads its RTP: `RtpParser.STDLIB` (the default, the standard
+library) or `RtpParser.AIORTC` (aiortc's parser, with the `video` extra). Their values are
+strings, so an application can offer the choice as an option.
 To receive the door's H.264 picture over that call instead of RTSP, set
-`video=VideoAnswer.RECEIVE`, choose `video_source=VideoSource.AIORTC` (the default) or
-`VideoSource.PYAV`, and provide `on_video(call, item)`. The callback receives
-`DecoderConfig` and `VideoChunk`; call `call.request_keyframe()` when a viewer joins.
+`video=VideoAnswer.RECEIVE` (every call) or answer with `answer(call_id,
+video=VideoAnswer.RECEIVE)` (that call), and choose what receives it:
+`video_source=VideoSource.AIORTC` (the default, the `video` extra) or `VideoSource.PYAV`
+(PyAV only, the `rtsp` extra). Read it with `async with call.watch() as view`, as a viewer of
+a `LiveHub` (`DecoderConfig`, then `VideoChunk`s from the last key picture, ending with the
+call), or take every item with `on_video(call, item)`. A video that cannot start leaves the
+call answered without it (`call.receives_video`).
 `scripts/door_server.py` runs the library as the server of a real door station, from
 a terminal. What the door station does, measured, is in
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -432,10 +439,11 @@ its extra raises `MissingExtra`, which says what to install.
 | Extra | Installs | For |
 |---|---|---|
 | `isapi` | aiohttp, yarl, defusedxml | the devices over ISAPI: everything above but the calls |
-| `rtsp` | av (PyAV) | live video (`camera.live()`, `LiveHub`) |
+| `rtsp` | av (PyAV) | live video (`camera.live()`, `LiveHub`); the video of a call read with PyAV (`VideoSource.PYAV`) |
 | `sip` | aiosipua | the calls of door stations |
-| `rtp` | aiortc 1.17.0, audioop-lts | RTP/RTCP, G.711 and H.264 call media |
+| `rtp` | audioop-lts | RTP and G.711: the sound of calls |
 | `scrambling` | cryptography | encrypted program streams of recordings |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
 | `all` | everything | |
 
 ## Development

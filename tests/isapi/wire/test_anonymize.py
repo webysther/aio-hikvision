@@ -2,19 +2,29 @@
 
 from __future__ import annotations
 
+import ipaddress
+from typing import TYPE_CHECKING
+
 from aiohikvision.isapi.wire.anonymize import Anonymizer
 from aiohikvision.isapi.wire.scrub import MASK
 
+if TYPE_CHECKING:
+    import pytest
 
-def test_addresses_are_replaced_the_same_way_everywhere() -> None:
+
+def test_addresses_are_replaced_the_same_way_everywhere(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each address becomes a documentation address, the same one wherever it appears.
 
-    The addresses replaced here are private ones (10.0.0.0/8), as a home's: they identify
-    nobody, and the documentation ranges are left as they are by design.
+    The documentation ranges are left as they are by design, and no other address goes in the
+    tests: so here 203.0.113.0/24 plays a home's addresses, no longer left as it is.
     """
+    monkeypatch.setattr(
+        "aiohikvision.isapi.wire.anonymize._DOCUMENTATION",
+        (ipaddress.ip_network("192.0.2.0/24"), ipaddress.ip_network("198.51.100.0/24")),
+    )
     anonymizer = Anonymizer()
-    first = anonymizer.text("<ipAddress>10.1.2.3</ipAddress><gateway>10.1.2.1</gateway>")
-    second = anonymizer.text('{"server": "10.1.2.3"}')
+    first = anonymizer.text("<ipAddress>203.0.113.3</ipAddress><gateway>203.0.113.1</gateway>")
+    second = anonymizer.text('{"server": "203.0.113.3"}')
     assert first == "<ipAddress>192.0.2.2</ipAddress><gateway>192.0.2.3</gateway>"
     assert second == '{"server": "192.0.2.2"}'
 

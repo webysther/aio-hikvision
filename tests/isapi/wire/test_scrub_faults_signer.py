@@ -22,7 +22,7 @@ def test_scrub_masks_urls_tags_json_realm_and_mac() -> None:
         "rtsp://user:p%40ss@198.51.100.1:554/x "
         "<serialNumber>ABC123</serialNumber><model>M</model> "
         '{"password": "x1", "name": "ok"} '
-        'Digest realm="IP Camera(Z0000)" mac 0a:1b:2c:3d:4e:5f'
+        'Digest realm="IP Camera(Z0000)" mac 00:00:5e:00:53:5f'
     )
     out = scrub_text(text, ["p%40ss"])
     assert "p%40ss" not in out
@@ -31,7 +31,7 @@ def test_scrub_masks_urls_tags_json_realm_and_mac() -> None:
     assert "<model>M</model>" in out
     assert '"name": "ok"' in out
     assert "Z0000" not in out
-    assert "0a:1b:2c:3d:4e:5f" not in out
+    assert "00:00:5e:00:53:5f" not in out
     assert scrub_url("http://a:b@h/x") == f"http://{MASK}@h/x"
 
 

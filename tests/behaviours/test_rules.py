@@ -132,6 +132,17 @@ def test_the_door_station_of_the_findings() -> None:
     assert resolved.decisions["alert_stream"].source is Source.DEFAULT
 
 
+def test_every_door_station_takes_40_ms() -> None:
+    """A door station of another model (deviceType VIS) gets 40 ms too, as 0.1.x sent every door."""
+    resolved = resolve(device("DS-KV6113-WPE1(B)", "V2.2.53"), KNOWN_RULES)
+    assert resolved.behaviours.talk_packet is PacketTime.MS_40
+    rule = resolved.decisions["talk_packet"].rule
+    assert rule is not None
+    assert rule.match == Match(device_type="VIS")
+    camera = resolve(device("DS-2CD2043G2-I", "V5.7.0", "IPCamera"), KNOWN_RULES)
+    assert camera.behaviours.talk_packet is PacketTime.MS_20
+
+
 @pytest.mark.parametrize(
     ("identity", "behaviour", "value"),
     [

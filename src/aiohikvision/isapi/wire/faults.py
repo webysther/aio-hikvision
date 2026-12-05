@@ -84,14 +84,22 @@ class Unsupported(HikvisionError):
 
 
 class DeviceRejected(HikvisionError):
-    """The device understood the request but refused it (bad parameters, busy, conflict)."""
+    """The device understood the request but refused it (bad parameters, busy, conflict).
+
+    ``status`` is the HTTP status; ``status_code`` and ``sub_status`` are what the device's
+    ``ResponseStatus`` said (``statusCode`` 3 is "Device Error", ``subStatusCode`` its detail),
+    when it said.
+    """
 
     translation_key = "device_rejected"
 
-    def __init__(self, message: str, status: int, sub_status: str | None = None) -> None:
+    def __init__(
+        self, message: str, status: int, sub_status: str | None = None, *, status_code: int | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.sub_status = sub_status
+        self.status_code = status_code
 
 
 def detail(err: BaseException) -> str:
@@ -219,4 +227,4 @@ def _from_sub_status(http_status: int, status: DeviceStatus) -> HikvisionError:
         # "Not implemented" with nothing more: the firmware has no such resource
         return Unsupported("HTTP 501")
     message = status.error_message or status.status_string or f"HTTP {http_status}"
-    return DeviceRejected(message, http_status, status.sub_status)
+    return DeviceRejected(message, http_status, status.sub_status, status_code=status.status_code)

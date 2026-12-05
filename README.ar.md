@@ -29,9 +29,10 @@ pip install "aiohikvision[isapi]"
 |---|---|---|
 | (بلا) | لا شيء | نماذج البيانات، وكيف تختلف الأجهزة (`behaviours`)، والأخطاء |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`، `Device`، `DoorStation`: واجهة HTTP البرمجية للأجهزة |
-| `rtp` | لا شيء حاليًا | RTP: إرسال صوت الميكروفون إلى جهاز الباب أثناء المكالمة |
+| `rtp` | audioop-lts | RTP: إرسال صوت الميكروفون إلى جهاز الباب أثناء المكالمة |
 | `sip` | `[rtp]`, aiosipua | مكالمات SIP لأجهزة الباب |
 | `scrambling` | `[isapi]`, cryptography | تدفقات البرنامج (program streams) المشفّرة للتسجيلات |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `all` | كل شيء | |
 
 الجزء الذي يُستخدم دون الـ extra الخاص به يُطلق `MissingExtra`، الذي يخبرك بما يجب

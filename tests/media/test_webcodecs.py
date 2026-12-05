@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from aiohikvision.media.webcodecs import (
     JPEG,
     h264_codec,
@@ -38,3 +40,29 @@ def test_the_codec_of_a_key_picture() -> None:
     assert video_codec("h264", b"\x00\x00\x01" + PPS) is None
     assert not has_parameter_sets("hevc", annexb)
     assert video_codec("mjpeg", b"\xff\xd8") == JPEG
+
+
+def test_every_parameter_set_of_the_codec() -> None:
+    """A key picture carries its parameter sets only with all of them: SPS and PPS; and VPS for H.265."""
+    start = b"\x00\x00\x00\x01"
+    assert not has_parameter_sets("h264", start + SPS)  # no PPS
+    assert not has_parameter_sets("h264", start + PPS)  # no SPS
+    assert has_parameter_sets("h264", start + SPS + start + PPS + start + b"\x65\x88")
+    vps, pps = bytes.fromhex("40010c01"), bytes.fromhex("4401c172")
+    sps = bytes.fromhex("42010101600000009000000000005d")
+    idr = bytes.fromhex("2601af")
+    assert has_parameter_sets("hevc", start + vps + start + sps + start + pps + start + idr)
+    assert not has_parameter_sets("hevc", start + sps + start + pps + start + idr)  # no VPS
+    assert not has_parameter_sets("hevc", start + vps + start + sps + start + idr)  # no PPS
+    assert not has_parameter_sets("hevc", start + vps + start + pps + start + idr)  # no SPS
+    assert not has_parameter_sets("mjpeg", b"\xff\xd8")
+
+
+def test_an_sps_cut_short() -> None:
+    """An H.265 SPS long enough only with its emulation prevention bytes is no SPS, not an IndexError."""
+    short = bytes.fromhex("420101016000000300000300000300")  # 15 bytes, 12 without the 03s
+    assert len(short) == 15
+    assert video_codec("hevc", b"\x00\x00\x01" + short) is None
+    with pytest.raises(ValueError, match=r"H\.265 SPS of 12 bytes"):
+        hevc_codec(short)
+    assert video_codec("h264", b"\x00\x00\x01" + SPS[:3]) is None

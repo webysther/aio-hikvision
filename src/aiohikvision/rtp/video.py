@@ -1,19 +1,23 @@
-"""Receive H.264 RTP packets and hand on complete pictures for WebCodecs."""
+"""Receive H.264 RTP packets and hand on complete pictures for WebCodecs.
+
+:class:`VideoFrameAssembler` uses the standard library: the video of a call read with PyAV
+(``sip.video_pyav``) gives it FFmpeg's access units. :class:`H264RtpReceiver` reorders the RTP
+itself with aiortc (the ``[video]`` extra), imported when one is built.
+"""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
-from aiortc.codecs.h264 import H264PayloadDescriptor
-from aiortc.jitterbuffer import JitterBuffer, JitterFrame
-from aiortc.rtp import RtpPacket as AiortcRtpPacket
-
+from aiohikvision._extras import require
 from aiohikvision.media.webcodecs import DecoderConfig, VideoChunk, nal_units, video_codec
+from aiohikvision.rtp.packets import VIDEO_CLOCK_RATE
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-VIDEO_CLOCK_RATE: Final = 90_000
+    from aiortc.jitterbuffer import JitterBuffer
+
 VIDEO_JITTER_CAPACITY: Final = 256
 H264_IDR: Final = 5
 H264_VCL_TYPES: Final = frozenset({1, 2, 3, 4, H264_IDR})
@@ -22,6 +26,18 @@ H264_PPS: Final = 8
 START_CODE: Final = b"\x00\x00\x00\x01"
 
 VideoItem = DecoderConfig | VideoChunk
+
+
+class AccessUnit(Protocol):
+    """A complete picture in Annex B and its RTP time (aiortc's ``JitterFrame`` is one)."""
+
+    @property
+    def data(self) -> bytes:
+        """The NAL units, each after a start code."""
+
+    @property
+    def timestamp(self) -> int:
+        """Its RTP timestamp, on the 90 kHz clock of video."""
 
 
 class VideoFrameAssembler:
@@ -41,7 +57,7 @@ class VideoFrameAssembler:
         self._config = None
         self._started = False
 
-    def push(self, frame: JitterFrame) -> list[VideoItem]:
+    def push(self, frame: AccessUnit) -> list[VideoItem]:
         """Return a decoder config when available, followed by a complete picture."""
         units = nal_units(frame.data)
         if not units:
@@ -111,11 +127,25 @@ class H264RtpReceiver:
         *,
         capacity: int = VIDEO_JITTER_CAPACITY,
     ) -> None:
-        """Receive one H.264 payload type; ``on_keyframe`` sends RTCP feedback to the peer."""
+        """Receive one H.264 payload type; ``on_keyframe`` sends RTCP feedback to the peer.
+
+        Raises :class:`~aiohikvision.errors.MissingExtra` without ``[video]`` (aiortc).
+        """
+        require("video")
+        # Imported here: aiortc imports PyAV, which the assembler alone does without
+        from aiortc.codecs.h264 import H264PayloadDescriptor  # noqa: PLC0415
+        from aiortc.jitterbuffer import JitterBuffer  # noqa: PLC0415
+        from aiortc.rtp import RtpPacket as AiortcRtpPacket  # noqa: PLC0415
+
+        self._parse_rtp = AiortcRtpPacket.parse
+        self._parse_descriptor = H264PayloadDescriptor.parse
+        self._new_jitter: Callable[[], JitterBuffer] = lambda: JitterBuffer(
+            capacity=capacity, prefetch=1, is_video=True
+        )
         self.payload_type = payload_type
         self._on_item = on_item
         self._on_keyframe = on_keyframe
-        self._jitter = JitterBuffer(capacity=capacity, prefetch=1, is_video=True)
+        self._jitter: JitterBuffer = self._new_jitter()
         self._assembler = VideoFrameAssembler()
         self._ssrc: int | None = None
 
@@ -127,18 +157,18 @@ class H264RtpReceiver:
     def received(self, data: bytes) -> None:
         """Parse and reorder an RTP datagram, ignoring packets of another format."""
         try:
-            packet = AiortcRtpPacket.parse(data)
+            packet = self._parse_rtp(data)
         except ValueError:
             return
         if packet.payload_type != self.payload_type:
             return
         if packet.ssrc != self._ssrc:
             self._ssrc = packet.ssrc
-            self._jitter = JitterBuffer(capacity=self._jitter.capacity, prefetch=1, is_video=True)
+            self._jitter = self._new_jitter()
             self._assembler.reset()
 
         try:
-            _, packet._data = H264PayloadDescriptor.parse(packet.payload)  # noqa: SLF001  # consumed by aiortc's pinned jitter buffer
+            _, packet._data = self._parse_descriptor(packet.payload)  # noqa: SLF001  # consumed by aiortc's pinned jitter buffer
         except ValueError:
             return
         request_keyframe, frames = self._jitter.add(packet)

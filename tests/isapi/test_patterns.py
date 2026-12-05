@@ -144,6 +144,39 @@ async def test_a_camera_live(serve: Serve) -> None:
         await rtsp.stop()
 
 
+async def test_a_camera_live_refused(serve: Serve) -> None:
+    """RTSP refusing the account stops the device's link: no viewer nor request logs in again."""
+    rtsp = FakeRtspServer()
+    await rtsp.start()
+    accesses = (
+        '<AdminAccessProtocolList xmlns="http://www.isapi.org/ver20/XMLSchema"><AdminAccessProtocol>'
+        f"<protocol>RTSP</protocol><portNo>{rtsp.port}</portNo></AdminAccessProtocol></AdminAccessProtocolList>"
+    )
+    fake = FakeIsapiDevice("door_station", overrides={"/ISAPI/Security/adminAccesses": (200, accesses)})
+    rtsp.username, rtsp.password = fake.username, "another"
+    server = await serve(fake)
+    try:
+        async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+            camera = hik.camera
+            assert camera is not None
+            async with camera.live() as view:
+                with pytest.raises(aiohikvision.RtspAuthFailed):
+                    await anext(view)
+            assert isinstance(hik.device.link.blocked, BadCredentials)
+            for _ in range(2):
+                with pytest.raises(BadCredentials):
+                    async with camera.live():
+                        pass
+            assert rtsp.failed_logins == 1
+            hik.device.link.replace_credentials(fake.username, "another")
+            rtsp.password = "another"
+            async with camera.live():
+                await until(lambda: rtsp.playing)
+            assert rtsp.failed_logins == 1
+    finally:
+        await rtsp.stop()
+
+
 async def test_a_camera_that_does_not_list_its_streams(serve: Serve) -> None:
     """Without a list of streams the camera of channel 1 is still there, on its main stream."""
     fake = FakeIsapiDevice("camera_g3")

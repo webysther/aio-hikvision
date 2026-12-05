@@ -33,7 +33,9 @@ The parts it replaces leave as their replacement comes, without shims.
 - **Recorders**: a camera has the name the device gives its channel (`camera.name`), and a
   channel without a picture of its own gives the picture its recorder relays
   (`/ISAPI/ContentMgmt/StreamingProxy`). A snapshot whose device temporarily answers ISAPI
-  `statusCode` 3 is requested once more before it fails.
+  `statusCode` 3 ("Device Error", with or without a `subStatusCode` such as `deviceError`) is
+  requested once more, 0.3 s later, before it fails; `DeviceRejected.status_code` says the
+  `statusCode` of a refusal.
 - **Door stations at level 3**: a door station has `hik.door_station` (`DoorStation`), read
   when it connects, on the device's one link: `info` (doors, call status, speaker, outputs,
   inputs), `open_door()`, `read_outputs()`, `read_inputs()`, `read_health()`,
@@ -42,10 +44,25 @@ The parts it replaces leave as their replacement comes, without shims.
 - **How a SIP peer wants its calls** (`SipPeerProfile`, from its device's `talk_packet`
   behaviour): `CallServer(profiles={address: profile})`, or `server.profiles[address]`;
   the answer's `ptime` and the packets of the microphone (`AudioSender(packet=...)`) follow it.
-- **H.264 video during SIP calls**: `CallServer(video=VideoAnswer.RECEIVE,
-  video_source=VideoSource.AIORTC, on_video=...)` receives the door's picture over RTP and
-  hands WebCodecs `DecoderConfig` and `VideoChunk` items to the callback. PyAV is available as
-  the alternate strategy; `call.request_keyframe()` asks for a fresh key picture.
+  A peer without a profile gets 40 ms packets, as 0.1.x sent every door station.
+- **H.264 video during SIP calls**: `CallServer(video=VideoAnswer.RECEIVE)` receives the
+  door's picture over RTP with every call, or `answer(call_id, video=VideoAnswer.RECEIVE)` with
+  that call. What receives it is a strategy, `video_source`: `VideoSource.AIORTC` (the default,
+  the `[video]` extra) or `VideoSource.PYAV` (FFmpeg's SDP demuxer, PyAV only: the `[rtsp]`
+  extra, no aiortc). Its viewers read it with `call.watch()`, a `LiveView` as a `LiveHub`'s
+  (from the last key picture, ending with the call), and `on_video` takes every WebCodecs
+  `DecoderConfig` and `VideoChunk` too; `call.request_keyframe()` asks for a fresh key picture.
+  A source that is not installed raises `MissingExtra` when every call receives video, and
+  leaves a call answered without it otherwise (`call.receives_video`), as does one that cannot
+  open its ports. aiortc and PyAV are imported only when a call's video is received: a
+  `CallServer` without video loads neither (`VideoAnswer` and `VideoSource` are in
+  `sip.video_options`). The RTCP that asks for a key picture is built with the standard library
+  (`rtp.feedback`).
+- **What reads the RTP of a call's sound is a choice**: `CallServer(rtp_parser=...)`, an
+  `RtpParser`, `STDLIB` (the standard library, the default) or `AIORTC` (aiortc's parser, with
+  the `[video]` extra). Its values are strings, for an application to offer as an option, and
+  one that is not installed raises `MissingExtra` when the `CallServer` is built.
+  `RtpReceiver(parse=...)` takes the reader of a parser (`RtpParser.load()`).
 - **Live video for browsers** (`[rtsp]`, which installs PyAV, the FFmpeg Home Assistant
   already ships): `async with camera.live() as view`, then `async for item in view`, gives
   what WebCodecs decoders take, not decoded: a `DecoderConfig` (`codec`: `avc1.…` for H.264,
@@ -53,10 +70,20 @@ The parts it replaces leave as their replacement comes, without shims.
   each picture as a `VideoChunk` (key or delta, time in microseconds, Annex B or a JPEG),
   and with `live(audio=True)` an `AudioConfig` and `AudioChunk`s (G.711, AAC or Opus). The
   viewers of a stream share one RTSP session (`LiveHub`, one per device: `hik.hub`), which
-  ends 10 seconds after the last leaves; a new viewer starts at once from the last key
-  picture, and one that falls behind starts again at the next. The account is tried once
-  (`RtspAuthFailed`) and kept out of every message (`RtspError`); a codec no browser decodes
-  raises `UnsupportedCodec`; `SessionBudget(limit)` caps the sessions (`SessionsExhausted`).
+  ends 10 seconds after the last leaves (a viewer that comes while it closes gets a new one);
+  a new viewer starts at once from the last key picture, and one that falls behind by
+  `max_lag` live pictures starts again at the next (the pictures replayed to it do not count;
+  read a viewer at the pace of what it sends to, awaiting each send, or `max_lag` never
+  applies). A key picture without all its parameter sets (SPS and PPS; VPS too for H.265) gets
+  those of the description before it. The account is tried once (`RtspAuthFailed`) and kept
+  out of every message (`RtspError`), whatever its password holds (quotes, `@`, `:`): a
+  refused address is not tried again by the hub, and `camera.live()` stops the device's link
+  instead (`BadCredentials`, until `link.replace_credentials()`), so that no viewer nor
+  request logs in with it again; `streaming.rtsp_url()` raises the link's block rather than
+  hand out an account the device refused (`LiveHub.view(on_refused=...)`,
+  `Streaming.rtsp_refused()`, `IsapiLink.refuse_credentials()`). A codec no browser decodes
+  raises `UnsupportedCodec`; `SessionBudget(limit)` caps the sessions, those still closing
+  included (`SessionsExhausted`).
   `python -m aiohikvision live <address>` plays a stream for a few seconds and says how it
   came (codec, first picture, pictures a second, key pictures, sound).
 - **Detections** (`Detection`: motion, tamper, line crossing, intrusion, region entrance
@@ -100,7 +127,8 @@ The parts it replaces leave as their replacement comes, without shims.
   firmware of one model, is a named behaviour (`talk_packet`, `alert_stream`,
   `call_status`, `triggers`), set by rules matching a model or a glob of models, a range
   of firmware versions (`VersionRange.parse(">=3.7,<3.8")`) and a device type, the most
-  specific winning. `KNOWN_RULES` holds those seen on real devices, with where;
+  specific winning. `KNOWN_RULES` holds those seen on real devices, with where; every door
+  station (device type `VIS`) gets 40 ms packets (`talk_packet`), as 0.1.x sent them;
   `HikvisionClient(rules=..., overrides=...)` adds yours, and `device.resolved.decisions`
   says what decided each one.
 - **The streams of a device** (`device.streaming`, `Streaming`): each stream with its
@@ -148,9 +176,9 @@ The parts it replaces leave as their replacement comes, without shims.
   `DoorCall` are `Transport`, `Registrar` and `Call`; `Talkback` is `AudioSender`
   (`rtp.pacing`, with `AudioSenderStats`) and `call.talkback` is `call.microphone`;
   `DoorSound` is `RtpReceiver` (`rtp.receiver`, with `ReceiverStats`), whose listener takes
-  each `RtpPacket` instead of its payload (`on_audio` still gets the payload). A peer without a profile gets RFC 3551's 20 ms
-  packets: give a door station its profile (`SipPeerProfile.of(device.behaviours)`, 40 ms
-  for a DS-KD8003), or it plays your microphone slowly.
+  each `RtpPacket` instead of its payload (`on_audio` still gets the payload). The packet
+  time is the peer's profile: 40 ms without one, as before; `SipPeerProfile.of(device.behaviours)`
+  gives a door station (device type `VIS`) 40 ms and another device the 20 ms of RFC 3551.
 - **Settings are typed, and a service of their own** (`Settings`, level 2;
   `door_station.settings`): `Setting.read(value)` gives a switch as `bool`, a number as
   `int`, a choice as its option; `write_setting(setting, value, *, current=None)` takes the
@@ -170,6 +198,10 @@ The parts it replaces leave as their replacement comes, without shims.
   `aiohikvision[isapi]` for the HTTP API, `[sip]` for the calls of door stations, `[rtsp]`
   for live video (PyAV), `[rtp]`, `[scrambling]`, or `[all]`. A part used without its extra raises `MissingExtra`, saying
   what to install; `import aiohikvision` no longer imports aiohttp nor aiosipua.
+- **The video of a call needs the new `[video]` extra**, which installs aiortc, pinned at
+  1.17.0; aiortc requires `av>=14,<20`. `[rtp]` and `[sip]` do not install it: the sound of
+  a call reads its RTP packets with the standard library by default (`RtpParser.STDLIB`), so
+  the calls' sound does not hold PyAV back (Home Assistant ships PyAV 19, and will move on).
 - The base of every error is `aiohikvision.errors.HikvisionError` (it was
   `isapi.wire.faults.BridgeFault`).
 - `Identity` is in `aiohikvision.models.identity` (and `from aiohikvision import Identity`),
@@ -203,6 +235,12 @@ The parts it replaces leave as their replacement comes, without shims.
 - `DoorStation.snapshot()`, `DoorStation.rtsp_url()`, `DoorStationInfo.stream` and
   `DoorStationInfo.rtsp_port`, and `isapi.door_station.rtsp_port()`: `device.streaming`
   (`Device.from_link(door.link)` shares the door station's link).
+
+### Fixed
+
+- A door that hangs up while our hang-up (or rejection) closes the call's media no longer
+  ends the call twice: the call is ended, with our reason, before the media close, and its
+  end is notified once.
 
 ## [0.1.7] - 2026-11-27
 
