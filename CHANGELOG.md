@@ -241,6 +241,10 @@ The parts it replaces leave as their replacement comes, without shims.
 - A door that hangs up while our hang-up (or rejection) closes the call's media no longer
   ends the call twice: the call is ended, with our reason, before the media close, and its
   end is notified once.
+- A recording a recorder locks against overwriting reads as locked again: recorders say it
+  as `mediaSegmentDescriptor/lockStatus` (`lock`), which 0.1 read and 0.2 had dropped for a
+  `locked` flag (both are read now). A recording that its search does not name takes the
+  name of its playback URI again, as in 0.1.
 
 ## [0.1.7] - 2026-11-27
 

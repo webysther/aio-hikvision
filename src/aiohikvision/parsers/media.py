@@ -91,7 +91,8 @@ def parse_search(document: XmlNode | None, offset: timedelta) -> tuple[tuple[Rec
         end = read_time(item.text("timeSpan/endTime"), offset)
         uri = item.text("mediaSegmentDescriptor/playbackURI")
         if start and end and uri:
-            size = dict(parse_qsl(urlsplit(uri).query)).get("size", "")
+            query = dict(parse_qsl(urlsplit(uri).query))
+            size = query.get("size", "")
             descriptor = item.text("metadataMatches/metadataDescriptor") or ""
             found.append(
                 Recording(
@@ -101,11 +102,22 @@ def parse_search(document: XmlNode | None, offset: timedelta) -> tuple[tuple[Rec
                     uri=uri,
                     kind=descriptor.rstrip("/").rsplit("/", 1)[-1].lower() or None,
                     size=int(size) if size.isdecimal() else None,
-                    name=item.text("mediaSegmentDescriptor/name"),
-                    locked=bool(item.flag("locked", default=False)),
+                    # Older recorders name the file only in the playback URI
+                    name=item.text("mediaSegmentDescriptor/name") or query.get("name"),
+                    locked=_locked(item),
                 )
             )
     return tuple(found), (document.text("responseStatusStrg") or "").upper() == "MORE"
+
+
+def _locked(item: XmlNode) -> bool:
+    """Return whether a recording is locked against overwriting.
+
+    Recorders say it as ``mediaSegmentDescriptor/lockStatus`` (``lock`` or ``unlock``); some
+    answer a ``locked`` flag instead.
+    """
+    status = (item.text("mediaSegmentDescriptor/lockStatus") or "").lower()
+    return status == "lock" or bool(item.flag("locked", default=False))
 
 
 def days_document(year: int, month: int) -> str:

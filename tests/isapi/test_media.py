@@ -86,9 +86,31 @@ def test_a_page_of_a_search() -> None:
             "rtsp://192.0.2.10/Streaming/tracks/101/?starttime=2026-11-27T09:00:00Z&name=a&size=2048",
             "timing",
             2048,
+            name="a",  # from the playback URI: the item does not name it
         ),
     )
+    assert not recordings[0].locked
     assert parse_search(None, timedelta(0)) == ((), False)
+
+
+@pytest.mark.parametrize(
+    ("descriptor", "flag", "locked"),
+    [
+        ("<lockStatus>Lock</lockStatus>", "", True),
+        ("<lockStatus>unlock</lockStatus>", "", False),
+        ("", "<locked>true</locked>", True),
+        ("<name>ch01_0001</name>", "", False),
+    ],
+)
+def test_a_locked_recording(descriptor: str, flag: str, locked: bool) -> None:
+    """A recording locked against overwriting, as recorders say it (lockStatus) or a flag."""
+    match = _match("2026-11-27T09:00:00Z", "2026-11-27T09:10:00Z", "a")
+    match = match.replace("</playbackURI>", f"</playbackURI>{descriptor}").replace(
+        "<metadataMatches>", f"{flag}<metadataMatches>"
+    )
+    [recording], _ = parse_search(parse(_page("OK", match)), timedelta(0))
+    assert recording.locked is locked
+    assert recording.name == ("ch01_0001" if "name" in descriptor else "a")
 
 
 async def test_search_days_and_download(serve: Serve) -> None:
