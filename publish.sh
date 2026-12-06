@@ -13,11 +13,21 @@
 # Before publishing, __version__ in src/aiohikvision/__init__.py must be VERSION and
 # CHANGELOG.md must have a "## [VERSION]" section. A beta takes its notes from the
 # unreleased section of its base version; a stable release dates and commits that section.
+#
+# The commit being released must be on GitHub and the Tests workflow must have passed
+# on it: while it runs, the release waits for it, and nothing (commit, tag, release) is
+# made before it passes.
 set -euo pipefail
 
 readonly CHANGELOG=CHANGELOG.md
 readonly VERSION_FILE=src/aiohikvision/__init__.py
 readonly BRANCH=main
+readonly REQUIRED_WORKFLOWS=(Tests)
+# How often to ask GitHub about the running workflows, how long to wait for them, and
+# how long one may take to start after a push (seconds)
+readonly WORKFLOW_POLL=10
+readonly WORKFLOW_WAIT=1800
+readonly WORKFLOW_START=120
 
 usage() {
   awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
@@ -110,8 +120,11 @@ step "Checking the repository"
 [[ -z $(git status --porcelain) ]] ||
   check "uncommitted changes: commit or stash them first"
 git fetch --quiet origin "$BRANCH"
-git merge-base --is-ancestor "origin/$BRANCH" HEAD ||
+if ! git merge-base --is-ancestor "origin/$BRANCH" HEAD; then
   check "$BRANCH is behind origin/$BRANCH: pull first"
+elif [[ $(git rev-parse HEAD) != $(git rev-parse "origin/$BRANCH") ]]; then
+  check "$BRANCH has commits not on GitHub: push them and wait for the tests"
+fi
 code_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$VERSION_FILE")
 [[ $code_version == "$version" ]] ||
   check "$VERSION_FILE has version $code_version, not $version"
@@ -125,6 +138,60 @@ bin=""
 "${bin}ruff" check .
 "${bin}mypy"
 "${bin}pytest" -q
+
+step "Checking the workflows of $(git rev-parse --short HEAD)"
+# The state of each required workflow on HEAD: passed, failed (conclusion), running,
+# or missing (not started yet: it can take a while after a push).
+workflow_states() {
+  local runs
+  runs=$(gh run list --commit "$(git rev-parse HEAD)" \
+    --json workflowName,status,conclusion \
+    --jq '.[] | "\(.workflowName)\t\(.status)\t\(.conclusion)"')
+  for workflow in "${REQUIRED_WORKFLOWS[@]}"; do
+    awk -F '\t' -v name="$workflow" '
+      $1 == name { print name "\t" ($2 == "completed" ? ($3 == "success" ? "passed" : "failed " $3) : "running"); found = 1; exit }
+      END { if (!found) print name "\tmissing" }
+    ' <<<"$runs"
+  done
+}
+# A real release waits for the running workflows, asking again every WORKFLOW_POLL
+# seconds; a dry run only reports them.
+started=$SECONDS
+last=""
+while :; do
+  states=$(workflow_states)
+  pending=$(awk -F '\t' '$2 == "running" || $2 == "missing"' <<<"$states")
+  waited=$((SECONDS - started))
+  if [[ -z $pending ]] || $dry_run || ((waited >= WORKFLOW_WAIT)); then
+    break
+  fi
+  # One failed already: the release would stop anyway
+  grep -q $'\tfailed' <<<"$states" && break
+  # A workflow that has not started after WORKFLOW_START seconds will not
+  if ! grep -q $'\trunning$' <<<"$pending" && ((waited >= WORKFLOW_START)); then
+    break
+  fi
+  waiting=$(cut -f1 <<<"$pending" | paste -sd, - | sed 's/,/, /g')
+  if [[ $waiting != "$last" ]]; then
+    echo "Waiting for $waiting (asking every ${WORKFLOW_POLL} s, Ctrl-C to stop)"
+    last=$waiting
+  fi
+  sleep "$WORKFLOW_POLL"
+done
+while IFS=$'\t' read -r workflow state; do
+  case $state in
+    passed) echo "$workflow: passed" ;;
+    missing) check "the $workflow workflow did not run on this commit" ;;
+    failed*) check "the $workflow workflow failed (${state#failed }): fix it first" ;;
+    running)
+      if $dry_run; then
+        check "the $workflow workflow is still running (a release waits for it)"
+      else
+        check "the $workflow workflow is still running after $((WORKFLOW_WAIT / 60)) min: try again later"
+      fi
+      ;;
+  esac
+done <<<"$states"
 
 if ((problems)); then
   echo >&2
@@ -165,6 +232,7 @@ for _ in {1..20}; do
   sleep 3
 done
 [[ -n $run_id ]] || die "the Release workflow did not start: check GitHub Actions"
-gh run watch "$run_id" --exit-status
+gh run watch "$run_id" --exit-status ||
+  die "the Release workflow failed: fix it, then 'gh run rerun $run_id --failed'"
 echo
 echo "Published: https://pypi.org/project/aiohikvision/$version/"

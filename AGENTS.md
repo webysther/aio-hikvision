@@ -286,9 +286,10 @@ side. Facts that are easy to get wrong:
   `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)),
   written for the users of the library, with its link at the end of the file,
   and set `__version__` in `src/aiohikvision/__init__.py` to `X.Y.Z`.
-- The maintainer commits and runs `./publish.sh X.Y.Z [--dry-run]`: it dates
-  the section, creates the GitHub release, and the release workflow tests,
-  builds and publishes to PyPI (trusted publishing).
+- The maintainer commits, pushes and runs `./publish.sh X.Y.Z [--dry-run]`: it
+  waits for the Tests workflow to pass on the pushed commit, and only then dates
+  the section and creates the GitHub release; the release workflow tests, builds
+  and publishes to PyPI (trusted publishing).
 
 ## Code style
 
