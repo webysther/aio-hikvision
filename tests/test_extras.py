@@ -207,3 +207,36 @@ def test_require_an_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     assert isinstance(error, ImportError)
     assert error.name == "aiosipua"
     assert error.translation_key == "missing_extra"
+
+
+def test_a_choice_says_whether_it_is_installed() -> None:
+    """Each strategy names its extra and says whether it is installed, without importing it."""
+    printed = run_without(
+        ["aiortc"],
+        """
+        import sys
+
+        import aiohikvision
+
+        choices = (*aiohikvision.RtpParser, *aiohikvision.VideoSource)
+        print(*(f"{choice.value}:{choice.extra}:{choice.installed}" for choice in choices))
+        print("av" in sys.modules)
+        """,
+    )
+    assert printed.split() == [
+        "stdlib:rtp:True",
+        "aiortc:video:False",
+        "aiortc:video:False",
+        "pyav:rtsp:True",
+        "False",
+    ]
+
+
+def test_installed_follows_what_is_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A choice is installed while its modules are found, and not once they are not."""
+    from aiohikvision import RtpParser, VideoSource  # noqa: PLC0415
+
+    assert (RtpParser.STDLIB.installed, VideoSource.PYAV.installed) == (True, True)
+    assert RtpParser.STDLIB.extra == "rtp"
+    monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+    assert (RtpParser.AIORTC.installed, VideoSource.AIORTC.installed) == (False, False)

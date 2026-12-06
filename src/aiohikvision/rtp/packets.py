@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from aiohikvision._extras import require
+from aiohikvision._extras import installed, require
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -49,6 +49,16 @@ class RtpParser(StrEnum):
     """The standard library: nothing to install beyond ``[rtp]`` (the default)."""
     AIORTC = "aiortc"
     """aiortc's parser: it needs ``[video]``, and imports PyAV with it."""
+
+    @property
+    def extra(self) -> str:
+        """The extra that installs what this implementation needs."""
+        return "video" if self is RtpParser.AIORTC else "rtp"
+
+    @property
+    def installed(self) -> bool:
+        """Whether what this implementation needs is installed (found, not imported)."""
+        return installed(self.extra)
 
     def load(self) -> ParseRtp:
         """Return the reader of RTP datagrams of this implementation.

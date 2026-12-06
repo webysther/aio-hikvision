@@ -26,6 +26,15 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
 """The modules each part needs to import."""
 
 
+def installed(extra: str) -> bool:
+    """Return whether every module of the extra is installed (found, not imported)."""
+    try:
+        require(extra)
+    except MissingExtra:
+        return False
+    return True
+
+
 def require(extra: str) -> None:
     """Raise :class:`MissingExtra` when a module of the extra is not installed.
 

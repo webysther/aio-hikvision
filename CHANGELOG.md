@@ -4,6 +4,18 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [0.2.1] - Unreleased
+
+### Added
+
+- A door station chooses what reads its calls: `SipPeerProfile` takes `rtp_parser` and
+  `video_source`, in place of the `CallServer`'s, so that one server answers each door
+  station its own way (an application stores the choice as a string, an option of its
+  configuration). A parser that is not installed leaves the door's calls to the server's,
+  with a warning; a video source that is not installed answers them without video.
+- `RtpParser.extra`, and `installed` on `RtpParser` and `VideoSource`: whether a choice can
+  be used, found without importing it (to check an option before storing it).
+
 ## [0.2.0] - 2026-12-06
 
 The library moves onto one layout for every Hikvision device, a part at a time: a client,

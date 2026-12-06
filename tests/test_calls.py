@@ -37,6 +37,7 @@ from aiohikvision.sip.calls import (
 )
 from aiohikvision.sip.profiles import SipPeerProfile
 from aiohikvision.sip.video import AiortcVideoCall
+from aiohikvision.sip.video_pyav import PyAvVideoCall
 from tests.fakes import FULL_OFFER, FakeDoorStation
 from tests.fakes.door import G711_OFFER, FakeCall
 
@@ -743,6 +744,53 @@ def test_video_keyframe_request_is_noop_without_video() -> None:
     call.request_keyframe()
 
 
+@pytest.mark.parametrize(
+    ("server_source", "door_source", "receiver"),
+    [
+        (VideoSource.AIORTC, VideoSource.PYAV, PyAvVideoCall),
+        (VideoSource.PYAV, VideoSource.AIORTC, AiortcVideoCall),
+        (VideoSource.PYAV, None, PyAvVideoCall),
+    ],
+)
+async def test_a_door_chooses_its_video_source(
+    server_source: VideoSource, door_source: VideoSource | None, receiver: type
+) -> None:
+    """A door's profile chooses what receives its video; without a choice, the server's."""
+    server = Server(video_source=server_source)
+    server.calls.profiles[HOST] = SipPeerProfile(PacketTime.MS_40, video_source=door_source)
+    await server.calls.start()
+    door = FakeDoorStation(HOST)
+    await door.start(server.address)
+    try:
+        fake = door.call("REDACTED")
+        await until(lambda: server.calls.current(HOST) is not None)
+        call = server.call()
+        await server.calls.answer(call.id, video=VideoAnswer.RECEIVE)
+        await fake.answered()
+        assert isinstance(call._video, receiver)
+        await server.calls.hangup(call.id)
+    finally:
+        await door.stop()
+        await server.calls.stop()
+
+
+def test_a_door_parser_not_installed_leaves_the_call_to_the_server_s(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A door's parser that cannot load reads nothing: the server's reads its calls."""
+    calls = CallServer(Transport(local_addr=(HOST, 0), allowed_hosts={HOST}), advertise=HOST)
+    call = Call(id="call", door=HOST, callee="REDACTED", caller="100")
+    own = SipPeerProfile(rtp_parser=RtpParser.AIORTC)
+    assert calls._parser_of(call, SipPeerProfile()) is calls._parse_rtp
+    monkeypatch.setattr("importlib.util.find_spec", lambda _name: None)
+    assert calls._parser_of(call, own) is calls._parse_rtp
+    assert "reads its sound with stdlib, not aiortc" in caplog.text
+    monkeypatch.undo()
+    chosen = calls._parser_of(call, own)
+    assert chosen is not calls._parse_rtp
+    assert calls._parser_of(call, own) is chosen  # loaded once
+
+
 async def test_unavailable_video_format_answers_audio_only() -> None:
     """An offer without H.264 still receives the normal G.711 answer."""
     offer = G711_OFFER.replace("H264/90000", "VP8/90000")
@@ -933,11 +981,14 @@ async def test_stale_sip_callbacks_and_message_without_lock_are_ignored(
     assert call.ended_at == ended_at
 
 
-@pytest.mark.parametrize("rtp_parser", list(RtpParser))
-async def test_the_door_sound_is_handed_on(rtp_parser: RtpParser) -> None:
+@pytest.mark.parametrize(
+    ("rtp_parser", "door_parser"),
+    [(RtpParser.STDLIB, None), (RtpParser.AIORTC, None), (RtpParser.STDLIB, RtpParser.AIORTC)],
+)
+async def test_the_door_sound_is_handed_on(rtp_parser: RtpParser, door_parser: RtpParser | None) -> None:
     """With on_audio the answer asks for the door's RTP, and its G.711 payloads come in order.
 
-    Whichever implementation reads the RTP.
+    Whichever implementation reads the RTP: the server's, or the one the door's profile chooses.
     """
     heard: list[tuple[str, bytes]] = []
     transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
@@ -947,6 +998,7 @@ async def test_the_door_sound_is_handed_on(rtp_parser: RtpParser) -> None:
         rtp_host=HOST,
         on_audio=lambda call, payload: heard.append((call.id, payload)),
         rtp_parser=rtp_parser,
+        profiles={HOST: SipPeerProfile(rtp_parser=door_parser)},
     )
     assert calls.rtp_parser is rtp_parser
     await calls.start()
@@ -976,6 +1028,8 @@ async def test_the_door_sound_is_handed_on(rtp_parser: RtpParser) -> None:
         await until(lambda: call.sound is not None and sum(call.sound.stats.dropped.values()) == 2)
         assert heard == [(call.id, bytes([1]) * 320), (call.id, bytes([2]) * 320)]
 
+        if door_parser is not None:
+            assert door_parser in calls._parsers
         await calls.hangup(call.id)
         assert call.sound is None
     finally:

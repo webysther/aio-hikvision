@@ -9,6 +9,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Protocol
 
+from aiohikvision._extras import installed
+
 
 class VideoAnswer(StrEnum):
     """Whether a SIP call answer receives the door's video."""
@@ -33,6 +35,11 @@ class VideoSource(StrEnum):
     def extra(self) -> str:
         """The extra that installs what this implementation needs."""
         return "video" if self is VideoSource.AIORTC else "rtsp"
+
+    @property
+    def installed(self) -> bool:
+        """Whether what this implementation needs is installed (found, not imported)."""
+        return installed(self.extra)
 
 
 class VideoCallSession(Protocol):

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from aiohikvision.behaviours import PacketTime
+from aiohikvision.rtp.packets import RtpParser
+from aiohikvision.sip.video_options import VideoSource
 
 if TYPE_CHECKING:
     from aiohikvision.behaviours import Behaviours
@@ -13,11 +15,20 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class SipPeerProfile:
-    """How a SIP peer wants its calls: today, the sound in each RTP packet sent to it."""
+    """How a SIP peer wants its calls.
+
+    The sound in each RTP packet sent to it, and what reads the sound and the video it sends.
+    """
 
     packet: PacketTime = PacketTime.MS_40
     """40 ms unless told otherwise: the peers that call a ``CallServer`` are door stations, and
     the one measured (a DS-KD8003) plays 20 ms packets slowly (``docs/DEVICE_FINDINGS.md``)."""
+    rtp_parser: RtpParser | None = None
+    """What reads the sound of this peer's calls; None: the server's (``CallServer.rtp_parser``).
+    One that is not installed leaves its calls to the server's, with a warning."""
+    video_source: VideoSource | None = None
+    """What receives the video of this peer's calls; None: the server's
+    (``CallServer.video_source``). One that is not installed leaves its calls without video."""
 
     @classmethod
     def of(cls, behaviours: Behaviours) -> SipPeerProfile:
