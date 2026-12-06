@@ -29,7 +29,8 @@ pip install "aiohikvision[isapi]"
 |---|---|---|
 | (بلا) | لا شيء | نماذج البيانات، وكيف تختلف الأجهزة (`behaviours`)، والأخطاء |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`، `Device`، `DoorStation`: واجهة HTTP البرمجية للأجهزة |
-| `rtp` | audioop-lts | RTP: إرسال صوت الميكروفون إلى جهاز الباب أثناء المكالمة |
+| `rtp` | audioop-lts | RTP وG.711: صوت المكالمات في الاتجاهين |
+| `rtsp` | av (PyAV) | الفيديو المباشر (`camera.live()`، `LiveHub`)؛ وفيديو المكالمة مقروءًا عبر PyAV (`VideoSource.PYAV`) |
 | `sip` | `[rtp]`, aiosipua | مكالمات SIP لأجهزة الباب |
 | `scrambling` | `[isapi]`, cryptography | تدفقات البرنامج (program streams) المشفّرة للتسجيلات |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
@@ -146,10 +147,10 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 
 يوفر `hik.door_station` الأبواب والمدخلات والمخرجات والإعدادات ومكبر الصوت. يستقبل `CallServer` مكالمات SIP كي يتمكن التطبيق من الرد أو الرفض أو إنهاء المكالمة. أثناء المكالمة، يرسل `call.push(frame)` صوت G.711، ويستقبل `CallServer(on_audio=...)` صوت جهاز الباب. يحتاج الجهاز إلى حزم RTP مدة كل منها 40 مللي ثانية، مع G.711 باعتباره برنامج الترميز SIP الوحيد. راجع قرارات [المكالمة الهجينة](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)، و[صوت الباب عبر SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)، و[النتائج المقاسة](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
 
-تغطي المكتبة هوية الجهاز وإمكاناته، والكاميرات والتدفقات، والأحداث، والكشف والإدخال/الإخراج، والتسجيلات وإعدادات الصورة وPTZ، وأجهزة التسجيل ومكالمات SIP لأجهزة الباب. تشغيل الفيديو المباشر في المتصفح مخطط له. أدلة الترحيل: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)، و[hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)، و[aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md)، و[مشاريع الإنترفون](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+تغطي المكتبة هوية الجهاز وإمكاناته، والكاميرات والتدفقات، والأحداث، والكشف والإدخال/الإخراج، والتسجيلات وإعدادات الصورة وPTZ، وأجهزة التسجيل ومكالمات SIP لأجهزة الباب. وتشمل أيضًا الفيديو المباشر: يُقرأ RTSP عبر PyAV ويُسلَّم على شكل أجزاء جاهزة لـ WebCodecs في المتصفح (`camera.live()`، `LiveHub`؛ راجع [README باللغة الإنجليزية](https://github.com/webysther/aio-hikvision/blob/main/README.md#live-video)). أدلة الترحيل: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)، و[hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)، و[مشاريع الإنترفون](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
 
 للتطوير: `uv sync`، ثم `uv run pytest --cov` و`uv run mypy` و`uv run ruff check .` و`uv run ruff format --check .`. تستخدم الاختبارات أجهزة وهمية في `tests/fakes`، ولا تتصل بأجهزة حقيقية.
 
-الترخيص MIT، باستثناء الأجزاء المشتقة من [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)، التي تحتفظ بترخيص [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt): طبقة ISAPI ومصادقة digest والاختبارات والأجهزة الوهمية المرتبطة بهما. Hikvision علامة تجارية لمالكها، وهذا المشروع غير تابع له. لمزيد من التفاصيل، راجع [README باللغة الإنجليزية](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+الترخيص MIT، باستثناء الأجزاء المشتقة من [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)، التي تحتفظ بترخيص [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE): طبقة ISAPI ومصادقة digest والاختبارات والأجهزة الوهمية المرتبطة بهما. Hikvision علامة تجارية لمالكها، وهذا المشروع غير تابع له. لمزيد من التفاصيل، راجع [README باللغة الإنجليزية](https://github.com/webysther/aio-hikvision/blob/main/README.md).
 
 </div>

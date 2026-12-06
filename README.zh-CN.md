@@ -20,7 +20,8 @@ pip install "aiohikvision[isapi]"
 |---|---|---|
 | （无） | 无 | 数据模型、设备之间的差异（`behaviours`）、错误类型 |
 | `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`、`Device`、`DoorStation`：设备的 HTTP API |
-| `rtp` | audioop-lts | RTP：通话期间把麦克风的声音送到门口机 |
+| `rtp` | audioop-lts | RTP 和 G.711：通话的双向声音 |
+| `rtsp` | av (PyAV) | 实时视频（`camera.live()`、`LiveHub`）；用 PyAV 读取的通话视频（`VideoSource.PYAV`） |
 | `sip` | `[rtp]`, aiosipua | 门口机的 SIP 通话 |
 | `scrambling` | `[isapi]`, cryptography | 录像的加密节目流（program stream） |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`） |
@@ -120,8 +121,8 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 
 门口机的 `hik.door_station` 提供门、输入、输出、设置和扬声器。SIP 通话由 `CallServer` 接收，应用可以应答、拒绝或挂断；通话中，`call.push(frame)` 发送 G.711 音频，`CallServer(on_audio=...)` 接收门口机的音频。门口机需要 40 ms 的 RTP 音频包，SIP 只应启用 G.711。详见[混合通话设计](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)、[SIP 通话音频设计](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)和[实测结果](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md)。
 
-库支持设备识别、摄像机和码流、事件、侦测与 I/O、录像、图像设置、PTZ、录像机及门口机 SIP 通话；浏览器实时视频仍在计划中。迁移指南：[pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)、[hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)、[aiohikvision 0.1 / Hikvision Bridge](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/hikvision-bridge.md)和[对讲项目](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
+库支持设备识别、摄像机和码流、事件、侦测与 I/O、录像、图像设置、PTZ、录像机及门口机 SIP 通话，也支持实时视频：用 PyAV 读取 RTSP，并以浏览器 WebCodecs 可直接解码的数据块交付（`camera.live()`、`LiveHub`，详见[英文 README](https://github.com/webysther/aio-hikvision/blob/main/README.md#live-video)）。迁移指南：[pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)、[hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)和[对讲项目](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
 
 开发检查：`uv sync`、`uv run pytest --cov`、`uv run mypy`、`uv run ruff check .` 和 `uv run ruff format --check .`。测试使用 `tests/fakes` 中的设备模拟，不会连接真实设备。
 
-许可证为 MIT；从 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) 派生的 ISAPI 层、digest 认证及相关测试和模拟设备保留 [Apache License 2.0](https://github.com/webysther/aio-hikvision/blob/main/LICENSES/Apache-2.0.txt)。Hikvision 是其所有者的商标，本项目与其无关联。其他细节请参阅[英文 README](https://github.com/webysther/aio-hikvision/blob/main/README.md)。
+许可证为 MIT；从 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) 派生的 ISAPI 层、digest 认证及相关测试和模拟设备保留 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)。Hikvision 是其所有者的商标，本项目与其无关联。其他细节请参阅[英文 README](https://github.com/webysther/aio-hikvision/blob/main/README.md)。
