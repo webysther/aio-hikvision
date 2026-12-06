@@ -16,6 +16,7 @@ from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
+from aiohikvision.parsers.media import limits, number
 from aiohikvision.services.write import patch_and_verify
 
 CAPS_PATH = "/ISAPI/Image/channels/{ch}/capabilities"
@@ -131,23 +132,15 @@ def option_key(option: str) -> str:
     return option.lower() if re.fullmatch(r"[A-Za-z0-9_]+", option) else option
 
 
-def _integer(raw: str | None) -> int | None:
-    try:
-        return int(raw) if raw is not None else None
-    except ValueError:
-        return None
-
-
 def _capability(setting: SettingSpec, node: XmlNode) -> SettingCapability | None:
-    options = tuple(node.options(""))
+    low, high, options = limits(node)
     if setting.kind == "switch":
         lowered = {o.lower() for o in options}
         return SettingCapability(setting.key) if {"true", "false"} <= lowered else None
     if setting.kind == "select":
         return SettingCapability(setting.key, options=options) if len(options) > 1 else None
-    low, high = _integer(node.attrs.get("min")), _integer(node.attrs.get("max"))
     if low is None and options:
-        numbers = [n for n in (_integer(o) for o in options) if n is not None]
+        numbers = [n for n in (number(o) for o in options) if n is not None]
         if numbers:
             low, high = min(numbers), max(numbers)
     if low is None or high is None or high <= low:

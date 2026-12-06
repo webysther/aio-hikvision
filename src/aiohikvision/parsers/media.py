@@ -153,8 +153,7 @@ def parse_image(capabilities: XmlNode | None, values: XmlNode | None) -> tuple[I
     settings = []
     for section in capabilities.children():
         for name, node in _leaves(section, ""):
-            options = tuple(node.options(""))
-            low, high = _number(node.attrs.get("min")), _number(node.attrs.get("max"))
+            low, high, options = limits(node)
             path = f"{section.name}/{name}"
             value = (values.text(path) if values is not None else None) or node.value
             if (low is not None or len(options) > 1) and value is not None:
@@ -171,11 +170,21 @@ def _leaves(node: XmlNode, prefix: str) -> list[tuple[str, XmlNode]]:
     return leaves
 
 
-def _number(written: str | None) -> int | None:
+def number(written: str | None) -> int | None:
+    """Return a whole number the device wrote; None for nothing, or anything else."""
     try:
         return int(written or "")
     except ValueError:
         return None
+
+
+def limits(node: XmlNode) -> tuple[int | None, int | None, tuple[str, ...]]:
+    """Return what an element of a capabilities document allows: its ``min``, ``max`` and ``opt``.
+
+    The one reading of a picture's capabilities: ``parse_image`` (every setting) and the
+    curated image settings (``services.settings.image``) both go through it.
+    """
+    return number(node.attrs.get("min")), number(node.attrs.get("max")), tuple(node.options(""))
 
 
 def image_resource(section: str) -> str:

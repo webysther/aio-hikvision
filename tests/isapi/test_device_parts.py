@@ -18,6 +18,7 @@ from aiohikvision.parsers.system import (
     parse_alarm_servers,
     switched,
 )
+from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -62,6 +63,25 @@ async def test_the_ports_of_a_recorder_their_state_and_the_outputs(
         await hik.device.io.arm(inputs[1], on=True)
         assert fake.writes[-1][1] == "/ISAPI/System/IO/inputs/2"
         assert "<enabled>true</enabled>" in fake.writes[-1][2]
+
+
+async def test_an_input_the_device_does_not_arm(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    kept = "<IOInputPort><id>2</id><enabled>false</enabled></IOInputPort>"
+
+    def ignores_writes(method: str, body: str) -> web.Response:
+        # It answers 200 to the write, and keeps the input disarmed
+        return web.Response(text=OK if method == "PUT" else kept, content_type="application/xml")
+
+    fake.responders["/ISAPI/System/IO/inputs/2"] = ignores_writes
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        second = next(port for port in hik.ports if port.kind is PortKind.INPUT and port.id == 2)
+        with pytest.raises(VerifyMismatch) as raised:
+            await hik.device.io.arm(second, on=True)
+        assert raised.value.element == "enabled"
+        # Armed already, the same write reads back as written
+        await hik.device.io.arm(second, on=False)
 
 
 async def test_a_device_without_the_list_of_states_is_read_port_by_port(

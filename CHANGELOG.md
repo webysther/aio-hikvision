@@ -114,7 +114,9 @@ The parts it replaces leave as their replacement comes, without shims.
 - **Alarm inputs and relay outputs** (`Port`, `PortKind`): `hik.ports` lists them, a
   recorder's cameras' too (`IOProxy`); `await hik.io_states()` says which are active, in
   one request when the device lists them all; `await hik.set_output(port, on=...)`.
-  Level 2: `device.io` (`IO`: `ports()`, `states()`, `switch()`, `arm()`).
+  Level 2: `device.io` (`IO`: `ports()`, `states()`, `switch()`, `arm()`). Arming an input,
+  like switching a detection, a privacy mask or a holiday, reads the document back: a device
+  that answers 200 and keeps the old value raises `VerifyMismatch`.
 - **The rest of the device**: `await hik.disks()` (`Disk`: local disks and NAS, their
   status, capacity and free space; `disk.healthy` for one that works, idle and sleeping
   disks too, as 0.1 had it), `await hik.reboot()`; at level 2,
