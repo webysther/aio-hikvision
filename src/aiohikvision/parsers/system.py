@@ -1,15 +1,16 @@
-"""The protocols, holidays, alarm servers and disks of a device, and the switch of a document."""
+"""The protocols, holidays, alarm servers, disks and clock of a device, and the switch of a document."""
 
 from __future__ import annotations
 
 import ipaddress
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Final
 from xml.sax.saxutils import escape
 
 from aiohikvision.models.system import (
     AlarmServer,
+    Clock,
     Disk,
     Holiday,
     Protocol,
@@ -25,6 +26,7 @@ ALARM_SERVERS: Final = "/ISAPI/Event/notification/httpHosts"
 STORAGE: Final = "/ISAPI/ContentMgmt/Storage"
 REBOOT: Final = "/ISAPI/System/reboot"
 PROXY_CHANNELS: Final = "/ISAPI/ContentMgmt/InputProxy/channels"
+TIME: Final = "/ISAPI/System/time"
 
 _ENABLED = re.compile(r"(<enabled>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
 
@@ -84,6 +86,25 @@ def _date(written: str | None) -> date | None:
         return date.fromisoformat(written or "")
     except ValueError:
         return None
+
+
+def parse_clock(document: XmlNode | None) -> Clock | None:
+    """Return the clock of a ``Time`` document; None without one, or without its mode."""
+    mode = document.text("timeMode") if document is not None else None
+    if document is None or not mode:
+        return None
+    return Clock(
+        mode.strip().lower(), _instant(document.text("localTime")), document.text("timeZone") or None
+    )
+
+
+def _instant(written: str | None) -> datetime | None:
+    """Read an ISO 8601 time with its offset (``2026-01-01T12:00:00+01:00``); None without one."""
+    try:
+        instant = datetime.fromisoformat(written.strip()) if written else None
+    except ValueError:
+        return None
+    return instant if instant is not None and instant.tzinfo is not None else None
 
 
 def parse_alarm_servers(document: XmlNode | None) -> tuple[AlarmServer, ...]:

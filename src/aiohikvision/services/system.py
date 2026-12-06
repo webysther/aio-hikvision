@@ -11,6 +11,8 @@ from aiohikvision.parsers.system import (
     PROTOCOLS,
     PROXY_CHANNELS,
     REBOOT,
+    TIME,
+    parse_clock,
     parse_holidays,
     parse_protocols,
     parse_proxy_channels,
@@ -21,7 +23,7 @@ if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.capabilities import Capabilities
     from aiohikvision.models.identity import Identity
-    from aiohikvision.models.system import Holiday, Protocol, ProxyChannel
+    from aiohikvision.models.system import Clock, Holiday, Protocol, ProxyChannel
 
 
 class System:
@@ -46,6 +48,10 @@ class System:
     async def proxy_channels(self) -> tuple[ProxyChannel, ...]:
         """Return the cameras a recorder reaches through its input proxy channels."""
         return parse_proxy_channels(await self.link.read_xml(PROXY_CHANNELS, optional=True))
+
+    async def clock(self) -> Clock | None:
+        """Return the time the device keeps, and how it is set; None when it does not say."""
+        return parse_clock(await self.link.read_xml(TIME, optional=True))
 
     async def holidays(self) -> tuple[Holiday, ...]:
         """Return the holidays of the device's schedules; none when it has no holidays."""

@@ -45,7 +45,7 @@ from aiohikvision.models.io import Port, PortKind
 from aiohikvision.models.media import ImageSetting, Preset, Recording
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
-from aiohikvision.models.system import AlarmServer, Disk, Holiday, Protocol
+from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protocol
 
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
@@ -222,6 +222,7 @@ __all__ = [
     "CallStatusRead",
     "Camera",
     "Capabilities",
+    "Clock",
     "DecoderConfig",
     "Detection",
     "Device",

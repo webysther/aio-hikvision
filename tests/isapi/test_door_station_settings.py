@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,7 +27,9 @@ from aiohikvision.services.settings import (
     calls,
     doors,
     motion,
+    overlays,
     priority,
+    streams,
 )
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
@@ -565,6 +568,8 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
         "motion",
         "button",
         "backlight",
+        "overlays",
+        "stream",
     }
     assert adjust.BY_KEY["talk_time"].source == "calls"
     assert adjust.BY_KEY["voip_ring_time"].source == "priority"
@@ -634,3 +639,123 @@ async def test_call_times_without_their_range_are_not_offered(serve, session) ->
     device = FakeIsapiDevice("door_station", overrides={"/ISAPI/VideoIntercom/operationTime": (404, "")})
     door = await opened(serve, session, device)
     assert await calls.read_values(door.link, "1") is None
+
+
+OVERLAYS = "/ISAPI/System/Video/inputs/channels/1/overlays"
+
+
+async def test_what_its_camera_writes_over_its_picture(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3): the date and its name, both shown
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    date, name = settings[("date_overlay", "1")], settings[("name_overlay", "1")]
+    assert date.capability == SettingCapability("date_overlay")
+    assert name.capability == SettingCapability("name_overlay")
+    assert not date.spec.enabled_default
+    values = await door.read_setting_values((date, name))
+    assert values[date.ref] == SettingValue("DateTimeOverlay/enabled", "true")
+    assert name.read(values[name.ref]) is True
+    # Hiding its name keeps the date, and the name itself
+    await door.write_setting(name, False)
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", OVERLAYS)
+    assert "<channelNameOverlay" in body
+    assert "<name>Door Station</name>" in body
+    assert "<displayDate>true</displayDate>" in body
+    assert (await door.read_setting_values((name,)))[name.ref].value == "false"
+
+
+def test_overlays_its_capabilities_do_not_offer() -> None:
+    # One choice is no switch; an overlay the capabilities do not have is not offered
+    one = parse(
+        "<VideoOverlay><DateTimeOverlay><enabled opt='true'>true</enabled></DateTimeOverlay></VideoOverlay>"
+    )
+    assert overlays.parse_capabilities(one) == {}
+    assert overlays.parse_capabilities(parse("<VideoOverlay/>")) == {}
+    assert overlays.parse_capabilities(None) == {}
+    assert overlays.parse_values(None) == {}
+    shown = parse("<VideoOverlay><DateTimeOverlay><enabled>true</enabled></DateTimeOverlay></VideoOverlay>")
+    assert overlays.parse_values(shown, {"name_overlay"}) == {}
+
+
+async def test_how_often_its_streams_send_a_whole_picture(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3): every 60 frames on both streams, of 1 to 400
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    main, sub = settings[("keyframe_interval", "101")], settings[("keyframe_interval", "102")]
+    assert main.capability == SettingCapability("keyframe_interval", minimum=1, maximum=400)
+    assert sub.capability.maximum is not None
+    assert ("keyframe_interval", "1") not in settings
+    values = await door.read_setting_values((main, sub))
+    assert values[main.ref] == SettingValue("Video/GovLength", "60")
+    # A shorter interval changes only the main stream's
+    await door.write_setting(main, 30)
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", "/ISAPI/Streaming/channels/101")
+    assert "<GovLength>30</GovLength>" in body
+    assert "<keyFrameInterval>2000</keyFrameInterval>" in body
+    assert (await door.read_setting_values((main,)))[main.ref].value == "30"
+    with pytest.raises(ValueError, match="1 to 400"):
+        await door.write_setting(main, 401)
+
+
+async def test_streams_without_their_interval(serve, session) -> None:
+    # No range, or a range that is no range, offers nothing; a stream it does not have neither
+    assert (
+        streams.parse_capabilities(
+            parse("<StreamingChannel><Video><GovLength>60</GovLength></Video></StreamingChannel>")
+        )
+        == {}
+    )
+    flat = parse(
+        "<StreamingChannel><Video><GovLength min='60' max='60'>60</GovLength></Video></StreamingChannel>"
+    )
+    assert streams.parse_capabilities(flat) == {}
+    assert streams.parse_capabilities(None) == {}
+    assert streams.parse_values(None) == {}
+    assert streams.parse_values(parse("<StreamingChannel/>")) == {}
+    assert streams.parse_values(parse("<StreamingChannel/>"), {"brightness"}) == {}
+    gone = {
+        "/ISAPI/Streaming/channels/102/capabilities": (404, ""),
+        "/ISAPI/Streaming/channels/102": (404, ""),
+    }
+    door = await opened(serve, session, FakeIsapiDevice("door_station", overrides=gone))
+    assert ("keyframe_interval", "102") not in {s.ref for s in await door.read_settings()}
+    assert await streams.read_values(door.link, "102") is None
+
+
+async def test_the_time_it_keeps(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3), set by NTP, in central European time
+    door = await opened(serve, session, FakeIsapiDevice("door_station"))
+    clock = await door.read_clock()
+    assert clock is not None
+    assert clock.mode == "ntp"
+    assert clock.local_time == datetime(2026, 1, 1, 11, 0, tzinfo=UTC)
+    assert clock.time_zone is not None
+    assert clock.time_zone.startswith("CST-1:00:00")
+    assert clock.ahead_of(datetime(2026, 1, 1, 10, 58, tzinfo=UTC)) == timedelta(minutes=2)
+    assert await System(door.link).clock() == clock
+
+
+async def test_a_time_it_does_not_tell(serve, session) -> None:
+    # Without an offset its time is unknown; without a mode, or the document, no clock
+    plain = "<Time><timeMode>manual</timeMode><localTime>2026-01-01T12:00:00</localTime></Time>"
+    device = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/time": (200, plain)})
+    door = await opened(serve, session, device)
+    clock = await door.read_clock()
+    assert clock is not None
+    assert (clock.mode, clock.local_time, clock.time_zone) == ("manual", None, None)
+    assert clock.ahead_of(datetime.now(UTC)) is None
+    device.overrides["/ISAPI/System/time"] = (
+        200,
+        "<Time><timeMode>NTP</timeMode><localTime>soon</localTime></Time>",
+    )
+    clock = await door.read_clock()
+    assert clock is not None
+    assert clock.local_time is None
+    device.overrides["/ISAPI/System/time"] = (200, "<Time><localTime>2026-01-01T12:00:00Z</localTime></Time>")
+    assert await door.read_clock() is None
+    gone = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/time": (404, "")})
+    assert await (await opened(serve, session, gone)).read_clock() is None

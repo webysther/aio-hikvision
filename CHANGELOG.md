@@ -46,6 +46,16 @@ All notable changes to aiohikvision. The format follows
   from an indoor station; held open; forced open; not closed; open too long; tamper), with
   its door and time. The status reads, the lock's own opening and closing and the wiring
   alarms are left out, and so is who held the card.
+- What a door station's camera writes over its picture, as settings (the source `overlays`,
+  from `/ISAPI/System/Video/inputs/channels/<n>/overlays`): `date_overlay` and `name_overlay`,
+  switches, off by default. Hiding one keeps the other, and the name itself.
+- How often a stream sends a whole picture, as the setting `keyframe_interval` (the source
+  `stream`, one per stream: `101`, `102`), the `GovLength` of `/ISAPI/Streaming/channels/<id>`
+  in frames, 1 to 400 on a DS-KD8003, off by default. A shorter interval starts the video
+  sooner and costs bandwidth.
+- The time a device keeps: `System.clock()` and `DoorStation.read_clock()` give a `Clock`
+  (how it is set, its time with its offset from UTC, its time zone), and `Clock.ahead_of(now)`
+  how far it is from another clock.
 
 ### Fixed
 

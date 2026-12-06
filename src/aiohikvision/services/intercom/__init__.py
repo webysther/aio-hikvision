@@ -7,9 +7,10 @@ for its indoor station is here, on one authenticated link:
 - opening a door (its lock relay), and holding it open;
 - what its access log tells: how each door opened, and its alarms (``read_access_events``);
 - its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
-- how loaded it is (CPU, open video sessions);
+- how loaded it is (CPU, open video sessions), and the time it keeps (``read_clock``);
 - its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
-  the number each call button calls and when the buttons light up;
+  the number each call button calls and when the buttons light up, the date and name written
+  over its picture, how often its streams send a whole picture;
 - the pictures its touch screen shows while nobody uses it (``Intercom.screen``: ``Screen``);
 - its picture and streams are those of any device: ``Device.streaming`` (``Streaming``);
 - talking through its speaker outside a call (two-way audio). One talk at a time: a new one
@@ -26,6 +27,7 @@ from typing import TYPE_CHECKING
 from aiohikvision.errors import HikvisionError
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
+from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
 from aiohikvision.services.intercom import capabilities as intercom
 from aiohikvision.services.intercom import door_mode, inputs, outputs, voip
@@ -44,14 +46,18 @@ if TYPE_CHECKING:
 
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.settings import SettingValue
+    from aiohikvision.models.system import Clock
     from aiohikvision.services.intercom.voip import VoipLine
 
 # The camera and the audio of a door station are its channel 1.
 CAMERA_CHANNEL = "1"
+# The streams of its camera: main and sub (a DS-KD8003 offers these two); one a door station
+# does not have offers no setting.
+STREAM_CHANNELS = ("101", "102")
 # The setting sources of a door station: the image of its camera (one of ``settings.SOURCES``,
 # whose others belong to cameras and recorders: strobe, siren, park action, two-way audio
-# volumes), and ``settings.DOOR_STATION_SOURCES``; ``screen`` is asked of each sub module and
-# ``button`` of each call button.
+# volumes), and ``settings.DOOR_STATION_SOURCES``; ``screen`` is asked of each sub module,
+# ``button`` of each call button and ``stream`` of each stream.
 SETTING_SOURCES = (
     "image",
     "audio",
@@ -63,6 +69,8 @@ SETTING_SOURCES = (
     "motion",
     "button",
     "backlight",
+    "overlays",
+    "stream",
 )
 
 
@@ -245,7 +253,7 @@ class Intercom:
         )
 
     def _setting_channels(self) -> dict[str, tuple[str, ...]]:
-        """Return the channels of each source: each door, sub module or call button, else the camera."""
+        """Return the channels of each source: each door, sub module, call button, stream, or the camera."""
         doors = self.info.doors if self.info is not None and self.info.doors else (1,)
         modules = self.info.sub_modules if self.info is not None else ()
         buttons = self.info.call_buttons if self.info is not None else ()
@@ -253,6 +261,7 @@ class Intercom:
             "door": tuple(str(door) for door in doors),
             "screen": tuple(str(m.id) for m in modules),
             "button": tuple(str(button) for button in buttons),
+            "stream": STREAM_CHANNELS,
         }
         return {source: by_source.get(source, (CAMERA_CHANNEL,)) for source in SETTING_SOURCES}
 
@@ -297,6 +306,10 @@ class Intercom:
         """
         self._check_lock(door)
         await door_mode.hold_door_open(self.link, door, held=held)
+
+    async def read_clock(self) -> Clock | None:
+        """Read the time the door station keeps (what it stamps its access log with)."""
+        return parse_clock(await self.link.read_xml(TIME, optional=True))
 
     async def read_door_modes(self) -> dict[int, DoorMode]:
         """Read whether each door follows its lock or is held; empty when it does not say."""

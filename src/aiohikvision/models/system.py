@@ -1,9 +1,9 @@
-"""What a device says of itself beyond its identity: its protocols, holidays, alarm servers, disks."""
+"""What a device says of itself beyond its identity: its protocols, holidays, alarm servers, disks, clock."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date  # the dataclasses read their annotations
+from datetime import date, datetime, timedelta  # the dataclasses read their annotations
 from typing import Final
 
 
@@ -72,3 +72,19 @@ class ProxyChannel:
     model: str | None
     serial: str | None
     firmware: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Clock:
+    """The time a device keeps (``/ISAPI/System/time``): what it stamps its events and pictures with."""
+
+    mode: str
+    """How it is set, in lower case: ``ntp`` (from a time server), ``manual``…"""
+    local_time: datetime | None
+    """Its time when it was read, with its offset from UTC; None when it gives no offset."""
+    time_zone: str | None
+    """Its time zone, as the device writes it (POSIX: ``CST-1:00:00DST01:00:00,M3.5.0…``)."""
+
+    def ahead_of(self, now: datetime) -> timedelta | None:
+        """Return how far the device's time is ahead of ``now`` (behind when negative)."""
+        return self.local_time - now if self.local_time is not None else None
