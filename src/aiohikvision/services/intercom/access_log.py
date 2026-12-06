@@ -257,7 +257,11 @@ def _to_int(value: Any) -> int | None:
 
 
 def _door_of(info: dict[str, Any]) -> int | None:
-    """Return the door an entry names; None when it names none (a DS-KD8003 never does)."""
+    """Return the door an entry names; None when it names none.
+
+    A DS-KD8003 names the door in its events (major 5), never in its operations (major 3: a
+    remote open, a status read).
+    """
     return _to_int(info.get("doorNo")) or None
 
 
@@ -379,8 +383,8 @@ class AccessLog:
         """Return the newest entry of one event for each door, as a frame.
 
         The device searches for the event's code itself. The pages are read until every door of
-        ``doors`` has its entry; an entry that names no door (a DS-KD8003 names none) is filed
-        under None and ends the search, since the device cannot tell its doors apart. A door
+        ``doors`` has its entry; an entry that names no door (an operation of a DS-KD8003) is
+        filed under None and ends the search, since the device does not tell its doors apart. A door
         without the event in the log is missing. Raises HikvisionError.
         """
         total, entries = await self._search(0, event.major, event.minor)
@@ -408,8 +412,9 @@ class AccessLog:
         """Return each door's state from the newest entries of the log, to start from.
 
         One search per event of :data:`SEED_EVENTS`; each door's newest entries are replayed in
-        the order they happened. A door the log says nothing about is missing; None holds the
-        state of a device whose entries name no door. Raises HikvisionError.
+        the order they happened. A door the log says nothing about is missing; None holds what
+        the entries that name no door add up to (a DS-KD8003's remote always-open and close,
+        which may be any door's). Raises HikvisionError.
         """
         frames: dict[int | None, list[tuple[float, DoorEvent]]] = {}
         for event in SEED_EVENTS:

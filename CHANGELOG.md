@@ -49,8 +49,8 @@ The parts it replaces leave as their replacement comes, without shims.
   `door_unlocked`, ... in place of `acs_5_25`). `DoorState` (`open`, `unlocked`, `mode`:
   `DoorMode`) adds them up with `after(event)`. `AccessLog.latest(event, doors)` asks the
   device for the newest entry of one event per door, and `AccessLog.door_states(doors)`
-  replays them into each door's state to start from, before the first poll. A door station
-  whose entries name no door (a DS-KD8003) gets its state under `None`.
+  replays them into each door's state to start from, before the first poll. Entries that
+  name no door (a DS-KD8003's remote operations) add up under `None`.
 - `Identity.sub_type` (`subDeviceType`: `doorStation` for a `VIS`), `Identity.locks`
   (`electroLockNum`) and `Identity.outputs` (`alarmOutNum`). A door station whose remote door
   control lists no doors opens one door per lock it counts.

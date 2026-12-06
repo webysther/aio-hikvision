@@ -693,7 +693,7 @@ from aiohikvision.services.intercom.access_log import AccessLog, DoorState, door
 async def watch_doors(door: DoorStation) -> None:
     log = AccessLog(door.link)
     doors = door.info.doors
-    states = await log.door_states(doors)  # None: a door station whose entries name no door
+    states = await log.door_states(doors)  # None: the entries that name no door
     print(states)
     await log.poll()  # the first poll marks where the log stands
     # planned: a subscribeEvent feed (heartbeat 5 s, eventMode all) next to AlarmFeed (notes P2#5)

@@ -83,7 +83,7 @@ STATUS_READ = (acslog.OPERATION, 0x78)  # "remote: get status", once a minute on
 
 
 def _kd8003(minute: int, code: tuple[int, int]) -> dict[str, Any]:
-    """An entry as a DS-KD8003 writes it: no serial number, no door, a time without zone."""
+    """An operation as a DS-KD8003 writes it: no serial number, no door, no time zone."""
     return {
         "major": code[0],
         "minor": code[1],
@@ -206,3 +206,26 @@ async def test_door_states_replay_each_doors_newest_entries() -> None:
         2: acslog.DoorState(open=True),
     }
     assert len(link.searches) == len(acslog.SEED_EVENTS)
+
+
+async def test_door_states_of_one_opening_on_a_ds_kd8003() -> None:
+    """A DS-KD8003's door events of one opening by card: no "closed" came after "opened".
+
+    Measured on 2026-12-05; the time is changed and the card holder left out.
+    """
+    opening = [(214, 0), (1, 0), (25, 0), (21, 0), (22, 1), (216, 6), (92, 8)]
+    log = [
+        {"major": 5, "minor": minor, "time": f"2026-01-01 08:00:{second:02d}", "doorNo": 1, "mask": "unknown"}
+        for minor, second in opening
+    ]
+    log.append(_kd8003(481, STATUS_READ))
+
+    states = await acslog.AccessLog(FakeLink(log)).door_states(doors=(1, 2))
+
+    assert states == {1: acslog.DoorState(open=True, unlocked=False)}
+    fault = acslog.frame_from_entry(log[6])
+    unnamed = acslog.frame_from_entry(log[5])
+    assert fault is not None
+    assert unnamed is not None
+    assert (fault.raw_type, acslog.door_event_of(fault)) == ("lock_fault", acslog.DoorEvent.LOCK_FAULT)
+    assert (unnamed.raw_type, acslog.door_event_of(unnamed)) == ("acs_5_216", None)

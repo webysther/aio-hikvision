@@ -329,16 +329,37 @@ open, so it is better to retry than to fall back to the default size.
 
 ## Access event log
 
-Measured on 2026-12-06 with one search (`POST /ISAPI/AccessControl/AcsEvent?format=json`,
-major 0, minor 0, `timeReverseOrder` true, 30 results):
+Measured on 2026-12-06 with two searches (`POST /ISAPI/AccessControl/AcsEvent?format=json`,
+`timeReverseOrder` true, 30 results at most).
+
+**Every entry** (major 0, minor 0):
 
 - **Newest first, as asked.** `totalMatches` 997, `responseStatusStrg` `MORE`.
-- **Each entry has only `major`, `minor`, `time` and `mask`** (`unknown`): no `serialNo` and
-  no `doorNo`. The time is the device's clock without a zone (`2026-12-06 04:59:53`).
+- **An operation (major 3) has only `major`, `minor`, `time` and `mask`** (`unknown`): no
+  `serialNo` and no `doorNo`. The time is the device's clock without a zone
+  (`2026-12-06 04:59:53`).
 - **What is done to the door fills the log.** All 30 entries were major 3, minor 0x78
   ("remote: get status"), one a minute: most likely Home Assistant reading its health once a
-  minute. Door events are soon far from the top, so a client asks for one
-  code at a time (`AccessLog.latest`), and cannot tell door 1 from door 2 by the entry.
+  minute. The log keeps about a thousand entries, so a door event is gone after about 16
+  hours, and soon far from the top: a client asks for one code at a time
+  (`AccessLog.latest`).
+
+**The door events** (major 5, minor 0): 7 entries, all of one opening, each with `doorNo` 1
+and no `serialNo`:
+
+| Time | Minor | What |
+|---|---|---|
+| +0 s | 214 (0xD6) | not in the SDK's list; carries the card holder |
+| +0 s | 1 | a valid card (with `employeeNoString`, `cardNo` and `name`) |
+| +0 s | 25 (0x19) | door opened (the door contact: input 1 is used as `doorStatus`) |
+| +0 s | 21 (0x15) | lock opened |
+| +1 s | 22 (0x16) | lock closed |
+| +6 s | 216 (0xD8) | not in the SDK's list |
+| +8 s | 92 (0x5C) | lock fault |
+
+No "door closed" (26) followed the opening, so a door state built from this log says the door
+is still open. Whether 216 or 92 stands for the door closing on this firmware is not known:
+they keep their numbers until a measurement says (an opening with the door watched).
 
 ## Still open
 
