@@ -13,6 +13,10 @@ All notable changes to aiohikvision. The format follows
   answered call; `max_ring_time`, how long it rings an indoor station (a VoIP line gives up at
   the timeout of its call priority instead); `message_time`, the longest message a visitor
   leaves. Each is offered with the range its capabilities give, and only then.
+- How long a door station rings its VoIP line, the ring of a SIP call, as the setting
+  `voip_ring_time` (the source `priority`, from `/ISAPI/VideoIntercom/callPriority`): the
+  timeout of the call priority that calls the VoIP line, 30 to 120 s on a DS-KD8003. Changing it
+  leaves the other priorities as they are.
 
 ## [0.2.1] - 2026-12-06
 

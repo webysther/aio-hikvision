@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import aiohttp
 import pytest
 
+from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingValue
@@ -15,8 +17,9 @@ from aiohikvision.services import health
 from aiohikvision.services import settings as adjust
 from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom
 from aiohikvision.services.intercom.inputs import Input, InputUse, input_use, parse_inputs
-from aiohikvision.services.settings import Setting, access, audio, calls, doors
+from aiohikvision.services.settings import Setting, access, audio, calls, doors, priority
 from aiohikvision.services.system import System
+from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -28,11 +31,14 @@ IMAGE_CHANNEL = """<ImageChannel><id>1</id><IrcutFilter><IrcutFilterType>auto</I
 <nightToDayFilterLevel>4</nightToDayFilterLevel></IrcutFilter>
 <powerLineFrequency><powerLineFrequencyMode>60hz</powerLineFrequencyMode></powerLineFrequency>
 <Color><brightnessLevel>50</brightnessLevel></Color></ImageChannel>"""
-# The capabilities of the call times, with the ranges the web page of a DS-KD8003 (V3.7.3)
-# shows: the probe of the door has not read this document yet.
-OPERATION_TIME_CAPS = """<OperationTimeCap version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
-<messageTime min="30" max="60"/><talkTime min="90" max="1800"/><maxRingTime min="65" max="255"/>
-</OperationTimeCap>"""
+# The capabilities of the call times as a DS-KD8003 (V3.7.3) answers them: its values, with
+# the range of each as attributes.
+OPERATION_TIME_CAPS = """<?xml version="1.0" encoding="UTF-8"?>
+<OperationTime version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<messageTime min="30" max="60">30</messageTime>
+<talkTime min="90" max="1800">600</talkTime>
+<maxRingTime min="65" max="255">65</maxRingTime>
+</OperationTime>"""
 
 
 class Station(Intercom):
@@ -126,6 +132,100 @@ async def test_load_a_device_does_not_say(serve, session) -> None:
     assert health.parse_session_count(parse("<StreamingStatus/>")) is None
     negative = parse("<StreamingStatus><totalStreamingSessions>-1</totalStreamingSessions></StreamingStatus>")
     assert health.parse_session_count(negative) is None
+
+
+CALL_PRIORITY = "/ISAPI/VideoIntercom/callPriority?format=json"
+FIXTURES = Path(__file__).parent.parent / "fakes" / "fixtures" / "door_station"
+
+
+def _priorities(*priorities: tuple[list[str], int]) -> str:
+    return json.dumps(
+        {
+            "CallPriority": {
+                "Priorities": [
+                    {"targets": {"unitType": units}, "priority": number, "timeout": timeout}
+                    for number, (units, timeout) in enumerate(priorities)
+                ]
+            }
+        }
+    )
+
+
+async def test_how_long_it_rings_its_voip_line(serve, session) -> None:
+    # The door station of the fixtures calls its VoIP line first, for 60 s of 30 to 120
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    ring = settings[("voip_ring_time", "1")]
+    assert ring.capability == SettingCapability("voip_ring_time", minimum=30, maximum=120)
+    assert ring.spec.seconds
+    assert ring.spec.enabled_default
+    values = await door.read_setting_values((ring,))
+    assert values[ring.ref] == SettingValue("timeout", "60")
+    await door.write_setting(ring, 90)
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", CALL_PRIORITY)
+    # Only the timeout of the VoIP line's priority changes, sent as a number
+    sent = json.loads(body)["CallPriority"]["Priorities"]
+    assert [(p["priority"], p["timeout"], p["targets"]["unitType"]) for p in sent] == [
+        (0, 90, ["VoIP"]),
+        (1, 60, []),
+        (2, 60, []),
+    ]
+    with pytest.raises(ValueError, match="30 to 120"):
+        await door.write_setting(ring, 20)
+    assert len(device.writes) == 1
+
+
+async def test_the_voip_line_rings_at_its_own_priority(serve, session) -> None:
+    # Called second, after an indoor station: the timeout of its own priority
+    device = FakeIsapiDevice("door_station")
+    device.overrides[CALL_PRIORITY] = (200, _priorities((["indoor"], 30), (["VoIP"], 45)))
+    door = await opened(serve, session, device)
+    ring = next(s for s in await door.read_settings() if s.key == "voip_ring_time")
+    assert (await door.read_setting_values((ring,)))[ring.ref].value == "45"
+    assert priority.parse_values(json.loads(_priorities((["VoIP"], 45))), {"talk_time"}) == {}
+
+
+async def test_a_ring_time_it_does_not_keep(serve, session) -> None:
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    ring = next(s for s in await door.read_settings() if s.key == "voip_ring_time")
+    # It answers the write, and keeps its old timeout
+    device.overrides[CALL_PRIORITY] = (200, _priorities((["VoIP"], 60)))
+    with pytest.raises(VerifyMismatch, match="timeout"):
+        await door.write_setting(ring, 90)
+    # No priority calls the VoIP line any more
+    device.overrides[CALL_PRIORITY] = (200, _priorities((["indoor"], 60)))
+    with pytest.raises(Unsupported):
+        await door.write_setting(ring, 90)
+
+
+async def test_no_ring_time_without_a_voip_line_or_its_range(serve, session) -> None:
+    caps = json.loads(
+        (FIXTURES / "ISAPI_VideoIntercom_callPriority_capabilities_format_json.json").read_text()
+    )
+    voip = json.loads(_priorities((["VoIP"], 60)))
+    assert priority.parse_capabilities(voip, caps)
+    # No priority calls the VoIP line, or it has no timeout
+    assert priority.parse_capabilities(json.loads(_priorities((["indoor"], 60))), caps) == {}
+    no_timeout = {"CallPriority": {"Priorities": [{"targets": {"unitType": ["VoIP"]}}]}}
+    assert priority.parse_capabilities(no_timeout, caps) == {}
+    assert priority.parse_values(no_timeout) == {}
+    assert priority.voip_priority(None) is None
+    assert priority.voip_priority({"CallPriority": {"Priorities": ["VoIP"]}}) is None
+    # No capabilities, a timeout without its range, or a range that is no range
+    assert priority.parse_capabilities(voip, None) == {}
+    assert priority.parse_capabilities(voip, {"CallPriority": {"Priorities": {"timeout": 60}}}) == {}
+    no_number = {"CallPriority": {"Priorities": {"timeout": {"@min": "a", "@max": 120}}}}
+    assert priority.parse_capabilities(voip, no_number) == {}
+    no_range = {"CallPriority": {"Priorities": {"timeout": {"@min": 60, "@max": 60}}}}
+    assert priority.parse_capabilities(voip, no_range) == {}
+    # A door station without call priorities offers and answers nothing
+    device = FakeIsapiDevice("door_station", overrides={CALL_PRIORITY: (404, "")})
+    door = await opened(serve, session, device)
+    assert "voip_ring_time" not in {setting.key for setting in await door.read_settings()}
+    assert await priority.read_values(door.link, "1") is None
 
 
 async def test_the_settings_it_offers(serve, session) -> None:
@@ -292,8 +392,9 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
     # hikvision_bridge walks adjust.SOURCES for every channel of every device: the sources
     # of door stations stay apart, so that it asks its cameras nothing new.
     assert set(adjust.SOURCES) == {"image", "strobe", "siren", "speaker", "park"}
-    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access", "screen", "calls"}
+    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access", "screen", "calls", "priority"}
     assert adjust.BY_KEY["talk_time"].source == "calls"
+    assert adjust.BY_KEY["voip_ring_time"].source == "priority"
     assert adjust.BY_KEY["open_time"].source == "door"
     assert adjust.source_of("door") is adjust.DOOR_STATION_SOURCES["door"]
 

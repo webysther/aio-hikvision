@@ -45,7 +45,7 @@ CAMERA_CHANNEL = "1"
 # The setting sources of a door station: the image of its camera (one of ``settings.SOURCES``,
 # whose others belong to cameras and recorders: strobe, siren, park action, two-way audio
 # volumes), and ``settings.DOOR_STATION_SOURCES``; ``screen`` is asked of each sub module.
-SETTING_SOURCES = ("image", "audio", "door", "access", "screen", "calls")
+SETTING_SOURCES = ("image", "audio", "door", "access", "screen", "calls", "priority")
 
 
 class NotADoorStation(HikvisionError):  # noqa: N818  # a name users catch since 0.1

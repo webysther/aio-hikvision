@@ -163,6 +163,10 @@
   "file": "ISAPI_VideoIntercom_callPriority_format_json.json",
   "status": 200
  },
+ "/ISAPI/VideoIntercom/callPriority/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_callPriority_capabilities_format_json.json",
+  "status": 200
+ },
  "/ISAPI/AccessControl/Door/param/1": {
   "file": "ISAPI_AccessControl_Door_param_1.xml",
   "status": 200

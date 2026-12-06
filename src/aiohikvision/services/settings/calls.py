@@ -5,8 +5,8 @@ Three times, in seconds, from the web page's call settings:
 - ``talkTime``: how long an answered call lasts before the door hangs it up (its "Max.
   Intercom Duration"); a DS-KD8003 (V3.7.3) hangs up at 90 s by default and takes up to 1800 s.
 - ``maxRingTime``: how long the door rings an indoor station. A VoIP line gives up at the
-  timeout of its call priority instead (60 s on a DS-KD8003), so this is not the time a SIP
-  call rings.
+  timeout of its call priority instead (60 s on a DS-KD8003: ``priority``'s
+  ``voip_ring_time``), so this is not the time a SIP call rings.
 - ``messageTime``: how long a visitor's message may be, when nobody answers.
 
 The range of each comes from ``operationTime/capabilities`` (``min`` and ``max``), never from a
