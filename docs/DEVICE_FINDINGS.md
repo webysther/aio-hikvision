@@ -335,8 +335,8 @@ Measured on 2026-12-06 with two searches (`POST /ISAPI/AccessControl/AcsEvent?fo
 **Every entry** (major 0, minor 0):
 
 - **Newest first, as asked.** `totalMatches` 997, `responseStatusStrg` `MORE`.
-- **An operation (major 3) has only `major`, `minor`, `time` and `mask`** (`unknown`): no
-  `serialNo` and no `doorNo`. The time is the device's clock without a zone
+- **A status read (major 3, 0x78) has only `major`, `minor`, `time` and `mask`**
+  (`unknown`): no `serialNo` and no `doorNo`. The time is the device's clock without a zone
   (`2026-12-06 04:59:53`).
 - **What is done to the door fills the log.** All 30 entries were major 3, minor 0x78
   ("remote: get status"), one a minute: most likely Home Assistant reading its health once a
@@ -347,24 +347,30 @@ Measured on 2026-12-06 with two searches (`POST /ISAPI/AccessControl/AcsEvent?fo
 **The door events** (major 5, minor 0), two openings: one by card (2026-12-05) and one
 from Home Assistant (2026-12-06), after which the door was held open about 10 s and closed by
 hand. Each entry has `doorNo` 1 and no `serialNo`; only the card's entries carry the holder
-(`employeeNoString`, `cardNo`, `name`):
+(`employeeNoString`, `cardNo`, `name`). The names are those of the door station's own web
+interface (Access Control event list), which also shows the remote unlock (major 3) with
+door 1. The interface reads them from a table of every code the door station serves as
+`https://<door-ip>/doc/Common/static/data/eventJson.json` (major → minor → the SDK's
+constant), which names 214 `EQUIPMENT_UNLOCKING_RECORD_EVENT_REPORTING` (0xD6), 216
+`DOOR_UNCLOSED` (0xD8) and 92 `DOORLOCK_OPEN_EXCEPTION` (0x5C), and, among the rest, 0xD7
+`DOOR_NOT_OPEN` and 0x26 `FINGERPRINT_COMPARE_PASS` (0x25 is the doorbell):
 
-| Time | Minor | What |
+| Time | Minor | The web interface's name |
 |---|---|---|
-| +0 s | 214 (0xD6) | not in the SDK's list; with the card holder when a card opened |
+| +0 s | 214 (0xD6) | Device Unlocking Record Event Reporting |
 | +0 s | 1 | a valid card (the card opening only) |
-| +0 s | 25 (0x19) | "door opened", in the same second as the unlock |
-| +0 s | 21 (0x15) | lock opened |
-| +1 s | 22 (0x16) | lock closed (`openDuration` is 1 s) |
-| +6 s | 216 (0xD8) | not in the SDK's list |
-| +8 s | 92 (0x5C) | a "lock exception" in the SDK |
+| +0 s | 25 (0x19) | Door Open (Door Contact) |
+| +0 s | 21 (0x15) | Door Open (Door Lock) |
+| +1 s | 22 (0x16) | Door Closed (Door Lock); `openDuration` is 1 s |
+| +6 s | 216 (0xD8) | Door Not Closed Alarm |
+| +8 s | 92 (0x5C) | Door Abnormally Unlocked |
 
-Both openings logged the same codes at the same offsets, whatever the door did: 216 and 92
-come from a timer of the door station, not from the door, and closing it by hand logged
-nothing. Input 1 is used as `doorStatus`, but no "door closed" (26) ever came: the door's
-contact is not reported (none is wired, or it does not reach the door station). On this door
-only the lock (21, 22) says something true; "opened" only repeats the unlock. 92 is left
-unnamed rather than raise a fault after every opening.
+Both openings logged the same codes at the same offsets, whatever the door did, and closing
+it by hand logged nothing. Input 1 is the door contact (`doorStatus` is its only use; it can
+only be turned off with `enable`), and it read "open" from the unlock on and never "closed":
+with no sensor wired to it (or one of the other contact type), the door station raises "not
+closed" and "abnormally unlocked" after every opening. A door station whose contact is not
+wired should have input 1 turned off; then only the lock (21, 22) is reported.
 
 ## Still open
 

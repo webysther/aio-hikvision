@@ -57,6 +57,10 @@ RELEASED = {
         "REMOTE_CLOSE": 15,
         "REMOTE_ALWAYS_OPEN": 16,
         "REMOTE_ALWAYS_CLOSED": 17,
+        "ABNORMALLY_UNLOCKED": 18,
+        "NOT_CLOSED": 19,
+        "UNLOCK_RECORDED": 20,
+        "NOT_OPENED": 21,
     },
     DoorMode: {"NORMAL": 1, "ALWAYS_OPEN": 2, "ALWAYS_CLOSED": 3},
     Detection: {

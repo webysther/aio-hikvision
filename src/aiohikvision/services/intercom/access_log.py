@@ -55,6 +55,10 @@ EVENT: Final = 5
     REMOTE_CLOSE=15,
     REMOTE_ALWAYS_OPEN=16,
     REMOTE_ALWAYS_CLOSED=17,
+    ABNORMALLY_UNLOCKED=18,
+    NOT_CLOSED=19,
+    UNLOCK_RECORDED=20,
+    NOT_OPENED=21,
 )
 class DoorEvent(CodedEnum):
     """What an entry of the access log says happened to a door."""
@@ -76,6 +80,10 @@ class DoorEvent(CodedEnum):
     REMOTE_CLOSE = "remote_close"  # back to normal from afar
     REMOTE_ALWAYS_OPEN = "remote_always_open"
     REMOTE_ALWAYS_CLOSED = "remote_always_closed"
+    ABNORMALLY_UNLOCKED = "abnormally_unlocked"  # its lock opened in an unexpected way
+    NOT_CLOSED = "not_closed"  # its contact still open a while after the lock closed
+    UNLOCK_RECORDED = "unlock_recorded"  # the device reports an unlocking (who, when)
+    NOT_OPENED = "not_opened"  # the lock opened and the door did not
 
     @classmethod
     def of(cls, major: int | None, minor: int | None) -> DoorEvent | None:
@@ -93,9 +101,8 @@ class DoorEvent(CodedEnum):
         return _CODE_OF[self][1]
 
 
-# Codes of the access control event list (the values of the Hikvision SDK's headers). Not
-# named: 0x5C, a "lock exception" in the SDK, which a DS-KD8003 writes 8 s after every opening
-# (DEVICE_FINDINGS, "Access event log"), and the codes outside the SDK's list (214, 216).
+# Codes of the access control event list, as the table a DS-KD8003's web interface serves
+# names them (DEVICE_FINDINGS, "Access event log"; the values of the Hikvision SDK's headers).
 _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x13): DoorEvent.ALWAYS_OPEN_BEGIN,
     (EVENT, 0x14): DoorEvent.ALWAYS_OPEN_END,
@@ -109,7 +116,11 @@ _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x1C): DoorEvent.OPEN_TOO_LONG,
     (EVENT, 0x1F): DoorEvent.ALWAYS_CLOSED_BEGIN,
     (EVENT, 0x20): DoorEvent.ALWAYS_CLOSED_END,
+    (EVENT, 0x5C): DoorEvent.ABNORMALLY_UNLOCKED,
     (EVENT, 0x5D): DoorEvent.LOCK_OPEN_TOO_LONG,
+    (EVENT, 0xD6): DoorEvent.UNLOCK_RECORDED,
+    (EVENT, 0xD7): DoorEvent.NOT_OPENED,
+    (EVENT, 0xD8): DoorEvent.NOT_CLOSED,
     (OPERATION, 0x400): DoorEvent.REMOTE_OPEN,
     (OPERATION, 0x401): DoorEvent.REMOTE_CLOSE,
     (OPERATION, 0x402): DoorEvent.REMOTE_ALWAYS_OPEN,
@@ -136,6 +147,10 @@ _DOOR_FRAMES: Final[dict[DoorEvent, tuple[str, str]]] = {
     DoorEvent.REMOTE_CLOSE: ("remote_close_door", "active"),
     DoorEvent.REMOTE_ALWAYS_OPEN: ("remote_always_open_door", "active"),
     DoorEvent.REMOTE_ALWAYS_CLOSED: ("remote_always_close_door", "active"),
+    DoorEvent.ABNORMALLY_UNLOCKED: ("door_abnormally_unlocked", "active"),
+    DoorEvent.NOT_CLOSED: ("door_not_closed", "active"),
+    DoorEvent.UNLOCK_RECORDED: ("door_unlock_recorded", "active"),
+    DoorEvent.NOT_OPENED: ("door_not_opened", "active"),
 }
 
 
@@ -169,9 +184,9 @@ class DoorState:
 
     def after(self, event: DoorEvent) -> DoorState:
         """Return the state once an event happened; events that change nothing keep it."""
-        if event in (DoorEvent.OPENED, DoorEvent.FORCED_OPEN, DoorEvent.OPEN_TOO_LONG):
+        if event in (DoorEvent.OPENED, DoorEvent.FORCED_OPEN, DoorEvent.OPEN_TOO_LONG, DoorEvent.NOT_CLOSED):
             return replace(self, open=True)
-        if event is DoorEvent.CLOSED:
+        if event in (DoorEvent.CLOSED, DoorEvent.NOT_OPENED):
             return replace(self, open=False)
         if event is DoorEvent.UNLOCKED:
             return replace(self, unlocked=True)
@@ -217,8 +232,7 @@ _KNOWN: dict[tuple[int, int], tuple[str, str]] = {
     (1, 0x409): ("tamper", "inactive"),
     (1, 0x40A): ("duress_alarm", "active"),
     (2, 0x27): ("nicbroken", "active"),
-    (5, 37): ("doorbell", "active"),
-    (5, 38): ("doorbell", "active"),
+    (5, 0x25): ("doorbell", "active"),  # 0x26 is a fingerprint match, not the doorbell
     **{code: _DOOR_FRAMES[event] for code, event in _DOOR_CODES.items()},
 }
 
@@ -257,8 +271,7 @@ def _to_int(value: Any) -> int | None:
 def _door_of(info: dict[str, Any]) -> int | None:
     """Return the door an entry names; None when it names none.
 
-    A DS-KD8003 names the door in its events (major 5), never in its operations (major 3: a
-    remote open, a status read).
+    A DS-KD8003 names the door in its events and in a remote unlock, not in a status read.
     """
     return _to_int(info.get("doorNo")) or None
 
@@ -381,8 +394,8 @@ class AccessLog:
         """Return the newest entry of one event for each door, as a frame.
 
         The device searches for the event's code itself. The pages are read until every door of
-        ``doors`` has its entry; an entry that names no door (an operation of a DS-KD8003) is
-        filed under None and ends the search, since the device does not tell its doors apart. A door
+        ``doors`` has its entry; an entry that names no door is filed under None and ends the
+        search, since the device does not tell its doors apart. A door
         without the event in the log is missing. Raises HikvisionError.
         """
         total, entries = await self._search(0, event.major, event.minor)
@@ -411,8 +424,8 @@ class AccessLog:
 
         One search per event of :data:`SEED_EVENTS`; each door's newest entries are replayed in
         the order they happened. A door the log says nothing about is missing; None holds what
-        the entries that name no door add up to (a DS-KD8003's remote always-open and close,
-        which may be any door's). Raises HikvisionError.
+        the entries that name no door add up to (they may be any door's). Raises
+        HikvisionError.
         """
         frames: dict[int | None, list[tuple[float, DoorEvent]]] = {}
         for event in SEED_EVENTS:
