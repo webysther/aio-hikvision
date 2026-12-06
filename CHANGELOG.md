@@ -35,6 +35,17 @@ All notable changes to aiohikvision. The format follows
   port)`, which turns the line on, has it register with that server, turns P2P off, and reads
   it back. The line's name, password, expiry and number stay as they are; a line without a
   number takes `100`.
+- Holding a door open: `DoorStation.hold_door_open(door, held=True)` (the remote control's
+  `alwaysOpen`, and `resume` with `held=False`), offered when
+  `DoorStationInfo.holds_doors_open` (from `door_commands`, the commands the remote control
+  takes); `read_door_modes()` reads whether each door follows its lock or is held
+  (`DoorMode`, from `/ISAPI/AccessControl/AcsWorkStatus`). A door without a lock raises
+  `NotALock`, as for `open_door`.
+- What a door station's access log tells a person: `DoorStation.read_access_events()` gives
+  each new `AccessEvent` (`AccessKind`: opened by card, password, exit button, from afar or
+  from an indoor station; held open; forced open; not closed; open too long; tamper), with
+  its door and time. The status reads, the lock's own opening and closing and the wiring
+  alarms are left out, and so is who held the card.
 
 ### Fixed
 

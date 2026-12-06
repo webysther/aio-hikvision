@@ -231,6 +231,10 @@
   "file": "ISAPI_AccessControl_AcsWorkStatus.json",
   "status": 200
  },
+ "/ISAPI/AccessControl/AcsWorkStatus?format=json": {
+  "file": "ISAPI_AccessControl_AcsWorkStatus.json",
+  "status": 200
+ },
  "/ISAPI/AccessControl/AcsWorkStatus/capabilities": {
   "file": "ISAPI_AccessControl_AcsWorkStatus_capabilities.json",
   "status": 200

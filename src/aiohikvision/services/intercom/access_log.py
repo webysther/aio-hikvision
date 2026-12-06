@@ -18,6 +18,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any, Final
 
 from aiohikvision.errors import HikvisionError
@@ -312,6 +313,66 @@ def frame_from_entry(info: dict[str, Any]) -> FeedFrame | None:
             "door": _door_of(info),
         },
     )
+
+
+class AccessKind(StrEnum):
+    """What an entry of the access log tells a person: how a door opened, or an alarm."""
+
+    CARD = "card"  # opened with a valid card
+    PASSWORD = "password"  # opened with the public password
+    EXIT_BUTTON = "exit_button"  # its exit button pressed
+    REMOTE = "remote"  # opened from afar (ISAPI, an app)
+    INDOOR_STATION = "indoor_station"  # opened from an indoor station
+    HELD_OPEN = "held_open"  # held open (remotely, by its schedule or the fire relay)
+    FORCED_OPEN = "forced_open"  # opened while locked
+    NOT_CLOSED = "not_closed"  # its door contact still open a while after it opened
+    OPEN_TOO_LONG = "open_too_long"  # it, or its lock, open past its time
+    TAMPER = "tamper"  # the device opened or taken off the wall
+
+
+# A valid card (major 5, minor 0x01): an access, not a door's event (who it was stays out).
+VALID_CARD: Final = (EVENT, 0x01)
+_KIND_OF_DOOR_EVENT: Final[dict[DoorEvent, AccessKind]] = {
+    DoorEvent.PASSWORD_OPEN: AccessKind.PASSWORD,
+    DoorEvent.EXIT_BUTTON_PRESSED: AccessKind.EXIT_BUTTON,
+    DoorEvent.REMOTE_OPEN: AccessKind.REMOTE,
+    DoorEvent.MONITOR_OPEN: AccessKind.INDOOR_STATION,
+    DoorEvent.ALWAYS_OPEN_BEGIN: AccessKind.HELD_OPEN,
+    DoorEvent.REMOTE_ALWAYS_OPEN: AccessKind.HELD_OPEN,
+    DoorEvent.FIRE_ALWAYS_OPEN_BEGIN: AccessKind.HELD_OPEN,
+    DoorEvent.FORCED_OPEN: AccessKind.FORCED_OPEN,
+    DoorEvent.NOT_CLOSED: AccessKind.NOT_CLOSED,
+    DoorEvent.OPEN_TOO_LONG: AccessKind.OPEN_TOO_LONG,
+    DoorEvent.LOCK_OPEN_TOO_LONG: AccessKind.OPEN_TOO_LONG,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class AccessEvent:
+    """An entry of the access log a person cares about: its kind, door and time."""
+
+    kind: AccessKind
+    door: int | None  # None when the entry names no door (a tamper alarm)
+    time: datetime | None  # the device's clock, read as UTC (it gives no zone)
+
+
+def access_event_of(frame: FeedFrame) -> AccessEvent | None:
+    """Return what a frame of the access log tells a person; None for the rest.
+
+    The rest is what is done to the device (its status read), the lock's own opening and
+    closing (each way of opening logs them too), and the alarms of its inputs' wiring.
+    """
+    major, minor = _to_int(frame.extra.get("major")), _to_int(frame.extra.get("minor"))
+    door = _to_int(frame.extra.get("door"))
+    kind: AccessKind | None
+    if (major, minor) == VALID_CARD:
+        kind = AccessKind.CARD
+    elif frame.raw_type == "tamper" and frame.state == "active":
+        kind = AccessKind.TAMPER
+    else:
+        event = DoorEvent.of(major, minor)
+        kind = _KIND_OF_DOOR_EVENT.get(event) if event is not None else None
+    return AccessEvent(kind, door, frame.device_time) if kind is not None else None
 
 
 def _to_int(value: Any) -> int | None:

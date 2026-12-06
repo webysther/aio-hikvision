@@ -77,6 +77,7 @@ if TYPE_CHECKING:
         NotADoorStation,
         NotALock,
     )
+    from aiohikvision.services.intercom.access_log import AccessEvent, AccessKind, DoorMode
     from aiohikvision.services.intercom.inputs import Input, InputUse
     from aiohikvision.services.intercom.outputs import Output, OutputUse
     from aiohikvision.services.intercom.screen import (
@@ -161,6 +162,9 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.services.intercom.talk", "isapi")
     ),
     **dict.fromkeys(("VoipLine",), ("aiohikvision.services.intercom.voip", "isapi")),
+    **dict.fromkeys(
+        ("AccessEvent", "AccessKind", "DoorMode"), ("aiohikvision.services.intercom.access_log", "isapi")
+    ),
     **dict.fromkeys(("Dropped", "ReceiverStats", "RtpReceiver"), ("aiohikvision.rtp.receiver", "rtp")),
     **dict.fromkeys(("RtpPacket", "RtpParser"), ("aiohikvision.rtp.packets", "rtp")),
     **dict.fromkeys(("AudioSender", "AudioSenderStats", "Packetizer"), ("aiohikvision.rtp.pacing", "rtp")),
@@ -198,6 +202,8 @@ def __dir__() -> list[str]:
 
 __all__ = [
     "KNOWN_RULES",
+    "AccessEvent",
+    "AccessKind",
     "AlarmServer",
     "AlertStream",
     "AudioChunk",
@@ -222,6 +228,7 @@ __all__ = [
     "DeviceRejected",
     "Disk",
     "Domain",
+    "DoorMode",
     "DoorStation",
     "DoorStationHealth",
     "DoorStationInfo",

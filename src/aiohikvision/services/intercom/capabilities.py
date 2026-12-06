@@ -22,6 +22,9 @@ class IntercomCapabilities:
     doors: tuple[int, ...] = ()
     # Whether the doors come from the remote door control capabilities, which list them all.
     doors_listed: bool = False
+    # The commands the remote door control takes, as written (open, close, alwaysOpen, resume
+    # on a DS-KD8003, V3.7.3); empty when it does not say.
+    door_commands: tuple[str, ...] = ()
 
 
 def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -> IntercomCapabilities | None:
@@ -43,7 +46,10 @@ def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -
     elif intercom_doc and intercom_doc.flag("isSupportRemoteOpenDoor", False):
         doors.append(1)
     return IntercomCapabilities(
-        has_call_status=has_call_status, doors=tuple(doors), doors_listed=door_doc is not None
+        has_call_status=has_call_status,
+        doors=tuple(doors),
+        doors_listed=door_doc is not None,
+        door_commands=tuple(door_doc.options("cmd")) if door_doc is not None else (),
     )
 
 
@@ -89,7 +95,12 @@ async def read_call_status(link: IsapiLink) -> str | None:
 
 
 async def remote_open_door(link: IsapiLink, door_no: int = 1) -> None:
+    await remote_door_command(link, door_no, "open")
+
+
+async def remote_door_command(link: IsapiLink, door_no: int, cmd: str) -> None:
+    """Send a door a command of its remote control (open, close, alwaysOpen, resume...)."""
     await link.write_xml(
         f"/ISAPI/AccessControl/RemoteControl/door/{seg(str(door_no))}",
-        _DOOR_CONTROL_CMD.format(cmd="open"),
+        _DOOR_CONTROL_CMD.format(cmd=cmd),
     )

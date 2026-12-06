@@ -4,7 +4,8 @@ The calls of a door station are SIP (``aiohikvision.sip``); everything else a do
 for its indoor station is here, on one authenticated link:
 
 - what it is (model, serial, firmware), and which doors, inputs, call buttons and speaker it has;
-- opening a door (its lock relay);
+- opening a door (its lock relay), and holding it open;
+- what its access log tells: how each door opened, and its alarms (``read_access_events``);
 - its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
 - how loaded it is (CPU, open video sessions);
 - its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
@@ -27,8 +28,9 @@ from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.services import health
 from aiohikvision.services.intercom import capabilities as intercom
-from aiohikvision.services.intercom import inputs, outputs, voip
+from aiohikvision.services.intercom import door_mode, inputs, outputs, voip
 from aiohikvision.services.intercom import talk as two_way
+from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
 from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.outputs import Output, OutputUse
 from aiohikvision.services.intercom.screen import Screen, SubModule
@@ -117,10 +119,18 @@ class DoorStationInfo:
     sub_modules: tuple[SubModule, ...] = ()
     # Its call buttons, by id (``keyCfg``: one on a DS-KD8003); empty when it lists none.
     call_buttons: tuple[int, ...] = ()
+    # The commands its doors' remote control takes (open, close, alwaysOpen and resume on a
+    # DS-KD8003); empty when it does not say.
+    door_commands: tuple[str, ...] = ()
 
     def door_name(self, door: int) -> str | None:
         """Return the name the door station gives a door, if it gives one."""
         return next((name for number, name in self.door_names if number == door), None)
+
+    @property
+    def holds_doors_open(self) -> bool:
+        """Whether its remote control holds a door open, and brings it back to normal."""
+        return {door_mode.HOLD_OPEN, door_mode.RESUME} <= set(self.door_commands)
 
     def output_of(self, door: int) -> Output | None:
         """Return the output that drives a door, if the door station lists it."""
@@ -169,6 +179,8 @@ class Intercom:
         """Its settings (level 2), which ``read_settings`` and ``write_setting`` go through."""
         self.screen = Screen(link)
         """The pictures its touch screen shows, and the text over them."""
+        self.access_log = AccessLog(link)
+        """Its access log, which ``read_access_events`` reads on from where it stood."""
         self.info: DoorStationInfo | None = None
         self._talk: TwoWayAudio | None = None
         self._talk_lock = asyncio.Lock()
@@ -195,6 +207,7 @@ class Intercom:
             door_names=await self._read_door_names(doors),
             sub_modules=await self.screen.sub_modules(),
             call_buttons=await call_buttons.read_call_buttons(self.link),
+            door_commands=capabilities.door_commands if capabilities else (),
         )
         return self.info
 
@@ -269,10 +282,34 @@ class Intercom:
 
     async def open_door(self, door: int = 1) -> None:
         """Pulse the lock relay of a door; a door whose output drives no lock raises NotALock."""
+        self._check_lock(door)
+        await intercom.remote_open_door(self.link, door)
+
+    def _check_lock(self, door: int) -> None:
         output = self.info.output_of(door) if self.info else None
         if output is not None and output.use is not OutputUse.ELECTRIC_LOCK:
             raise NotALock(door, output.use)
-        await intercom.remote_open_door(self.link, door)
+
+    async def hold_door_open(self, door: int = 1, *, held: bool = True) -> None:
+        """Hold a door open (its lock stays open), or bring it back to normal (``held=False``).
+
+        A door whose output drives no lock raises NotALock.
+        """
+        self._check_lock(door)
+        await door_mode.hold_door_open(self.link, door, held=held)
+
+    async def read_door_modes(self) -> dict[int, DoorMode]:
+        """Read whether each door follows its lock or is held; empty when it does not say."""
+        return await door_mode.read_door_modes(self.link)
+
+    async def read_access_events(self) -> tuple[AccessEvent, ...]:
+        """Read what its access log tells since the last read: how doors opened, its alarms.
+
+        The first read only marks where the log stands, and returns nothing. Raises
+        HikvisionError; ``Unsupported`` on the first read when it keeps no access log.
+        """
+        frames = await self.access_log.poll()
+        return tuple(event for frame in frames if (event := access_event_of(frame)) is not None)
 
     async def read_voip_line(self, line: int = voip.FIRST_LINE) -> VoipLine | None:
         """Read a VoIP line (the first is the one its web page shows); None without standard SIP."""

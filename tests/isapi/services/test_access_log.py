@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from aiohikvision.services.intercom import Intercom
 from aiohikvision.services.intercom import access_log as acslog
 
 
@@ -270,3 +271,47 @@ def test_only_the_doorbell_code_rings(minor: int, raw_type: str) -> None:
     frame = acslog.frame_from_entry({"major": 5, "minor": minor, "time": "2026-01-01 08:00:00"})
     assert frame is not None
     assert frame.raw_type == raw_type
+
+
+def _logged(major: int, minor: int, time: str, door: int | None = 1) -> dict[str, Any]:
+    """An entry as a DS-KD8003 logs it: no serial number, its clock without a zone."""
+    entry: dict[str, Any] = {"major": major, "minor": minor, "time": time, "mask": "unknown"}
+    if door is not None:
+        entry["doorNo"] = door
+    return entry
+
+
+async def test_what_the_log_tells_a_person() -> None:
+    # Status reads, one a minute, then an opening by card as a DS-KD8003 logs it (its door
+    # contact unwired: "not closed" and "abnormally unlocked" follow), an opening from afar,
+    # the door held open, and the device taken off the wall
+    log = [_logged(3, 0x78, "2026-12-05 19:02:38", None), _logged(3, 0x78, "2026-12-05 19:03:30", None)]
+    door = Intercom(FakeLink(log))
+    assert await door.read_access_events() == ()
+    log.extend(
+        [
+            _logged(5, 0xD6, "2026-12-05 19:03:38"),
+            _logged(5, 0x01, "2026-12-05 19:03:38"),
+            _logged(5, 0x19, "2026-12-05 19:03:38"),
+            _logged(5, 0x15, "2026-12-05 19:03:38"),
+            _logged(5, 0x16, "2026-12-05 19:03:39"),
+            _logged(5, 0xD8, "2026-12-05 19:03:44"),
+            _logged(5, 0x5C, "2026-12-05 19:03:46"),
+            _logged(3, 0x400, "2026-12-05 19:04:10"),
+            _logged(3, 0x402, "2026-12-05 19:04:20"),
+            _logged(1, 0x404, "2026-12-05 19:04:30", None),
+            _logged(3, 0x78, "2026-12-05 19:04:31", None),
+        ]
+    )
+    events = await door.read_access_events()
+    assert [(event.kind, event.door) for event in events] == [
+        (acslog.AccessKind.CARD, 1),
+        (acslog.AccessKind.NOT_CLOSED, 1),
+        (acslog.AccessKind.REMOTE, 1),
+        (acslog.AccessKind.HELD_OPEN, 1),
+        (acslog.AccessKind.TAMPER, None),
+    ]
+    assert events[0].time is not None
+    assert events[0].time.isoformat() == "2026-12-05T19:03:38+00:00"
+    # Nothing new: nothing told
+    assert await door.read_access_events() == ()
