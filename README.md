@@ -342,6 +342,7 @@ async def main() -> None:
     ) as hik:
         door = hik.door_station
         print("Doors:", door.info.doors, "Speaker:", door.info.talk)
+        print("VoIP line:", await door.read_voip_line())  # the server it registers with
         # await door.open_door(1)  # opens the lock of door 1
 
 

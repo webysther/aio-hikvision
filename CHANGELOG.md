@@ -29,6 +29,17 @@ All notable changes to aiohikvision. The format follows
 - When the call buttons light up, as the setting `button_backlight` (the source `backlight`,
   from `/ISAPI/VideoIntercom/SubModuleBacklight`): on, off, automatic or custom, as the device
   offers them. Changing it keeps the custom hours.
+- A door station's VoIP line, the one that calls over SIP: `DoorStation.read_voip_line()`
+  (`VoipLine`: on or off, registered or not, the server and port it registers with, its number,
+  user name, name and expiry; never its password), `read_p2p()`, and `point_voip_line(server,
+  port)`, which turns the line on, has it register with that server, turns P2P off, and reads
+  it back. The line's name, password, expiry and number stay as they are; a line without a
+  number takes `100`.
+
+### Fixed
+
+- A JSON answer followed by other bytes is read: a DS-KD8003 (V3.7.3) follows its P2P setting
+  with the tail of an older answer.
 
 ## [0.2.1] - 2026-12-06
 

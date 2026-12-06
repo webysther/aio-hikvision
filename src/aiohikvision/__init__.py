@@ -89,6 +89,7 @@ if TYPE_CHECKING:
         SubModule,
     )
     from aiohikvision.services.intercom.talk import TalkEnd, TalkError, TwoWayAudio
+    from aiohikvision.services.intercom.voip import VoipLine
     from aiohikvision.services.settings import Setting, Settings
     from aiohikvision.services.streaming import Streaming
     from aiohikvision.services.write import VerifyMismatch, patch_and_verify, patch_json_and_verify
@@ -159,6 +160,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(
         ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.services.intercom.talk", "isapi")
     ),
+    **dict.fromkeys(("VoipLine",), ("aiohikvision.services.intercom.voip", "isapi")),
     **dict.fromkeys(("Dropped", "ReceiverStats", "RtpReceiver"), ("aiohikvision.rtp.receiver", "rtp")),
     **dict.fromkeys(("RtpPacket", "RtpParser"), ("aiohikvision.rtp.packets", "rtp")),
     **dict.fromkeys(("AudioSender", "AudioSenderStats", "Packetizer"), ("aiohikvision.rtp.pacing", "rtp")),
@@ -309,6 +311,7 @@ __all__ = [
     "VideoCodec",
     "VideoFormat",
     "VideoSource",
+    "VoipLine",
     "__version__",
     "connect",
     "is_keepalive",

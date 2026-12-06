@@ -5,6 +5,7 @@ for its indoor station is here, on one authenticated link:
 
 - what it is (model, serial, firmware), and which doors, inputs, call buttons and speaker it has;
 - opening a door (its lock relay);
+- its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
 - how loaded it is (CPU, open video sessions);
 - its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
   the number each call button calls and when the buttons light up;
@@ -26,7 +27,7 @@ from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.services import health
 from aiohikvision.services.intercom import capabilities as intercom
-from aiohikvision.services.intercom import inputs, outputs
+from aiohikvision.services.intercom import inputs, outputs, voip
 from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.outputs import Output, OutputUse
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
 
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.settings import SettingValue
+    from aiohikvision.services.intercom.voip import VoipLine
 
 # The camera and the audio of a door station are its channel 1.
 CAMERA_CHANNEL = "1"
@@ -271,6 +273,24 @@ class Intercom:
         if output is not None and output.use is not OutputUse.ELECTRIC_LOCK:
             raise NotALock(door, output.use)
         await intercom.remote_open_door(self.link, door)
+
+    async def read_voip_line(self, line: int = voip.FIRST_LINE) -> VoipLine | None:
+        """Read a VoIP line (the first is the one its web page shows); None without standard SIP."""
+        return await voip.read_voip_line(self.link, line)
+
+    async def read_p2p(self) -> bool | None:
+        """Read whether its VoIP lines call by P2P instead of registering; None if it does not say."""
+        return await voip.read_p2p(self.link)
+
+    async def point_voip_line(
+        self, server: str, port: int, *, line: int = voip.FIRST_LINE, number: str = voip.DEFAULT_NUMBER
+    ) -> None:
+        """Have a VoIP line register with a SIP server, and read it back (``voip.point_voip_line``).
+
+        The line is turned on and P2P off; a line without a number registers as ``number``.
+        Its name, password and expiry stay as they are.
+        """
+        await voip.point_voip_line(self.link, server, port, line=line, number=number)
 
     async def call_status(self) -> CallStatus | None:
         """Return whether the door station is idle, ringing or in a call; None if it does not say."""

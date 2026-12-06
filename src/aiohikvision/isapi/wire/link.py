@@ -632,7 +632,9 @@ class IsapiLink:
         if text is None:
             return None
         try:
-            return json.loads(text)
+            # Only the value the text starts with: a DS-KD8003 (V3.7.3) may follow it with the
+            # tail of an older answer (``{"enabled": false}ncoding="UTF-8"?>``).
+            return json.JSONDecoder().raw_decode(text.lstrip())[0]
         except ValueError as err:
             if optional:
                 return None
