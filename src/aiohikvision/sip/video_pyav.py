@@ -195,9 +195,9 @@ class PyAvVideoCall:
                 video = next(iter(container.streams.video), None)
                 if video is None:
                     error = RuntimeError("No H.264 stream in SIP video SDP")
-                    loop.call_soon_threadsafe(_settle_ready, ready, error)
+                    self._to_loop(loop, _settle_ready, ready, error)
                     return
-                loop.call_soon_threadsafe(_settle_ready, ready, None)
+                self._to_loop(loop, _settle_ready, ready, None)
                 for packet in container.demux(video):
                     if self._stop.is_set():
                         break
@@ -208,17 +208,30 @@ class PyAvVideoCall:
                             self._last_timestamp = timestamp
                         else:
                             timestamp = self._last_timestamp
-                        loop.call_soon_threadsafe(self._frame, bytes(packet), timestamp)
+                        self._to_loop(loop, self._frame, bytes(packet), timestamp)
         except BaseException as err:  # noqa: BLE001  # reported to the call server without blocking it
             if ready.done():
                 _LOGGER.debug("SIP video demuxer stopped: %s", err)
             else:
-                loop.call_soon_threadsafe(_settle_ready, ready, err)
+                self._to_loop(loop, _settle_ready, ready, err)
         finally:
             if self._temporary is not None:
                 self._temporary.cleanup()
                 self._temporary = None
             self._reader = None
+
+    def _to_loop(
+        self, loop: asyncio.AbstractEventLoop, callback: Callable[..., object], *args: object
+    ) -> None:
+        """Hand a callback to the event loop, or stop reading once that loop has closed.
+
+        FFmpeg may wait on the peer for up to the read timeout after the call ends: by then the
+        program may have stopped its event loop, and the thread has no one left to tell.
+        """
+        try:
+            loop.call_soon_threadsafe(callback, *args)
+        except RuntimeError:  # the event loop closed
+            self._stop.set()
 
     def _frame(self, data: bytes, timestamp: int) -> None:
         """Turn an FFmpeg access unit into decoder and picture items."""

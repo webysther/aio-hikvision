@@ -16,6 +16,12 @@ All notable changes to aiohikvision. The format follows
 - `RtpParser.extra`, and `installed` on `RtpParser` and `VideoSource`: whether a choice can
   be used, found without importing it (to check an option before storing it).
 
+### Fixed
+
+- The SIP video read with PyAV no longer raises in its thread when FFmpeg wakes after the
+  program has stopped its event loop (Home Assistant stopping during a call with video):
+  the thread ends quietly, as the RTSP reader's does.
+
 ## [0.2.0] - 2026-12-06
 
 The library moves onto one layout for every Hikvision device, a part at a time: a client,

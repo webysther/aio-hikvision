@@ -467,6 +467,40 @@ async def test_pyav_reader_reports_missing_stream_and_open_errors(
         await failed_ready
 
 
+@pytest.mark.parametrize("opens", [True, False], ids=["reading", "failing to open"])
+def test_pyav_reader_stops_quietly_once_the_event_loop_has_closed(
+    monkeypatch: pytest.MonkeyPatch, opens: bool
+) -> None:
+    """FFmpeg that wakes after the program stopped its loop ends without an error."""
+    loop = asyncio.new_event_loop()
+    ready: asyncio.Future[None] = loop.create_future()
+    loop.close()
+    items: list[object] = []
+    video = PyAvVideoCall(
+        "127.0.0.1",
+        ("127.0.0.1", 5004),
+        ("127.0.0.1", 5005),
+        {"127.0.0.1"},
+        96,
+        "packetization-mode=1",
+        items.append,
+    )
+    container = _FakeContainer([_FakePacket(b"\x00\x00\x00\x01\x65\x00")])
+
+    def open_container(*_args: object, **_kwargs: object) -> _FakeContainer:
+        if opens:
+            return container
+        error = OSError("SDP open failed")
+        raise error
+
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", open_container)
+    video._read(Path("unused.sdp"), ready, loop)
+
+    assert video._stop.is_set()
+    assert not ready.done()
+    assert items == []
+
+
 async def test_pyav_reader_stops_before_forwarding_when_closed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

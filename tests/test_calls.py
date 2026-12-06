@@ -753,9 +753,19 @@ def test_video_keyframe_request_is_noop_without_video() -> None:
     ],
 )
 async def test_a_door_chooses_its_video_source(
-    server_source: VideoSource, door_source: VideoSource | None, receiver: type
+    monkeypatch: pytest.MonkeyPatch,
+    server_source: VideoSource,
+    door_source: VideoSource | None,
+    receiver: type,
 ) -> None:
     """A door's profile chooses what receives its video; without a choice, the server's."""
+
+    def no_ffmpeg(*_args: object, **_kwargs: object) -> None:
+        # The fake door sends no video: FFmpeg would wait for it past the test's event loop
+        error = OSError("no video in this test")
+        raise error
+
+    monkeypatch.setattr("aiohikvision.sip.video_pyav.av.open", no_ffmpeg)
     server = Server(video_source=server_source)
     server.calls.profiles[HOST] = SipPeerProfile(PacketTime.MS_40, video_source=door_source)
     await server.calls.start()
