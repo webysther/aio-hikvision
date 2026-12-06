@@ -44,7 +44,7 @@ The parts it replaces leave as their replacement comes, without shims.
 - **What a door's entries in the access log say**
   (`aiohikvision.services.intercom.access_log`): `DoorEvent` names the door codes (unlocked,
   locked, opened, closed, forced open, open too long, exit button, held open or closed by
-  schedule or from afar, lock fault), and `door_event_of(frame)` reads it from a frame of
+  schedule or from afar, lock open too long), and `door_event_of(frame)` reads it from a frame of
   `AccessLog.poll()`, whose raw types now name these codes too (`door_open`,
   `door_unlocked`, ... in place of `acs_5_25`). `DoorState` (`open`, `unlocked`, `mode`:
   `DoorMode`) adds them up with `after(event)`. `AccessLog.latest(event, doors)` asks the

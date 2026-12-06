@@ -344,22 +344,27 @@ Measured on 2026-12-06 with two searches (`POST /ISAPI/AccessControl/AcsEvent?fo
   hours, and soon far from the top: a client asks for one code at a time
   (`AccessLog.latest`).
 
-**The door events** (major 5, minor 0): 7 entries, all of one opening, each with `doorNo` 1
-and no `serialNo`:
+**The door events** (major 5, minor 0), two openings: one by card (2026-12-05) and one
+from Home Assistant (2026-12-06), after which the door was held open about 10 s and closed by
+hand. Each entry has `doorNo` 1 and no `serialNo`; only the card's entries carry the holder
+(`employeeNoString`, `cardNo`, `name`):
 
 | Time | Minor | What |
 |---|---|---|
-| +0 s | 214 (0xD6) | not in the SDK's list; carries the card holder |
-| +0 s | 1 | a valid card (with `employeeNoString`, `cardNo` and `name`) |
-| +0 s | 25 (0x19) | door opened (the door contact: input 1 is used as `doorStatus`) |
+| +0 s | 214 (0xD6) | not in the SDK's list; with the card holder when a card opened |
+| +0 s | 1 | a valid card (the card opening only) |
+| +0 s | 25 (0x19) | "door opened", in the same second as the unlock |
 | +0 s | 21 (0x15) | lock opened |
-| +1 s | 22 (0x16) | lock closed |
+| +1 s | 22 (0x16) | lock closed (`openDuration` is 1 s) |
 | +6 s | 216 (0xD8) | not in the SDK's list |
-| +8 s | 92 (0x5C) | lock fault |
+| +8 s | 92 (0x5C) | a "lock exception" in the SDK |
 
-No "door closed" (26) followed the opening, so a door state built from this log says the door
-is still open. Whether 216 or 92 stands for the door closing on this firmware is not known:
-they keep their numbers until a measurement says (an opening with the door watched).
+Both openings logged the same codes at the same offsets, whatever the door did: 216 and 92
+come from a timer of the door station, not from the door, and closing it by hand logged
+nothing. Input 1 is used as `doorStatus`, but no "door closed" (26) ever came: the door's
+contact is not reported (none is wired, or it does not reach the door station). On this door
+only the lock (21, 22) says something true; "opened" only repeats the unlock. 92 is left
+unnamed rather than raise a fault after every opening.
 
 ## Still open
 

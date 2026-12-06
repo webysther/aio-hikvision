@@ -50,12 +50,11 @@ EVENT: Final = 5
     ALWAYS_OPEN_END=10,
     ALWAYS_CLOSED_BEGIN=11,
     ALWAYS_CLOSED_END=12,
-    LOCK_FAULT=13,
-    LOCK_OPEN_TOO_LONG=14,
-    REMOTE_OPEN=15,
-    REMOTE_CLOSE=16,
-    REMOTE_ALWAYS_OPEN=17,
-    REMOTE_ALWAYS_CLOSED=18,
+    LOCK_OPEN_TOO_LONG=13,
+    REMOTE_OPEN=14,
+    REMOTE_CLOSE=15,
+    REMOTE_ALWAYS_OPEN=16,
+    REMOTE_ALWAYS_CLOSED=17,
 )
 class DoorEvent(CodedEnum):
     """What an entry of the access log says happened to a door."""
@@ -72,7 +71,6 @@ class DoorEvent(CodedEnum):
     ALWAYS_OPEN_END = "always_open_end"
     ALWAYS_CLOSED_BEGIN = "always_closed_begin"
     ALWAYS_CLOSED_END = "always_closed_end"
-    LOCK_FAULT = "lock_fault"
     LOCK_OPEN_TOO_LONG = "lock_open_too_long"
     REMOTE_OPEN = "remote_open"  # opened from afar (ISAPI, an app, an indoor station)
     REMOTE_CLOSE = "remote_close"  # back to normal from afar
@@ -95,7 +93,9 @@ class DoorEvent(CodedEnum):
         return _CODE_OF[self][1]
 
 
-# Codes of the access control event list (the values of the Hikvision SDK's headers).
+# Codes of the access control event list (the values of the Hikvision SDK's headers). Not
+# named: 0x5C, a "lock exception" in the SDK, which a DS-KD8003 writes 8 s after every opening
+# (DEVICE_FINDINGS, "Access event log"), and the codes outside the SDK's list (214, 216).
 _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x13): DoorEvent.ALWAYS_OPEN_BEGIN,
     (EVENT, 0x14): DoorEvent.ALWAYS_OPEN_END,
@@ -109,7 +109,6 @@ _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x1C): DoorEvent.OPEN_TOO_LONG,
     (EVENT, 0x1F): DoorEvent.ALWAYS_CLOSED_BEGIN,
     (EVENT, 0x20): DoorEvent.ALWAYS_CLOSED_END,
-    (EVENT, 0x5C): DoorEvent.LOCK_FAULT,
     (EVENT, 0x5D): DoorEvent.LOCK_OPEN_TOO_LONG,
     (OPERATION, 0x400): DoorEvent.REMOTE_OPEN,
     (OPERATION, 0x401): DoorEvent.REMOTE_CLOSE,
@@ -132,7 +131,6 @@ _DOOR_FRAMES: Final[dict[DoorEvent, tuple[str, str]]] = {
     DoorEvent.ALWAYS_OPEN_END: ("door_always_open", "inactive"),
     DoorEvent.ALWAYS_CLOSED_BEGIN: ("door_always_closed", "active"),
     DoorEvent.ALWAYS_CLOSED_END: ("door_always_closed", "inactive"),
-    DoorEvent.LOCK_FAULT: ("lock_fault", "active"),
     DoorEvent.LOCK_OPEN_TOO_LONG: ("lock_open_too_long", "active"),
     DoorEvent.REMOTE_OPEN: ("remote_open_door", "active"),
     DoorEvent.REMOTE_CLOSE: ("remote_close_door", "active"),

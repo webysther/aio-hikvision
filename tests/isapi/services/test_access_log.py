@@ -209,9 +209,11 @@ async def test_door_states_replay_each_doors_newest_entries() -> None:
 
 
 async def test_door_states_of_one_opening_on_a_ds_kd8003() -> None:
-    """A DS-KD8003's door events of one opening by card: no "closed" came after "opened".
+    """A DS-KD8003's door events of one opening: no "closed" came after "opened".
 
-    Measured on 2026-12-05; the time is changed and the card holder left out.
+    Measured on 2026-12-05 (by card) and 2026-12-06 (from afar, the door held open 10 s, then
+    closed by hand): the same codes at the same offsets; the time is changed and the card
+    holder left out.
     """
     opening = [(214, 0), (1, 0), (25, 0), (21, 0), (22, 1), (216, 6), (92, 8)]
     log = [
@@ -223,9 +225,7 @@ async def test_door_states_of_one_opening_on_a_ds_kd8003() -> None:
     states = await acslog.AccessLog(FakeLink(log)).door_states(doors=(1, 2))
 
     assert states == {1: acslog.DoorState(open=True, unlocked=False)}
-    fault = acslog.frame_from_entry(log[6])
-    unnamed = acslog.frame_from_entry(log[5])
-    assert fault is not None
-    assert unnamed is not None
-    assert (fault.raw_type, acslog.door_event_of(fault)) == ("lock_fault", acslog.DoorEvent.LOCK_FAULT)
-    assert (unnamed.raw_type, acslog.door_event_of(unnamed)) == ("acs_5_216", None)
+    for entry, raw_type in ((log[5], "acs_5_216"), (log[6], "acs_5_92")):  # a timer's, unnamed
+        frame = acslog.frame_from_entry(entry)
+        assert frame is not None
+        assert (frame.raw_type, acslog.door_event_of(frame)) == (raw_type, None)

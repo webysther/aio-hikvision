@@ -240,7 +240,8 @@ aiohikvision.
    `hikvision-doorbell/src/sdk/acsalarminfo.py:218-234`, `327-420`; SDK header values: facts only).
    They give the read-back the notes say the door modes lack (notes P1#2). Minor 216 is treated as
    an exception next to 92 by emilianogetino (`hikvision_isapi_bridge/bridge.py:305`, `606`, MIT),
-   meaning undocumented. *Done* in the access log: `DoorEvent` has these codes and
+   meaning undocumented. *Done* in the access log: `DoorEvent` has these codes (but 0x5C, which a
+   DS-KD8003 writes after every opening) and
    `DoorState.mode` (`DoorMode`) follows the always-open/close events; 216 stays unnamed
    (`acs_5_216`). Still to do: the AccessControllerEvent table of notes P1#1.
 10. **More of `deviceInfo`:** `subDeviceType` (`villaDoorStation`) (schmidt-gabriel
