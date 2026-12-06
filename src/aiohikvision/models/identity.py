@@ -13,7 +13,9 @@ class Identity:
 
     ``serial`` and ``mac`` identify it; ``device_id`` is the ``deviceID`` it reports (a UUID
     on recent firmware, a short text on older ones), kept as it is for consumers whose
-    identifiers were built from it.
+    identifiers were built from it. ``sub_type`` refines ``device_type`` (``doorStation`` for
+    a ``VIS``); ``locks`` and ``outputs`` are the electric locks and alarm outputs it says it
+    has, None where it does not say.
     """
 
     serial: str
@@ -24,6 +26,9 @@ class Identity:
     device_type: str | None = None
     hardware: str | None = None
     device_id: str | None = None
+    sub_type: str | None = None
+    locks: int | None = None
+    outputs: int | None = None
 
     @property
     def stable_id(self) -> str:

@@ -167,7 +167,7 @@ the library, and how the project could do the same with aiohikvision.
 | Does | MQTT add-on: door contact and lock relay of a DS-KV6124-WBE1 (V3.9.0), which the SDK and httpHosts do not report (`README.md:9`) | — |
 | Events | `POST /ISAPI/Event/notification/subscribeEvent` `<heartbeat>5</heartbeat><eventMode>all</eventMode>`; JSON parts; `AccessControllerEvent` major 5, minor 21/22, 25/26, 92, 216, `currentEvent` true only (`hikvision_isapi_bridge/bridge.py:585-656`) | not yet (notes P1#1, P2#5) |
 | Reconnect | wait `heartbeat × 3 + 3` s; a "Device hardware error" body while the old session is released (`hikvision_isapi_bridge/bridge.py:51-55`, `708-710`) | notes P2#5 |
-| Access log | `POST /ISAPI/AccessControl/AcsEvent?format=json`, `AcsEventCond` with major 5, a minor, `timeReverseOrder`, pages while `responseStatusStrg` is `MORE` (`hikvision_isapi_bridge/bridge.py:389-446`) | `AccessLog.poll()` (all codes, new entries only) |
+| Access log | `POST /ISAPI/AccessControl/AcsEvent?format=json`, `AcsEventCond` with major 5, a minor, `timeReverseOrder`, pages while `responseStatusStrg` is `MORE` (`hikvision_isapi_bridge/bridge.py:389-446`) | `AccessLog.poll()` (all codes, new entries only); `AccessLog.latest(event, doors)` (one code, newest per door); `AccessLog.door_states(doors)` |
 | Door names | `GET /ISAPI/AccessControl/Door/param/{n}` `doorName` (`hikvision_isapi_bridge/bridge.py:203`) | `open_time` setting from the same document; `doorName` not yet (notes P3) |
 
 ## 2. New to aiohikvision
@@ -231,16 +231,18 @@ aiohikvision.
 8. **Seed each door's state from the access log at start-up.** Page `AcsEvent` with `major: 5`,
    `minor: 25` (then 26, 21, 22), `timeReverseOrder: true`, until every door has its newest entry or
    `responseStatusStrg` is not `MORE` (emilianogetino `hikvision_isapi_bridge/bridge.py:389-446`,
-   MIT). `AccessLog`'s first poll only marks where the log stands. *Fit:* a service method (e.g.
-   `AccessLog.latest(major, minor)`) returning the newest entry per door.
+   MIT). `AccessLog`'s first poll only marks where the log stands. *Done:*
+   `AccessLog.latest(event, doors)` returns the newest entry of a `DoorEvent` per door, and
+   `AccessLog.door_states(doors)` replays them into a `DoorState`.
 9. **More access-control codes.** Major 5: 0x13/0x14 always-open begin/end, 0x1F/0x20 always-close
    begin/end, 0x5D lock open timeout (0x5C lock open exception is in the notes); major 3:
    0x400-0x403 remote open, close, always open, always close (Hikvision-Addons
    `hikvision-doorbell/src/sdk/acsalarminfo.py:218-234`, `327-420`; SDK header values: facts only).
    They give the read-back the notes say the door modes lack (notes P1#2). Minor 216 is treated as
    an exception next to 92 by emilianogetino (`hikvision_isapi_bridge/bridge.py:305`, `606`, MIT),
-   meaning undocumented. *Fit:* entries in the AccessControllerEvent table of notes P1#1 and in
-   `acslog._KNOWN`; a door mode derived from the always-open/close events.
+   meaning undocumented. *Done* in the access log: `DoorEvent` has these codes and
+   `DoorState.mode` (`DoorMode`) follows the always-open/close events; 216 stays unnamed
+   (`acs_5_216`). Still to do: the AccessControllerEvent table of notes P1#1.
 10. **More of `deviceInfo`:** `subDeviceType` (`villaDoorStation`) (schmidt-gabriel
     `docs/protocol.md:18`, `custom_components/hikvision_intercom/isapi/models.py:93`, MIT),
     `electroLockNum` (locks) and `alarmOutNum` (relays of an indoor station) (Hikvision-Addons
@@ -679,26 +681,27 @@ async def poll(door: DoorStation) -> None:
 ### emilianogetino/hikvision-isapi-bridge
 
 The bridge holds a subscribeEvent stream and pages the access log. The access log is there
-today; the stream is planned.
+today, with each door's state to start from; the stream is planned.
 
 ```python
 import asyncio
 
 from aiohikvision import DoorStation
-from aiohikvision.isapi.model.features.acslog import AccessLog
-
-DOOR_OPEN = {25: True, 26: False}  # major 5: door opened, door closed
+from aiohikvision.services.intercom.access_log import AccessLog, DoorState, door_event_of
 
 
 async def watch_doors(door: DoorStation) -> None:
     log = AccessLog(door.link)
+    doors = door.info.doors
+    states = await log.door_states(doors)  # None: a door station whose entries name no door
+    print(states)
     await log.poll()  # the first poll marks where the log stands
-    # planned: AccessLog.latest(major=5, minor=25) to seed each door at start (P2 #8)
     # planned: a subscribeEvent feed (heartbeat 5 s, eventMode all) next to AlarmFeed (notes P2#5)
     while True:
         for frame in await log.poll():
-            minor = frame.extra.get("minor")
-            if frame.extra.get("major") == 5 and minor in DOOR_OPEN:
-                print("door", frame.extra.get("door"), "open" if DOOR_OPEN[minor] else "closed")
+            if (event := door_event_of(frame)) is not None:
+                which = frame.extra["door"]
+                states[which] = states.get(which, DoorState()).after(event)
+                print("door", which, states[which])
         await asyncio.sleep(2)
 ```

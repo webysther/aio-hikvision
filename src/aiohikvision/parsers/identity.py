@@ -34,4 +34,12 @@ def parse_identity(info: XmlNode | None) -> Identity:
         device_type=info.text("deviceType"),
         hardware=info.text("hardwareVersion"),
         device_id=info.text("deviceID"),
+        sub_type=info.text("subDeviceType"),
+        locks=_count(info.text("electroLockNum")),
+        outputs=_count(info.text("alarmOutNum")),
     )
+
+
+def _count(written: str | None) -> int | None:
+    """Return a count the device writes; None when it writes none or no number."""
+    return int(written) if written and written.strip().isdigit() else None

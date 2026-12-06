@@ -13,6 +13,7 @@ from aiohikvision.models.io import PortKind
 from aiohikvision.models.streaming import AudioCodec, StreamKind, VideoCodec
 from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.services.intercom import CallStatus
+from aiohikvision.services.intercom.access_log import DoorEvent, DoorMode
 
 RELEASED = {
     Support: {"PRESENT": 1, "ABSENT": 2, "UNKNOWN": 3},
@@ -38,6 +39,27 @@ RELEASED = {
     VideoCodec: {"H264": 1, "H265": 2, "MJPEG": 3, "OTHER": 4},
     PortKind: {"INPUT": 1, "OUTPUT": 2},
     CallStatus: {"IDLE": 1, "RINGING": 2, "ON_CALL": 3},
+    DoorEvent: {
+        "UNLOCKED": 1,
+        "LOCKED": 2,
+        "OPENED": 3,
+        "CLOSED": 4,
+        "FORCED_OPEN": 5,
+        "OPEN_TOO_LONG": 6,
+        "EXIT_BUTTON_PRESSED": 7,
+        "EXIT_BUTTON_RELEASED": 8,
+        "ALWAYS_OPEN_BEGIN": 9,
+        "ALWAYS_OPEN_END": 10,
+        "ALWAYS_CLOSED_BEGIN": 11,
+        "ALWAYS_CLOSED_END": 12,
+        "LOCK_FAULT": 13,
+        "LOCK_OPEN_TOO_LONG": 14,
+        "REMOTE_OPEN": 15,
+        "REMOTE_CLOSE": 16,
+        "REMOTE_ALWAYS_OPEN": 17,
+        "REMOTE_ALWAYS_CLOSED": 18,
+    },
+    DoorMode: {"NORMAL": 1, "ALWAYS_OPEN": 2, "ALWAYS_CLOSED": 3},
     Detection: {
         "MOTION": 1,
         "TAMPER": 2,

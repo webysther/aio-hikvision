@@ -327,6 +327,19 @@ open, so it is better to retry than to fall back to the default size.
     itself in about 1 s, silently, with audio and video, so it is a way to listen and talk at
     the door from the peer, not to make the door ring. Answer its `MESSAGE` with 200.
 
+## Access event log
+
+Measured on 2026-12-06 with one search (`POST /ISAPI/AccessControl/AcsEvent?format=json`,
+major 0, minor 0, `timeReverseOrder` true, 30 results):
+
+- **Newest first, as asked.** `totalMatches` 997, `responseStatusStrg` `MORE`.
+- **Each entry has only `major`, `minor`, `time` and `mask`** (`unknown`): no `serialNo` and
+  no `doorNo`. The time is the device's clock without a zone (`2026-12-06 04:59:53`).
+- **What is done to the door fills the log.** All 30 entries were major 3, minor 0x78
+  ("remote: get status"), one a minute: most likely Home Assistant reading its health once a
+  minute. Door events are soon far from the top, so a client asks for one
+  code at a time (`AccessLog.latest`), and cannot tell door 1 from door 2 by the entry.
+
 ## Still open
 
 - **Calls to the door:** which change of the mirrored INVITE the door needs. This can be tested

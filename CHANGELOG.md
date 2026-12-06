@@ -41,6 +41,19 @@ The parts it replaces leave as their replacement comes, without shims.
   inputs), `open_door()`, `read_outputs()`, `read_inputs()`, `read_health()`,
   `read_settings()`, `read_setting_values()`, `write_setting()`, `call_status()`
   (`CallStatus`: idle, ringing, on call), `talk()`. Level 2: `device.intercom` (`Intercom`).
+- **What a door's entries in the access log say**
+  (`aiohikvision.services.intercom.access_log`): `DoorEvent` names the door codes (unlocked,
+  locked, opened, closed, forced open, open too long, exit button, held open or closed by
+  schedule or from afar, lock fault), and `door_event_of(frame)` reads it from a frame of
+  `AccessLog.poll()`, whose raw types now name these codes too (`door_open`,
+  `door_unlocked`, ... in place of `acs_5_25`). `DoorState` (`open`, `unlocked`, `mode`:
+  `DoorMode`) adds them up with `after(event)`. `AccessLog.latest(event, doors)` asks the
+  device for the newest entry of one event per door, and `AccessLog.door_states(doors)`
+  replays them into each door's state to start from, before the first poll. A door station
+  whose entries name no door (a DS-KD8003) gets its state under `None`.
+- `Identity.sub_type` (`subDeviceType`: `doorStation` for a `VIS`), `Identity.locks`
+  (`electroLockNum`) and `Identity.outputs` (`alarmOutNum`). A door station whose remote door
+  control lists no doors opens one door per lock it counts.
 - **How a SIP peer wants its calls** (`SipPeerProfile`, from its device's `talk_packet`
   behaviour): `CallServer(profiles={address: profile})`, or `server.profiles[address]`;
   the answer's `ptime` and the packets of the microphone (`AudioSender(packet=...)`) follow it.

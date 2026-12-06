@@ -63,6 +63,19 @@ class NotALock(HikvisionError):  # noqa: N818  # a name users catch since 0.1
         self.use = use
 
 
+def _doors(capabilities: intercom.IntercomCapabilities | None, identity: Identity) -> tuple[int, ...]:
+    """Return the doors that open: as the remote door control lists them, else one per lock.
+
+    The lock count of ``deviceInfo`` is only a fallback: a device that lists its doors is
+    taken at its word, as its relays may drive something other than a lock.
+    """
+    if capabilities is not None and capabilities.doors_listed:
+        return capabilities.doors
+    if identity.locks:
+        return tuple(range(1, identity.locks + 1))
+    return capabilities.doors if capabilities else ()
+
+
 @dataclass(frozen=True, slots=True)
 class DoorStationInfo:
     """What a door station is and what it has."""
@@ -141,7 +154,7 @@ class Intercom:
             raise NotADoorStation(msg)
         self.info = DoorStationInfo(
             identity=identity,
-            doors=capabilities.doors if capabilities else (),
+            doors=_doors(capabilities, identity),
             call_status=bool(capabilities and capabilities.has_call_status),
             talk=await two_way.read(self.link),
             outputs=await outputs.read_outputs(self.link),

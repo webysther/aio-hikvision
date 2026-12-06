@@ -14,7 +14,10 @@ from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
+from aiohikvision.parsers.identity import parse_identity
 from aiohikvision.services.intercom import CallStatus, DoorStationInfo, Intercom, NotADoorStation, NotALock
+from aiohikvision.services.intercom import _doors as intercom_doors
+from aiohikvision.services.intercom import capabilities as intercom_capabilities
 from aiohikvision.services.intercom.outputs import Output, OutputUse, parse_outputs
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError
 from aiohikvision.services.system import System
@@ -75,6 +78,8 @@ async def test_what_a_door_station_is(serve, session) -> None:
     assert str(info.identity.firmware) == "V3.7.3 build 260915"
     assert info.identity.device_id == "00000000-0000-4000-8000-000000000001"
     assert info.identity.stable_id == "dskd8003ime1b0120250101enfx0000001"
+    # Its deviceInfo says what kind of VIS it is and how many outputs, not how many locks.
+    assert (info.identity.sub_type, info.identity.outputs, info.identity.locks) == ("doorStation", 2, None)
     assert info.doors == (1, 2)
     assert info.call_status
     assert info.talk == TalkChannel("1", "G.711ulaw")
@@ -133,6 +138,49 @@ async def test_a_door_station_that_lists_no_outputs(serve, session) -> None:
     assert info.outputs == ()
     assert info.locks == (1, 2)
     assert await door.read_outputs() == ()
+
+
+@pytest.mark.parametrize(
+    ("door_doc", "intercom_doc", "locks", "doors"),
+    [
+        # The remote door control lists the doors: taken at its word, whatever the lock count.
+        ('<RemoteControlDoor><doorNo min="1" max="2"/></RemoteControlDoor>', None, 4, (1, 2)),
+        # It says nothing: one door per electric lock of deviceInfo.
+        (None, "<VideoIntercomCap/>", 2, (1, 2)),
+        (
+            None,
+            "<VideoIntercomCap><isSupportRemoteOpenDoor>true</isSupportRemoteOpenDoor></VideoIntercomCap>",
+            3,
+            (1, 2, 3),
+        ),
+        # Without a lock count, what the intercom capabilities say.
+        (
+            None,
+            "<VideoIntercomCap><isSupportRemoteOpenDoor>true</isSupportRemoteOpenDoor></VideoIntercomCap>",
+            None,
+            (1,),
+        ),
+        (None, None, None, ()),
+        (None, None, 1, (1,)),
+    ],
+)
+def test_the_doors_a_door_station_opens(
+    door_doc: str | None, intercom_doc: str | None, locks: int | None, doors: tuple[int, ...]
+) -> None:
+    capabilities = intercom_capabilities.parse_capabilities(
+        parse(intercom_doc) if intercom_doc else None, parse(door_doc) if door_doc else None
+    )
+    identity = Identity(serial="S", model="M", name="N", firmware=Firmware.parse("F"), locks=locks)
+    assert intercom_doors(capabilities, identity) == doors
+
+
+def test_counts_a_device_writes() -> None:
+    info = parse(
+        "<DeviceInfo><serialNumber>S</serialNumber><electroLockNum>2</electroLockNum>"
+        "<alarmOutNum>none</alarmOutNum></DeviceInfo>"
+    )
+    identity = parse_identity(info)
+    assert (identity.locks, identity.outputs, identity.sub_type) == (2, None, None)
 
 
 def test_what_the_outputs_drive_and_could() -> None:

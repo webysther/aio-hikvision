@@ -17,17 +17,24 @@ class FakeLink:
     def __init__(self, log: list[dict[str, Any]], *, reverse: bool = True) -> None:
         self.log = log
         self.reverse = reverse
+        self.searches: list[tuple[int, int, int]] = []  # (major, minor, position) of each search
 
     async def call(self, method: str, path: str, *, body: str, content_type: str) -> Any:
         cond = json.loads(body)["AcsEventCond"]
-        ordered = list(reversed(self.log)) if self.reverse else list(self.log)
-        start = cond["searchResultPosition"]
+        major, minor, start = cond["major"], cond["minor"], cond["searchResultPosition"]
+        self.searches.append((major, minor, start))
+        # As the device does: major 0 is every entry, minor 0 every minor of the major.
+        matching = [
+            entry for entry in self.log if major in (0, entry["major"]) and minor in (0, entry["minor"])
+        ]
+        ordered = list(reversed(matching)) if self.reverse else matching
         page = ordered[start : start + acslog.PAGE]
         payload = {
             "AcsEvent": {
                 "searchID": cond["searchID"],
                 "numOfMatches": len(page),
-                "totalMatches": len(self.log),
+                "totalMatches": len(matching),
+                "responseStatusStrg": "MORE" if start + len(page) < len(matching) else "OK",
                 "InfoList": page,
             }
         }
@@ -68,3 +75,134 @@ async def test_poll_after_a_cleared_log_continues_from_the_new_entries() -> None
 
     log.append(_entry(4))
     assert [f.extra["serial"] for f in await access.poll()] == [4]
+
+
+# --- doors -------------------------------------------------------------------------------
+
+STATUS_READ = (acslog.OPERATION, 0x78)  # "remote: get status", once a minute on a DS-KD8003
+
+
+def _kd8003(minute: int, code: tuple[int, int]) -> dict[str, Any]:
+    """An entry as a DS-KD8003 writes it: no serial number, no door, a time without zone."""
+    return {
+        "major": code[0],
+        "minor": code[1],
+        "time": f"2026-01-01 {minute // 60:02d}:{minute % 60:02d}:00",
+        "mask": "unknown",
+    }
+
+
+def _at(minute: int, event: acslog.DoorEvent, door: int) -> dict[str, Any]:
+    """An entry of a device that names its doors."""
+    return {**_kd8003(minute, (event.major, event.minor)), "doorNo": door}
+
+
+def test_door_codes_name_their_events() -> None:
+    for event in acslog.DoorEvent:
+        assert acslog.DoorEvent.of(event.major, event.minor) is event
+    assert acslog.DoorEvent.of(*STATUS_READ) is None
+    assert acslog.DoorEvent.of(None, 0x19) is None
+
+    opened = acslog.frame_from_entry(_at(1, acslog.DoorEvent.OPENED, 2))
+    closed = acslog.frame_from_entry(_at(2, acslog.DoorEvent.CLOSED, 2))
+    assert opened is not None
+    assert closed is not None
+    assert (opened.raw_type, opened.state, opened.extra["door"]) == ("door_open", "active", 2)
+    assert (closed.raw_type, closed.state) == ("door_open", "inactive")
+    assert acslog.door_event_of(opened) is acslog.DoorEvent.OPENED
+
+    status = acslog.frame_from_entry(_kd8003(3, STATUS_READ))
+    assert status is not None
+    assert status.raw_type == "acs_3_120"
+    assert status.extra["door"] is None
+    assert acslog.door_event_of(status) is None
+
+
+@pytest.mark.parametrize(
+    ("events", "expected"),
+    [
+        ((), acslog.DoorState()),
+        ((acslog.DoorEvent.OPENED,), acslog.DoorState(open=True)),
+        ((acslog.DoorEvent.FORCED_OPEN, acslog.DoorEvent.CLOSED), acslog.DoorState(open=False)),
+        ((acslog.DoorEvent.OPEN_TOO_LONG,), acslog.DoorState(open=True)),
+        ((acslog.DoorEvent.UNLOCKED, acslog.DoorEvent.LOCKED), acslog.DoorState(unlocked=False)),
+        ((acslog.DoorEvent.UNLOCKED,), acslog.DoorState(unlocked=True)),
+        ((acslog.DoorEvent.REMOTE_ALWAYS_OPEN,), acslog.DoorState(mode=acslog.DoorMode.ALWAYS_OPEN)),
+        (
+            (acslog.DoorEvent.ALWAYS_CLOSED_BEGIN, acslog.DoorEvent.ALWAYS_CLOSED_END),
+            acslog.DoorState(mode=acslog.DoorMode.NORMAL),
+        ),
+        ((acslog.DoorEvent.REMOTE_OPEN, acslog.DoorEvent.EXIT_BUTTON_PRESSED), acslog.DoorState()),
+    ],
+)
+def test_a_door_state_follows_its_events(
+    events: tuple[acslog.DoorEvent, ...], expected: acslog.DoorState
+) -> None:
+    state = acslog.DoorState()
+    for event in events:
+        state = state.after(event)
+    assert state == expected
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_latest_finds_each_doors_newest_entry_of_an_event(reverse: bool) -> None:
+    log = [_kd8003(minute, STATUS_READ) for minute in range(200)]
+    log += [_at(200 + n, acslog.DoorEvent.OPENED, 2) for n in range(40)]  # door 2: older
+    log += [_at(300 + n, acslog.DoorEvent.OPENED, 1) for n in range(40)]
+    link = FakeLink(log, reverse=reverse)
+
+    newest = await acslog.AccessLog(link).latest(acslog.DoorEvent.OPENED, doors=(1, 2))
+
+    assert newest.keys() == {1, 2}
+    assert newest[1].device_time is not None
+    assert newest[2].device_time is not None
+    assert newest[1].device_time.strftime("%H:%M") == "05:39"
+    assert newest[2].device_time.strftime("%H:%M") == "03:59"
+    assert all(search[:2] == (5, 0x19) for search in link.searches)  # the device filters
+    if reverse:
+        assert [search[2] for search in link.searches] == [0, 30]  # stops once both are found
+
+
+async def test_latest_on_a_door_station_that_names_no_door() -> None:
+    log = [_kd8003(minute, STATUS_READ) for minute in range(100)]
+    log += [_kd8003(100 + n, (acslog.EVENT, 0x15)) for n in range(50)]
+    link = FakeLink(log)
+
+    newest = await acslog.AccessLog(link).latest(acslog.DoorEvent.UNLOCKED, doors=(1, 2))
+
+    assert list(newest) == [None]  # the newest entry, for whichever door
+    assert newest[None].raw_type == "door_unlocked"
+    assert len(link.searches) == 1
+
+
+async def test_latest_misses_a_door_the_log_says_nothing_about() -> None:
+    log = [_at(n, acslog.DoorEvent.CLOSED, 1) for n in range(45)]
+    link = FakeLink(log)
+
+    newest = await acslog.AccessLog(link).latest(acslog.DoorEvent.CLOSED, doors=(1, 2))
+
+    assert newest.keys() == {1}
+    assert [search[2] for search in link.searches] == [0, 30]  # every page, then it ends
+    assert await acslog.AccessLog(FakeLink([])).latest(acslog.DoorEvent.CLOSED) == {}
+
+
+async def test_door_states_replay_each_doors_newest_entries() -> None:
+    log = [
+        _at(1, acslog.DoorEvent.LOCKED, 1),
+        _at(2, acslog.DoorEvent.REMOTE_ALWAYS_OPEN, 1),
+        _at(3, acslog.DoorEvent.UNLOCKED, 1),
+        _at(4, acslog.DoorEvent.OPENED, 1),
+        _at(5, acslog.DoorEvent.CLOSED, 1),
+        _at(6, acslog.DoorEvent.REMOTE_CLOSE, 1),
+        _at(7, acslog.DoorEvent.OPENED, 2),
+        _kd8003(8, STATUS_READ),
+    ]
+    link = FakeLink(log)
+
+    states = await acslog.AccessLog(link).door_states(doors=(1, 2))
+
+    assert states == {
+        1: acslog.DoorState(open=False, unlocked=True, mode=acslog.DoorMode.NORMAL),
+        2: acslog.DoorState(open=True),
+    }
+    assert len(link.searches) == len(acslog.SEED_EVENTS)

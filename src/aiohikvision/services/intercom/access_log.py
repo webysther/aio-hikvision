@@ -3,26 +3,207 @@
 Door stations like the DS-KD8003 keep tamper alarms, door and access events in their access
 event log and do not push them over the event stream. Their own web interface reads that log
 every few seconds; the integration does the same and hands each new entry on as a frame.
+
+What a door's entry says is a :class:`DoorEvent`, and :class:`DoorState` is what the entries
+add up to: whether the door is open, whether its lock is, and whether it is held open or
+closed. The log also keeps what is done to the device (the DS-KD8003 writes "remote: get
+status" each time its status is read), so the newest entries are often not about a door:
+:meth:`AccessLog.latest` asks the device for one code at a time instead.
 """
 
 from __future__ import annotations
 
 import json
 import uuid
-from dataclasses import dataclass, field
+from collections.abc import Collection
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, NotIsapi, Unsupported
 from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.isapi.wire.link import IsapiLink
+from aiohikvision.models._coded import CodedEnum, coded
 
 SEARCH_PATH = "/ISAPI/AccessControl/AcsEvent?format=json"
 PAGE = 30
 MAX_PAGES = 10  # most entries read per poll: 300
 # The whole log: devices refuse a search without a period.
 _START, _END = "2000-01-01T00:00:00", "2037-12-31T23:59:59"
+
+# The major codes of the access control event list: what was done to the device, and events.
+OPERATION: Final = 3
+EVENT: Final = 5
+
+
+@coded(
+    UNLOCKED=1,
+    LOCKED=2,
+    OPENED=3,
+    CLOSED=4,
+    FORCED_OPEN=5,
+    OPEN_TOO_LONG=6,
+    EXIT_BUTTON_PRESSED=7,
+    EXIT_BUTTON_RELEASED=8,
+    ALWAYS_OPEN_BEGIN=9,
+    ALWAYS_OPEN_END=10,
+    ALWAYS_CLOSED_BEGIN=11,
+    ALWAYS_CLOSED_END=12,
+    LOCK_FAULT=13,
+    LOCK_OPEN_TOO_LONG=14,
+    REMOTE_OPEN=15,
+    REMOTE_CLOSE=16,
+    REMOTE_ALWAYS_OPEN=17,
+    REMOTE_ALWAYS_CLOSED=18,
+)
+class DoorEvent(CodedEnum):
+    """What an entry of the access log says happened to a door."""
+
+    UNLOCKED = "unlocked"  # its lock opened
+    LOCKED = "locked"
+    OPENED = "opened"  # its door contact opened
+    CLOSED = "closed"
+    FORCED_OPEN = "forced_open"  # opened while locked
+    OPEN_TOO_LONG = "open_too_long"  # left open past its time
+    EXIT_BUTTON_PRESSED = "exit_button_pressed"
+    EXIT_BUTTON_RELEASED = "exit_button_released"
+    ALWAYS_OPEN_BEGIN = "always_open_begin"  # held open by its schedule
+    ALWAYS_OPEN_END = "always_open_end"
+    ALWAYS_CLOSED_BEGIN = "always_closed_begin"
+    ALWAYS_CLOSED_END = "always_closed_end"
+    LOCK_FAULT = "lock_fault"
+    LOCK_OPEN_TOO_LONG = "lock_open_too_long"
+    REMOTE_OPEN = "remote_open"  # opened from afar (ISAPI, an app, an indoor station)
+    REMOTE_CLOSE = "remote_close"  # back to normal from afar
+    REMOTE_ALWAYS_OPEN = "remote_always_open"
+    REMOTE_ALWAYS_CLOSED = "remote_always_closed"
+
+    @classmethod
+    def of(cls, major: int | None, minor: int | None) -> DoorEvent | None:
+        """Return what a code of the access log says about a door; None when it is no door's."""
+        return _DOOR_CODES.get((major, minor)) if major is not None and minor is not None else None
+
+    @property
+    def major(self) -> int:
+        """Return the major code of the event in the access log."""
+        return _CODE_OF[self][0]
+
+    @property
+    def minor(self) -> int:
+        """Return the minor code of the event in the access log."""
+        return _CODE_OF[self][1]
+
+
+# Codes of the access control event list (the values of the Hikvision SDK's headers).
+_DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
+    (EVENT, 0x13): DoorEvent.ALWAYS_OPEN_BEGIN,
+    (EVENT, 0x14): DoorEvent.ALWAYS_OPEN_END,
+    (EVENT, 0x15): DoorEvent.UNLOCKED,
+    (EVENT, 0x16): DoorEvent.LOCKED,
+    (EVENT, 0x17): DoorEvent.EXIT_BUTTON_PRESSED,
+    (EVENT, 0x18): DoorEvent.EXIT_BUTTON_RELEASED,
+    (EVENT, 0x19): DoorEvent.OPENED,
+    (EVENT, 0x1A): DoorEvent.CLOSED,
+    (EVENT, 0x1B): DoorEvent.FORCED_OPEN,
+    (EVENT, 0x1C): DoorEvent.OPEN_TOO_LONG,
+    (EVENT, 0x1F): DoorEvent.ALWAYS_CLOSED_BEGIN,
+    (EVENT, 0x20): DoorEvent.ALWAYS_CLOSED_END,
+    (EVENT, 0x5C): DoorEvent.LOCK_FAULT,
+    (EVENT, 0x5D): DoorEvent.LOCK_OPEN_TOO_LONG,
+    (OPERATION, 0x400): DoorEvent.REMOTE_OPEN,
+    (OPERATION, 0x401): DoorEvent.REMOTE_CLOSE,
+    (OPERATION, 0x402): DoorEvent.REMOTE_ALWAYS_OPEN,
+    (OPERATION, 0x403): DoorEvent.REMOTE_ALWAYS_CLOSED,
+}
+_CODE_OF: Final[dict[DoorEvent, tuple[int, int]]] = {event: code for code, event in _DOOR_CODES.items()}
+
+# The raw type and state of each door event's frame: a pair shares a type (open, then closed).
+_DOOR_FRAMES: Final[dict[DoorEvent, tuple[str, str]]] = {
+    DoorEvent.UNLOCKED: ("door_unlocked", "active"),
+    DoorEvent.LOCKED: ("door_unlocked", "inactive"),
+    DoorEvent.OPENED: ("door_open", "active"),
+    DoorEvent.CLOSED: ("door_open", "inactive"),
+    DoorEvent.FORCED_OPEN: ("door_forced_open", "active"),
+    DoorEvent.OPEN_TOO_LONG: ("door_open_too_long", "active"),
+    DoorEvent.EXIT_BUTTON_PRESSED: ("exit_button", "active"),
+    DoorEvent.EXIT_BUTTON_RELEASED: ("exit_button", "inactive"),
+    DoorEvent.ALWAYS_OPEN_BEGIN: ("door_always_open", "active"),
+    DoorEvent.ALWAYS_OPEN_END: ("door_always_open", "inactive"),
+    DoorEvent.ALWAYS_CLOSED_BEGIN: ("door_always_closed", "active"),
+    DoorEvent.ALWAYS_CLOSED_END: ("door_always_closed", "inactive"),
+    DoorEvent.LOCK_FAULT: ("lock_fault", "active"),
+    DoorEvent.LOCK_OPEN_TOO_LONG: ("lock_open_too_long", "active"),
+    DoorEvent.REMOTE_OPEN: ("remote_open_door", "active"),
+    DoorEvent.REMOTE_CLOSE: ("remote_close_door", "active"),
+    DoorEvent.REMOTE_ALWAYS_OPEN: ("remote_always_open_door", "active"),
+    DoorEvent.REMOTE_ALWAYS_CLOSED: ("remote_always_close_door", "active"),
+}
+
+
+@coded(NORMAL=1, ALWAYS_OPEN=2, ALWAYS_CLOSED=3)
+class DoorMode(CodedEnum):
+    """Whether a door follows its lock, or is held open or closed."""
+
+    NORMAL = "normal"
+    ALWAYS_OPEN = "always_open"
+    ALWAYS_CLOSED = "always_closed"
+
+
+_MODE_AFTER: Final[dict[DoorEvent, DoorMode]] = {
+    DoorEvent.ALWAYS_OPEN_BEGIN: DoorMode.ALWAYS_OPEN,
+    DoorEvent.REMOTE_ALWAYS_OPEN: DoorMode.ALWAYS_OPEN,
+    DoorEvent.ALWAYS_CLOSED_BEGIN: DoorMode.ALWAYS_CLOSED,
+    DoorEvent.REMOTE_ALWAYS_CLOSED: DoorMode.ALWAYS_CLOSED,
+    DoorEvent.ALWAYS_OPEN_END: DoorMode.NORMAL,
+    DoorEvent.ALWAYS_CLOSED_END: DoorMode.NORMAL,
+    DoorEvent.REMOTE_CLOSE: DoorMode.NORMAL,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class DoorState:
+    """What a door's entries add up to; None where no entry has said it yet."""
+
+    open: bool | None = None  # its door contact
+    unlocked: bool | None = None  # its lock
+    mode: DoorMode | None = None
+
+    def after(self, event: DoorEvent) -> DoorState:
+        """Return the state once an event happened; events that change nothing keep it."""
+        if event in (DoorEvent.OPENED, DoorEvent.FORCED_OPEN, DoorEvent.OPEN_TOO_LONG):
+            return replace(self, open=True)
+        if event is DoorEvent.CLOSED:
+            return replace(self, open=False)
+        if event is DoorEvent.UNLOCKED:
+            return replace(self, unlocked=True)
+        if event is DoorEvent.LOCKED:
+            return replace(self, unlocked=False)
+        if (mode := _MODE_AFTER.get(event)) is not None:
+            return replace(self, mode=mode)
+        return self
+
+
+# The events that settle a door's state, each searched for when the state is seeded.
+SEED_EVENTS: Final = (
+    DoorEvent.OPENED,
+    DoorEvent.CLOSED,
+    DoorEvent.UNLOCKED,
+    DoorEvent.LOCKED,
+    DoorEvent.ALWAYS_OPEN_BEGIN,
+    DoorEvent.ALWAYS_OPEN_END,
+    DoorEvent.ALWAYS_CLOSED_BEGIN,
+    DoorEvent.ALWAYS_CLOSED_END,
+    DoorEvent.REMOTE_ALWAYS_OPEN,
+    DoorEvent.REMOTE_ALWAYS_CLOSED,
+    DoorEvent.REMOTE_CLOSE,
+)
+
+
+def door_event_of(frame: FeedFrame) -> DoorEvent | None:
+    """Return what a frame of the access log says about a door; None when it is no door's."""
+    return DoorEvent.of(_to_int(frame.extra.get("major")), _to_int(frame.extra.get("minor")))
+
 
 # (major, minor) -> (raw type, state). Codes of the Hikvision access control event list.
 _KNOWN: dict[tuple[int, int], tuple[str, str]] = {
@@ -40,6 +221,7 @@ _KNOWN: dict[tuple[int, int], tuple[str, str]] = {
     (2, 0x27): ("nicbroken", "active"),
     (5, 37): ("doorbell", "active"),
     (5, 38): ("doorbell", "active"),
+    **{code: _DOOR_FRAMES[event] for code, event in _DOOR_CODES.items()},
 }
 
 
@@ -49,7 +231,6 @@ def frame_from_entry(info: dict[str, Any]) -> FeedFrame | None:
     if major is None or minor is None:
         return None
     raw_type, state = _KNOWN.get((major, minor), (f"acs_{major}_{minor}", "active"))
-    door = info.get("doorNo")
     return FeedFrame(
         raw_type=raw_type,
         state=state,
@@ -60,7 +241,7 @@ def frame_from_entry(info: dict[str, Any]) -> FeedFrame | None:
             "major": major,
             "minor": minor,
             "serial": _to_int(info.get("serialNo")),
-            "door": door if door not in (None, "") else None,
+            "door": _door_of(info),
         },
     )
 
@@ -73,6 +254,11 @@ def _to_int(value: Any) -> int | None:
     if isinstance(value, str) and value.strip().isdigit():
         return int(value)
     return None
+
+
+def _door_of(info: dict[str, Any]) -> int | None:
+    """Return the door an entry names; None when it names none (a DS-KD8003 never does)."""
+    return _to_int(info.get("doorNo")) or None
 
 
 def _device_clock(raw: Any) -> datetime | None:
@@ -113,22 +299,24 @@ class AccessLog:
     _last: float | None = None
     _zone: str = ""  # some firmware only takes a period with a time zone
 
-    async def _search(self, position: int) -> tuple[int, list[dict[str, Any]]]:
+    async def _search(
+        self, position: int, major: int = 0, minor: int = 0
+    ) -> tuple[int, list[dict[str, Any]]]:
         try:
-            return await self._search_once(position)
+            return await self._search_once(position, major, minor)
         except DeviceRejected:
             if self.supported is not None or self._zone:
                 raise
             self._zone = "+00:00"
-            return await self._search_once(position)
+            return await self._search_once(position, major, minor)
 
-    async def _search_once(self, position: int) -> tuple[int, list[dict[str, Any]]]:
+    async def _search_once(self, position: int, major: int, minor: int) -> tuple[int, list[dict[str, Any]]]:
         cond = {
             "searchID": uuid.uuid4().hex,
             "searchResultPosition": position,
             "maxResults": PAGE,
-            "major": 0,
-            "minor": 0,
+            "major": major,
+            "minor": minor,
             "startTime": _START + self._zone,
             "endTime": _END + self._zone,
             "timeReverseOrder": True,
@@ -158,8 +346,7 @@ class AccessLog:
         page by page; otherwise the entries in between would never be delivered.
         """
         total, entries = await self._search(0)
-        if len(entries) >= 2 and self.stats.newest_first is None:
-            self.stats.newest_first = _order(entries[0]) > _order(entries[-1])
+        self._learn_order(entries)
         if self.stats.newest_first is False:
             # The device ignores timeReverseOrder and counts from the oldest entry: the newest
             # entries are on the last page, and the pages before it hold the older ones.
@@ -178,6 +365,64 @@ class AccessLog:
                 break
             _, entries = await self._search(position)
         return sorted(found, key=_order)
+
+    def _learn_order(self, entries: list[dict[str, Any]]) -> None:
+        """Learn from a first page whether the device lists the newest entry first."""
+        if (
+            len(entries) >= 2
+            and self.stats.newest_first is None
+            and _order(entries[0]) != _order(entries[-1])
+        ):
+            self.stats.newest_first = _order(entries[0]) > _order(entries[-1])
+
+    async def latest(self, event: DoorEvent, doors: Collection[int] = (1,)) -> dict[int | None, FeedFrame]:
+        """Return the newest entry of one event for each door, as a frame.
+
+        The device searches for the event's code itself. The pages are read until every door of
+        ``doors`` has its entry; an entry that names no door (a DS-KD8003 names none) is filed
+        under None and ends the search, since the device cannot tell its doors apart. A door
+        without the event in the log is missing. Raises HikvisionError.
+        """
+        total, entries = await self._search(0, event.major, event.minor)
+        self._learn_order(entries)
+        position, step = 0, PAGE
+        if self.stats.newest_first is False and total > len(entries):
+            # The device counts from the oldest entry: read from the last page backwards.
+            position, step = max(total - PAGE, 0), -PAGE
+            _, entries = await self._search(position, event.major, event.minor)
+        newest: dict[int | None, dict[str, Any]] = {}
+        for _ in range(MAX_PAGES):
+            for entry in entries:
+                door = _door_of(entry)
+                if door not in newest or _order(entry) > _order(newest[door]):
+                    newest[door] = entry
+            position += step
+            if None in newest or set(doors) <= newest.keys() or not entries or not 0 <= position < total:
+                break
+            _, entries = await self._search(position, event.major, event.minor)
+        return {
+            door: frame for door, entry in newest.items() if (frame := frame_from_entry(entry)) is not None
+        }
+
+    async def door_states(self, doors: Collection[int] = (1,)) -> dict[int | None, DoorState]:
+        """Return each door's state from the newest entries of the log, to start from.
+
+        One search per event of :data:`SEED_EVENTS`; each door's newest entries are replayed in
+        the order they happened. A door the log says nothing about is missing; None holds the
+        state of a device whose entries name no door. Raises HikvisionError.
+        """
+        frames: dict[int | None, list[tuple[float, DoorEvent]]] = {}
+        for event in SEED_EVENTS:
+            for door, frame in (await self.latest(event, doors)).items():
+                moment = frame.device_time.timestamp() if frame.device_time else 0.0
+                frames.setdefault(door, []).append((moment, event))
+        states: dict[int | None, DoorState] = {}
+        for door, happened in frames.items():
+            state = DoorState()
+            for _, event in sorted(happened, key=lambda item: item[0]):
+                state = state.after(event)
+            states[door] = state
+        return states
 
     async def poll(self) -> list[FeedFrame]:
         """New entries since the last poll. Raises HikvisionError; Unsupported on the first poll

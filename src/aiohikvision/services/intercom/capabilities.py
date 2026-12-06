@@ -20,6 +20,8 @@ _DOOR_CONTROL_CMD = (
 class IntercomCapabilities:
     has_call_status: bool = False
     doors: tuple[int, ...] = ()
+    # Whether the doors come from the remote door control capabilities, which list them all.
+    doors_listed: bool = False
 
 
 def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -> IntercomCapabilities | None:
@@ -40,7 +42,9 @@ def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -
                 doors.append(1)
     elif intercom_doc and intercom_doc.flag("isSupportRemoteOpenDoor", False):
         doors.append(1)
-    return IntercomCapabilities(has_call_status=has_call_status, doors=tuple(doors))
+    return IntercomCapabilities(
+        has_call_status=has_call_status, doors=tuple(doors), doors_listed=door_doc is not None
+    )
 
 
 async def read_capabilities(link: IsapiLink) -> IntercomCapabilities | None:
