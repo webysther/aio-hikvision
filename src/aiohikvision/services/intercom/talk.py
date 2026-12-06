@@ -5,7 +5,8 @@ expects. Talking is close (a previous session may still hold the channel), open,
 PUT of audioData whose body is the sound itself, raw G.711 for as long as the talk lasts.
 
 The sound is passed on as it comes, already encoded in the channel's G.711 variant (a
-browser sends it 20 ms at a time): no decoding, no transcoding.
+browser sends it 20 ms at a time): no decoding, no transcoding. Recorded sound (a greeting) is
+played with ``TwoWayAudio.play``, which sends it at the pace the speaker plays it.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Final
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.link import IsapiLink, Upload
@@ -27,6 +29,10 @@ _LOGGER = scrubbed_logger(__name__)
 PATH = "/ISAPI/System/TwoWayAudio/channels"
 # The codecs the browser encodes; devices offering only others (G.726, AAC) get no microphone.
 CODECS = ("G.711ulaw", "G.711alaw")
+# G.711 is one byte a sample, 8000 samples a second.
+G711_BYTES_PER_SECOND: Final = 8000
+# What play() sends at a time: 20 ms, as a browser does.
+PLAY_FRAME: Final = 160
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +160,23 @@ class TwoWayAudio:
             self.sent += len(frame)
         else:
             self.dropped += len(frame)
+
+    async def play(self, sound: bytes) -> None:
+        """Play recorded sound, in the channel's G.711 variant, at the pace the speaker plays it.
+
+        It goes 20 ms at a time on an absolute clock: sent all at once, it would fill the
+        backlog of the upload and the rest would be dropped. Returns once the last frame is
+        sent, or as soon as the talk ends. Not while someone talks: the two would interleave.
+        """
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        for index, offset in enumerate(range(0, len(sound), PLAY_FRAME)):
+            due = start + index * PLAY_FRAME / G711_BYTES_PER_SECOND
+            if (delay := due - loop.time()) > 0:
+                await asyncio.sleep(delay)
+            if self._ended:
+                return
+            self.send(sound[offset : offset + PLAY_FRAME])
 
     async def close(self, reason: TalkEnd) -> None:
         """End the talk once: the socket, then the channel on the device."""

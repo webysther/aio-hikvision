@@ -10,7 +10,7 @@ import pytest
 
 from aiohikvision.isapi.wire.faults import BadCredentials, Unreachable
 from aiohikvision.isapi.wire.link import UPLOAD_BACKLOG, Endpoint, IsapiLink
-from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
+from aiohikvision.services.intercom.talk import PLAY_FRAME, TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from tests.fakes import FakeTalkDevice
 
 if TYPE_CHECKING:
@@ -65,6 +65,32 @@ async def test_the_sound_reaches_the_device(device, link) -> None:
     assert ends == [TalkEnd.STOPPED]
     session.send(FRAME)
     assert session.sent == len(FRAME) * 3
+
+
+async def test_recorded_sound_plays_at_the_speakers_pace(device, link) -> None:
+    session = await started(link, [])
+    sound = bytes(range(256)) * 4 + b"\x7f" * 40  # 133 ms: six full frames and a short one
+    loop = asyncio.get_running_loop()
+    began = loop.time()
+    await session.play(sound)
+    # The last frame leaves 120 ms after the first: no faster than the speaker plays them
+    assert loop.time() - began >= 0.11
+    assert session.sent == len(sound)
+    assert session.dropped == 0
+    await session.close(TalkEnd.STOPPED)
+    await asyncio.wait_for(device.uploads_closed.wait(), 2)
+    assert bytes(device.audio) == sound
+
+
+async def test_playing_stops_when_the_talk_ends(device, link) -> None:
+    ends: list[TalkEnd] = []
+    session = await started(link, ends)
+    playing = asyncio.create_task(session.play(b"\xff" * PLAY_FRAME * 50))  # a second of sound
+    await asyncio.sleep(0.05)
+    await session.close(TalkEnd.REPLACED)
+    await asyncio.wait_for(playing, 1)
+    assert 0 < session.sent < PLAY_FRAME * 50
+    assert ends == [TalkEnd.REPLACED]
 
 
 async def test_the_session_of_the_firmware_is_named(device, link) -> None:

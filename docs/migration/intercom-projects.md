@@ -99,7 +99,7 @@ the library, and how the project could do the same with aiohikvision.
 | Item | Detail (where) | aiohikvision today |
 |---|---|---|
 | Does | Home Assistant client of hikvision-doorbell-server: play a file at the door, abort, a camera from Frigate | — |
-| Relies on | the server's `POST /api/audio/play-file` and `POST /api/abort` (`custom_components/hikvision_doorbell/coordinator.py:39-101`) | `DoorStation.talk()` → `TwoWayAudio.send()`; abort: `TwoWayAudio.close()`, `DoorStation.close()`; `aiohikvision.media.g711` |
+| Relies on | the server's `POST /api/audio/play-file` and `POST /api/abort` (`custom_components/hikvision_doorbell/coordinator.py:39-101`) | `DoorStation.talk()` → `TwoWayAudio.play()`, paced; abort: `TwoWayAudio.close()`, `DoorStation.close()`; `aiohikvision.media.g711` |
 
 ### acardace/hikvision-doorbell-server
 
@@ -168,7 +168,7 @@ the library, and how the project could do the same with aiohikvision.
 | Events | `POST /ISAPI/Event/notification/subscribeEvent` `<heartbeat>5</heartbeat><eventMode>all</eventMode>`; JSON parts; `AccessControllerEvent` major 5, minor 21/22, 25/26, 92, 216, `currentEvent` true only (`hikvision_isapi_bridge/bridge.py:585-656`) | not yet (notes P1#1, P2#5) |
 | Reconnect | wait `heartbeat × 3 + 3` s; a "Device hardware error" body while the old session is released (`hikvision_isapi_bridge/bridge.py:51-55`, `708-710`) | notes P2#5 |
 | Access log | `POST /ISAPI/AccessControl/AcsEvent?format=json`, `AcsEventCond` with major 5, a minor, `timeReverseOrder`, pages while `responseStatusStrg` is `MORE` (`hikvision_isapi_bridge/bridge.py:389-446`) | `AccessLog.poll()` (all codes, new entries only); `AccessLog.latest(event, doors)` (one code, newest per door); `AccessLog.door_states(doors)` |
-| Door names | `GET /ISAPI/AccessControl/Door/param/{n}` `doorName` (`hikvision_isapi_bridge/bridge.py:203`) | `open_time` setting from the same document; `doorName` not yet (notes P3) |
+| Door names | `GET /ISAPI/AccessControl/Door/param/{n}` `doorName` (`hikvision_isapi_bridge/bridge.py:203`) | `DoorStationInfo.door_names`, `door_name(door)`; the `open_time` setting from the same document |
 
 ## 2. New to aiohikvision
 
@@ -305,8 +305,7 @@ aiohikvision.
     subscribeEvent feed of notes P2#5 treats that text as "retry after 3 × heartbeat".
 22. **Pacing a recorded message:** the server writes `audioData` at 8000 bytes/s (acardace
     `internal/hikvision/stream_writer.go:167-171`, Apache-2.0); `TwoWayAudio.send()` assumes a
-    real-time source. *Fit:* a helper (e.g. `TwoWayAudio.play(codes)`) that sends 20 ms frames on a
-    clock.
+    real-time source. *Done:* `TwoWayAudio.play(sound)` sends 20 ms frames on an absolute clock.
 23. **Snapshot query parameters** `snapShotImageType=JPEG` and `imageQuality=best` (Hikvision-Addons
     `hikvision-doorbell/src/doorbell.py:316`, facts only). *Fit:* optional arguments of
     `Streaming.snapshot()`, if a device needs them.
@@ -512,24 +511,18 @@ import aiohttp
 from aiohikvision import DoorStation, TalkEnd
 from aiohikvision.media import g711
 
-FRAME_SECONDS = 0.02  # g711.frames cuts 20 ms frames
-
 
 async def play(path: str) -> None:
     """Say a recorded message (8 kHz, 16-bit mono WAV) through the door's speaker."""
     async with aiohttp.ClientSession() as session:
         door = DoorStation(session, "192.0.2.10", "admin", "password")
         await door.read_info()
-        taken_over = asyncio.Event()
-        talk = await door.talk(lambda reason: taken_over.set())  # closes a stale session first
+        talk = await door.talk(lambda reason: None)  # closes a stale session first
         law = g711.PCMU if talk.codec == "G.711ulaw" else g711.PCMA
         with wave.open(path) as wav:
             pcm = wav.readframes(wav.getnframes())
-        for frame in g711.frames(g711.encode(pcm, law), law):
-            if taken_over.is_set():  # aborted, or another talk took the speaker (TalkEnd.REPLACED)
-                break
-            talk.send(frame)
-            await asyncio.sleep(FRAME_SECONDS)  # planned: talk.play(codes) paces it (P3 #22)
+        # At the pace the speaker plays it; it stops if another talk takes the speaker over
+        await talk.play(g711.encode(pcm, law))
         await talk.close(TalkEnd.STOPPED)
 ```
 

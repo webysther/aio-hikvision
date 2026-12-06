@@ -41,10 +41,17 @@ The parts it replaces leave as their replacement comes, without shims.
   inputs), `open_door()`, `read_outputs()`, `read_inputs()`, `read_health()`,
   `read_settings()`, `read_setting_values()`, `write_setting()`, `call_status()`
   (`CallStatus`: idle, ringing, on call), `talk()`. Level 2: `device.intercom` (`Intercom`).
+  `info.door_names` and `info.door_name(door)` give the name its web page gives each door
+  (`doorName`; "Door1" and "Door2" until someone changes them on a DS-KD8003).
+- `TwoWayAudio.play(sound)` plays recorded G.711 (a greeting) through a door station's speaker,
+  20 ms at a time at the pace it plays them: sent at once, most of it would be dropped.
 - **What a door's entries in the access log say**
   (`aiohikvision.services.intercom.access_log`): `DoorEvent` names the door codes (unlocked,
   locked, opened, closed, forced open, open too long, exit button, held open or closed by
-  schedule, from afar or by the fire relay, lock open too long, not closed, not opened, abnormally unlocked), and `door_event_of(frame)` reads it from a frame of
+  schedule, from afar or by the fire relay, lock open too long, not closed, not opened,
+  abnormally unlocked, opened from an indoor station or with the public password, and a
+  shorted, cut or faulty wire of its lock, door contact or exit button), and
+  `door_event_of(frame)` reads it from a frame of
   `AccessLog.poll()`, whose raw types now name these codes too (`door_open`,
   `door_unlocked`, ... in place of `acs_5_25`). `DoorState` (`open`, `unlocked`, `mode`:
   `DoorMode`) adds them up with `after(event)`. `AccessLog.latest(event, doors)` asks the

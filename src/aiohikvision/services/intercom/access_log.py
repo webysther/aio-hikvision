@@ -61,6 +61,17 @@ EVENT: Final = 5
     NOT_OPENED=21,
     FIRE_ALWAYS_OPEN_BEGIN=22,
     FIRE_ALWAYS_OPEN_END=23,
+    MONITOR_OPEN=24,
+    PASSWORD_OPEN=25,
+    LOCK_INPUT_SHORT_CIRCUIT=26,
+    LOCK_INPUT_BROKEN_CIRCUIT=27,
+    LOCK_INPUT_EXCEPTION=28,
+    CONTACT_INPUT_SHORT_CIRCUIT=29,
+    CONTACT_INPUT_BROKEN_CIRCUIT=30,
+    CONTACT_INPUT_EXCEPTION=31,
+    EXIT_BUTTON_INPUT_SHORT_CIRCUIT=32,
+    EXIT_BUTTON_INPUT_BROKEN_CIRCUIT=33,
+    EXIT_BUTTON_INPUT_EXCEPTION=34,
 )
 class DoorEvent(CodedEnum):
     """What an entry of the access log says happened to a door."""
@@ -88,6 +99,17 @@ class DoorEvent(CodedEnum):
     NOT_OPENED = "not_opened"  # the lock opened and the door did not
     FIRE_ALWAYS_OPEN_BEGIN = "fire_always_open_begin"  # held open by the fire relay
     FIRE_ALWAYS_OPEN_END = "fire_always_open_end"  # the fire relay recovered: back to normal
+    MONITOR_OPEN = "monitor_open"  # opened from an indoor station
+    PASSWORD_OPEN = "password_open"  # opened with the public password
+    LOCK_INPUT_SHORT_CIRCUIT = "lock_input_short_circuit"  # the wire of its lock's input shorted
+    LOCK_INPUT_BROKEN_CIRCUIT = "lock_input_broken_circuit"  # that wire cut
+    LOCK_INPUT_EXCEPTION = "lock_input_exception"  # that input faulty otherwise
+    CONTACT_INPUT_SHORT_CIRCUIT = "contact_input_short_circuit"  # the wire of its door contact shorted
+    CONTACT_INPUT_BROKEN_CIRCUIT = "contact_input_broken_circuit"
+    CONTACT_INPUT_EXCEPTION = "contact_input_exception"
+    EXIT_BUTTON_INPUT_SHORT_CIRCUIT = "exit_button_input_short_circuit"  # the wire of its exit button shorted
+    EXIT_BUTTON_INPUT_BROKEN_CIRCUIT = "exit_button_input_broken_circuit"
+    EXIT_BUTTON_INPUT_EXCEPTION = "exit_button_input_exception"
 
     @classmethod
     def of(cls, major: int | None, minor: int | None) -> DoorEvent | None:
@@ -122,11 +144,22 @@ _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x20): DoorEvent.ALWAYS_CLOSED_END,
     (EVENT, 0x34): DoorEvent.FIRE_ALWAYS_OPEN_BEGIN,
     (EVENT, 0x35): DoorEvent.FIRE_ALWAYS_OPEN_END,
+    (EVENT, 0x53): DoorEvent.LOCK_INPUT_SHORT_CIRCUIT,
+    (EVENT, 0x54): DoorEvent.LOCK_INPUT_BROKEN_CIRCUIT,
+    (EVENT, 0x55): DoorEvent.LOCK_INPUT_EXCEPTION,
+    (EVENT, 0x56): DoorEvent.CONTACT_INPUT_SHORT_CIRCUIT,
+    (EVENT, 0x57): DoorEvent.CONTACT_INPUT_BROKEN_CIRCUIT,
+    (EVENT, 0x58): DoorEvent.CONTACT_INPUT_EXCEPTION,
+    (EVENT, 0x59): DoorEvent.EXIT_BUTTON_INPUT_SHORT_CIRCUIT,
+    (EVENT, 0x5A): DoorEvent.EXIT_BUTTON_INPUT_BROKEN_CIRCUIT,
+    (EVENT, 0x5B): DoorEvent.EXIT_BUTTON_INPUT_EXCEPTION,
     (EVENT, 0x5C): DoorEvent.ABNORMALLY_UNLOCKED,
     (EVENT, 0x5D): DoorEvent.LOCK_OPEN_TOO_LONG,
+    (EVENT, 0xCC): DoorEvent.MONITOR_OPEN,
     (EVENT, 0xD6): DoorEvent.UNLOCK_RECORDED,
     (EVENT, 0xD7): DoorEvent.NOT_OPENED,
     (EVENT, 0xD8): DoorEvent.NOT_CLOSED,
+    (EVENT, 0xE5): DoorEvent.PASSWORD_OPEN,
     (OPERATION, 0x400): DoorEvent.REMOTE_OPEN,
     (OPERATION, 0x401): DoorEvent.REMOTE_CLOSE,
     (OPERATION, 0x402): DoorEvent.REMOTE_ALWAYS_OPEN,
@@ -159,6 +192,17 @@ _DOOR_FRAMES: Final[dict[DoorEvent, tuple[str, str]]] = {
     DoorEvent.NOT_OPENED: ("door_not_opened", "active"),
     DoorEvent.FIRE_ALWAYS_OPEN_BEGIN: ("door_fire_always_open", "active"),
     DoorEvent.FIRE_ALWAYS_OPEN_END: ("door_fire_always_open", "inactive"),
+    DoorEvent.MONITOR_OPEN: ("monitor_open_door", "active"),
+    DoorEvent.PASSWORD_OPEN: ("password_open_door", "active"),
+    DoorEvent.LOCK_INPUT_SHORT_CIRCUIT: ("lock_input_short_circuit", "active"),
+    DoorEvent.LOCK_INPUT_BROKEN_CIRCUIT: ("lock_input_broken_circuit", "active"),
+    DoorEvent.LOCK_INPUT_EXCEPTION: ("lock_input_exception", "active"),
+    DoorEvent.CONTACT_INPUT_SHORT_CIRCUIT: ("door_contact_input_short_circuit", "active"),
+    DoorEvent.CONTACT_INPUT_BROKEN_CIRCUIT: ("door_contact_input_broken_circuit", "active"),
+    DoorEvent.CONTACT_INPUT_EXCEPTION: ("door_contact_input_exception", "active"),
+    DoorEvent.EXIT_BUTTON_INPUT_SHORT_CIRCUIT: ("exit_button_input_short_circuit", "active"),
+    DoorEvent.EXIT_BUTTON_INPUT_BROKEN_CIRCUIT: ("exit_button_input_broken_circuit", "active"),
+    DoorEvent.EXIT_BUTTON_INPUT_EXCEPTION: ("exit_button_input_exception", "active"),
 }
 
 

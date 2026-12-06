@@ -1,4 +1,4 @@
-"""How long each door of an access-control device stays open (``AccessControl/Door/param``).
+"""How long each door of an access-control device stays open, and its name (``Door/param``).
 
 ``/ISAPI/AccessControl/Door/param/<door>`` holds a door's name and ``openDuration``: how long
 its lock relay stays released when the door is opened, in seconds (1 s for door 1 and 7 s for
@@ -17,6 +17,8 @@ from aiohikvision.services.write import patch_and_verify
 
 DOOR_PATH = "/ISAPI/AccessControl/Door/param/{door}"
 OPEN_TIME_FIELD = "openDuration"
+# The name of a door as its web page sets it ("Door1", "Door2" until someone changes them).
+NAME_FIELD = "doorName"
 # The range of openDuration in Hikvision's access control guide (seconds), used when the door
 # has no capabilities document; the device itself refuses a value outside its own range.
 DEFAULT_OPEN_TIME: Final = (1, 255)
@@ -63,6 +65,17 @@ def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict
         return {}
     text = document.text(OPEN_TIME_FIELD)
     return {"open_time": SettingValue(OPEN_TIME_FIELD, text)} if text is not None else {}
+
+
+def parse_name(document: XmlNode | None) -> str | None:
+    """The name of a door, if its parameters give one."""
+    name = (document.text(NAME_FIELD) or "").strip() if document is not None else ""
+    return name or None
+
+
+async def read_name(link: IsapiLink, door: int) -> str | None:
+    """Read the name of a door; None when the device has no door parameters or leaves it empty."""
+    return parse_name(await link.read_xml(_path(str(door)), optional=True))
 
 
 async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:

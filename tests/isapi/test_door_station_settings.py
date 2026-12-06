@@ -277,9 +277,8 @@ async def test_volumes_of_a_device_without_audio(serve, session) -> None:
 
 
 async def test_doors_of_a_device_without_door_parameters(serve, session) -> None:
-    device = FakeIsapiDevice("door_station")
+    device = FakeIsapiDevice("door_station", overrides={"/ISAPI/AccessControl/Door/param/1": (404, "")})
     door = await opened(serve, session, device)
-    device.overrides["/ISAPI/AccessControl/Door/param/1"] = (404, "")
     assert await doors.read_capabilities(door.link, "1") == {}
     assert await doors.read_values(door.link, "1") is None
 

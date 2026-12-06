@@ -119,6 +119,23 @@ def test_door_codes_name_their_events() -> None:
 
 
 @pytest.mark.parametrize(
+    ("minor", "event", "raw_type"),
+    [
+        (0x53, acslog.DoorEvent.LOCK_INPUT_SHORT_CIRCUIT, "lock_input_short_circuit"),
+        (0x57, acslog.DoorEvent.CONTACT_INPUT_BROKEN_CIRCUIT, "door_contact_input_broken_circuit"),
+        (0x5B, acslog.DoorEvent.EXIT_BUTTON_INPUT_EXCEPTION, "exit_button_input_exception"),
+        (0xCC, acslog.DoorEvent.MONITOR_OPEN, "monitor_open_door"),
+        (0xE5, acslog.DoorEvent.PASSWORD_OPEN, "password_open_door"),
+    ],
+)
+def test_how_a_door_opened_and_its_wiring_faults(minor: int, event: acslog.DoorEvent, raw_type: str) -> None:
+    frame = acslog.frame_from_entry({**_kd8003(1, (acslog.EVENT, minor)), "doorNo": 1})
+    assert frame is not None
+    assert (frame.raw_type, frame.state, frame.extra["door"]) == (raw_type, "active", 1)
+    assert acslog.door_event_of(frame) is event
+
+
+@pytest.mark.parametrize(
     ("events", "expected"),
     [
         ((), acslog.DoorState()),
@@ -140,6 +157,9 @@ def test_door_codes_name_their_events() -> None:
             acslog.DoorState(mode=acslog.DoorMode.NORMAL),
         ),
         ((acslog.DoorEvent.REMOTE_OPEN, acslog.DoorEvent.EXIT_BUTTON_PRESSED), acslog.DoorState()),
+        # How the door was opened, and a faulty wire, say nothing of where it stands
+        ((acslog.DoorEvent.MONITOR_OPEN, acslog.DoorEvent.PASSWORD_OPEN), acslog.DoorState()),
+        ((acslog.DoorEvent.CONTACT_INPUT_BROKEN_CIRCUIT,), acslog.DoorState()),
     ],
 )
 def test_a_door_state_follows_its_events(

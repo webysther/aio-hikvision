@@ -92,8 +92,30 @@ async def test_what_a_door_station_is(serve, session) -> None:
         ),
     )
     assert info.locks == (1,)
+    # The names its web page gives the doors
+    assert info.door_names == ((1, "Door1"), (2, "Door2"))
+    assert (info.door_name(1), info.door_name(3)) == ("Door1", None)
     assert door.info is info
     assert await door.call_status() == "idle"
+
+
+async def test_doors_without_a_name(serve, session) -> None:
+    unnamed = (
+        '<DoorParam xmlns="http://www.isapi.org/ver20/XMLSchema">'
+        "<doorName> </doorName><openDuration>7</openDuration></DoorParam>"
+    )
+    device = FakeIsapiDevice(
+        "door_station",
+        overrides={
+            "/ISAPI/AccessControl/Door/param/1": (404, ""),
+            "/ISAPI/AccessControl/Door/param/2": (200, unnamed),
+        },
+    )
+    door = await station(serve, session, device)
+    info = await door.read_info()
+    # Door 1 has no parameters and door 2 an empty name: neither is named
+    assert info.door_names == ()
+    assert info.door_name(2) is None
 
 
 async def test_opening_a_door(serve, session) -> None:

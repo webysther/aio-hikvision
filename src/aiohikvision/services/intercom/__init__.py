@@ -30,6 +30,7 @@ from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.outputs import Output, OutputUse
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from aiohikvision.services.settings import Setting, Settings
+from aiohikvision.services.settings import doors as door_params
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -91,6 +92,13 @@ class DoorStationInfo:
     outputs: tuple[Output, ...] = ()
     # What its inputs read (door contact, exit button); empty when it does not say.
     inputs: tuple[Input, ...] = ()
+    # The name of each door, as its web page sets it (door number, name); a door without one is
+    # left out. A DS-KD8003 names them "Door1" and "Door2" until someone changes them.
+    door_names: tuple[tuple[int, str], ...] = ()
+
+    def door_name(self, door: int) -> str | None:
+        """Return the name the door station gives a door, if it gives one."""
+        return next((name for number, name in self.door_names if number == door), None)
 
     def output_of(self, door: int) -> Output | None:
         """Return the output that drives a door, if the door station lists it."""
@@ -152,15 +160,22 @@ class Intercom:
         if capabilities is None and (identity.device_type or "").upper() != "VIS":
             msg = f"{identity.model} is no video intercom"
             raise NotADoorStation(msg)
+        doors = _doors(capabilities, identity)
         self.info = DoorStationInfo(
             identity=identity,
-            doors=_doors(capabilities, identity),
+            doors=doors,
             call_status=bool(capabilities and capabilities.has_call_status),
             talk=await two_way.read(self.link),
             outputs=await outputs.read_outputs(self.link),
             inputs=await inputs.read_inputs(self.link),
+            door_names=await self._read_door_names(doors),
         )
         return self.info
+
+    async def _read_door_names(self, doors: tuple[int, ...]) -> tuple[tuple[int, str], ...]:
+        """Read the name of each door, leaving out the doors without one."""
+        names = [(door, await door_params.read_name(self.link, door)) for door in doors]
+        return tuple((door, name) for door, name in names if name is not None)
 
     async def read_outputs(self) -> tuple[Output, ...]:
         """Read again what the outputs drive: its web page can change it at any time.
