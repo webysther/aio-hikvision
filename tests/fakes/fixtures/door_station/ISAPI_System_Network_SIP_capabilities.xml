@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SIPServerListCap version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<SIPServer>
+<id min="1" max="2">1</id>
+<Standard>
+<registerStatus opt="true,false">true</registerStatus>
+<enabled opt="true,false">true</enabled>
+<proxy min="1" max="64">192.0.2.20</proxy>
+<proxyPort min="1" max="65535">5060</proxyPort>
+<displayName min="1" max="32">Door Station</displayName>
+<userName min="1" max="32">100</userName>
+<authID min="1" max="32">100</authID>
+<password min="1" max="16"></password>
+<expires min="15" max="99">60</expires>
+</Standard>
+</SIPServer>
+<isSupportSIPPriorityCallingParams>false</isSupportSIPPriorityCallingParams>
+<isSupportSearchSIPP2PCallInfo>true</isSupportSearchSIPP2PCallInfo>
+<isSupportDeleteSIPP2PCallInfo>true</isSupportDeleteSIPP2PCallInfo>
+<isSupportModifySIPP2PCallInfo>true</isSupportModifySIPP2PCallInfo>
+<isSupportAddSIPP2PCallInfo>true</isSupportAddSIPP2PCallInfo>
+<isSupportSIPP2PParams>true</isSupportSIPP2PParams>
+</SIPServerListCap>

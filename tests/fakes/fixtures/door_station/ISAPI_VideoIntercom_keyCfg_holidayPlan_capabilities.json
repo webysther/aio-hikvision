@@ -1,0 +1,38 @@
+{
+	"KeyCfgHolidayPlanCap":	{
+		"planNo":	{
+			"@min":	1,
+			"@max":	64
+		},
+		"enable":	"true,false",
+		"beginDate":	{
+			"@min":	"2000-01-01",
+			"@max":	"2037-12-31"
+		},
+		"endDate":	{
+			"@min":	"2000-01-01",
+			"@max":	"2037-12-31"
+		},
+		"HolidayPlanCfg":	{
+			"maxSize":	5,
+			"id":	{
+				"@min":	1,
+				"@max":	5
+			},
+			"enable":	"true,false",
+			"callMethod":	{
+				"@opt":	"manageCenter, callNumber"
+			},
+			"customFunctionType":	{
+				"@opt":	["openLock"]
+			},
+			"keyPress":	{
+				"@opt":	"short,long"
+			},
+			"TimeSegment":	{
+				"beginTime":	"00:00:00",
+				"endTime":	"24:00:00"
+			}
+		}
+	}
+}

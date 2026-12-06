@@ -1,0 +1,17 @@
+{
+	"AcsWorkStatus":	{
+		"doorStatus":	"1,2,3,4",
+		"netStatus":	{
+			"@opt":	["connect", "disconnect", "ipConflict"]
+		},
+		"sipStatus":	{
+			"@opt":	["connect", "disconnect", "unregistered"]
+		},
+		"ezvizStatus":	{
+			"@opt":	["notEnabled", "unregistered", "notAdd", "connect"]
+		},
+		"voipStatus":	{
+			"@opt":	["notEnabled", "unregistered", "connect"]
+		}
+	}
+}

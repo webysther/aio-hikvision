@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UserPermissionList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<UserPermission version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<userID>1</userID>
+<userType>admin</userType>
+<remotePermission version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<playBack>false</playBack>
+<preview>true</preview>
+<record>true</record>
+<videoChannelPermissionList>
+<videoChannelPermission>
+<id>1</id>
+<preview>true</preview>
+<playBack>false</playBack>
+<record>false</record>
+</videoChannelPermission>
+</videoChannelPermissionList>
+<ptzControl>false</ptzControl>
+<upgrade>true</upgrade>
+<parameterConfig>true</parameterConfig>
+<restartOrShutdown>true</restartOrShutdown>
+<logOrStateCheck>false</logOrStateCheck>
+<voiceTalk>true</voiceTalk>
+<transParentChannel>false</transParentChannel>
+<contorlLocalOut>false</contorlLocalOut>
+<alarmOutOrUpload>true</alarmOutOrUpload>
+</remotePermission>
+</UserPermission>
+</UserPermissionList>

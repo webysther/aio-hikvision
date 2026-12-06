@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NetworkCap version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<isSupportWireless>false</isSupportWireless>
+<isSupportPPPoE>false</isSupportPPPoE>
+<isSupportBond>false</isSupportBond>
+<isSupport802_1x>false</isSupport802_1x>
+<isSupportNtp>true</isSupportNtp>
+<isSupportFtp>true</isSupportFtp>
+<isSupportHttps>true</isSupportHttps>
+<SnmpCap>
+<isSupport>false</isSupport>
+</SnmpCap>
+<isSupportSSH>true</isSupportSSH>
+<isSupportEZVIZ>true</isSupportEZVIZ>
+<isSupportEhome>false</isSupportEhome>
+<isSupportEZVIZQRCode>true</isSupportEZVIZQRCode>
+<isSupportEZVIZUnbind>true</isSupportEZVIZUnbind>
+<isSupportWirelessDial>false</isSupportWirelessDial>
+<VerificationCodeModification>
+<verificationCodeType opt="normal,empty">normal</verificationCodeType>
+<isSupportDeclarationURL>true</isSupportDeclarationURL>
+<isSupportPrivacyPolicyURL>true</isSupportPrivacyPolicyURL>
+<verificationCodeModify opt="true,false">true</verificationCodeModify>
+<Hyperlinks>
+<declarationURL>https://www.hik-connect.com/views/terms/termsofservice.html</declarationURL>
+<privacyPolicyURL>https://www.hik-connect.com/views/terms/privacypolicy.html</privacyPolicyURL>
+</Hyperlinks>
+</VerificationCodeModification>
+<isSupportWebSocket>true</isSupportWebSocket>
+<isSupportWebSocketS>true</isSupportWebSocketS>
+<isSupportSip>true</isSupportSip>
+<isSupportAsynPingTest>true</isSupportAsynPingTest>
+<isSupportDSTPServerCfg>false</isSupportDSTPServerCfg>
+<isSupportDSTPProtocolsCap>false</isSupportDSTPProtocolsCap>
+</NetworkCap>

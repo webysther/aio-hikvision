@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Program version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<programName max="32"/>
+<PageList>
+<Page>
+<id>1</id>
+<WindowsList>
+<Windows>
+<id>1</id>
+<WinMaterialInfo>
+<materialType opt="static">static</materialType>
+<staticMaterialType opt="picture"/>
+</WinMaterialInfo>
+</Windows>
+</WindowsList>
+</Page>
+</PageList>
+<Resolution>
+<resolutionName opt="1920*1080,1080*1920"/>
+<imageWidth min="600" max="600"/>
+<imageHeight min="1024" max="1024"/>
+</Resolution>
+<PageList size="1"/>
+</Program>

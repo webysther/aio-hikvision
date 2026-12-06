@@ -1,0 +1,15 @@
+{
+	"CustomTextCap":	{
+		"enabled":	{
+			"@opt":	"true,false"
+		},
+		"content":	{
+			"@min":	1,
+			"@max":	64
+		},
+		"displayInterface":	{
+			"@size":	2,
+			"@opt":	["screensaver", "main"]
+		}
+	}
+}

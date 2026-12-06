@@ -1,0 +1,17 @@
+{
+	"AudioCodingPriorityParamsCap":	{
+		"priorityParamsList":	{
+			"@size":	7,
+			"@minSize":	1,
+			"priorityID":	{
+				"@def":	1,
+				"@min":	1,
+				"@max":	10
+			},
+			"audioEncoding":	{
+				"@opt":	["G.711ulaw", "G.711alaw", "G.726", "G.722.1", "Opus", "AAC-LC", "AAC-LD"],
+				"@def":	"G.711ulaw"
+			}
+		}
+	}
+}

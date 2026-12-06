@@ -222,5 +222,373 @@
  "/ISAPI/Publish/TerminalMgr/CustomText?format=json": {
   "file": "ISAPI_Publish_TerminalMgr_CustomText_format_json.json",
   "status": 200
+ },
+ "/ISAPI/AccessControl/AcsEvent/capabilities": {
+  "file": "ISAPI_AccessControl_AcsEvent_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/AcsWorkStatus": {
+  "file": "ISAPI_AccessControl_AcsWorkStatus.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/AcsWorkStatus/capabilities": {
+  "file": "ISAPI_AccessControl_AcsWorkStatus_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/Configuration/NFCCfg?format=json": {
+  "file": "ISAPI_AccessControl_Configuration_NFCCfg_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/DeployInfo": {
+  "file": "ISAPI_AccessControl_DeployInfo.xml",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/DeployInfo/capabilities": {
+  "file": "ISAPI_AccessControl_DeployInfo_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/Door/param/1/capabilities": {
+  "file": "ISAPI_AccessControl_Door_param_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/IdentityTerminal": {
+  "file": "ISAPI_AccessControl_IdentityTerminal.xml",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/IdentityTerminal/capabilities": {
+  "file": "ISAPI_AccessControl_IdentityTerminal_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserAndRight/PwMgrParams": {
+  "file": "ISAPI_AccessControl_UserAndRight_PwMgrParams.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserAndRight/PwMgrParams/capabilities": {
+  "file": "ISAPI_AccessControl_UserAndRight_PwMgrParams_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserRightHolidayGroupCfg/capabilities": {
+  "file": "ISAPI_AccessControl_UserRightHolidayGroupCfg_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserRightHolidayPlanCfg/capabilities": {
+  "file": "ISAPI_AccessControl_UserRightHolidayPlanCfg_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserRightPlanTemplate/capabilities": {
+  "file": "ISAPI_AccessControl_UserRightPlanTemplate_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserRightWeekPlanCfg/capabilities": {
+  "file": "ISAPI_AccessControl_UserRightWeekPlanCfg_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/temperatureMeasureCfg": {
+  "file": "ISAPI_AccessControl_temperatureMeasureCfg.json",
+  "status": 200
+ },
+ "/ISAPI/Event/notification/httpHosts": {
+  "file": "ISAPI_Event_notification_httpHosts.xml",
+  "status": 200
+ },
+ "/ISAPI/Event/notification/httpHosts/1": {
+  "file": "ISAPI_Event_notification_httpHosts_1.xml",
+  "status": 200
+ },
+ "/ISAPI/Event/triggers": {
+  "file": "ISAPI_Event_triggers.xml",
+  "status": 200
+ },
+ "/ISAPI/Image/channels/1": {
+  "file": "ISAPI_Image_channels_1.xml",
+  "status": 200
+ },
+ "/ISAPI/Image/channels/imageModes": {
+  "file": "ISAPI_Image_channels_imageModes.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/ProgramMgr/program/1": {
+  "file": "ISAPI_Publish_ProgramMgr_program_1.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/ProgramMgr/program/1/capabilities": {
+  "file": "ISAPI_Publish_ProgramMgr_program_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/TerminalMgr/CustomText/capabilities?format=json": {
+  "file": "ISAPI_Publish_TerminalMgr_CustomText_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/Security/UserPermission/1": {
+  "file": "ISAPI_Security_UserPermission_1.xml",
+  "status": 200
+ },
+ "/ISAPI/Security/adminAccesses/1": {
+  "file": "ISAPI_Security_adminAccesses_1.xml",
+  "status": 200
+ },
+ "/ISAPI/Security/adminAccesses/capabilities": {
+  "file": "ISAPI_Security_adminAccesses_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/Security/extern/capabilities": {
+  "file": "ISAPI_Security_extern_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/Smart/AudioDetection/channels/1": {
+  "file": "ISAPI_Smart_AudioDetection_channels_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Audio/AudioCodingPriorityParams": {
+  "file": "ISAPI_System_Audio_AudioCodingPriorityParams.json",
+  "status": 200
+ },
+ "/ISAPI/System/Audio/AudioCodingPriorityParams/capabilities": {
+  "file": "ISAPI_System_Audio_AudioCodingPriorityParams_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/System/Audio/channels/1/dynamicCap": {
+  "file": "ISAPI_System_Audio_channels_1_dynamicCap.xml",
+  "status": 200
+ },
+ "/ISAPI/System/DeviceLanguage/capabilities": {
+  "file": "ISAPI_System_DeviceLanguage_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/IO/inputs/1": {
+  "file": "ISAPI_System_IO_inputs_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/IO/inputs/1/capabilities": {
+  "file": "ISAPI_System_IO_inputs_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/IO/outputs/1": {
+  "file": "ISAPI_System_IO_outputs_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/IO/outputs/1/capabilities": {
+  "file": "ISAPI_System_IO_outputs_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/IOT/sourceSupport/capabilities?format=json": {
+  "file": "ISAPI_System_IOT_sourceSupport_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/System/Network/SIP/1": {
+  "file": "ISAPI_System_Network_SIP_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Network/SIP/1/capabilities": {
+  "file": "ISAPI_System_Network_SIP_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Network/SIP/SIPMgr/SIPP2PCallInfo/capabilities": {
+  "file": "ISAPI_System_Network_SIP_SIPMgr_SIPP2PCallInfo_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/System/Network/SIP/SIPMgr/SIPP2PParams": {
+  "file": "ISAPI_System_Network_SIP_SIPMgr_SIPP2PParams.json",
+  "status": 200
+ },
+ "/ISAPI/System/Network/SIP/capabilities": {
+  "file": "ISAPI_System_Network_SIP_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Network/capabilities": {
+  "file": "ISAPI_System_Network_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Network/ssh": {
+  "file": "ISAPI_System_Network_ssh.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Serial/ports": {
+  "file": "ISAPI_System_Serial_ports.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Serial/ports/1": {
+  "file": "ISAPI_System_Serial_ports_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Serial/ports/1/capabilities": {
+  "file": "ISAPI_System_Serial_ports_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/TwoWayAudio/channels/1": {
+  "file": "ISAPI_System_TwoWayAudio_channels_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Video/inputs/channels/1": {
+  "file": "ISAPI_System_Video_inputs_channels_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Video/inputs/channels/1/motionDetection": {
+  "file": "ISAPI_System_Video_inputs_channels_1_motionDetection.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Video/inputs/channels/1/motionDetection/capabilities": {
+  "file": "ISAPI_System_Video_inputs_channels_1_motionDetection_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Video/inputs/channels/1/motionDetection/layout": {
+  "file": "ISAPI_System_Video_inputs_channels_1_motionDetection_layout.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Video/inputs/channels/1/overlays": {
+  "file": "ISAPI_System_Video_inputs_channels_1_overlays.xml",
+  "status": 200
+ },
+ "/ISAPI/System/Video/inputs/channels/1/overlays/capabilities": {
+  "file": "ISAPI_System_Video_inputs_channels_1_overlays_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/deviceInfo/capabilities": {
+  "file": "ISAPI_System_deviceInfo_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/screenConfig": {
+  "file": "ISAPI_System_screenConfig.json",
+  "status": 200
+ },
+ "/ISAPI/System/screenConfig/capabilities": {
+  "file": "ISAPI_System_screenConfig_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/System/time/ntpServers/1": {
+  "file": "ISAPI_System_time_ntpServers_1.xml",
+  "status": 200
+ },
+ "/ISAPI/System/time/ntpServers/capabilities": {
+  "file": "ISAPI_System_time_ntpServers_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/System/time/timeZone": {
+  "file": "ISAPI_System_time_timeZone.xml",
+  "status": 200
+ },
+ "/ISAPI/VCS/capabilities": {
+  "file": "ISAPI_VCS_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/IntercomProtocolType": {
+  "file": "ISAPI_VideoIntercom_IntercomProtocolType.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/IntercomProtocolType/capabilities": {
+  "file": "ISAPI_VideoIntercom_IntercomProtocolType_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/PhoneNumberRecords/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_PhoneNumberRecords_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModuleBacklight": {
+  "file": "ISAPI_VideoIntercom_SubModuleBacklight.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModuleBacklight/capabilities": {
+  "file": "ISAPI_VideoIntercom_SubModuleBacklight_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callCfg": {
+  "file": "ISAPI_VideoIntercom_callCfg.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callCfg/capabilities": {
+  "file": "ISAPI_VideoIntercom_callCfg_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/deviceCommunication?format=json": {
+  "file": "ISAPI_VideoIntercom_deviceCommunication_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/deviceCommunication/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_deviceCommunication_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/deviceId/capabilities": {
+  "file": "ISAPI_VideoIntercom_deviceId_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg": {
+  "file": "ISAPI_VideoIntercom_keyCfg.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/1": {
+  "file": "ISAPI_VideoIntercom_keyCfg_1.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/1/capabilities": {
+  "file": "ISAPI_VideoIntercom_keyCfg_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayGroup/1": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayGroup_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayPlan": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayPlan.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayPlan/1": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayPlan_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayPlan/capabilities": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayPlan_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/planTemplate/1": {
+  "file": "ISAPI_VideoIntercom_keyCfg_planTemplate_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/planTemplate/capabilities": {
+  "file": "ISAPI_VideoIntercom_keyCfg_planTemplate_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/weekPlan/1": {
+  "file": "ISAPI_VideoIntercom_keyCfg_weekPlan_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/weekPlan/capabilities": {
+  "file": "ISAPI_VideoIntercom_keyCfg_weekPlan_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/operationTime/capabilities": {
+  "file": "ISAPI_VideoIntercom_operationTime_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/relatedDeviceAddress": {
+  "file": "ISAPI_VideoIntercom_relatedDeviceAddress.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/relatedDeviceAddress/capabilities": {
+  "file": "ISAPI_VideoIntercom_relatedDeviceAddress_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/ringBackTone/capabilities": {
+  "file": "ISAPI_VideoIntercom_ringBackTone_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/ringBackTone/params?format=json": {
+  "file": "ISAPI_VideoIntercom_ringBackTone_params_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/securityMode?format=json": {
+  "file": "ISAPI_VideoIntercom_securityMode_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/streamSwitch/capabilities": {
+  "file": "ISAPI_VideoIntercom_streamSwitch_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/workMode": {
+  "file": "ISAPI_VideoIntercom_workMode.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/workMode/capabilities": {
+  "file": "ISAPI_VideoIntercom_workMode_capabilities.xml",
+  "status": 200
  }
 }

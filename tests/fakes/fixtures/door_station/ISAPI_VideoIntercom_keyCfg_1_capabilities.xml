@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<KeyCfg version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id min="1" max="1"/>
+<module opt="main"/>
+<callMethod opt="callNumber,manageCenter"/>
+<callNumber min="1" max="9999"/>
+<enableCallCenter opt="true,false"/>
+<templateNo min="0" max="4"/>
+<customInfo min="0" max="32"/>
+</KeyCfg>

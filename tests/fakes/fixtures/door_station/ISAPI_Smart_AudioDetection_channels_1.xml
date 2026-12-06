@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AudioDetection version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<screamDetectionParams>
+<enabled>false</enabled>
+</screamDetectionParams>
+<glassBreakDetectionParams>
+<enabled>false</enabled>
+</glassBreakDetectionParams>
+<cryDetectionParams>
+<enabled>false</enabled>
+</cryDetectionParams>
+<audioDetectionMode>lowFalsePositive</audioDetectionMode>
+</AudioDetection>

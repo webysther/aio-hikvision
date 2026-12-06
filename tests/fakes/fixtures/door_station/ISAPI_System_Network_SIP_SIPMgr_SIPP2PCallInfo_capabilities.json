@@ -1,0 +1,61 @@
+{
+	"SearchSIPP2PCallInfoCap":	{
+		"searchID":	{
+			"@min":	1,
+			"@max":	64
+		},
+		"searchResultPosition":	{
+			"@min":	0,
+			"@max":	64
+		},
+		"maxResults":	{
+			"@min":	1,
+			"@max":	30
+		}
+	},
+	"DeleteSIPP2PCallInfoCap":	{
+		"P2PIDList":	{
+			"@size":	64,
+			"P2PID":	{
+				"@min":	1,
+				"@max":	64
+			}
+		}
+	},
+	"ModifySIPP2PCallInfoCap":	{
+		"P2PID":	{
+			"@min":	1,
+			"@max":	64
+		},
+		"callNumber":	{
+			"@min":	1,
+			"@max":	9999
+		},
+		"addressingFormatType":	{
+			"@opt":	["ipv4Address"]
+		},
+		"port":	{
+			"@def":	5060,
+			"@min":	1,
+			"@max":	65535
+		}
+	},
+	"AddSIPP2PCallInfoCap":	{
+		"P2PID":	{
+			"@min":	1,
+			"@max":	64
+		},
+		"callNumber":	{
+			"@min":	1,
+			"@max":	9999
+		},
+		"addressingFormatType":	{
+			"@opt":	["ipv4Address"]
+		},
+		"port":	{
+			"@def":	5060,
+			"@min":	1,
+			"@max":	65535
+		}
+	}
+}

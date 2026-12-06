@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ImageModeList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<ImageMode>
+<type>standard</type>
+<recommendation>
+<brightnessLevel>50</brightnessLevel>
+<contrastLevel>50</contrastLevel>
+<sharpnessLevel>50</sharpnessLevel>
+<saturationLevel>50</saturationLevel>
+<hueLevel>50</hueLevel>
+<deNoiseLevel>50</deNoiseLevel>
+</recommendation>
+</ImageMode>
+</ImageModeList>

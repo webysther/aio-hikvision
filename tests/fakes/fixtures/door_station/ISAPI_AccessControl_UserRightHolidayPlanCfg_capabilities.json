@@ -1,0 +1,30 @@
+{
+	"UserRightHolidayPlanCfg":	{
+		"planNo":	{
+			"@min":	1,
+			"@max":	1024
+		},
+		"enable":	"true,false",
+		"deleteHolidayPlan":	{
+			"@opt":	[true, false]
+		},
+		"beginDate":	"2000-01-01",
+		"endDate":	"2037-12-31",
+		"holidayPlanName":	{
+			"@min":	0,
+			"@max":	64
+		},
+		"HolidayPlanCfg":	{
+			"maxSize":	8,
+			"id":	{
+				"@min":	1,
+				"@max":	8
+			},
+			"enable":	"true,false",
+			"TimeSegment":	{
+				"beginTime":	"00:00:00",
+				"endTime":	"24:00:00"
+			}
+		}
+	}
+}

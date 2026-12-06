@@ -31,14 +31,6 @@ IMAGE_CHANNEL = """<ImageChannel><id>1</id><IrcutFilter><IrcutFilterType>auto</I
 <nightToDayFilterLevel>4</nightToDayFilterLevel></IrcutFilter>
 <powerLineFrequency><powerLineFrequencyMode>60hz</powerLineFrequencyMode></powerLineFrequency>
 <Color><brightnessLevel>50</brightnessLevel></Color></ImageChannel>"""
-# The capabilities of the call times as a DS-KD8003 (V3.7.3) answers them: its values, with
-# the range of each as attributes.
-OPERATION_TIME_CAPS = """<?xml version="1.0" encoding="UTF-8"?>
-<OperationTime version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
-<messageTime min="30" max="60">30</messageTime>
-<talkTime min="90" max="1800">600</talkTime>
-<maxRingTime min="65" max="255">65</maxRingTime>
-</OperationTime>"""
 
 
 class Station(Intercom):
@@ -400,10 +392,8 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
 
 
 def _with_call_times() -> FakeIsapiDevice:
-    return FakeIsapiDevice(
-        "door_station",
-        overrides={"/ISAPI/VideoIntercom/operationTime/capabilities": (200, OPERATION_TIME_CAPS)},
-    )
+    # A DS-KD8003 (V3.7.3) gives the range of each call time as attributes of its value
+    return FakeIsapiDevice("door_station")
 
 
 async def test_how_long_its_calls_last(serve, session) -> None:
@@ -439,8 +429,9 @@ async def test_changing_how_long_its_calls_last(serve, session) -> None:
 
 
 async def test_call_times_without_their_range_are_not_offered(serve, session) -> None:
-    # The door station of the fixtures has no operationTime capabilities: no call time
-    door = await opened(serve, session, FakeIsapiDevice("door_station"))
+    # A door station without operationTime capabilities: no call time
+    no_caps = {"/ISAPI/VideoIntercom/operationTime/capabilities": (404, "")}
+    door = await opened(serve, session, FakeIsapiDevice("door_station", overrides=no_caps))
     assert not {setting.key for setting in await door.read_settings()} & {
         "talk_time",
         "max_ring_time",

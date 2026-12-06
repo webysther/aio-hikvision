@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NTPServerList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<NTPServer version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<addressingFormatType opt="ipaddress,hostname">ipaddress</addressingFormatType>
+<ipAddress min="1" max="32">192.0.2.33</ipAddress>
+<ipv6Address min="1" max="128"></ipv6Address>
+<portNo min="1" max="65535">123</portNo>
+<synchronizeInterval min="1" max="10080">10080</synchronizeInterval>
+</NTPServer>
+</NTPServerList>

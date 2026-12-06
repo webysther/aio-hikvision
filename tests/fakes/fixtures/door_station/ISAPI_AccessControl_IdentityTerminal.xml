@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IdentityTerminal version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<twoDimensionCode>disable</twoDimensionCode>
+<showMode>advertising</showMode>
+<readInfoOfCard>serialNo</readInfoOfCard>
+<ecoMode>
+<eco>disable</eco>
+<faceMatchThresholdN>70</faceMatchThresholdN>
+<changeThreshold>4</changeThreshold>
+<maskFaceMatchThresholdN>45</maskFaceMatchThresholdN>
+<alwaysInfrared>false</alwaysInfrared>
+</ecoMode>
+</IdentityTerminal>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AdminAccessProtocolList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<AdminAccessProtocol version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<enabled opt="true,false"/>
+<protocol opt="HTTP,RTSP,HTTPS">HTTP</protocol>
+<portNo min="1" max="65535">80</portNo>
+</AdminAccessProtocol>
+<AdminAccessProtocol version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>2</id>
+<protocol opt="DEV_MANAGE">DEV_MANAGE</protocol>
+<portNo min="2000" max="65535">8000</portNo>
+</AdminAccessProtocol>
+<AdminAccessProtocol version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>3</id>
+<protocol opt="HTTP,RTSP,HTTPS">RTSP</protocol>
+<portNo min="554" max="554" def="554">554</portNo>
+</AdminAccessProtocol>
+<AdminAccessProtocol version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>4</id>
+<protocol opt="HTTP,RTSP,HTTPS">HTTPS</protocol>
+<portNo min="1" max="65535">443</portNo>
+</AdminAccessProtocol>
+<AdminAccessProtocol version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>5</id>
+<enabled opt="true,false"/>
+<protocol opt="HTTP,RTSP,HTTPS,WebSocket">WebSocket</protocol>
+<portNo min="1024" max="65535" def="7681">7681</portNo>
+</AdminAccessProtocol>
+<AdminAccessProtocol version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>6</id>
+<enabled opt="true,false"/>
+<protocol opt="HTTP,RTSP,HTTPS,WebSocket,WebSocketS">WebSocketS</protocol>
+<portNo min="1024" max="65535" def="7682">7682</portNo>
+</AdminAccessProtocol>
+</AdminAccessProtocolList>

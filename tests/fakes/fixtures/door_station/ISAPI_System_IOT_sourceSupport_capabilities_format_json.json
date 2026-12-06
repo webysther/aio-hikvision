@@ -1,0 +1,27 @@
+{
+	"IOTSourceSupport":	{
+		"sourceNum":	1000,
+		"IOTSourceDescriptions":	[{
+				"IOTProtocolType":	"HIKVISION",
+				"addressingFormatType":	{
+					"@opt":	"ipaddress"
+				},
+				"portNo":	{
+					"@min":	2000,
+					"@max":	65535
+				},
+				"userName":	{
+					"@min":	0,
+					"@max":	32
+				},
+				"password":	{
+					"@min":	8,
+					"@max":	16
+				}
+			}],
+		"DeviceSupportProtocolType":	{
+			"acsIntercom":	"HIKVISION",
+			"alarmHost":	"HIKVISION"
+		}
+	}
+}

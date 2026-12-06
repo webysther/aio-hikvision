@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VideoOverlay version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<DateTimeOverlay>
+<id>1</id>
+<enabled opt="true,false">true</enabled>
+<positionX>0</positionX>
+<positionY>470</positionY>
+<dateStyle opt="YYYY-MM-DD,MM-DD-YYYY,DD-MM-YYYY,CHR-MM/DD/YYYY,CHR-YYYY/MM/DD,CHR-DD/MM/YYYY">YYYY-MM-DD</dateStyle>
+<timeStyle opt="12hour,24hour">24hour</timeStyle>
+<displayWeek opt="true,false">false</displayWeek>
+</DateTimeOverlay>
+<channelNameOverlay>
+<name>Door Station</name>
+<enabled>true</enabled>
+<positionX>610</positionX>
+<positionY>474</positionY>
+</channelNameOverlay>
+</VideoOverlay>

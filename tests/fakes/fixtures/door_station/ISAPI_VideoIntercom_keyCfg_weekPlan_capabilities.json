@@ -1,0 +1,33 @@
+{
+	"KeyCfgWeekPlanCap":	{
+		"planNo":	{
+			"@min":	1,
+			"@max":	4
+		},
+		"enable":	"true,false",
+		"WeekPlanCfg":	{
+			"maxSize":	5,
+			"id":	{
+				"@min":	1,
+				"@max":	5
+			},
+			"week":	{
+				"@opt":	"Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday"
+			},
+			"enable":	"true,false",
+			"TimeSegment":	{
+				"beginTime":	"00:00:00",
+				"endTime":	"24:00:00"
+			},
+			"callMethod":	{
+				"@opt":	"manageCenter,callNumber"
+			},
+			"customFunctionType":	{
+				"@opt":	["openLock"]
+			},
+			"keyPress":	{
+				"@opt":	"short,long"
+			}
+		}
+	}
+}

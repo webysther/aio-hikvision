@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DynamicCap version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<AudioDscriptorList>
+<AudioDscriptor>
+<audioCompressionType>G.711ulaw</audioCompressionType>
+<audioItemList>
+<audioItem>
+</audioItem>
+</audioItemList>
+</AudioDscriptor>
+<AudioDscriptor>
+<audioCompressionType>G.711alaw</audioCompressionType>
+<audioItemList>
+<audioItem>
+</audioItem>
+</audioItemList>
+</AudioDscriptor>
+<AudioDscriptor>
+<audioCompressionType>G.726</audioCompressionType>
+<audioItemList>
+<audioItem>
+</audioItem>
+</audioItemList>
+</AudioDscriptor>
+<AudioDscriptor>
+<audioCompressionType>G.722.1</audioCompressionType>
+<audioItemList>
+<audioItem>
+</audioItem>
+</audioItemList>
+</AudioDscriptor>
+</AudioDscriptorList>
+</DynamicCap>

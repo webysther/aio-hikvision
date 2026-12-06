@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DeviceLanguage version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<language opt="English,Arabic,French,Russian,Spanish,LatinAmericanSpanish,Italian,German,Polish,Turkish,Portuguese,BrazilianPortuguese,Uzbek,Kazak,Czech,Hungarian,Dutch,Romanian,Bulgarian,Ukrainian,Croatian,Serbian,Greek,Lithuanian,Estonia,Latvian,Norwegian,Danish,Slovenian,Slovakia,Hebrew,Swedish,Finnish,Mongolian,Vietnamese,TraChinese">Italian</language>
+<deviceReboot opt="true,false">false</deviceReboot>
+</DeviceLanguage>

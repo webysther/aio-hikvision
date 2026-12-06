@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IntercomProtocolType  version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<protocolType opt="Private,StandardSIP">Private</protocolType>
+</IntercomProtocolType>

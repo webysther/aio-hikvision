@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IdentityTerminal version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<readInfoOfCard opt="serialNo,file">serialNo</readInfoOfCard>
+<faceMatchThresholdN min="0" max="100">70</faceMatchThresholdN>
+<changeThreshold min="0" max="7">4</changeThreshold>
+<maskFaceMatchThresholdN min="0" max="100">45</maskFaceMatchThresholdN>
+<alwaysInfrared opt="true,false">false</alwaysInfrared>
+</ecoMode>
+</IdentityTerminal>

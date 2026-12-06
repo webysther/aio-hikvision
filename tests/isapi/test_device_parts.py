@@ -227,14 +227,15 @@ def test_documents_written_back() -> None:
     )
 
 
-async def test_a_device_without_io_detections_or_disks(serve: Serve) -> None:
+async def test_a_device_without_io_or_disks(serve: Serve) -> None:
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
     async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
         camera = hik.camera
         assert camera is not None
         assert await hik.disks() == ()
-        assert await camera.detections() == {}
+        # Of the detections, a DS-KD8003 has only motion (on)
+        assert await camera.detections() == {Detection.MOTION: True}
         hik.device.io = None  # as a device whose capabilities rule out IO
         assert await hik.io_states() == {}
         await hik.set_output(Port(PortKind.OUTPUT, 1), on=True)  # nothing to drive

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MotionDetection version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<enabled>true</enabled>
+<regionType>grid</regionType>
+<Grid>
+<rowGranularity>15</rowGranularity>
+<columnGranularity>22</columnGranularity>
+</Grid>
+<MotionDetectionLayout version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<sensitivityLevel>2</sensitivityLevel>
+<layout>
+<gridMap>fffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffcfffffc</gridMap>
+</layout>
+</MotionDetectionLayout>
+</MotionDetection>

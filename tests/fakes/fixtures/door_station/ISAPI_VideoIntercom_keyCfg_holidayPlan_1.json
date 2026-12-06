@@ -1,0 +1,8 @@
+{
+	"KeyCfgHolidayPlan":	{
+		"enable":	false,
+		"beginDate":	"2000-01-01",
+		"endDate":	"2037-12-31",
+		"HolidayPlanCfg":	[]
+	}
+}
