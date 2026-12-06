@@ -590,5 +590,13 @@
  "/ISAPI/VideoIntercom/workMode/capabilities": {
   "file": "ISAPI_VideoIntercom_workMode_capabilities.xml",
   "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModuleBacklight?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModuleBacklight.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModuleBacklight/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModuleBacklight_capabilities.json",
+  "status": 200
  }
 }

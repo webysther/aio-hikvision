@@ -21,6 +21,14 @@ All notable changes to aiohikvision. The format follows
   switch, and `motion_sensitivity`, 1 to 6 on a DS-KD8003, each offered when the capabilities
   of the camera's motion detection say so.
 - `EventSource.kind`: what an event is, whatever the device calls it (`motion` for `vmd`).
+- A door station's call buttons: `DoorStationInfo.call_buttons` (their ids, from
+  `/ISAPI/VideoIntercom/keyCfg`) and the setting `call_button_number` (the source `button`, one
+  per button): the room a button calls, 1 to 9999 on a DS-KD8003, offered when the button calls
+  a room. Off by default: the room leads to the indoor station, or the SIP number, the button
+  rings.
+- When the call buttons light up, as the setting `button_backlight` (the source `backlight`,
+  from `/ISAPI/VideoIntercom/SubModuleBacklight`): on, off, automatic or custom, as the device
+  offers them. Changing it keeps the custom hours.
 
 ## [0.2.1] - 2026-12-06
 

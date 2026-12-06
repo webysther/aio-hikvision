@@ -17,7 +17,17 @@ from aiohikvision.services import health
 from aiohikvision.services import settings as adjust
 from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom
 from aiohikvision.services.intercom.inputs import Input, InputUse, input_use, parse_inputs
-from aiohikvision.services.settings import Setting, access, audio, calls, doors, motion, priority
+from aiohikvision.services.settings import (
+    Setting,
+    access,
+    audio,
+    backlight,
+    buttons,
+    calls,
+    doors,
+    motion,
+    priority,
+)
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
@@ -275,6 +285,112 @@ async def test_motion_its_capabilities_do_not_offer(serve, session) -> None:
     assert await motion.read_values(door.link, "1") is None
 
 
+BACKLIGHT = "/ISAPI/VideoIntercom/SubModuleBacklight?format=json"
+BACKLIGHT_CAPS = "/ISAPI/VideoIntercom/SubModuleBacklight/capabilities?format=json"
+
+
+async def test_when_its_buttons_light_up(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3): automatic, of on, off, automatic and custom (18:00 to 06:00)
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    mode = settings[("button_backlight", "1")]
+    assert mode.capability.options == ("on", "off", "auto", "custom")
+    assert (await door.read_setting_values((mode,)))[mode.ref] == SettingValue("backlightMode", "auto")
+    # A new mode keeps the custom hours
+    await door.write_setting(mode, "off")
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", BACKLIGHT)
+    assert json.loads(body) == {
+        "backlightMode": "off",
+        "customBacklightTime": {"beginTime": "18:00:00", "endTime": "06:00:00"},
+        "hostSyncEnabled": True,
+    }
+    assert (await door.read_setting_values((mode,)))[mode.ref].value == "off"
+    with pytest.raises(ValueError, match="dim"):
+        await door.write_setting(mode, "dim")
+
+
+async def test_a_backlight_it_does_not_keep(serve, session) -> None:
+    kept = json.dumps({"backlightMode": "auto"})
+    device = FakeIsapiDevice("door_station", overrides={BACKLIGHT: (200, kept)})
+    door = await opened(serve, session, device)
+    mode = next(setting for setting in await door.read_settings() if setting.key == "button_backlight")
+    with pytest.raises(VerifyMismatch, match="'auto' instead of 'on'"):
+        await door.write_setting(mode, "on")
+    # A document without a mode cannot be changed
+    device.overrides[BACKLIGHT] = (200, "{}")
+    with pytest.raises(Unsupported):
+        await backlight.write(door.link, "1", "button_backlight", "backlightMode", "on")
+
+
+async def test_no_backlight_without_its_modes(serve, session) -> None:
+    # One mode is no choice; capabilities without modes, or none at all, offer nothing
+    one = {"SubModuleBacklightCap": {"backlightMode": {"@opt": ["auto"]}}}
+    assert backlight.parse_capabilities(one) == {}
+    assert backlight.parse_capabilities({"SubModuleBacklightCap": {}}) == {}
+    assert backlight.parse_capabilities(None) == {}
+    assert backlight.parse_values({"backlightMode": "auto"}, {"x"}) == {}
+    assert backlight.parse_values({"backlightMode": 1}) == {}
+    gone = {BACKLIGHT: (404, ""), BACKLIGHT_CAPS: (404, "")}
+    door = await opened(serve, session, FakeIsapiDevice("door_station", overrides=gone))
+    assert "button_backlight" not in {setting.key for setting in await door.read_settings()}
+    assert await backlight.read_values(door.link, "1") is None
+
+
+CALL_BUTTON = "/ISAPI/VideoIntercom/keyCfg/1"
+
+
+async def test_the_number_its_button_calls(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3): one call button, which calls room 1 (of 1 to 9999)
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    assert door.info is not None
+    assert door.info.call_buttons == (1,)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    number = settings[("call_button_number", "1")]
+    assert number.capability == SettingCapability("call_button_number", minimum=1, maximum=9999)
+    assert number.spec.enabled_default is False
+    assert (await door.read_setting_values((number,)))[number.ref] == SettingValue("callNumber", "1")
+    await door.write_setting(number, 2)
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", CALL_BUTTON)
+    assert "<callNumber>2</callNumber>" in body
+    assert "<callMethod>callNumber</callMethod>" in body
+    assert (await door.read_setting_values((number,)))[number.ref].value == "2"
+
+
+def test_buttons_that_call_no_number() -> None:
+    caps = parse("<KeyCfg><callNumber min='1' max='9999'/></KeyCfg>")
+    # A button that calls the management center has no number to set
+    center = parse("<KeyCfg><callMethod>manageCenter</callMethod><callNumber>1</callNumber></KeyCfg>")
+    assert buttons.parse_capabilities(center, caps) == {}
+    room = parse("<KeyCfg><callMethod>callNumber</callMethod><callNumber>1</callNumber></KeyCfg>")
+    # Without a range, or with one that is no range
+    assert buttons.parse_capabilities(room, None) == {}
+    assert buttons.parse_capabilities(room, parse("<KeyCfg><callNumber min='1'/></KeyCfg>")) == {}
+    assert buttons.parse_capabilities(room, parse("<KeyCfg><callNumber min='5' max='5'/></KeyCfg>")) == {}
+    assert buttons.parse_capabilities(None, caps) == {}
+    assert buttons.parse_values(None) == {}
+    assert buttons.parse_values(room, {"x"}) == {}
+    assert buttons.parse_values(parse("<KeyCfg/>")) == {}
+    # The ids keyCfg lists; one that is no number is left out
+    listed = parse("<KeyCfgList><KeyCfg><id>1</id></KeyCfg><KeyCfg><id>x</id></KeyCfg><KeyCfg/></KeyCfgList>")
+    assert buttons.parse_call_buttons(listed) == (1,)
+    assert buttons.parse_call_buttons(None) == ()
+
+
+async def test_a_door_station_without_call_buttons(serve, session) -> None:
+    gone = {"/ISAPI/VideoIntercom/keyCfg": (404, "")}
+    door = await opened(serve, session, FakeIsapiDevice("door_station", overrides=gone))
+    assert door.info is not None
+    assert door.info.call_buttons == ()
+    assert "call_button_number" not in {setting.key for setting in await door.read_settings()}
+    # A button it does not have
+    assert await buttons.read_capabilities(door.link, "9") == {}
+    assert await buttons.read_values(door.link, "9") is None
+
+
 async def test_the_settings_it_offers(serve, session) -> None:
     door = await opened(serve, session, FakeIsapiDevice("door_station"))
     offered = {setting.ref: setting.capability for setting in await door.read_settings()}
@@ -447,6 +563,8 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
         "calls",
         "priority",
         "motion",
+        "button",
+        "backlight",
     }
     assert adjust.BY_KEY["talk_time"].source == "calls"
     assert adjust.BY_KEY["voip_ring_time"].source == "priority"

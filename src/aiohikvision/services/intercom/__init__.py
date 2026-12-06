@@ -3,10 +3,11 @@
 The calls of a door station are SIP (``aiohikvision.sip``); everything else a door station does
 for its indoor station is here, on one authenticated link:
 
-- what it is (model, serial, firmware), and which doors, inputs and speaker it has;
+- what it is (model, serial, firmware), and which doors, inputs, call buttons and speaker it has;
 - opening a door (its lock relay);
 - how loaded it is (CPU, open video sessions);
-- its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen;
+- its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
+  the number each call button calls and when the buttons light up;
 - the pictures its touch screen shows while nobody uses it (``Intercom.screen``: ``Screen``);
 - its picture and streams are those of any device: ``Device.streaming`` (``Streaming``);
 - talking through its speaker outside a call (two-way audio). One talk at a time: a new one
@@ -32,6 +33,7 @@ from aiohikvision.services.intercom.outputs import Output, OutputUse
 from aiohikvision.services.intercom.screen import Screen, SubModule
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from aiohikvision.services.settings import Setting, Settings
+from aiohikvision.services.settings import buttons as call_buttons
 from aiohikvision.services.settings import doors as door_params
 
 if TYPE_CHECKING:
@@ -44,8 +46,20 @@ if TYPE_CHECKING:
 CAMERA_CHANNEL = "1"
 # The setting sources of a door station: the image of its camera (one of ``settings.SOURCES``,
 # whose others belong to cameras and recorders: strobe, siren, park action, two-way audio
-# volumes), and ``settings.DOOR_STATION_SOURCES``; ``screen`` is asked of each sub module.
-SETTING_SOURCES = ("image", "audio", "door", "access", "screen", "calls", "priority", "motion")
+# volumes), and ``settings.DOOR_STATION_SOURCES``; ``screen`` is asked of each sub module and
+# ``button`` of each call button.
+SETTING_SOURCES = (
+    "image",
+    "audio",
+    "door",
+    "access",
+    "screen",
+    "calls",
+    "priority",
+    "motion",
+    "button",
+    "backlight",
+)
 
 
 class NotADoorStation(HikvisionError):  # noqa: N818  # a name users catch since 0.1
@@ -99,6 +113,8 @@ class DoorStationInfo:
     door_names: tuple[tuple[int, str], ...] = ()
     # The modules plugged into it (a DS-KD-TDM touch screen); empty when it lists none.
     sub_modules: tuple[SubModule, ...] = ()
+    # Its call buttons, by id (``keyCfg``: one on a DS-KD8003); empty when it lists none.
+    call_buttons: tuple[int, ...] = ()
 
     def door_name(self, door: int) -> str | None:
         """Return the name the door station gives a door, if it gives one."""
@@ -176,6 +192,7 @@ class Intercom:
             inputs=await inputs.read_inputs(self.link),
             door_names=await self._read_door_names(doors),
             sub_modules=await self.screen.sub_modules(),
+            call_buttons=await call_buttons.read_call_buttons(self.link),
         )
         return self.info
 
@@ -213,10 +230,15 @@ class Intercom:
         )
 
     def _setting_channels(self) -> dict[str, tuple[str, ...]]:
-        """Return the channels of each source: each door, each sub module, the camera otherwise."""
+        """Return the channels of each source: each door, sub module or call button, else the camera."""
         doors = self.info.doors if self.info is not None and self.info.doors else (1,)
         modules = self.info.sub_modules if self.info is not None else ()
-        by_source = {"door": tuple(str(door) for door in doors), "screen": tuple(str(m.id) for m in modules)}
+        buttons = self.info.call_buttons if self.info is not None else ()
+        by_source = {
+            "door": tuple(str(door) for door in doors),
+            "screen": tuple(str(m.id) for m in modules),
+            "button": tuple(str(button) for button in buttons),
+        }
         return {source: by_source.get(source, (CAMERA_CHANNEL,)) for source in SETTING_SOURCES}
 
     async def read_settings(self) -> tuple[Setting, ...]:
