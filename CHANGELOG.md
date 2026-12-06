@@ -4,6 +4,16 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [0.2.2] - Unreleased
+
+### Added
+
+- How long a door station's calls last, as settings of `DoorStation` (the source `calls`,
+  from `/ISAPI/VideoIntercom/operationTime`): `talk_time`, after which the door hangs up an
+  answered call; `max_ring_time`, how long it rings an indoor station (a VoIP line gives up at
+  the timeout of its call priority instead); `message_time`, the longest message a visitor
+  leaves. Each is offered with the range its capabilities give, and only then.
+
 ## [0.2.1] - 2026-12-06
 
 ### Added

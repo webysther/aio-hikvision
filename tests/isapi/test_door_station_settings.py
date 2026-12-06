@@ -15,7 +15,7 @@ from aiohikvision.services import health
 from aiohikvision.services import settings as adjust
 from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom
 from aiohikvision.services.intercom.inputs import Input, InputUse, input_use, parse_inputs
-from aiohikvision.services.settings import Setting, access, audio, doors
+from aiohikvision.services.settings import Setting, access, audio, calls, doors
 from aiohikvision.services.system import System
 from tests.fakes import FakeIsapiDevice
 
@@ -28,6 +28,11 @@ IMAGE_CHANNEL = """<ImageChannel><id>1</id><IrcutFilter><IrcutFilterType>auto</I
 <nightToDayFilterLevel>4</nightToDayFilterLevel></IrcutFilter>
 <powerLineFrequency><powerLineFrequencyMode>60hz</powerLineFrequencyMode></powerLineFrequency>
 <Color><brightnessLevel>50</brightnessLevel></Color></ImageChannel>"""
+# The capabilities of the call times, with the ranges the web page of a DS-KD8003 (V3.7.3)
+# shows: the probe of the door has not read this document yet.
+OPERATION_TIME_CAPS = """<OperationTimeCap version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<messageTime min="30" max="60"/><talkTime min="90" max="1800"/><maxRingTime min="65" max="255"/>
+</OperationTimeCap>"""
 
 
 class Station(Intercom):
@@ -287,6 +292,72 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
     # hikvision_bridge walks adjust.SOURCES for every channel of every device: the sources
     # of door stations stay apart, so that it asks its cameras nothing new.
     assert set(adjust.SOURCES) == {"image", "strobe", "siren", "speaker", "park"}
-    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access", "screen"}
+    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access", "screen", "calls"}
+    assert adjust.BY_KEY["talk_time"].source == "calls"
     assert adjust.BY_KEY["open_time"].source == "door"
     assert adjust.source_of("door") is adjust.DOOR_STATION_SOURCES["door"]
+
+
+def _with_call_times() -> FakeIsapiDevice:
+    return FakeIsapiDevice(
+        "door_station",
+        overrides={"/ISAPI/VideoIntercom/operationTime/capabilities": (200, OPERATION_TIME_CAPS)},
+    )
+
+
+async def test_how_long_its_calls_last(serve, session) -> None:
+    door = await opened(serve, session, _with_call_times())
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    assert settings[("talk_time", "1")].capability == SettingCapability("talk_time", minimum=90, maximum=1800)
+    assert settings[("max_ring_time", "1")].capability.maximum == 255
+    assert settings[("message_time", "1")].capability.minimum == 30
+    # Seconds; the talk time is the one shown by default
+    assert settings[("talk_time", "1")].spec.seconds
+    assert settings[("talk_time", "1")].spec.enabled_default
+    assert not settings[("max_ring_time", "1")].spec.enabled_default
+    values = await door.read_setting_values(tuple(settings.values()))
+    assert values[("talk_time", "1")] == SettingValue("talkTime", "600")
+    assert values[("max_ring_time", "1")].value == "65"
+    assert values[("message_time", "1")].value == "30"
+
+
+async def test_changing_how_long_its_calls_last(serve, session) -> None:
+    device = _with_call_times()
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    await door.write_setting(settings[("talk_time", "1")], 300)
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", "/ISAPI/VideoIntercom/operationTime")
+    # Only the talk time changes
+    assert "<talkTime>300</talkTime>" in body
+    assert "<maxRingTime>65</maxRingTime>" in body
+    assert "<messageTime>30</messageTime>" in body
+    with pytest.raises(ValueError, match="90 to 1800"):
+        await door.write_setting(settings[("talk_time", "1")], 60)
+    assert len(device.writes) == 1
+
+
+async def test_call_times_without_their_range_are_not_offered(serve, session) -> None:
+    # The door station of the fixtures has no operationTime capabilities: no call time
+    door = await opened(serve, session, FakeIsapiDevice("door_station"))
+    assert not {setting.key for setting in await door.read_settings()} & {
+        "talk_time",
+        "max_ring_time",
+        "message_time",
+    }
+    # A time without min and max, or with a range that is no range, is left out
+    caps = parse(
+        "<OperationTimeCap><talkTime>90</talkTime><maxRingTime min='65' max='65'/>"
+        "<messageTime min='a' max='60'/></OperationTimeCap>"
+    )
+    assert calls.parse_capabilities(caps) == {}
+    assert calls.parse_capabilities(parse("<OperationTimeCap/>")) == {}
+    assert calls.parse_values(None) == {}
+    assert (
+        calls.parse_values(parse("<OperationTime><talkTime>90</talkTime></OperationTime>"), {"message_time"})
+        == {}
+    )
+    # A device without call times answers nothing
+    device = FakeIsapiDevice("door_station", overrides={"/ISAPI/VideoIntercom/operationTime": (404, "")})
+    door = await opened(serve, session, device)
+    assert await calls.read_values(door.link, "1") is None
