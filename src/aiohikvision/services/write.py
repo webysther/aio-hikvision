@@ -106,29 +106,41 @@ async def patch_json_and_verify(
 ) -> None:
     """Read-modify-write a JSON resource ``{root: {...}}`` changing only ``edits``.
 
-    With ``skip_missing`` keys the document does not have are left out (alternative names of
-    one value across firmware versions).
+    A key is a member of the body, or a path to a nested one (``Backlight/brightness``). With
+    ``skip_missing`` keys the document does not have are left out (alternative names of one
+    value across firmware versions).
     """
     document = await link.read_json(path)
     body = document.get(root) if isinstance(document, dict) else None
     if not isinstance(body, dict):
         raise Unsupported(f"{path} has no {root}")
     if skip_missing:
-        edits = {key: value for key, value in edits.items() if key in body}
+        edits = {key: value for key, value in edits.items() if _member(body, key) is not None}
     if not edits:
         raise Unsupported(f"{path} has nothing to change")
     for key, value in edits.items():
-        if key not in body:
+        found = _member(body, key)
+        if found is None:
             raise Unsupported(f"{path} has no {key}")
-        body[key] = value
+        holder, name = found
+        holder[name] = value
     await link.call("PUT", path, body=json.dumps(document), content_type="application/json")
     check = await link.read_json(path)
     actual = check.get(root, {}) if isinstance(check, dict) else {}
     for key, value in edits.items():
-        if str(actual.get(key)) != str(value):
-            raise VerifyMismatch(
-                f"{key} reads back as {actual.get(key)!r} instead of {value!r}", 200, "verify"
-            )
+        found = _member(actual, key) if isinstance(actual, dict) else None
+        kept = found[0][found[1]] if found is not None else None
+        if str(kept) != str(value):
+            raise VerifyMismatch(f"{key} reads back as {kept!r} instead of {value!r}", 200, "verify")
+
+
+def _member(body: dict[str, Any], key: str) -> tuple[dict[str, Any], str] | None:
+    """Return the object that holds a member and its name, following ``/``; None when absent."""
+    *parents, name = key.split("/")
+    holder: Any = body
+    for parent in parents:
+        holder = holder.get(parent) if isinstance(holder, dict) else None
+    return (holder, name) if isinstance(holder, dict) and name in holder else None
 
 
 async def _edit(link: IsapiLink, path: str, edits: dict[str, str]) -> RawDocument:

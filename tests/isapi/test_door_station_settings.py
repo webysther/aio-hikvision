@@ -287,6 +287,6 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
     # hikvision_bridge walks adjust.SOURCES for every channel of every device: the sources
     # of door stations stay apart, so that it asks its cameras nothing new.
     assert set(adjust.SOURCES) == {"image", "strobe", "siren", "speaker", "park"}
-    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access"}
+    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access", "screen"}
     assert adjust.BY_KEY["open_time"].source == "door"
     assert adjust.source_of("door") is adjust.DOOR_STATION_SOURCES["door"]

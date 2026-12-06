@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<WindowsList>
+<Windows>
+<id>1</id>
+<WinMaterialInfo>
+<materialType>static</materialType>
+<staticMaterialType>picture</staticMaterialType>
+</WinMaterialInfo>
+<PlayItemList>
+<PlayItem>
+<id>1</id>
+<materialNo>10</materialNo>
+<PlayDuration>
+<durationType>materialTime</durationType>
+<duration>5</duration>
+</PlayDuration>
+</PlayItem>
+</PlayItemList>
+</Windows>
+</WindowsList>
+</Page>

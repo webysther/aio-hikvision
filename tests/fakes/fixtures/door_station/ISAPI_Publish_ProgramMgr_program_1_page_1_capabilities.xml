@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<WindowsList  size="1">
+<Windows>
+<id>1</id>
+<Position>
+<positionX min="0" max="0"/>
+<positionY min="0" max="0"/>
+<height min="1024" max="1024"/>
+<width min="600" max="600"/>
+</Position>
+<WinMaterialInfo>
+<materialType>static</materialType>
+<staticMaterialType opt="picture"/>
+</WinMaterialInfo>
+<PlayItemList size="1">
+<PlayItem>
+<id min="1" max="5"/>
+<materialNo min="1" max="5"/>
+<PlayDuration>
+<durationType>materialTime</durationType>
+<duration min="1" max="120" default="5"/>
+</PlayDuration>
+</PlayItem>
+</PlayItemList>
+</Windows>
+</WindowsList>
+</Page>

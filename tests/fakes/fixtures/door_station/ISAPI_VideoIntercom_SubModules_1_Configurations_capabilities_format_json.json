@@ -1,0 +1,19 @@
+{
+  "SubModulesCfg":  {
+    "Backlight":  {
+      "brightness":  {
+        "@min":  1,
+        "@max":  10
+      }
+    },
+    "enableKeypadTone":  "true,false",
+    "customInterface":  {
+      "@opt":  ["dial", "contacts", "callButton", "card"],
+      "associatedPicURL":  ["/LOCALS/optimizedDial.png", "/LOCALS/optimizedContacts.png", "/LOCALS/optimizedCallButton.png", "/LOCALS/optimizedCard.png"],
+      "@def":  "card"
+    },
+    "themeMode":  {
+      "@opt":  ["dark", "light"]
+    }
+  }
+}

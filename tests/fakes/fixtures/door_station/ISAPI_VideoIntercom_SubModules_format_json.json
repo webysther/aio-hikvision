@@ -1,0 +1,8 @@
+{
+  "SubModules":  [{
+      "id":  1,
+      "moduleType":  "DS-KD-TDM",
+      "status":  "online",
+      "version":  "V1.0.3 build250519"
+    }]
+}

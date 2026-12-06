@@ -372,6 +372,35 @@ with no sensor wired to it (or one of the other contact type), the door station 
 closed" and "abnormally unlocked" after every opening. A door station whose contact is not
 wired should have input 1 turned off; then only the lock (21, 22) is reported.
 
+## Touch screen module (DS-KD-TDM)
+
+Measured on 2026-12-06 on a DS-KD8003 with a DS-KD-TDM touch screen (V1.0.3 build250519), with
+the maintainer's authorization for the writes; each write was undone right after.
+
+- `GET /ISAPI/VideoIntercom/SubModules?format=json` lists it: `id` 1, `moduleType` `DS-KD-TDM`,
+  `status` `online`, its `version`.
+- `/ISAPI/VideoIntercom/SubModules/1/Configurations?format=json` (JSON, `SubModulesCfg`) holds
+  `Backlight/brightness` (1–10), `enableKeypadTone`, `customInterface` (`dial`, `contacts`,
+  `callButton`, `card`) and `themeMode` (`dark`, `light`); its `/capabilities` lists them. A PUT
+  of the whole document changes each one, and reads back as written.
+- Publishing (`/ISAPI/Publish/capabilities`): up to 5 pictures, JPG only, at most 1 MB each
+  (`material/1/capabilities`); one program, of type screen saver, whose window is 600×1024 and
+  shows one picture at a time (`PlayItemList size="1"`), each for 1–120 s.
+- A picture is added in two steps, as its web page does: a POST of its description to
+  `MaterialMgr/material`, whose answer carries its `ID`, then a multipart POST of the file to
+  `material/<id>/upload`. The name goes without its extension, and the door station adds `.jpg`
+  (`ha-test.jpg` was refused as `fileNameIncorrect`; `hatest` was taken, listed as `hatest.jpg`).
+  A DELETE of `material/<id>` removes it.
+- The program shows what its page says: a PUT of `ProgramMgr/program/<id>/page/1` with its
+  `PlayItemList` (the picture's id as `materialNo`, and how long it shows). `ScheduleMgr/playSchedule`
+  is empty and the program shows anyway.
+- `TerminalMgr/CustomText?format=json` (`enabled`, `content`) is the text shown over the pictures.
+  Its capabilities (`TerminalMgr/CustomText/capabilities?format=json`) take a `content` of 1 to
+  64 characters, and list where it can show (`displayInterface`: `screensaver`, `main`).
+- The door station does not give its pictures back: their `materialURL`
+  (`/LOCALS/material/picture/<name>`) answers 404 "Can't locate document", with digest and with
+  a web session and its token alike; its own web page shows them as broken images.
+
 ## Still open
 
 - **Calls to the door:** which change of the mirrored INVITE the door needs. This can be tested

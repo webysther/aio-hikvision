@@ -43,6 +43,19 @@ The parts it replaces leave as their replacement comes, without shims.
   (`CallStatus`: idle, ringing, on call), `talk()`. Level 2: `device.intercom` (`Intercom`).
   `info.door_names` and `info.door_name(door)` give the name its web page gives each door
   (`doorName`; "Door1" and "Door2" until someone changes them on a DS-KD8003).
+- **The touch screen of a door station** (a DS-KD-TDM on a DS-KD8003): `info.sub_modules`
+  (`SubModule`: its model, whether it is online, its firmware), and its settings among
+  `read_settings()`: `screen_brightness`, `keypad_tone`, `home_screen` and `screen_theme`
+  (source `screen`, whose channel is the sub module). `door.screen` (`Screen`) manages the
+  pictures its screen saver shows: `limits()` (`ScreenLimits`: how many, how large, the size of
+  its window, how long each shows), `pictures()` (`ScreenPicture`), `program()`
+  (`ScreenProgram`), `show(pictures, seconds)`, `add_picture(name, jpeg)`, `remove_picture(id)`,
+  `text()` and `set_text()` (`ScreenText`). A picture the door station refuses raises
+  `PictureRefused`; every change is read back. The door station does not give its pictures
+  back: whoever adds one keeps it to show it.
+- `patch_json_and_verify` changes nested members too (`Backlight/brightness`).
+- `IsapiLink.call(answer_within=...)`: its own timeout for a request the device takes long
+  to answer (a DS-KD8003 answers the upload of a 300 KB picture after 30 s).
 - `TwoWayAudio.play(sound)` plays recorded G.711 (a greeting) through a door station's speaker,
   20 ms at a time at the pace it plays them: sent at once, most of it would be dropped.
 - **What a door's entries in the access log say**

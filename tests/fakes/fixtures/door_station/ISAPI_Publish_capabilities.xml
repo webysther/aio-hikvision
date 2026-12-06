@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PublishServerCap version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<maxStaticMaterialNum>5</maxStaticMaterialNum>
+<maxPictureNum>5</maxPictureNum>
+<maxProgramNum>1</maxProgramNum>
+<maxScheduleNum>1</maxScheduleNum>
+<isSupportMaterialMgr>true</isSupportMaterialMgr>
+<isSupportProgramMgr>true</isSupportProgramMgr>
+<isSupportCustomTextShow>true</isSupportCustomTextShow>
+<isSupportScreenSaver>true</isSupportScreenSaver>
+</PublishServerCap>

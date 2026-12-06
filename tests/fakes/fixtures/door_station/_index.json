@@ -178,5 +178,45 @@
  "/ISAPI/System/DeviceLanguage": {
   "file": "ISAPI_System_DeviceLanguage.xml",
   "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModules?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModules_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModules/1/Configurations?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModules_1_Configurations_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModules/1/Configurations/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModules_1_Configurations_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/Publish/capabilities": {
+  "file": "ISAPI_Publish_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/material/1/capabilities": {
+  "file": "ISAPI_Publish_material_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/ProgramMgr/program": {
+  "file": "ISAPI_Publish_ProgramMgr_program.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/ProgramMgr/program/1/page/1": {
+  "file": "ISAPI_Publish_ProgramMgr_program_1_page_1.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/ProgramMgr/program/1/page/1/capabilities": {
+  "file": "ISAPI_Publish_ProgramMgr_program_1_page_1_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/MaterialMgr/material": {
+  "file": "ISAPI_Publish_MaterialMgr_material.xml",
+  "status": 200
+ },
+ "/ISAPI/Publish/TerminalMgr/CustomText?format=json": {
+  "file": "ISAPI_Publish_TerminalMgr_CustomText_format_json.json",
+  "status": 200
  }
 }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MaterialList version="1.0" xmlns="http://www.std-cgi.com/ver10/XMLSchema">
+<Material version="1.0" xmlns="http://www.std-cgi.com/ver10/XMLSchema">
+<id>7</id>
+<materialName>winter.jpg</materialName>
+<materialType>static</materialType>
+<StaticMaterial>
+<staticMaterialType>picture</staticMaterialType>
+<fileSize>370904</fileSize>
+<duration>0</duration>
+<materialURL>/LOCALS/material/picture/winter.jpg</materialURL>
+</StaticMaterial>
+</Material>
+<Material version="1.0" xmlns="http://www.std-cgi.com/ver10/XMLSchema">
+<id>8</id>
+<materialName>summer.jpg</materialName>
+<materialType>static</materialType>
+<StaticMaterial>
+<staticMaterialType>picture</staticMaterialType>
+<fileSize>354693</fileSize>
+<duration>0</duration>
+<materialURL>/LOCALS/material/picture/summer.jpg</materialURL>
+</StaticMaterial>
+</Material>
+<Material version="1.0" xmlns="http://www.std-cgi.com/ver10/XMLSchema">
+<id>9</id>
+<materialName>spring.jpg</materialName>
+<materialType>static</materialType>
+<StaticMaterial>
+<staticMaterialType>picture</staticMaterialType>
+<fileSize>369456</fileSize>
+<duration>0</duration>
+<materialURL>/LOCALS/material/picture/spring.jpg</materialURL>
+</StaticMaterial>
+</Material>
+<Material version="1.0" xmlns="http://www.std-cgi.com/ver10/XMLSchema">
+<id>10</id>
+<materialName>autumn.jpg</materialName>
+<materialType>static</materialType>
+<StaticMaterial>
+<staticMaterialType>picture</staticMaterialType>
+<fileSize>404175</fileSize>
+<duration>0</duration>
+<materialURL>/LOCALS/material/picture/autumn.jpg</materialURL>
+</StaticMaterial>
+</Material>
+</MaterialList>

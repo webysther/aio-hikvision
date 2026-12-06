@@ -2,8 +2,9 @@
 
 ``SOURCES`` are the settings of the channels of cameras and recorders (image, strobe, siren,
 speaker, park action): their users walk them for every channel. ``DOOR_STATION_SOURCES`` are
-those of a door station alone (its volumes, how long each door stays open, its voice prompt),
-read by ``DoorStation``: kept apart so that walking ``SOURCES`` asks a camera nothing new.
+those of a door station alone (its volumes, how long each door stays open, its voice prompt,
+its touch screen), read by ``DoorStation``: kept apart so that walking ``SOURCES`` asks a
+camera nothing new.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
-from aiohikvision.services.settings import access, audio, doors, image, park, signals, speaker
+from aiohikvision.services.settings import access, audio, doors, image, park, screen, signals, speaker
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +53,8 @@ DOOR_STATION_SOURCES: dict[str, Source] = {
     "door": Source(doors.SETTINGS, True, doors.read_capabilities, doors.read_values, doors.write),
     # Access settings belong to the device: their channel is ignored.
     "access": Source(access.SETTINGS, True, access.read_capabilities, access.read_values, access.write),
+    # The channel of a touch screen's settings is the number of its sub module.
+    "screen": Source(screen.SETTINGS, True, screen.read_capabilities, screen.read_values, screen.write),
 }
 _ALL_SOURCES = {**SOURCES, **DOOR_STATION_SOURCES}
 BY_KEY: dict[str, SettingSpec] = {

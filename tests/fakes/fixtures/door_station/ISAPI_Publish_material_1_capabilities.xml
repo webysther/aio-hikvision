@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Material version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<id>1</id>
+<materialName max="32"/>
+<materialType opt="static"/>
+<StaticMaterial>
+<staticMaterialType opt="picture"/>
+<picFormat opt="jpg"/>
+<picFileSize max="1048576"/>
+</StaticMaterial>
+</Material>

@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import json
 import re
 import secrets
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -56,7 +57,9 @@ class FakeIsapiDevice:
     strict_count: bool = True
     counts: dict[str, int] = field(default_factory=dict)
     # Answers computed from the request body, by path (search, download).
-    responders: dict[str, Callable[[str, str], web.StreamResponse]] = field(default_factory=dict)
+    responders: dict[str, Callable[[str, str], web.StreamResponse | Awaitable[web.StreamResponse]]] = field(
+        default_factory=dict
+    )
 
     def __post_init__(self) -> None:
         folder = FIXTURES / self.profile
@@ -134,9 +137,11 @@ class FakeIsapiDevice:
         if request.path == "/ISAPI/Event/notification/alertStream" and path not in self.overrides:
             return await self._stream(request)
         if request.path in self.responders:
-            body = await request.text()
+            body = (await request.read()).decode("utf-8", "replace")  # a picture's file is not text
             self.writes.append((request.method, path, body))
-            return self.responders[request.path](request.method, body)
+            reply = self.responders[request.path](request.method, body)
+            # A responder may take its time: a device that processes what it was sent
+            return await reply if inspect.isawaitable(reply) else reply
         if request.method in ("PUT", "POST"):
             body = await request.text()
             self.writes.append((request.method, path, body))

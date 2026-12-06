@@ -372,20 +372,27 @@ class IsapiLink:
         *,
         body: bytes | str | None = None,
         content_type: str = "application/xml; charset=UTF-8",
+        answer_within: float | None = None,
     ) -> Reply:
-        """Send one request, handling digest nonce refresh. Raises a HikvisionError on errors."""
+        """Send one request, handling digest nonce refresh. Raises a HikvisionError on errors.
+
+        ``answer_within`` (seconds) replaces the link's own timeout for a request the device
+        takes long to answer, such as a picture it processes before it answers.
+        """
         self.raise_if_blocked()
         payload = body.encode("utf-8") if isinstance(body, str) else body
         writing = method != "GET"
-        timeout = self._write_timeout if writing else self._read_timeout
+        limits = self._write_timeout if writing else self._read_timeout
+        if answer_within is not None:
+            limits = aiohttp.ClientTimeout(total=answer_within, connect=self._connect_timeout)
 
         try:
             async with self._gate:
                 if writing:
                     async with self._write_lock:
-                        reply = await self._authorized(method, path, payload, content_type, timeout)
+                        reply = await self._authorized(method, path, payload, content_type, limits)
                 else:
-                    reply = await self._authorized(method, path, payload, content_type, timeout)
+                    reply = await self._authorized(method, path, payload, content_type, limits)
         except HikvisionError as err:
             self._note_failure(method, path, err)
             raise

@@ -6,7 +6,8 @@ for its indoor station is here, on one authenticated link:
 - what it is (model, serial, firmware), and which doors, inputs and speaker it has;
 - opening a door (its lock relay);
 - how loaded it is (CPU, open video sessions);
-- its settings: image, volumes, how long each door stays open, its voice prompt;
+- its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen;
+- the pictures its touch screen shows while nobody uses it (``Intercom.screen``: ``Screen``);
 - its picture and streams are those of any device: ``Device.streaming`` (``Streaming``);
 - talking through its speaker outside a call (two-way audio). One talk at a time: a new one
   takes the speaker over, and the previous one ends as ``TalkEnd.REPLACED``.
@@ -28,6 +29,7 @@ from aiohikvision.services.intercom import inputs, outputs
 from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.outputs import Output, OutputUse
+from aiohikvision.services.intercom.screen import Screen, SubModule
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from aiohikvision.services.settings import Setting, Settings
 from aiohikvision.services.settings import doors as door_params
@@ -42,8 +44,8 @@ if TYPE_CHECKING:
 CAMERA_CHANNEL = "1"
 # The setting sources of a door station: the image of its camera (one of ``settings.SOURCES``,
 # whose others belong to cameras and recorders: strobe, siren, park action, two-way audio
-# volumes), and ``settings.DOOR_STATION_SOURCES``.
-SETTING_SOURCES = ("image", "audio", "door", "access")
+# volumes), and ``settings.DOOR_STATION_SOURCES``; ``screen`` is asked of each sub module.
+SETTING_SOURCES = ("image", "audio", "door", "access", "screen")
 
 
 class NotADoorStation(HikvisionError):  # noqa: N818  # a name users catch since 0.1
@@ -95,6 +97,8 @@ class DoorStationInfo:
     # The name of each door, as its web page sets it (door number, name); a door without one is
     # left out. A DS-KD8003 names them "Door1" and "Door2" until someone changes them.
     door_names: tuple[tuple[int, str], ...] = ()
+    # The modules plugged into it (a DS-KD-TDM touch screen); empty when it lists none.
+    sub_modules: tuple[SubModule, ...] = ()
 
     def door_name(self, door: int) -> str | None:
         """Return the name the door station gives a door, if it gives one."""
@@ -145,6 +149,8 @@ class Intercom:
         self.link = link
         self.settings = Settings(link)
         """Its settings (level 2), which ``read_settings`` and ``write_setting`` go through."""
+        self.screen = Screen(link)
+        """The pictures its touch screen shows, and the text over them."""
         self.info: DoorStationInfo | None = None
         self._talk: TwoWayAudio | None = None
         self._talk_lock = asyncio.Lock()
@@ -169,6 +175,7 @@ class Intercom:
             outputs=await outputs.read_outputs(self.link),
             inputs=await inputs.read_inputs(self.link),
             door_names=await self._read_door_names(doors),
+            sub_modules=await self.screen.sub_modules(),
         )
         return self.info
 
@@ -206,12 +213,11 @@ class Intercom:
         )
 
     def _setting_channels(self) -> dict[str, tuple[str, ...]]:
-        """Return the channels of each source: each door for the doors, the camera otherwise."""
+        """Return the channels of each source: each door, each sub module, the camera otherwise."""
         doors = self.info.doors if self.info is not None and self.info.doors else (1,)
-        return {
-            source: tuple(str(door) for door in doors) if source == "door" else (CAMERA_CHANNEL,)
-            for source in SETTING_SOURCES
-        }
+        modules = self.info.sub_modules if self.info is not None else ()
+        by_source = {"door": tuple(str(door) for door in doors), "screen": tuple(str(m.id) for m in modules)}
+        return {source: by_source.get(source, (CAMERA_CHANNEL,)) for source in SETTING_SOURCES}
 
     async def read_settings(self) -> tuple[Setting, ...]:
         """Return the settings the door station offers, from its capabilities.

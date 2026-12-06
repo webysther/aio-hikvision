@@ -79,6 +79,15 @@ if TYPE_CHECKING:
     )
     from aiohikvision.services.intercom.inputs import Input, InputUse
     from aiohikvision.services.intercom.outputs import Output, OutputUse
+    from aiohikvision.services.intercom.screen import (
+        PictureRefused,
+        Screen,
+        ScreenLimits,
+        ScreenPicture,
+        ScreenProgram,
+        ScreenText,
+        SubModule,
+    )
     from aiohikvision.services.intercom.talk import TalkEnd, TalkError, TwoWayAudio
     from aiohikvision.services.settings import Setting, Settings
     from aiohikvision.services.streaming import Streaming
@@ -135,6 +144,18 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     ),
     **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.services.intercom.inputs", "isapi")),
     **dict.fromkeys(("Output", "OutputUse"), ("aiohikvision.services.intercom.outputs", "isapi")),
+    **dict.fromkeys(
+        (
+            "PictureRefused",
+            "Screen",
+            "ScreenLimits",
+            "ScreenPicture",
+            "ScreenProgram",
+            "ScreenText",
+            "SubModule",
+        ),
+        ("aiohikvision.services.intercom.screen", "isapi"),
+    ),
     **dict.fromkeys(
         ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.services.intercom.talk", "isapi")
     ),
@@ -234,6 +255,7 @@ __all__ = [
     "OutputUse",
     "PacketTime",
     "Packetizer",
+    "PictureRefused",
     "Port",
     "PortKind",
     "Preset",
@@ -249,6 +271,11 @@ __all__ = [
     "RtspAuthFailed",
     "RtspError",
     "Rule",
+    "Screen",
+    "ScreenLimits",
+    "ScreenPicture",
+    "ScreenProgram",
+    "ScreenText",
     "SearchClock",
     "SessionBudget",
     "SessionsExhausted",
@@ -263,6 +290,7 @@ __all__ = [
     "StreamId",
     "StreamKind",
     "Streaming",
+    "SubModule",
     "Support",
     "Supports",
     "TalkEnd",

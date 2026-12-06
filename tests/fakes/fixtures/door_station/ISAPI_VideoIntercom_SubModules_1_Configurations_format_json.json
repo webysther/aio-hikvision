@@ -1,0 +1,10 @@
+{
+  "SubModulesCfg":  {
+    "Backlight":  {
+      "brightness":  10
+    },
+    "enableKeypadTone":  true,
+    "customInterface":  "card",
+    "themeMode":  "dark"
+  }
+}
