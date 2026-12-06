@@ -17,6 +17,10 @@ All notable changes to aiohikvision. The format follows
   `voip_ring_time` (the source `priority`, from `/ISAPI/VideoIntercom/callPriority`): the
   timeout of the call priority that calls the VoIP line, 30 to 120 s on a DS-KD8003. Changing it
   leaves the other priorities as they are.
+- A door station's motion detection as settings (the source `motion`): `motion_detection`, a
+  switch, and `motion_sensitivity`, 1 to 6 on a DS-KD8003, each offered when the capabilities
+  of the camera's motion detection say so.
+- `EventSource.kind`: what an event is, whatever the device calls it (`motion` for `vmd`).
 
 ## [0.2.1] - 2026-12-06
 

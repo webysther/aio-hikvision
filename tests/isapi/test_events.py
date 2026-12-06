@@ -337,3 +337,11 @@ def test_the_faults_are_names_of_the_package() -> None:
     assert aiohikvision.BadCredentials is faults.BadCredentials
     assert aiohikvision.Unreachable is faults.Unreachable
     assert aiohikvision.EventMonitor is EventMonitor
+
+
+def test_what_an_event_is() -> None:
+    # Whatever a device calls it
+    assert EventSource("vmd").kind == "motion"
+    assert EventSource("VMD".lower(), 2).kind == "motion"
+    assert EventSource("linedetection").kind == "line_crossing"
+    assert EventSource("somethingnew").kind == "other"

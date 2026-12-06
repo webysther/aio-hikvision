@@ -3,7 +3,7 @@
 ``SOURCES`` are the settings of the channels of cameras and recorders (image, strobe, siren,
 speaker, park action): their users walk them for every channel. ``DOOR_STATION_SOURCES`` are
 those of a door station alone (its volumes, how long each door stays open, its voice prompt,
-its touch screen, how long its calls last and ring), read by ``DoorStation``: kept apart so that
+its touch screen, how long its calls last and ring, its motion detection), read by ``DoorStation``: kept apart so that
 walking ``SOURCES`` asks a camera nothing new.
 """
 
@@ -20,6 +20,7 @@ from aiohikvision.services.settings import (
     calls,
     doors,
     image,
+    motion,
     park,
     priority,
     screen,
@@ -72,6 +73,9 @@ DOOR_STATION_SOURCES: dict[str, Source] = {
     "priority": Source(
         priority.SETTINGS, True, priority.read_capabilities, priority.read_values, priority.write
     ),
+    # The motion detection of its camera: kept out of SOURCES, whose users switch motion
+    # through Detections. The channel is the camera's.
+    "motion": Source(motion.SETTINGS, True, motion.read_capabilities, motion.read_values, motion.write),
 }
 _ALL_SOURCES = {**SOURCES, **DOOR_STATION_SOURCES}
 BY_KEY: dict[str, SettingSpec] = {

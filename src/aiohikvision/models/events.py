@@ -19,6 +19,17 @@ class EventSource:
         """Show the type and the channel: "vmd 2"."""
         return f"{self.type} {self.channel}"
 
+    @property
+    def kind(self) -> str:
+        """What it is, whatever the device calls it: ``motion`` for ``vmd``, ``other`` when unknown.
+
+        One of the values of ``aiohikvision.parsers.vocabulary.Kind`` (``motion``, ``tamper``,
+        ``intrusion``, ``line_crossing``, ``io``…).
+        """
+        from aiohikvision.parsers.vocabulary import canonical  # noqa: PLC0415  # models import no parser
+
+        return str(canonical(self.type))
+
 
 @dataclass(frozen=True, slots=True)
 class EventState:

@@ -17,7 +17,7 @@ from aiohikvision.services import health
 from aiohikvision.services import settings as adjust
 from aiohikvision.services.intercom import DoorStationHealth, DoorStationInfo, Intercom
 from aiohikvision.services.intercom.inputs import Input, InputUse, input_use, parse_inputs
-from aiohikvision.services.settings import Setting, access, audio, calls, doors, priority
+from aiohikvision.services.settings import Setting, access, audio, calls, doors, motion, priority
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
@@ -220,6 +220,61 @@ async def test_no_ring_time_without_a_voip_line_or_its_range(serve, session) -> 
     assert await priority.read_values(door.link, "1") is None
 
 
+MOTION = "/ISAPI/System/Video/inputs/channels/1/motionDetection"
+
+
+async def test_its_motion_detection(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3): on, sensitivity 2 of 1 to 6
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    detection, level = settings[("motion_detection", "1")], settings[("motion_sensitivity", "1")]
+    assert detection.capability == SettingCapability("motion_detection")
+    assert level.capability == SettingCapability("motion_sensitivity", minimum=1, maximum=6)
+    values = await door.read_setting_values((detection, level))
+    assert values[detection.ref] == SettingValue("enabled", "true")
+    assert values[level.ref] == SettingValue("MotionDetectionLayout/sensitivityLevel", "2")
+    assert detection.read(values[detection.ref]) is True
+    # A new sensitivity changes only that level
+    await door.write_setting(level, 4)
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", MOTION)
+    assert "<sensitivityLevel>4</sensitivityLevel>" in body
+    assert "<enabled>true</enabled>" in body
+    # Switching it off keeps its grid
+    await door.write_setting(detection, False)
+    body = device.writes[-1][2]
+    assert "<enabled>false</enabled>" in body
+    assert "<regionType>grid</regionType>" in body
+    assert (await door.read_setting_values((detection,)))[detection.ref].value == "false"
+    with pytest.raises(ValueError, match="1 to 6"):
+        await door.write_setting(level, 7)
+
+
+async def test_motion_its_capabilities_do_not_offer(serve, session) -> None:
+    # Only one choice, no range, or a range that is no range
+    caps = parse(
+        "<MotionDetection><enabled opt='true'>true</enabled><MotionDetectionLayout>"
+        "<sensitivityLevel>2</sensitivityLevel></MotionDetectionLayout></MotionDetection>"
+    )
+    assert motion.parse_capabilities(caps) == {}
+    flat = parse(
+        "<MotionDetection><MotionDetectionLayout><sensitivityLevel min='3' max='3'>3</sensitivityLevel>"
+        "</MotionDetectionLayout></MotionDetection>"
+    )
+    assert motion.parse_capabilities(flat) == {}
+    assert motion.parse_capabilities(parse("<MotionDetection/>")) == {}
+    assert motion.parse_values(None) == {}
+    assert (
+        motion.parse_values(parse("<MotionDetection><enabled>true</enabled></MotionDetection>"), {"x"}) == {}
+    )
+    # A camera without motion detection offers and answers nothing
+    gone = {MOTION: (404, ""), f"{MOTION}/capabilities": (404, "")}
+    door = await opened(serve, session, FakeIsapiDevice("door_station", overrides=gone))
+    assert not {s.key for s in await door.read_settings()} & {"motion_detection", "motion_sensitivity"}
+    assert await motion.read_values(door.link, "1") is None
+
+
 async def test_the_settings_it_offers(serve, session) -> None:
     door = await opened(serve, session, FakeIsapiDevice("door_station"))
     offered = {setting.ref: setting.capability for setting in await door.read_settings()}
@@ -384,7 +439,15 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
     # hikvision_bridge walks adjust.SOURCES for every channel of every device: the sources
     # of door stations stay apart, so that it asks its cameras nothing new.
     assert set(adjust.SOURCES) == {"image", "strobe", "siren", "speaker", "park"}
-    assert set(adjust.DOOR_STATION_SOURCES) == {"audio", "door", "access", "screen", "calls", "priority"}
+    assert set(adjust.DOOR_STATION_SOURCES) == {
+        "audio",
+        "door",
+        "access",
+        "screen",
+        "calls",
+        "priority",
+        "motion",
+    }
     assert adjust.BY_KEY["talk_time"].source == "calls"
     assert adjust.BY_KEY["voip_ring_time"].source == "priority"
     assert adjust.BY_KEY["open_time"].source == "door"
