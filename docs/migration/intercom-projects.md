@@ -242,7 +242,8 @@ aiohikvision.
    an exception next to 92 by emilianogetino (`hikvision_isapi_bridge/bridge.py:305`, `606`, MIT),
    meaning undocumented. *Done* in the access log: `DoorEvent` has these codes, and 0x5C, 0xD6,
    0xD7 and 0xD8 as the event table a DS-KD8003 serves names them (abnormally unlocked, unlock
-   recorded, door not open, door not closed; 216 is 0xD8), and
+   recorded, door not open, door not closed; 216 is 0xD8) and 0x34/0x35 (held open by the fire
+   relay, then back to normal), and
    `DoorState.mode` (`DoorMode`) follows the always-open/close events; Still to do: the AccessControllerEvent table of notes P1#1.
 10. **More of `deviceInfo`:** `subDeviceType` (`villaDoorStation`) (schmidt-gabriel
     `docs/protocol.md:18`, `custom_components/hikvision_intercom/isapi/models.py:93`, MIT),

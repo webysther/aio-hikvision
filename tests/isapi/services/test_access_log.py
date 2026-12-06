@@ -127,6 +127,11 @@ def test_door_codes_name_their_events() -> None:
         ((acslog.DoorEvent.OPEN_TOO_LONG,), acslog.DoorState(open=True)),
         ((acslog.DoorEvent.OPENED, acslog.DoorEvent.NOT_OPENED), acslog.DoorState(open=False)),
         ((acslog.DoorEvent.NOT_CLOSED,), acslog.DoorState(open=True)),
+        ((acslog.DoorEvent.FIRE_ALWAYS_OPEN_BEGIN,), acslog.DoorState(mode=acslog.DoorMode.ALWAYS_OPEN)),
+        (
+            (acslog.DoorEvent.FIRE_ALWAYS_OPEN_BEGIN, acslog.DoorEvent.FIRE_ALWAYS_OPEN_END),
+            acslog.DoorState(mode=acslog.DoorMode.NORMAL),
+        ),
         ((acslog.DoorEvent.UNLOCKED, acslog.DoorEvent.LOCKED), acslog.DoorState(unlocked=False)),
         ((acslog.DoorEvent.UNLOCKED,), acslog.DoorState(unlocked=True)),
         ((acslog.DoorEvent.REMOTE_ALWAYS_OPEN,), acslog.DoorState(mode=acslog.DoorMode.ALWAYS_OPEN)),

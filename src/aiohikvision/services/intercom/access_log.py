@@ -59,6 +59,8 @@ EVENT: Final = 5
     NOT_CLOSED=19,
     UNLOCK_RECORDED=20,
     NOT_OPENED=21,
+    FIRE_ALWAYS_OPEN_BEGIN=22,
+    FIRE_ALWAYS_OPEN_END=23,
 )
 class DoorEvent(CodedEnum):
     """What an entry of the access log says happened to a door."""
@@ -84,6 +86,8 @@ class DoorEvent(CodedEnum):
     NOT_CLOSED = "not_closed"  # its contact still open a while after the lock closed
     UNLOCK_RECORDED = "unlock_recorded"  # the device reports an unlocking (who, when)
     NOT_OPENED = "not_opened"  # the lock opened and the door did not
+    FIRE_ALWAYS_OPEN_BEGIN = "fire_always_open_begin"  # held open by the fire relay
+    FIRE_ALWAYS_OPEN_END = "fire_always_open_end"  # the fire relay recovered: back to normal
 
     @classmethod
     def of(cls, major: int | None, minor: int | None) -> DoorEvent | None:
@@ -116,6 +120,8 @@ _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x1C): DoorEvent.OPEN_TOO_LONG,
     (EVENT, 0x1F): DoorEvent.ALWAYS_CLOSED_BEGIN,
     (EVENT, 0x20): DoorEvent.ALWAYS_CLOSED_END,
+    (EVENT, 0x34): DoorEvent.FIRE_ALWAYS_OPEN_BEGIN,
+    (EVENT, 0x35): DoorEvent.FIRE_ALWAYS_OPEN_END,
     (EVENT, 0x5C): DoorEvent.ABNORMALLY_UNLOCKED,
     (EVENT, 0x5D): DoorEvent.LOCK_OPEN_TOO_LONG,
     (EVENT, 0xD6): DoorEvent.UNLOCK_RECORDED,
@@ -151,6 +157,8 @@ _DOOR_FRAMES: Final[dict[DoorEvent, tuple[str, str]]] = {
     DoorEvent.NOT_CLOSED: ("door_not_closed", "active"),
     DoorEvent.UNLOCK_RECORDED: ("door_unlock_recorded", "active"),
     DoorEvent.NOT_OPENED: ("door_not_opened", "active"),
+    DoorEvent.FIRE_ALWAYS_OPEN_BEGIN: ("door_fire_always_open", "active"),
+    DoorEvent.FIRE_ALWAYS_OPEN_END: ("door_fire_always_open", "inactive"),
 }
 
 
@@ -165,6 +173,8 @@ class DoorMode(CodedEnum):
 
 _MODE_AFTER: Final[dict[DoorEvent, DoorMode]] = {
     DoorEvent.ALWAYS_OPEN_BEGIN: DoorMode.ALWAYS_OPEN,
+    DoorEvent.FIRE_ALWAYS_OPEN_BEGIN: DoorMode.ALWAYS_OPEN,
+    DoorEvent.FIRE_ALWAYS_OPEN_END: DoorMode.NORMAL,
     DoorEvent.REMOTE_ALWAYS_OPEN: DoorMode.ALWAYS_OPEN,
     DoorEvent.ALWAYS_CLOSED_BEGIN: DoorMode.ALWAYS_CLOSED,
     DoorEvent.REMOTE_ALWAYS_CLOSED: DoorMode.ALWAYS_CLOSED,
@@ -210,6 +220,8 @@ SEED_EVENTS: Final = (
     DoorEvent.REMOTE_ALWAYS_OPEN,
     DoorEvent.REMOTE_ALWAYS_CLOSED,
     DoorEvent.REMOTE_CLOSE,
+    DoorEvent.FIRE_ALWAYS_OPEN_BEGIN,
+    DoorEvent.FIRE_ALWAYS_OPEN_END,
 )
 
 

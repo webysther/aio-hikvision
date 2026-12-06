@@ -61,6 +61,8 @@ RELEASED = {
         "NOT_CLOSED": 19,
         "UNLOCK_RECORDED": 20,
         "NOT_OPENED": 21,
+        "FIRE_ALWAYS_OPEN_BEGIN": 22,
+        "FIRE_ALWAYS_OPEN_END": 23,
     },
     DoorMode: {"NORMAL": 1, "ALWAYS_OPEN": 2, "ALWAYS_CLOSED": 3},
     Detection: {
