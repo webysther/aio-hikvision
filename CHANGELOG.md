@@ -4,7 +4,7 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-06
 
 The library moves onto one layout for every Hikvision device, a part at a time: a client,
 a device that knows what it can do and how it behaves, one service per domain of ISAPI.
