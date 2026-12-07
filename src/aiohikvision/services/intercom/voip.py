@@ -10,6 +10,11 @@ here keeps it.
 
 With P2P on (``SIPMgr/SIPP2PParams``, JSON), the door station calls the addresses of a list
 instead of registering with a server.
+
+Its button calls its targets by priority (``/ISAPI/VideoIntercom/callPriority``, JSON): those
+of the lowest ``priority`` first and, when its ``timeout`` passes unanswered, those of the
+next one. A VoIP line behind another target rings only after that one's timeout (60 s by
+default), while the visitor waits.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from typing import TYPE_CHECKING
 
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.parsers.ids import seg
+from aiohikvision.services.settings.priority import PRIORITY_PATH, ROOT, VOIP
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify
 
 if TYPE_CHECKING:
@@ -117,6 +123,71 @@ async def turn_off_p2p(link: IsapiLink) -> None:
         raise VerifyMismatch(msg, 200, "verify", element=P2P_FIELD)
 
 
+def _priorities(document: object) -> list[dict[str, object]]:
+    """Return the priorities of an answer of ``callPriority``, those that are objects."""
+    body = document.get(ROOT) if isinstance(document, dict) else None
+    priorities = body.get("Priorities") if isinstance(body, dict) else None
+    return [item for item in priorities if isinstance(item, dict)] if isinstance(priorities, list) else []
+
+
+def _units(priority: dict[str, object]) -> list[object]:
+    """Return the unit types a priority calls (``targets.unitType``), maybe none."""
+    targets = priority.get("targets")
+    units = targets.get("unitType") if isinstance(targets, dict) else None
+    return units if isinstance(units, list) else []
+
+
+def _rank(priority: dict[str, object]) -> int | None:
+    """Return the order of a priority (0 rings first); None when it does not say."""
+    rank = priority.get("priority")
+    return rank if isinstance(rank, int) and not isinstance(rank, bool) else None
+
+
+def parse_voip_first(document: object) -> bool | None:
+    """Whether the VoIP line rings first, with the first targets called.
+
+    None when no priority calls it (or the answer does not say): then it never rings.
+    """
+    ranked = [(rank, item) for item in _priorities(document) if (rank := _rank(item)) is not None]
+    voip = [rank for rank, item in ranked if VOIP in _units(item)]
+    if not voip:
+        return None
+    called = [rank for rank, item in ranked if _units(item)]
+    return min(voip) <= min(called)
+
+
+async def read_voip_first(link: IsapiLink) -> bool | None:
+    """Read whether the VoIP line rings first; None when no priority calls it."""
+    return parse_voip_first(await link.read_json(PRIORITY_PATH, optional=True))
+
+
+async def ring_voip_first(link: IsapiLink) -> None:
+    """Have the VoIP line ring with the first targets, and read it back.
+
+    It joins the first priority, which keeps its other targets (they ring together), and
+    leaves the one it was in. The timeouts stay as they are.
+    """
+    document = await link.read_json(PRIORITY_PATH)
+    ranked = [(rank, item) for item in _priorities(document) if (rank := _rank(item)) is not None]
+    if not ranked:
+        msg = f"{PRIORITY_PATH} lists no priority"
+        raise Unsupported(msg)
+    first = min(ranked, key=lambda pair: pair[0])[1]
+    for _rank_of, item in ranked:
+        units = [unit for unit in _units(item) if unit != VOIP]
+        if item is first:
+            units.append(VOIP)
+        targets = item.get("targets")
+        if isinstance(targets, dict):
+            targets["unitType"] = units
+        else:
+            item["targets"] = {"unitType": units}
+    await link.call("PUT", PRIORITY_PATH, body=json.dumps(document), content_type="application/json")
+    if await read_voip_first(link) is not True:
+        msg = "the VoIP line does not ring first"
+        raise VerifyMismatch(msg, 200, "verify", element="unitType")
+
+
 async def point_voip_line(
     link: IsapiLink,
     server: str,
@@ -154,9 +225,12 @@ __all__ = [
     "FIRST_LINE",
     "VoipLine",
     "parse_p2p",
+    "parse_voip_first",
     "parse_voip_line",
     "point_voip_line",
     "read_p2p",
+    "read_voip_first",
     "read_voip_line",
+    "ring_voip_first",
     "turn_off_p2p",
 ]

@@ -4,6 +4,30 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Added
+
+- Whether a door station's VoIP line rings first: `DoorStation.read_voip_first()` reads its
+  call priorities (`callPriority`), where a line behind another target rings only after that
+  one's timeout; None when no priority calls the line. `DoorStation.ring_voip_first()` puts
+  the line in the first priority, next to the targets already there, and reads it back.
+- Where each camera of a device comes from: `Hikvision.channels()` gives each camera with
+  the recorder's proxy channel that reaches it (`Channel.source`, its name, and whether it
+  is online now), or none for a channel of the device itself (`Channel.local`).
+  `ProxyChannel` gains `online` and `channel`, read from the proxy channels' status, and
+  is exported with `Channel`.
+- `DoorStation.read_health(cpu=False)` leaves the CPU out: on a DS-KD8003 every read of
+  `/ISAPI/System/status` is an operation in its access log (major 3, minor 120): read every
+  minute, they were 757 of the 913 entries its log held.
+
+### Changed
+
+- The README's License section, measured again against Hikvision Bridge: the reading of a
+  door station's inputs, outputs and two-way audio no longer holds code of it, while the
+  privacy masks, the motion regions, the recordings' clock, the PTZ moves and the models of
+  the settings still do, and are now listed.
+
 ## [0.2.3] - 2026-12-07
 
 ### Fixed

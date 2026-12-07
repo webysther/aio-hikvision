@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from dataclasses import replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Final
 from xml.sax.saxutils import escape
@@ -26,6 +27,9 @@ ALARM_SERVERS: Final = "/ISAPI/Event/notification/httpHosts"
 STORAGE: Final = "/ISAPI/ContentMgmt/Storage"
 REBOOT: Final = "/ISAPI/System/reboot"
 PROXY_CHANNELS: Final = "/ISAPI/ContentMgmt/InputProxy/channels"
+PROXY_STATUS: Final = "/ISAPI/ContentMgmt/InputProxy/channels/status"
+# A stream's id is its channel times 100 plus its kind (101: channel 1, main)
+_STREAMS_PER_CHANNEL: Final = 100
 TIME: Final = "/ISAPI/System/time"
 
 _ENABLED = re.compile(r"(<enabled>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
@@ -61,6 +65,37 @@ def parse_proxy_channels(document: XmlNode | None) -> tuple[ProxyChannel, ...]:
         )
         for node in document.all("InputProxyChannel")
         if (number := node.numeric("id"))
+    )
+
+
+def parse_proxy_status(document: XmlNode | None) -> dict[int, tuple[bool | None, int | None]]:
+    """Return, by proxy channel, whether its camera is online and the channel that streams it.
+
+    From an ``InputProxyChannelStatusList``: ``online``, and the first of its
+    ``streamingProxyChannelId``s over 100.
+    """
+    if document is None:
+        return {}
+    status: dict[int, tuple[bool | None, int | None]] = {}
+    for node in document.all("InputProxyChannelStatus"):
+        number = node.numeric("id")
+        if not number:
+            continue
+        written = ((item.value or "").strip() for item in node.walk("streamingProxyChannelId"))
+        streams = [int(text) for text in written if text.isdigit()]
+        channel = streams[0] // _STREAMS_PER_CHANNEL if streams else None
+        status[number] = (node.flag("online"), channel or None)
+    return status
+
+
+def with_status(
+    channels: tuple[ProxyChannel, ...], status: dict[int, tuple[bool | None, int | None]]
+) -> tuple[ProxyChannel, ...]:
+    """Return the proxy channels with what their status says (online, the channel)."""
+    return tuple(
+        replace(channel, online=online, channel=streamed) if (online, streamed) != (None, None) else channel
+        for channel in channels
+        for online, streamed in [status.get(channel.id, (None, None))]
     )
 
 

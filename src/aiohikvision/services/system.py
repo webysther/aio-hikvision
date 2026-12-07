@@ -10,12 +10,15 @@ from aiohikvision.parsers.system import (
     HOLIDAYS,
     PROTOCOLS,
     PROXY_CHANNELS,
+    PROXY_STATUS,
     REBOOT,
     TIME,
     parse_clock,
     parse_holidays,
     parse_protocols,
     parse_proxy_channels,
+    parse_proxy_status,
+    with_status,
 )
 from aiohikvision.services._switch import switch
 
@@ -46,8 +49,16 @@ class System:
         return parse_protocols(await self.link.read_xml(PROTOCOLS, optional=True))
 
     async def proxy_channels(self) -> tuple[ProxyChannel, ...]:
-        """Return the cameras a recorder reaches through its input proxy channels."""
-        return parse_proxy_channels(await self.link.read_xml(PROXY_CHANNELS, optional=True))
+        """Return the cameras a recorder reaches through its input proxy channels.
+
+        With their status read too: whether each is online, and the channel that streams it.
+        """
+        channels = parse_proxy_channels(await self.link.read_xml(PROXY_CHANNELS, optional=True))
+        if not channels:
+            return ()
+        return with_status(
+            channels, parse_proxy_status(await self.link.read_xml(PROXY_STATUS, optional=True))
+        )
 
     async def clock(self) -> Clock | None:
         """Return the time the device keeps, and how it is set; None when it does not say."""

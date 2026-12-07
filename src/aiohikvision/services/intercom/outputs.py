@@ -11,9 +11,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
-from aiohikvision.isapi.wire.link import IsapiLink
-from aiohikvision.isapi.wire.xmlview import XmlNode
+if TYPE_CHECKING:
+    from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.isapi.wire.xmlview import XmlNode
 
 OUTPUTS_PATH = "/ISAPI/System/IO/outputs"
 OUTPUTS_CAPABILITIES_PATH = "/ISAPI/System/IO/outputs/capabilities"
@@ -39,7 +41,7 @@ _USES = {
 
 
 def output_use(value: str | None) -> OutputUse:
-    """The use of an output from its IOUseType; one this library does not know is OTHER."""
+    """Return the use of an output from its IOUseType; one this library does not know is OTHER."""
     return _USES.get((value or "").strip().lower(), OutputUse.OTHER)
 
 
@@ -55,7 +57,7 @@ class Output:
 
 
 def _options(capabilities: XmlNode | None) -> dict[int, tuple[OutputUse, ...]]:
-    """The uses each output offers, from the ``opt`` of its IOUseType in the capabilities."""
+    """Return the uses each output offers, from the ``opt`` of its IOUseType in the capabilities."""
     if capabilities is None:
         return {}
     offered: dict[int, tuple[OutputUse, ...]] = {}
@@ -70,7 +72,7 @@ def _options(capabilities: XmlNode | None) -> dict[int, tuple[OutputUse, ...]]:
 
 
 def parse_outputs(document: XmlNode | None, capabilities: XmlNode | None = None) -> tuple[Output, ...]:
-    """The outputs of a door station, by number; none when it does not list them."""
+    """Return the outputs of a door station, by number; none when it does not list them."""
     if document is None:
         return ()
     offered = _options(capabilities)

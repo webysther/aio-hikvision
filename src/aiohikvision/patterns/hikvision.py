@@ -23,6 +23,7 @@ from aiohikvision.client import HikvisionClient
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
+from aiohikvision.models.system import ProxyChannel
 from aiohikvision.patterns.door_station import DoorStation
 from aiohikvision.patterns.events import EventMonitor
 from aiohikvision.services.media import Ptz
@@ -292,6 +293,31 @@ class Camera:
         return f"<Camera {self.channel}: {listed}>"
 
 
+@dataclass(frozen=True, slots=True)
+class Channel:
+    """A camera of a device, and where it comes from: a recorder's proxy, or the device itself."""
+
+    camera: Camera
+    source: ProxyChannel | None
+    """The camera a recorder reaches through its input proxy; None for a channel of the
+    device itself (a camera's own, or a recorder's local input)."""
+
+    @property
+    def local(self) -> bool:
+        """Whether the channel is the device's own, not a camera it reaches."""
+        return self.source is None
+
+    @property
+    def online(self) -> bool | None:
+        """Whether a proxied camera is reached now; None for a local channel, or unknown."""
+        return self.source.online if self.source is not None else None
+
+    @property
+    def name(self) -> str | None:
+        """The name the device gives the channel's camera, when it gives one."""
+        return self.source.name if self.source is not None else None
+
+
 class Hikvision:
     """A Hikvision device: who it is, what it supports, its cameras; ``device`` is level 2."""
 
@@ -343,6 +369,16 @@ class Hikvision:
     def hub(self) -> LiveHub:
         """Return the live sessions of its cameras, shared by their viewers (needs ``[rtsp]``)."""
         return self._live.hub
+
+    async def channels(self) -> tuple[Channel, ...]:
+        """Return each camera with where it comes from, read now (a recorder's: online or not).
+
+        A recorder's proxied camera is matched by the channel that streams it; without its
+        status, by the proxy's id. A camera matched by none is local.
+        """
+        proxies = await self.device.system.proxy_channels()
+        by_channel = {proxy.channel if proxy.channel is not None else proxy.id: proxy for proxy in proxies}
+        return tuple(Channel(camera, by_channel.get(camera.channel)) for camera in self.cameras)
 
     async def io_states(self) -> dict[Port, bool]:
         """Return whether each input is alarmed and each output on, read now."""

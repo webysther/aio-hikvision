@@ -8,12 +8,19 @@ from typing import TYPE_CHECKING
 
 import aiohttp
 import pytest
+from aiohttp import web
 
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.services.intercom import Intercom
-from aiohikvision.services.intercom.voip import VoipLine, parse_p2p, parse_voip_line, turn_off_p2p
+from aiohikvision.services.intercom.voip import (
+    VoipLine,
+    parse_p2p,
+    parse_voip_first,
+    parse_voip_line,
+    turn_off_p2p,
+)
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
 
@@ -144,3 +151,88 @@ def test_what_a_line_says() -> None:
     assert line == VoipLine(2, True, False, "", None, "", "", "", None)
     assert parse_p2p({"enabled": "yes"}) is None
     assert parse_p2p([]) is None
+
+
+PRIORITY = "/ISAPI/VideoIntercom/callPriority?format=json"
+
+
+def _priorities(*targets: list[str]) -> dict[str, object]:
+    """An answer of callPriority: the targets of priority 0, 1, ... with 60 s each."""
+    return {
+        "CallPriority": {
+            "Priorities": [
+                {"targets": {"unitType": units}, "priority": rank, "timeout": 60}
+                for rank, units in enumerate(targets)
+            ]
+        }
+    }
+
+
+def test_whether_the_voip_line_rings_first() -> None:
+    assert parse_voip_first(_priorities(["VoIP"], [], [])) is True
+    # With an indoor station at once: they ring together
+    assert parse_voip_first(_priorities(["indoor", "VoIP"], [], [])) is True
+    # Behind an indoor station: after its timeout
+    assert parse_voip_first(_priorities(["indoor"], ["VoIP"], [])) is False
+    # A priority that calls nobody does not hold it back
+    assert parse_voip_first(_priorities([], ["VoIP"], [])) is True
+    # No priority calls it, or the answer does not say
+    assert parse_voip_first(_priorities(["indoor"], [], [])) is None
+    assert parse_voip_first({"CallPriority": {"Priorities": "none"}}) is None
+    assert parse_voip_first(None) is None
+    assert parse_voip_first({"CallPriority": {"Priorities": [{"targets": {"unitType": ["VoIP"]}}]}}) is None
+
+
+async def test_the_voip_line_of_a_ds_kd8003_rings_first(serve, session) -> None:
+    door = await opened(serve, session, FakeIsapiDevice("door_station"))
+    assert await door.read_voip_first() is True
+
+
+async def test_ringing_the_voip_line_first(serve, session) -> None:
+    device = FakeIsapiDevice("door_station")
+    device.documents[PRIORITY] = json.dumps(_priorities(["indoor"], ["VoIP", "platform"], []))
+    door = await opened(serve, session, device)
+    assert await door.read_voip_first() is False
+
+    await door.ring_voip_first()
+
+    # It joins the first priority, keeping the indoor station there, and leaves its own
+    written = json.loads(device.writes[-1][2])
+    assert written == _priorities(["indoor", "VoIP"], ["platform"], [])
+    assert await door.read_voip_first() is True
+
+
+async def test_a_priority_without_targets_gets_them(serve, session) -> None:
+    device = FakeIsapiDevice("door_station")
+    document = _priorities([], ["VoIP"])
+    del document["CallPriority"]["Priorities"][0]["targets"]  # type: ignore[index]  # built above
+    device.documents[PRIORITY] = json.dumps(document)
+    door = await opened(serve, session, device)
+
+    await door.ring_voip_first()
+
+    assert json.loads(device.writes[-1][2]) == _priorities(["VoIP"], [])
+
+
+async def test_ringing_first_needs_priorities(serve, session) -> None:
+    device = FakeIsapiDevice("door_station")
+    device.documents[PRIORITY] = json.dumps({"CallPriority": {"Priorities": []}})
+    door = await opened(serve, session, device)
+    with pytest.raises(Unsupported):
+        await door.ring_voip_first()
+    assert device.writes == []
+
+
+async def test_a_door_that_keeps_its_order_is_told(serve, session) -> None:
+    behind = json.dumps(_priorities(["indoor"], ["VoIP"]))
+
+    def unchanged(method: str, body: str) -> web.Response:
+        # It accepts the write and keeps the order it had
+        if method == "GET":
+            return web.Response(text=behind, content_type="application/json")
+        return web.Response(text="<ResponseStatus><statusCode>1</statusCode></ResponseStatus>")
+
+    device = FakeIsapiDevice("door_station", responders={"/ISAPI/VideoIntercom/callPriority": unchanged})
+    door = await opened(serve, session, device)
+    with pytest.raises(VerifyMismatch):
+        await door.ring_voip_first()

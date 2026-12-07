@@ -12,17 +12,20 @@ played with ``TwoWayAudio.play``, which sends it at the pace the speaker plays i
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from aiohikvision.errors import HikvisionError
-from aiohikvision.isapi.wire.link import IsapiLink, Upload
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode
 from aiohikvision.parsers.ids import seg
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from aiohikvision.isapi.wire.link import IsapiLink, Upload
 
 _LOGGER = scrubbed_logger(__name__)
 
@@ -44,11 +47,12 @@ class TalkChannel:
 
     @property
     def path(self) -> str:
+        """The ISAPI path of the channel."""
         return f"{PATH}/{seg(self.channel_id)}"
 
 
 def parse_channels(document: XmlNode | None) -> TalkChannel | None:
-    """The first channel with a G.711 codec.
+    """Return the first channel with a G.711 codec.
 
     Its ``enabled`` is not looked at: devices report it false while nobody talks.
     """
@@ -63,6 +67,7 @@ def parse_channels(document: XmlNode | None) -> TalkChannel | None:
 
 
 async def read(link: IsapiLink) -> TalkChannel | None:
+    """Read the two-way audio channel to talk through; None without one."""
     document = await link.read_xml(PATH, optional=True)
     channel = parse_channels(document)
     if channel is None:
@@ -81,7 +86,7 @@ async def read(link: IsapiLink) -> TalkChannel | None:
 
 
 def session_id(document: XmlNode | None) -> str | None:
-    """The session some firmwares hand out on open; audioData then names it."""
+    """Return the session some firmwares hand out on open; audioData then names it."""
     return document.text("sessionId") if document is not None else None
 
 
@@ -98,6 +103,7 @@ class TalkError(Exception):
     """The talk could not start; ``reason`` names why, for the person."""
 
     def __init__(self, reason: str) -> None:
+        """Keep why the talk could not start."""
         super().__init__(reason)
         self.reason = reason
 
@@ -106,6 +112,7 @@ class TwoWayAudio:
     """One open two-way audio session on a device: its speaker plays what is sent."""
 
     def __init__(self, link: IsapiLink, channel: TalkChannel, on_end: Callable[[TalkEnd], None]) -> None:
+        """Prepare a session on a channel; ``on_end`` hears why it ended."""
         self.link = link
         self.channel = channel
         self._on_end = on_end
@@ -117,10 +124,12 @@ class TwoWayAudio:
 
     @property
     def codec(self) -> str:
+        """The G.711 variant the speaker takes."""
         return self.channel.codec
 
     @property
     def ended(self) -> bool:
+        """Whether the session is over."""
         return self._ended
 
     async def open(self) -> None:
@@ -140,7 +149,8 @@ class TwoWayAudio:
             _LOGGER.debug("Two-way audio did not open on %s: %r", self.link.endpoint.host, err)
             with suppress(HikvisionError):
                 await self.link.call("PUT", f"{path}/close")
-            raise TalkError("talk_failed") from err
+            msg = "talk_failed"
+            raise TalkError(msg) from err
         self._watch = asyncio.get_running_loop().create_task(self._watch_device())
 
     async def _watch_device(self) -> None:

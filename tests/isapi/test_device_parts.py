@@ -16,6 +16,7 @@ from aiohikvision.parsers.io import parse_state, parse_states, port_path
 from aiohikvision.parsers.system import (
     alarm_server_document,
     parse_alarm_servers,
+    parse_proxy_status,
     switched,
 )
 from aiohikvision.services.write import VerifyMismatch
@@ -199,7 +200,67 @@ async def test_a_recorder_lists_camera_proxy_channels(serve: Serve) -> None:
         "DS-0000CAM-G3A",
         "TESTSERIAL201",
         "V1.0.0 build 260101",
+        online=True,
+        channel=1,
     )
+
+
+STATUS = "/ISAPI/ContentMgmt/InputProxy/channels/status"
+NOT_SUPPORTED = (
+    403,
+    "<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>",
+)
+
+
+async def test_a_recorders_channels_say_where_each_camera_comes_from(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    # Its second camera is unreachable now
+    status = fake._index[STATUS][1]
+    second = status.index("<id>2</id>")
+    fake.overrides[STATUS] = (
+        200,
+        status[:second] + status[second:].replace("<online>true</online>", "<online>false</online>", 1),
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        channels = await hik.channels()
+    assert [(c.camera.channel, c.name, c.online, c.local) for c in channels[:3]] == [
+        (1, "Front Yard", True, False),
+        (2, "Side Path", False, False),
+        (3, "Fire Pit", True, False),
+    ]
+
+
+async def test_without_their_status_the_proxies_match_by_id(serve: Serve) -> None:
+    fake = FakeIsapiDevice("nvr")
+    fake.overrides[STATUS] = NOT_SUPPORTED
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        first, *_ = await hik.channels()
+    assert (first.camera.channel, first.name, first.online) == (1, "Front Yard", None)
+
+
+async def test_a_camera_has_only_its_own_channel(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        (channel,) = await hik.channels()
+    assert (channel.local, channel.online, channel.name, channel.source) == (True, None, None, None)
+
+
+def test_the_status_of_proxy_channels() -> None:
+    assert parse_proxy_status(None) == {}
+    status = parse(
+        "<InputProxyChannelStatusList><InputProxyChannelStatus><online>true</online>"
+        "</InputProxyChannelStatus><InputProxyChannelStatus><id>7</id>"
+        "<streamingProxyChannelIdList><streamingProxyChannelId>x</streamingProxyChannelId>"
+        "</streamingProxyChannelIdList></InputProxyChannelStatus>"
+        "<InputProxyChannelStatus><id>8</id><online>false</online><streamingProxyChannelIdList>"
+        "<streamingProxyChannelId>3301</streamingProxyChannelId></streamingProxyChannelIdList>"
+        "</InputProxyChannelStatus></InputProxyChannelStatusList>"
+    )
+    # One without id is left out; one without streams has no channel
+    assert parse_proxy_status(status) == {7: (None, None), 8: (False, 33)}
 
 
 async def test_events_report_channel_capabilities(serve: Serve) -> None:

@@ -68,7 +68,9 @@ rtsp://192.0.2.10:554/Streaming/Channels/101
 
 Both take the main stream; `camera.snapshot(StreamKind.SUB)` takes the sub stream, a
 smaller picture. A camera or a door station has one camera, `hik.camera`; a recorder
-has one per channel, `hik.cameras`.
+has one per channel, `hik.cameras`. `await hik.channels()` says where each comes from:
+the camera a recorder reaches (`channel.name`, and `channel.online` now), or the
+device's own (`channel.local`).
 
 ## What it supports
 
@@ -471,10 +473,12 @@ contributors, which keep its
 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
 and were changed for this library: the ISAPI layer (`aiohikvision.isapi.wire`), the
 digest authentication (`aiohikvision.auth.digest`), what came from its device model
-(`aiohikvision.services.settings`, the parts of `aiohikvision.services.intercom` that read
-capabilities, inputs, outputs, two-way audio and the access log, `aiohikvision.services`
-`.write`, `.health`, `.linkage` and `.scrambling`, `aiohikvision.parsers.ids` and
-`.vocabulary`, `aiohikvision.media.program_stream`), and, in the tests, the fake ISAPI device
+(`aiohikvision.services.settings` with `aiohikvision.models.settings`, the parts of
+`aiohikvision.services.intercom` that read capabilities and the access log,
+`aiohikvision.services` `.write`, `.health`, `.linkage`, `.scrambling`, `.privacy`, the
+motion regions of `.detections` and the recordings' clock of `.media`, the PTZ moves of
+`aiohikvision.models.media`, `aiohikvision.parsers.ids` and `.vocabulary`,
+`aiohikvision.media.program_stream`), and, in the tests, the fake ISAPI device
 with its answers (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) and the tests of
 `aiohikvision.isapi` and of those services. Hikvision is a trademark of its owner; this project is not
 affiliated with it.

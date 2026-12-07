@@ -128,6 +128,15 @@ async def test_how_loaded_it_is(serve, session) -> None:
     assert await door.read_health() == DoorStationHealth(cpu_percent=88, video_sessions=5)
 
 
+async def test_load_without_the_cpu_leaves_the_access_log_alone(serve, session) -> None:
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    device.requests.clear()
+    # Each read of /ISAPI/System/status is an entry in a DS-KD8003's access log
+    assert await door.read_health(cpu=False) == DoorStationHealth(cpu_percent=None, video_sessions=5)
+    assert ("GET", "/ISAPI/System/status") not in device.requests
+
+
 async def test_load_a_device_does_not_say(serve, session) -> None:
     device = FakeIsapiDevice("door_station")
     door = await opened(serve, session, device)

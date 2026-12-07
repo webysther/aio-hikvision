@@ -45,7 +45,7 @@ from aiohikvision.models.io import Port, PortKind
 from aiohikvision.models.media import ImageSetting, Preset, Recording
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
-from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protocol
+from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protocol, ProxyChannel
 
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
@@ -62,7 +62,7 @@ if TYPE_CHECKING:
     )
     from aiohikvision.patterns.door_station import DoorStation
     from aiohikvision.patterns.events import EventMonitor
-    from aiohikvision.patterns.hikvision import Camera, Hikvision, Kind, Supports, connect
+    from aiohikvision.patterns.hikvision import Camera, Channel, Hikvision, Kind, Supports, connect
     from aiohikvision.rtp.pacing import AudioSender, AudioSenderStats, Packetizer
     from aiohikvision.rtp.packets import RtpPacket, RtpParser
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
@@ -106,7 +106,8 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),
     **dict.fromkeys(("Device",), ("aiohikvision.device", "isapi")),
     **dict.fromkeys(
-        ("connect", "Hikvision", "Camera", "Kind", "Supports"), ("aiohikvision.patterns.hikvision", "isapi")
+        ("connect", "Hikvision", "Camera", "Channel", "Kind", "Supports"),
+        ("aiohikvision.patterns.hikvision", "isapi"),
     ),
     **dict.fromkeys(("EventMonitor",), ("aiohikvision.patterns.events", "isapi")),
     **dict.fromkeys(("Streaming",), ("aiohikvision.services.streaming", "isapi")),
@@ -222,6 +223,7 @@ __all__ = [
     "CallStatusRead",
     "Camera",
     "Capabilities",
+    "Channel",
     "Clock",
     "DecoderConfig",
     "Detection",
@@ -270,6 +272,7 @@ __all__ = [
     "PortKind",
     "Preset",
     "Protocol",
+    "ProxyChannel",
     "ReceiverStats",
     "Recording",
     "Registrar",

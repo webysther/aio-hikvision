@@ -241,12 +241,15 @@ class Intercom:
             self.info = replace(self.info, inputs=read)
         return read
 
-    async def read_health(self) -> DoorStationHealth:
+    async def read_health(self, *, cpu: bool = True) -> DoorStationHealth:
         """How loaded the door station is now: its CPU, and how many clients stream from it.
 
+        Reading the CPU (``/ISAPI/System/status``) writes an operation to the door station's
+        access log each time (a DS-KD8003: major 3, minor 120), and that log keeps only its
+        latest entries: whoever polls it often passes ``cpu=False`` unless the CPU is wanted.
         Its memory is left out: cameras report it on a scale nobody documents.
         """
-        status = await health.read_status(self.link, memory_in_mb=False)
+        status = await health.read_status(self.link, memory_in_mb=False) if cpu else None
         return DoorStationHealth(
             cpu_percent=status.cpu_percent if status is not None else None,
             video_sessions=await health.read_session_count(self.link),
@@ -331,6 +334,17 @@ class Intercom:
     async def read_p2p(self) -> bool | None:
         """Read whether its VoIP lines call by P2P instead of registering; None if it does not say."""
         return await voip.read_p2p(self.link)
+
+    async def read_voip_first(self) -> bool | None:
+        """Read whether its VoIP line rings first (``callPriority``); None if none calls it."""
+        return await voip.read_voip_first(self.link)
+
+    async def ring_voip_first(self) -> None:
+        """Have its VoIP line ring with the first targets, and read it back (a write).
+
+        The first priority keeps its other targets: they ring together.
+        """
+        await voip.ring_voip_first(self.link)
 
     async def point_voip_line(
         self, server: str, port: int, *, line: int = voip.FIRST_LINE, number: str = voip.DEFAULT_NUMBER

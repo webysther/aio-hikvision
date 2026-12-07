@@ -72,6 +72,11 @@ class ProxyChannel:
     model: str | None
     serial: str | None
     firmware: str | None
+    online: bool | None = None
+    """Whether the recorder reaches the camera now; None when its status does not say."""
+    channel: int | None = None
+    """The recorder's channel that streams it (its streams' ids over 100: 101 is 1); None
+    when its status does not say."""
 
 
 @dataclass(frozen=True, slots=True)
