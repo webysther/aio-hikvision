@@ -710,6 +710,74 @@ async def test_how_often_its_streams_send_a_whole_picture(serve, session) -> Non
         await door.write_setting(main, 401)
 
 
+async def test_the_video_and_sound_of_its_streams(serve, session) -> None:
+    # A DS-KD8003 (V3.7.3): the main stream in H.264, 1920x1080 at 30 a second, variable
+    # bitrate up to 4096 kbit/s at the highest quality, G.711 µ-law sound
+    device = FakeIsapiDevice("door_station")
+    door = await opened(serve, session, device)
+    settings = {setting.ref: setting for setting in await door.read_settings()}
+    main = {key: setting for (key, stream), setting in settings.items() if stream == "101"}
+    assert main["video_codec"].capability.options == ("H.264", "MJPEG", "H.265")
+    assert main["resolution"].capability.options == ("1920x1080", "1280x720")
+    assert main["frame_rate"].capability.options == ("15", "30")
+    assert main["bitrate_control"].capability.options == ("VBR", "CBR")
+    assert main["video_quality"].capability.options == ("1", "20", "40", "60", "80", "100")
+    assert main["max_bitrate"].capability == SettingCapability("max_bitrate", minimum=2048, maximum=8192)
+    assert main["audio_codec"].capability.options == ("G.711ulaw", "G.711alaw")
+    assert settings[("max_bitrate", "102")].capability.maximum == 2048
+    assert all(main[key].spec.enabled_default for key in main if key != "keyframe_interval")
+    values = await door.read_setting_values(tuple(main.values()))
+    assert {key: values[main[key].ref].value for key in main} == {
+        "video_codec": "H.264",
+        "resolution": "1920x1080",
+        "frame_rate": "30",
+        "bitrate_control": "VBR",
+        "video_quality": "100",
+        "max_bitrate": "4096",
+        "keyframe_interval": "60",
+        "audio_codec": "G.711ulaw",
+    }
+    assert values[main["max_bitrate"].ref].field == "Video/vbrUpperCap"
+
+    # The resolution writes its width and its height; the frame rate in hundredths
+    await door.write_setting(main["resolution"], "1280x720", current=values[main["resolution"].ref])
+    body = device.writes[-1][2]
+    assert "<videoResolutionWidth>1280</videoResolutionWidth>" in body
+    assert "<videoResolutionHeight>720</videoResolutionHeight>" in body
+    await door.write_setting(main["frame_rate"], "15")
+    assert "<maxFrameRate>1500</maxFrameRate>" in device.writes[-1][2]
+    await door.write_setting(main["audio_codec"], "G.711alaw")
+    assert "<audioCompressionType>G.711alaw</audioCompressionType>" in device.writes[-1][2]
+    now = await door.read_setting_values(tuple(main.values()))
+    assert now[main["resolution"].ref].value == "1280x720"
+    assert now[main["frame_rate"].ref].value == "15"
+
+    # Under a constant bitrate, the maximum is its rate: written there, whatever it was read from
+    await door.write_setting(main["bitrate_control"], "CBR")
+    await door.write_setting(main["max_bitrate"], 2048, current=values[main["max_bitrate"].ref])
+    body = device.writes[-1][2]
+    assert "<constantBitRate>2048</constantBitRate>" in body
+    assert "<vbrUpperCap>4096</vbrUpperCap>" in body
+    now = await door.read_setting_values((main["max_bitrate"],))
+    assert now[main["max_bitrate"].ref] == SettingValue("Video/constantBitRate", "2048")
+    with pytest.raises(ValueError, match="MJPEG"):
+        await door.write_setting(main["video_codec"], "VP9")
+
+
+def test_the_frame_rates_and_resolutions_a_stream_may_have() -> None:
+    # Fractions of a picture a second; something else is shown as it is
+    assert streams.frames_per_second("50") == "0.5"
+    assert streams.frames_per_second("full") == "full"
+    assert streams.frame_rate_written("0.5") == "50"
+    # Widths and heights that do not pair, or a single choice, offer nothing
+    unpaired = parse(
+        "<StreamingChannel><Video><videoResolutionWidth opt='1920,1280'/>"
+        "<videoResolutionHeight opt='1080'/><videoCodecType opt='H.264'/></Video></StreamingChannel>"
+    )
+    assert streams.parse_capabilities(unpaired) == {}
+    assert streams.parse_values(parse("<StreamingChannel><Video/></StreamingChannel>")) == {}
+
+
 async def test_streams_without_their_interval(serve, session) -> None:
     # No range, or a range that is no range, offers nothing; a stream it does not have neither
     assert (

@@ -21,6 +21,13 @@ All notable changes to aiohikvision. The format follows
   `/ISAPI/System/status` is an operation in its access log (major 3, minor 120): read every
   minute, they were 757 of the 913 entries its log held.
 
+- The video and sound of a door station's streams among its settings (`read_settings`), next
+  to the I-frame interval: the video codec, the resolution (`1920x1080`: its width and height
+  written together), the frame rate (pictures a second: the device's `3000` is `30`), the
+  bitrate control (`VBR`, `CBR`), the quality, the maximum bitrate (kbit/s: the cap of a
+  variable bitrate or the rate of a constant one, written to the one the stream has) and the
+  sound codec, each with the choices or the range its capabilities give.
+
 ### Changed
 
 - The README's License section, measured again against Hikvision Bridge: the reading of a

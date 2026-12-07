@@ -4,7 +4,7 @@
 speaker, park action): their users walk them for every channel. ``DOOR_STATION_SOURCES`` are
 those of a door station alone (its volumes, how long each door stays open, its voice prompt,
 its touch screen, how long its calls last and ring, its motion detection, its call buttons and their backlight,
-what its camera writes over its picture, how often its streams send a whole picture), read by
+what its camera writes over its picture, the video and sound of its streams), read by
 ``DoorStation``: kept apart so that
 walking ``SOURCES`` asks a camera nothing new.
 """
@@ -92,7 +92,8 @@ DOOR_STATION_SOURCES: dict[str, Source] = {
     "overlays": Source(
         overlays.SETTINGS, True, overlays.read_capabilities, overlays.read_values, overlays.write
     ),
-    # How often a stream sends a whole picture: the channel is the stream's id.
+    # The video and sound of a stream (codec, resolution, frame rate, bitrate, I-frame
+    # interval): the channel is the stream's id.
     "stream": Source(streams.SETTINGS, True, streams.read_capabilities, streams.read_values, streams.write),
 }
 _ALL_SOURCES = {**SOURCES, **DOOR_STATION_SOURCES}

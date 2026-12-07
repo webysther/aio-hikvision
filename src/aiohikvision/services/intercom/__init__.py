@@ -10,7 +10,8 @@ for its indoor station is here, on one authenticated link:
 - how loaded it is (CPU, open video sessions), and the time it keeps (``read_clock``);
 - its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
   the number each call button calls and when the buttons light up, the date and name written
-  over its picture, how often its streams send a whole picture;
+  over its picture, the video and sound of each stream (codec, resolution, frame rate,
+  bitrate, quality, I-frame interval, sound codec);
 - the pictures its touch screen shows while nobody uses it (``Intercom.screen``: ``Screen``);
 - its picture and streams are those of any device: ``Device.streaming`` (``Streaming``);
 - talking through its speaker outside a call (two-way audio). One talk at a time: a new one
