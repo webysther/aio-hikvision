@@ -10,9 +10,10 @@
 #   ./publish.sh 0.1.0            v0.1.0 exists: only update its notes
 #   ./publish.sh 0.2.0 --dry-run  show the notes and run the checks, change nothing
 #
-# Before publishing, __version__ in src/aiohikvision/__init__.py must be VERSION and
-# CHANGELOG.md must have a "## [VERSION]" section. A beta takes its notes from the
-# unreleased section of its base version; a stable release dates and commits that section.
+# The notes come from CHANGELOG.md: the "## [VERSION]" section, or "## [Unreleased]"
+# when there is none. The release commit ("Release VERSION") sets __version__ in
+# src/aiohikvision/__init__.py to VERSION and, for a stable release, names and dates
+# that section "## [VERSION] - YYYY-MM-DD"; a beta leaves the changelog as it is.
 #
 # The commit being released must be on GitHub and the Tests workflow must have passed
 # on it: while it runs, the release waits for it, and nothing (commit, tag, release) is
@@ -83,25 +84,32 @@ beta=false
 [[ $version == *b* ]] && beta=true
 release_version=${version%%b*}
 readonly heading="## [$release_version]"
+readonly unreleased="## [Unreleased]"
 
 cd "$(dirname "$0")"
 command -v gh >/dev/null || die "the GitHub CLI (gh) is required"
 gh auth status >/dev/null 2>&1 || die "gh is not logged in: run 'gh auth login'"
 
-# The section of the version in the changelog, without its heading.
+# The section of the changelog whose heading starts with $1, without its heading.
 changelog_notes() {
-  awk -v heading="$heading" '
+  awk -v heading="$1" '
     index($0, heading) == 1 { found = 1; next }
     /^## \[/ || /^\[[0-9]/ { found = 0 }
     found
   ' "$CHANGELOG" | sed '/./,$!d'
 }
 
+# The version's section, or the unreleased one when it has none yet.
 notes_file=$(mktemp)
 trap 'rm -f "$notes_file"' EXIT
-changelog_notes >"$notes_file"
+section=$heading
+changelog_notes "$heading" >"$notes_file"
+if [[ -z $(tr -d '[:space:]' <"$notes_file") ]]; then
+  section=$unreleased
+  changelog_notes "$unreleased" >"$notes_file"
+fi
 [[ -n $(tr -d '[:space:]' <"$notes_file") ]] ||
-  die "$CHANGELOG has no notes for $version: add a '$heading - Unreleased' section"
+  die "$CHANGELOG has no notes for $version: write them under '$unreleased'"
 
 step "Notes of $tag"
 cat "$notes_file"
@@ -126,8 +134,7 @@ elif [[ $(git rev-parse HEAD) != $(git rev-parse "origin/$BRANCH") ]]; then
   check "$BRANCH has commits not on GitHub: push them and wait for the tests"
 fi
 code_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$VERSION_FILE")
-[[ $code_version == "$version" ]] ||
-  check "$VERSION_FILE has version $code_version, not $version"
+[[ -n $code_version ]] || check "$VERSION_FILE has no __version__"
 git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null &&
   check "the tag $tag already exists on GitHub"
 
@@ -198,16 +205,32 @@ if ((problems)); then
   die "dry run: $problems problem(s) would stop the release"
 fi
 
-if ! $beta && grep -qxF "$heading - Unreleased" "$CHANGELOG"; then
-  step "Dating the $version section of $CHANGELOG"
-  if $dry_run; then
-    echo "[dry-run] '$heading - Unreleased' -> '$heading - $(date +%F)', commit"
-  else
+# The release commit: the version in the code and, for a stable release, its section
+# named and dated (from "## [Unreleased]" or "## [X.Y.Z] - Unreleased").
+step "The release commit"
+today=$(date +%F)
+if $dry_run; then
+  echo "[dry-run] __version__ $code_version -> $version"
+  if ! $beta && { [[ $section == "$unreleased" ]] || grep -qxF "$heading - Unreleased" "$CHANGELOG"; }; then
+    echo "[dry-run] '$section...' -> '$heading - $today'"
+  fi
+  echo "[dry-run] git commit -m 'Release $version'"
+else
+  sed -i.bak "s/^__version__ = \".*\"$/__version__ = \"$version\"/" "$VERSION_FILE" && rm -f "$VERSION_FILE.bak"
+  if ! $beta; then
     dated=$(mktemp)
-    awk -v from="$heading - Unreleased" -v to="$heading - $(date +%F)" \
-      '$0 == from { $0 = to } { print }' "$CHANGELOG" >"$dated"
+    awk -v unreleased="$unreleased" -v pending="$heading - Unreleased" -v section="$section" \
+      -v to="$heading - $today" '
+      !done && (($0 == unreleased && section == unreleased) || $0 == pending) { $0 = to; done = 1 }
+      { print }
+    ' "$CHANGELOG" >"$dated"
     mv "$dated" "$CHANGELOG"
-    git commit --quiet -m "Release $version" -- "$CHANGELOG"
+  fi
+  if git diff --quiet -- "$VERSION_FILE" "$CHANGELOG"; then
+    echo "Nothing to change: $version is already in the code and the changelog"
+  else
+    git commit --quiet -m "Release $version" -- "$VERSION_FILE" "$CHANGELOG"
+    echo "Release $version: $(git rev-parse --short HEAD)"
   fi
 fi
 
