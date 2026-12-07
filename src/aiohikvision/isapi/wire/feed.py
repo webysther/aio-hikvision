@@ -47,6 +47,11 @@ REPLAY_WINDOW = 3.0
 PICTURE_WAIT = 2.0
 # Values plate cameras report when they saw a vehicle but could not read its plate.
 _NO_PLATE = {"", "unknown", "noplate", "none", "无车牌"}  # last: "no plate" (zh)
+ACCESS_EVENT = "accesscontrollerevent"
+# Events a door station posts as an access controller event, by (major, minor) type, and the
+# event they are. (1, 3): its motion detection, which its log names "Motion Detection Alarm
+# Started" (DS-KD8003-IME1(B) V3.7.3, measured 2026-12-07); posted active only.
+ACCESS_EVENT_TYPES: dict[tuple[int, int], str] = {(1, 3): "VMD"}
 
 
 @dataclass(slots=True)
@@ -301,6 +306,22 @@ def _plate_from_xml(node: XmlNode) -> PlateRead | None:
     )
 
 
+def _whole(raw: Any) -> int | None:
+    """A JSON or XML number as an int; None when it is none."""
+    try:
+        return int(str(raw))
+    except ValueError:
+        return None
+
+
+def _access_event(raw_type: str, major: Any, minor: Any) -> str:
+    """The event an access controller event is (``ACCESS_EVENT_TYPES``); else ``raw_type``."""
+    major, minor = _whole(major), _whole(minor)
+    if raw_type.lower() != ACCESS_EVENT or major is None or minor is None:
+        return raw_type
+    return ACCESS_EVENT_TYPES.get((major, minor), raw_type)
+
+
 def frame_from_xml(node: XmlNode) -> FeedFrame | None:
     raw_type = node.text("eventType")
     if not raw_type:
@@ -310,6 +331,11 @@ def frame_from_xml(node: XmlNode) -> FeedFrame | None:
             raw_type = "doorbell"
     if not raw_type:
         return None
+    raw_type = _access_event(
+        raw_type,
+        next((n.value for n in node.walk("majorEventType")), None),
+        next((n.value for n in node.walk("subEventType")), None),
+    )
     extra: dict[str, Any] = {"active_count": node.numeric("activePostCount")}
     if _is_duration(raw_type):
         related = next((n.value for n in node.walk("relationEvent") if n.value), None)
@@ -399,6 +425,9 @@ def frame_from_json(data: Any) -> FeedFrame | None:
             raw_type = "doorbell"
     if not raw_type:
         return None
+    raw_type = _access_event(
+        str(raw_type), _json_find(data, "majorEventType"), _json_find(data, "subEventType")
+    )
     extra: dict[str, Any] = {}
     if _is_duration(str(raw_type)) and (related := _json_find(data, "relationEvent")):
         raw_type, extra["via"] = related, str(raw_type)

@@ -100,7 +100,7 @@ if TYPE_CHECKING:
     from aiohikvision.sip.transport import Transport, is_keepalive
     from aiohikvision.sip.video_options import VideoAnswer, VideoSource
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 
 _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),

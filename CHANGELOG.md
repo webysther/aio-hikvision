@@ -4,6 +4,15 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [0.2.3] - Unreleased
+
+### Fixed
+
+- A door station's motion reaches the events: a DS-KD8003 posts it on the alert stream as an
+  access controller event (major type 1, minor 3, its log's "Motion Detection Alarm Started")
+  instead of `VMD`, so the `vmd` source of its triggers never turned on. The stream now names
+  that event `VMD`; the door posts its start only, and it turns off as other such events do.
+
 ## [0.2.2] - 2026-12-06
 
 ### Added

@@ -15,8 +15,12 @@ from aiohikvision.isapi.wire.feed import (
     AlarmFeed,
     MultipartSplitter,
     frame_from_part,
+    frame_from_xml,
 )
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.models.events import EventSource
+from aiohikvision.services.events import source_of
 from tests.fakes.isapi import FakeIsapiDevice, event_xml, xml_part
 
 
@@ -61,6 +65,54 @@ def test_json_event_with_targets_and_port() -> None:
     assert frame.channel_id == "3"
     assert frame.port_id == "2"
     assert frame.targets == ("human", "vehicle")
+
+
+def _access_event_json(major: int, minor: int) -> dict:
+    """An access controller event as a DS-KD8003 posts it (anonymised)."""
+    return {
+        "channelID": 1,
+        "ipAddress": "198.51.100.92",
+        "portNo": 80,
+        "protocol": "HTTP",
+        "dateTime": _now(),
+        "activePostCount": 1,
+        "eventType": "AccessControllerEvent",
+        "eventState": "active",
+        "eventDescription": "Access Controller Event",
+        "AccessControllerEvent": {
+            "deviceName": "REDACTED",
+            "majorEventType": major,
+            "subEventType": minor,
+            "serialNo": 1,
+            "currentEvent": True,
+        },
+    }
+
+
+def test_a_door_stations_motion_comes_as_an_access_event() -> None:
+    payload = json.dumps(_access_event_json(1, 3))
+    (part,) = list(MultipartSplitter("boundary").push(xml_part(payload, "application/json")))
+    frame = frame_from_part(part)
+    assert frame.raw_type == "VMD"
+    assert source_of(frame) == EventSource("vmd", 1)
+
+
+def test_other_access_events_keep_their_type() -> None:
+    payload = json.dumps(_access_event_json(3, 120))
+    (part,) = list(MultipartSplitter("boundary").push(xml_part(payload, "application/json")))
+    assert frame_from_part(part).raw_type == "AccessControllerEvent"
+
+
+def test_a_door_stations_motion_in_xml() -> None:
+    access = (
+        "<AccessControllerEvent><majorEventType>{}</majorEventType>"
+        "<subEventType>{}</subEventType></AccessControllerEvent>\n"
+    )
+    motion = parse(event_xml("AccessControllerEvent", extra=access.format(1, 3)))
+    other = parse(event_xml("AccessControllerEvent", extra=access.format(1, 4)))
+    assert frame_from_xml(motion).raw_type == "VMD"
+    assert frame_from_xml(other).raw_type == "AccessControllerEvent"
+    assert frame_from_xml(parse(event_xml("VMD"))).raw_type == "VMD"
 
 
 @pytest.fixture
