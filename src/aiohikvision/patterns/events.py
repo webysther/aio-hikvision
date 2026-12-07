@@ -6,7 +6,10 @@
         print(source, "on" if state.active else "off")
 
 An integration runs :meth:`EventMonitor.run` as a task of its own and subscribes its entities:
-each reads :meth:`EventMonitor.state` and :attr:`EventMonitor.connected` when called.
+each reads :meth:`EventMonitor.state` and :attr:`EventMonitor.connected` when called. A device
+that also posts its events to a notification host (``httpHosts``, pointed with
+:meth:`~aiohikvision.services.events.Events.set_alarm_server`) has each post handed to
+:meth:`EventMonitor.push`: the same states and subscribers, with or without the stream.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from aiohikvision.services.events import OFF_AFTER, EventStates
+from aiohikvision.services.events import OFF_AFTER, EventStates, posted_frames
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable
@@ -46,6 +49,8 @@ class EventMonitor:
         self._states = EventStates(sources, off_after)
         self._callbacks: dict[EventSource | None, list[Callable[[], object]]] = {}
         self._listeners: list[Callable[[tuple[EventSource, EventState]], object]] = []
+        self.pushed: datetime | None = None
+        """When the device last posted a notification that held an event (:meth:`push`)."""
         self._timer: asyncio.TimerHandle | None = None
         self._running = False
 
@@ -85,6 +90,20 @@ class EventMonitor:
             self._running = False
             self._stop_timer()
             self._drop()
+
+    def push(self, body: bytes, content_type: str) -> int:
+        """Take a notification the device posted to a notification host; return how many events it held.
+
+        A post is a multipart body or a bare XML or JSON event, as on the alert stream; its
+        events change the states and tell the subscribers as the stream's do, and its pictures
+        are left out. Call it in the event loop, as the stream's frames are.
+        """
+        frames = posted_frames(body, content_type)
+        for frame in frames:
+            self._on_frame(frame)
+        if frames:
+            self.pushed = datetime.now(UTC)
+        return len(frames)
 
     async def watch(self) -> AsyncGenerator[tuple[EventSource, EventState]]:
         """Yield each event that turns on or off, with its state, running the alert stream meanwhile.

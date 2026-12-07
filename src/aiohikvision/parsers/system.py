@@ -28,6 +28,11 @@ STORAGE: Final = "/ISAPI/ContentMgmt/Storage"
 REBOOT: Final = "/ISAPI/System/reboot"
 PROXY_CHANNELS: Final = "/ISAPI/ContentMgmt/InputProxy/channels"
 PROXY_STATUS: Final = "/ISAPI/ContentMgmt/InputProxy/channels/status"
+DEFAULT_ALARM_PORT: Final = 80
+"""The port of a notification host given none: HTTP's."""
+_ISAPI_ROOT: Final = 'version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema"'
+_HOST_NODE: Final = re.compile(r"<HttpHostNotification\b[^>]*>.*?</HttpHostNotification>", re.DOTALL)
+_HOST_ID: Final = re.compile(r"<id>\s*(\d+)\s*</id>")
 # A stream's id is its channel times 100 plus its kind (101: channel 1, main)
 _STREAMS_PER_CHANNEL: Final = 100
 TIME: Final = "/ISAPI/System/time"
@@ -162,6 +167,39 @@ def parse_alarm_servers(document: XmlNode | None) -> tuple[AlarmServer, ...]:
 
 def alarm_server_document(server: AlarmServer) -> str:
     """Return the ``HttpHostNotification`` that points the device's events at a server."""
+    return '<?xml version="1.0" encoding="UTF-8"?>' + _alarm_server_node(server).replace(
+        "<HttpHostNotification>", f"<HttpHostNotification {_ISAPI_ROOT}>", 1
+    )
+
+
+def alarm_server_list(document: str | None, server: AlarmServer) -> str:
+    """Return an ``HttpHostNotificationList`` with ``server`` in its slot, the others kept as read.
+
+    ``document`` is the list as the device gave it (None: it gave none). A slot of the same
+    ``id`` is replaced, otherwise the server is added; the other slots keep their text, so
+    their accounts and settings survive the write.
+    """
+    node = _alarm_server_node(server)
+    hosts = [match.group(0) for match in _HOST_NODE.finditer(document or "")]
+    for index, host in enumerate(hosts):
+        if _id_of(host) == server.id:
+            hosts[index] = node
+            break
+    else:
+        hosts.append(node)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f"<HttpHostNotificationList {_ISAPI_ROOT}>{''.join(hosts)}</HttpHostNotificationList>"
+    )
+
+
+def _id_of(host: str) -> int | None:
+    match = _HOST_ID.search(host)
+    return int(match.group(1)) if match else None
+
+
+def _alarm_server_node(server: AlarmServer) -> str:
+    """Return one ``HttpHostNotification``, as it sits in a list (no namespace of its own)."""
     host = escape(server.host or "")
     try:
         ipaddress.ip_address(host)
@@ -169,12 +207,10 @@ def alarm_server_document(server: AlarmServer) -> str:
     except ValueError:
         address = f"<addressingFormatType>hostname</addressingFormatType><hostName>{host}</hostName>"
     return (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<HttpHostNotification version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
-        f"<id>{server.id}</id><url>{escape(server.path)}</url>"
+        f"<HttpHostNotification><id>{server.id}</id><url>{escape(server.path)}</url>"
         f"<protocolType>{server.protocol.upper()}</protocolType>"
         f"<parameterFormatType>XML</parameterFormatType>{address}"
-        f"<portNo>{server.port or 80}</portNo>"
+        f"<portNo>{server.port or DEFAULT_ALARM_PORT}</portNo>"
         "<httpAuthenticationMethod>none</httpAuthenticationMethod></HttpHostNotification>"
     )
 

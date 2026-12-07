@@ -137,6 +137,13 @@ end. An integration runs `hik.events.run()` as a task of its own and subscribes 
 entity, `hik.events.subscribe(entity.update, source)`, which then reads
 `hik.events.state(source)`. A device without events has `hik.events` None.
 
+The alert stream serves one client at a time on some devices (a door station whose stream a
+recorder holds refuses the rest). Such a device can also post its events to a notification
+host: `hik.device.events.set_alarm_server(AlarmServer(id, host, port, path))` points one of
+its slots at a server and reads it back, and the server hands each post to
+`hik.events.push(body, content_type)`, which changes the same states and tells the same
+subscribers, with or without the stream.
+
 ## What it switches
 
 A camera says which detections it runs, and switches them; the device lists its alarm

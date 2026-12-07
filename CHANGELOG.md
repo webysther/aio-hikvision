@@ -4,6 +4,22 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Added
+
+- Events posted to a notification host: `EventMonitor.push(body, content_type)` takes what
+  the device posted there (a multipart body or a bare XML or JSON event) as the alert stream's
+  events, the same states and subscribers, with or without the stream; `EventMonitor.pushed`
+  says when the last one came. For a door station whose alert stream another client holds.
+
+### Changed
+
+- `Events.set_alarm_server()` writes the whole list of notification hosts, the other slots as
+  they were (a DS-KD8003 given one slot alone turns its HTTP into HTTPS and its authentication
+  into digest), falls back to the slot alone on a device that refuses the list, and reads it
+  back: `VerifyMismatch` when it did not stick (only its port and protocol are shown).
+
 ## [0.2.4] - 2026-12-07
 
 ### Added

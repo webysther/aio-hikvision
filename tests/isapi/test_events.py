@@ -268,6 +268,42 @@ async def test_watch_listens_to_a_stream_already_running(serve: Serve) -> None:
         runner.cancel()
 
 
+async def test_a_posted_notification_is_taken_as_the_stream_s(serve: Serve) -> None:
+    """What the device posts to a notification host: multipart or bare, pictures left out."""
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        events = EventMonitor(hik.events.events, hik.events.sources, off_after=timedelta(milliseconds=100))
+        seen: list[bool] = []
+        off = asyncio.Event()
+
+        def on_change() -> None:
+            seen.append(events.state(VMD).active)
+            if not seen[-1]:
+                off.set()
+
+        events.subscribe(on_change, VMD)
+        assert events.pushed is None
+        assert events.push(b"", "application/xml") == 0  # nothing in it
+        assert events.pushed is None
+        with_length = xml_part(event_xml("VMD", when=_now()))  # parts that give their length
+        assert events.push(with_length, "multipart/form-data; boundary=boundary") == 1
+        assert seen == [True]
+        assert events.pushed is not None
+        async with asyncio.timeout(5):
+            await off.wait()  # off by itself, as on the stream
+        picture = b"--boundary\r\nContent-Type: image/jpeg\r\n\r\n\xff\xd8\xff\xd9"
+        by_boundary = (  # parts cut by their boundary alone, the last one included
+            f"--boundary\r\nContent-Type: application/xml\r\n\r\n{event_xml('VMD', when=_now())}\r\n".encode()
+            + picture
+        )
+        assert events.push(by_boundary, 'multipart/form-data; boundary="boundary"') == 1
+        assert events.push(event_xml("VMD", "inactive", when=_now()).encode(), "application/xml") == 1
+        assert seen[-2:] == [True, False]
+        assert events.push(b"--x\r\n", "multipart/mixed") == 0  # no boundary, no length
+
+
 async def test_a_device_without_an_alert_stream(serve: Serve) -> None:
     fake = FakeIsapiDevice("camera_g3")
     server = await serve(fake)

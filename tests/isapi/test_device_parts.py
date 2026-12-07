@@ -15,6 +15,7 @@ from aiohikvision.models.system import ProxyChannel
 from aiohikvision.parsers.io import parse_state, parse_states, port_path
 from aiohikvision.parsers.system import (
     alarm_server_document,
+    alarm_server_list,
     parse_alarm_servers,
     parse_proxy_status,
     switched,
@@ -181,9 +182,15 @@ async def test_system_storage_and_alarm_servers(serve: Serve) -> None:
         assert await hik.disks() == (Disk(1, "SD1", nas=False, status="ok", capacity_mb=244016, free_mb=0),)
         servers = await hik.device.events.alarm_servers()
         assert servers[0] == AlarmServer(1, "198.51.100.4", 8123, "/api/hikvision", "http")
-        await hik.device.events.set_alarm_server(AlarmServer(1, "ha.example", 8123, "/api/hikvision"))
-        assert fake.writes[-1][1] == "/ISAPI/Event/notification/httpHosts/1"
-        assert "<hostName>ha.example</hostName>" in fake.writes[-1][2]
+        await hik.device.events.set_alarm_server(AlarmServer(2, "ha.example", 8123, "/api/webhook/x"))
+        method, path, written = fake.writes[-1]
+        assert (method, path) == ("PUT", "/ISAPI/Event/notification/httpHosts")  # the whole list
+        assert "<hostName>ha.example</hostName>" in written
+        assert written.count("<httpBroken>true</httpBroken>") == 2  # slots 1 and 3 as they were
+        assert (await hik.device.events.alarm_servers())[:2] == (
+            AlarmServer(1, "198.51.100.4", 8123, "/api/hikvision", "http"),
+            AlarmServer(2, "ha.example", 8123, "/api/webhook/x", "http"),
+        )
         await hik.reboot()
         assert fake.writes[-1][:2] == ("PUT", "/ISAPI/System/reboot")
 
@@ -275,6 +282,61 @@ async def test_events_report_channel_capabilities(serve: Serve) -> None:
         assert hik.device.events is not None
         channels = await hik.device.events.channel_capabilities()
     assert "ANPR" in channels[1]
+
+
+HOSTS = "/ISAPI/Event/notification/httpHosts"
+HOST_1 = (
+    "<HttpHostNotification><id>1</id><url>/api/hikvision</url><protocolType>{protocol}</protocolType>"
+    "<addressingFormatType>ipaddress</addressingFormatType><ipAddress>198.51.100.4</ipAddress>"
+    "<portNo>8123</portNo></HttpHostNotification>"
+)
+
+
+async def test_a_notification_host_that_does_not_read_back_as_written(serve: Serve) -> None:
+    """A device that keeps its own protocol, refuses the list or loses the slot: VerifyMismatch."""
+    fake = FakeIsapiDevice("camera_g3")
+    protocol = ["HTTPS"]
+
+    def hosts(method: str, _body: str) -> web.Response:
+        if method == "PUT" and protocol[0] == "refused":
+            return web.Response(
+                status=NOT_SUPPORTED[0], text=NOT_SUPPORTED[1], content_type="application/xml"
+            )
+        shown = "HTTP" if protocol[0] == "refused" else protocol[0]
+        listed = f"<HttpHostNotificationList>{HOST_1.format(protocol=shown)}</HttpHostNotificationList>"
+        return web.Response(text=listed, content_type="application/xml")
+
+    fake.responders[HOSTS] = hosts
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        events = hik.device.events
+        with pytest.raises(VerifyMismatch) as turned:  # a DS-KD8003 given one slot
+            await events.set_alarm_server(AlarmServer(1, "198.51.100.4", 8123, "/api/hikvision"))
+        assert (turned.value.element, turned.value.actual) == ("protocolType", "https")
+        protocol[0] = "refused"  # the list refused: the slot alone, which the device ignores
+        with pytest.raises(VerifyMismatch) as kept:
+            await events.set_alarm_server(AlarmServer(1, "ha.example", 8123, "/api/hikvision"))
+        assert (kept.value.element, kept.value.actual) == ("host", None)  # an address is never shown
+        assert ("PUT", f"{HOSTS}/1") in fake.requests
+        with pytest.raises(VerifyMismatch) as lost:
+            await events.set_alarm_server(AlarmServer(2, "ha.example", 8123, "/api/webhook/x"))
+        assert lost.value.element == "id"
+
+
+def test_a_list_of_notification_hosts_written_back() -> None:
+    server = AlarmServer(2, "198.51.100.4", None, "/api/webhook/x")
+    added = alarm_server_list(None, server)
+    assert parse_alarm_servers(parse(added)) == (
+        AlarmServer(2, "198.51.100.4", 80, "/api/webhook/x", "http"),
+    )
+    replaced = alarm_server_list(
+        f"<HttpHostNotificationList>{HOST_1.format(protocol='HTTP')}"
+        "<HttpHostNotification version='2.0'><id>2</id><url>/old</url></HttpHostNotification>"
+        "</HttpHostNotificationList>",
+        server,
+    )
+    assert "/old" not in replaced
+    assert [each.id for each in parse_alarm_servers(parse(replaced))] == [1, 2]
 
 
 def test_documents_written_back() -> None:

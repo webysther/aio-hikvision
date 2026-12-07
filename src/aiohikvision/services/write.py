@@ -43,7 +43,7 @@ class VerifyMismatch(DeviceRejected):
         self.actual = actual
 
 
-def _reads_back_as(actual: str, value: str) -> bool:
+def reads_back_as(actual: str, value: str) -> bool:
     """Whether the device kept ``value``.
 
     Case does not count (``HTTP`` reads back as ``http``). A path is accepted when the device
@@ -82,7 +82,7 @@ async def patch_and_verify(
     check = RawDocument((await link.call("GET", target)).text)
     for element, value in edits.items():
         actual = check.get(element)
-        if actual is not None and not _reads_back_as(actual, value):
+        if actual is not None and not reads_back_as(actual, value):
             shown = actual if element.lower() in SHOWN_ON_MISMATCH else None
             raise VerifyMismatch(
                 f"{element} did not stick"
