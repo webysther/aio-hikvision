@@ -27,6 +27,12 @@ All notable changes to aiohikvision. The format follows
   bitrate control (`VBR`, `CBR`), the quality, the maximum bitrate (kbit/s: the cap of a
   variable bitrate or the rate of a constant one, written to the one the stream has) and the
   sound codec, each with the choices or the range its capabilities give.
+- A door station's ringback tone, what a visitor hears while it rings:
+  `DoorStation.read_ringback_limits()` (`RingbackLimits`: the largest WAV and name it takes;
+  None without one to import), `read_ringback()` (`RingbackTone`: its name, size and whether
+  it is enabled; None with none set), `set_ringback(name, wav)` (checks the file is a WAV
+  within the limits, imports it, enables it and reads it back) and `remove_ringback()`
+  (deletes it and reads back that none is left).
 
 ### Changed
 

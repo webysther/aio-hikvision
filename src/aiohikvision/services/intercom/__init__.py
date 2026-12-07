@@ -13,6 +13,7 @@ for its indoor station is here, on one authenticated link:
   over its picture, the video and sound of each stream (codec, resolution, frame rate,
   bitrate, quality, I-frame interval, sound codec);
 - the pictures its touch screen shows while nobody uses it (``Intercom.screen``: ``Screen``);
+- the ringback tone a visitor hears while it rings (``read_ringback``, ``set_ringback``);
 - its picture and streams are those of any device: ``Device.streaming`` (``Streaming``);
 - talking through its speaker outside a call (two-way audio). One talk at a time: a new one
   takes the speaker over, and the previous one ends as ``TalkEnd.REPLACED``.
@@ -31,7 +32,7 @@ from aiohikvision.models.identity import Identity  # the dataclasses read their 
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
 from aiohikvision.services.intercom import capabilities as intercom
-from aiohikvision.services.intercom import door_mode, inputs, outputs, voip
+from aiohikvision.services.intercom import door_mode, inputs, outputs, ringback, voip
 from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
 from aiohikvision.services.intercom.inputs import Input
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.settings import SettingValue
     from aiohikvision.models.system import Clock
+    from aiohikvision.services.intercom.ringback import RingbackLimits, RingbackTone
     from aiohikvision.services.intercom.voip import VoipLine
 
 # The camera and the audio of a door station are its channel 1.
@@ -356,6 +358,27 @@ class Intercom:
         Its name, password and expiry stay as they are.
         """
         await voip.point_voip_line(self.link, server, port, line=line, number=number)
+
+    async def read_ringback_limits(self) -> RingbackLimits | None:
+        """Read what its ringback tone may be; None when it has no ringback tone to import."""
+        return await ringback.read_limits(self.link)
+
+    async def read_ringback(self) -> RingbackTone | None:
+        """Read the ringback tone a visitor hears while it rings; None when it has none set."""
+        return await ringback.read_tone(self.link)
+
+    async def set_ringback(self, name: str, wav: bytes) -> None:
+        """Import a WAV as its ringback tone, enabled, and read it back (a write).
+
+        ``ValueError`` before anything is sent when the file is no WAV or too large, or the
+        name is empty or too long (``read_ringback_limits``); ``Unsupported`` when it imports
+        none; ``VerifyMismatch`` when it does not keep it. A ``.wav`` ending leaves the name.
+        """
+        await ringback.set_tone(self.link, name, wav)
+
+    async def remove_ringback(self) -> None:
+        """Delete its ringback tone, leaving it with none, and read it back (a write)."""
+        await ringback.remove_tone(self.link)
 
     async def call_status(self) -> CallStatus | None:
         """Return whether the door station is idle, ringing or in a call; None if it does not say."""

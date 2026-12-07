@@ -401,6 +401,25 @@ the maintainer's authorization for the writes; each write was undone right after
   (`/LOCALS/material/picture/<name>`) answers 404 "Can't locate document", with digest and with
   a web session and its token alike; its own web page shows them as broken images.
 
+## Ringback tone
+
+Measured on 2026-12-07 on a DS-KD8003 (V3.7.3), the import with the maintainer's authorization.
+
+- `/ISAPI/VideoIntercom/ringBackTone/capabilities?format=json` (`RingBackToneCap`): one slot
+  (`ringID` 1), a name of 1 to 32 characters (`ringName`; its web page counts UTF-8 bytes), a file
+  of 1 to 819200 bytes (`ringSize`), `ringType` `wav` only, and `isSupportImportData`,
+  `isSupportDeleteTheData` true.
+- `/ISAPI/VideoIntercom/ringBackTone/params?format=json` reads `{"RingParam":[]}` with no tone,
+  and an entry (`enable`, `ringID`, `ringName`, `ringSize`, `ringType`) with one.
+- Importing takes two steps, as the web page does: a PUT of the raw WAV to
+  `ringBackTone?ringID=1` (the page adds a `token`, not needed with digest), then a PUT of the
+  params, enabled. An 8 kHz mono 16-bit PCM WAV of 48044 bytes was taken. The page checks only
+  the extension, the size and the name, nothing of the sound.
+- Deleting: the page's address table has `ringBackToneDelete`,
+  `/ISAPI/VideoIntercom/ringBackTone/<ringID>?format=json` (a DELETE, as its other `…Delete`
+  addresses with an id), but the page shows no button for it, only the switch that enables the
+  tone. Not yet tried on the door.
+
 ## Still open
 
 - **Calls to the door:** which change of the mirrored INVITE the door needs. This can be tested

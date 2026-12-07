@@ -602,5 +602,9 @@
  "/ISAPI/VideoIntercom/SubModuleBacklight/capabilities?format=json": {
   "file": "ISAPI_VideoIntercom_SubModuleBacklight_capabilities.json",
   "status": 200
+ },
+ "/ISAPI/VideoIntercom/ringBackTone/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_ringBackTone_capabilities.json",
+  "status": 200
  }
 }

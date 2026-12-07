@@ -44,6 +44,8 @@ class FakeIsapiDevice:
     failed_logins: int = 0
     challenges_sent: int = 0
     writes: list[tuple[str, str, str]] = field(default_factory=list)
+    # The raw body of each PUT or POST, with its path and content type (a file sent as it is).
+    uploads: list[tuple[str, str, bytes]] = field(default_factory=list)
     requests: list[tuple[str, str]] = field(default_factory=list)
     documents: dict[str, str] = field(default_factory=dict)
     nonces: set[str] = field(default_factory=set)
@@ -143,7 +145,9 @@ class FakeIsapiDevice:
             # A responder may take its time: a device that processes what it was sent
             return await reply if inspect.isawaitable(reply) else reply
         if request.method in ("PUT", "POST"):
-            body = await request.text()
+            raw = await request.read()
+            self.uploads.append((path, request.content_type, raw))
+            body = raw.decode("utf-8", "replace")  # a file sent raw is not text
             self.writes.append((request.method, path, body))
             self.documents[path] = body
             return web.Response(

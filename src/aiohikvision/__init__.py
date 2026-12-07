@@ -80,6 +80,7 @@ if TYPE_CHECKING:
     from aiohikvision.services.intercom.access_log import AccessEvent, AccessKind, DoorMode
     from aiohikvision.services.intercom.inputs import Input, InputUse
     from aiohikvision.services.intercom.outputs import Output, OutputUse
+    from aiohikvision.services.intercom.ringback import RingbackLimits, RingbackTone
     from aiohikvision.services.intercom.screen import (
         PictureRefused,
         Screen,
@@ -147,6 +148,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     ),
     **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.services.intercom.inputs", "isapi")),
     **dict.fromkeys(("Output", "OutputUse"), ("aiohikvision.services.intercom.outputs", "isapi")),
+    **dict.fromkeys(("RingbackLimits", "RingbackTone"), ("aiohikvision.services.intercom.ringback", "isapi")),
     **dict.fromkeys(
         (
             "PictureRefused",
@@ -278,6 +280,8 @@ __all__ = [
     "Registrar",
     "Registration",
     "Resolved",
+    "RingbackLimits",
+    "RingbackTone",
     "RtpPacket",
     "RtpParser",
     "RtpReceiver",
