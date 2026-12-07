@@ -1,0 +1,46 @@
+{
+	"AcsEvent":	{
+		"AcsEventTotalNumCond":	{
+			"major":	{
+				"@opt":	"0,1,2,3,5"
+			},
+			"minorAlarm":	{
+				"@opt":	"1028,1029,1034,3"
+			},
+			"minorException":	{
+				"@opt":	"38,39,1031,1064,1065"
+			},
+			"minorOperation":	{
+				"@opt":	"80,90,112,113,123,126,134,135,240,241,311,312,1024,1028,1029,1031,1034,1057,1058,1055,1056,9729"
+			},
+			"minorEvent":	{
+				"@opt":	"1,9,21,22,25,26,38,39,75,76,92,156,157,214,215,216,148,229"
+			},
+			"startTime":	{
+				"@min":	1,
+				"@max":	32
+			},
+			"endTime":	{
+				"@min":	1,
+				"@max":	32
+			},
+			"cardNo":	{
+				"@min":	1,
+				"@max":	10
+			},
+			"name":	{
+				"@min":	0,
+				"@max":	32
+			},
+			"picEnable":	"true,false",
+			"employeeNoString":	{
+				"@min":	1,
+				"@max":	36
+			}
+		},
+		"totalNum":	{
+			"@min":	0,
+			"@max":	1000
+		}
+	}
+}

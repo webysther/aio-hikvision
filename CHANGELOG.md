@@ -4,6 +4,17 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Added
+
+- `DoorStation.read_overview()`: what the home page of a door station's web page shows, as an
+  `Overview`. Its persons, cards, fingerprints and access log entries, each a `Capacity` (how
+  many it holds, out of how many it can hold); whether its wired network is connected and
+  whether it is online on Hik-Connect; the door stations and indoor stations linked to it, as
+  `LinkedDevices` (online, offline). What it does not answer is None; what it can hold is read
+  once. None of these reads is written into its access log (a DS-KD8003, V3.7.3).
+
 ## [0.2.5] - 2026-12-07
 
 ### Added

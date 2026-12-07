@@ -358,6 +358,11 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+`await door.read_overview()` reads what the home page of its web page shows: its persons,
+cards, fingerprints and access log entries, each `Capacity(used, total)`; whether its wired
+network is connected and it is online on Hik-Connect; and the door stations and indoor
+stations linked to it, `LinkedDevices(online, offline)`. What it does not answer is None.
+
 ### Its calls, over SIP
 
 A door station calls over SIP (`pip install "aiohikvision[sip]"`): the library is the

@@ -1,0 +1,17 @@
+{
+	"CardReaderCfg":	{
+		"enable":	true,
+		"fingerPrintCheckLevel":	4,
+		"faceMatchThresholdN":	87,
+		"faceRecogizeTimeOut":	5,
+		"faceRecogizeInterval":	2,
+		"cardReaderFunction":	["fingerPrint", "card"],
+		"envirMode":	"indoor",
+		"livingBodyDetect":	true,
+		"liveDetLevelSet":	"general",
+		"fingerPrintCapacity":	1000,
+		"fingerPrintNum":	0,
+		"faceRecogizeEnable":	1,
+		"maskFaceMatchThresholdN":	45
+	}
+}

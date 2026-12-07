@@ -80,6 +80,7 @@ if TYPE_CHECKING:
     from aiohikvision.services.intercom.access_log import AccessEvent, AccessKind, DoorMode
     from aiohikvision.services.intercom.inputs import Input, InputUse
     from aiohikvision.services.intercom.outputs import Output, OutputUse
+    from aiohikvision.services.intercom.overview import Capacity, LinkedDevices, Overview
     from aiohikvision.services.intercom.ringback import RingbackLimits, RingbackTone
     from aiohikvision.services.intercom.screen import (
         PictureRefused,
@@ -148,6 +149,9 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     ),
     **dict.fromkeys(("Input", "InputUse"), ("aiohikvision.services.intercom.inputs", "isapi")),
     **dict.fromkeys(("Output", "OutputUse"), ("aiohikvision.services.intercom.outputs", "isapi")),
+    **dict.fromkeys(
+        ("Capacity", "LinkedDevices", "Overview"), ("aiohikvision.services.intercom.overview", "isapi")
+    ),
     **dict.fromkeys(("RingbackLimits", "RingbackTone"), ("aiohikvision.services.intercom.ringback", "isapi")),
     **dict.fromkeys(
         (
@@ -225,6 +229,7 @@ __all__ = [
     "CallStatusRead",
     "Camera",
     "Capabilities",
+    "Capacity",
     "Channel",
     "Clock",
     "DecoderConfig",
@@ -256,6 +261,7 @@ __all__ = [
     "InsecureAuth",
     "Intercom",
     "Kind",
+    "LinkedDevices",
     "LiveHub",
     "LiveView",
     "LockedOut",
@@ -267,6 +273,7 @@ __all__ = [
     "NotIsapi",
     "Output",
     "OutputUse",
+    "Overview",
     "PacketTime",
     "Packetizer",
     "PictureRefused",

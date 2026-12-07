@@ -32,7 +32,7 @@ from aiohikvision.models.identity import Identity  # the dataclasses read their 
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
 from aiohikvision.services.intercom import capabilities as intercom
-from aiohikvision.services.intercom import door_mode, inputs, outputs, ringback, voip
+from aiohikvision.services.intercom import door_mode, inputs, outputs, overview, ringback, voip
 from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
 from aiohikvision.services.intercom.inputs import Input
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.settings import SettingValue
     from aiohikvision.models.system import Clock
+    from aiohikvision.services.intercom.overview import Limits, Overview
     from aiohikvision.services.intercom.ringback import RingbackLimits, RingbackTone
     from aiohikvision.services.intercom.voip import VoipLine
 
@@ -193,6 +194,8 @@ class Intercom:
         self.access_log = AccessLog(link)
         """Its access log, which ``read_access_events`` reads on from where it stood."""
         self.info: DoorStationInfo | None = None
+        # How many persons, cards and log entries it can hold: read with the first overview
+        self._limits: Limits | None = None
         self._talk: TwoWayAudio | None = None
         self._talk_lock = asyncio.Lock()
 
@@ -320,6 +323,17 @@ class Intercom:
     async def read_door_modes(self) -> dict[int, DoorMode]:
         """Read whether each door follows its lock or is held; empty when it does not say."""
         return await door_mode.read_door_modes(self.link)
+
+    async def read_overview(self) -> Overview:
+        """Read what the home page of its web page shows: capacity, network, linked devices.
+
+        Persons, cards, fingerprints and access log entries, each out of how many it can hold;
+        its wired network and Hik-Connect; the door stations and indoor stations linked to it.
+        What it does not say is None. None of these reads goes into its access log.
+        """
+        if self._limits is None:
+            self._limits = await overview.read_limits(self.link)
+        return await overview.read_overview(self.link, self._limits)
 
     async def read_access_events(self) -> tuple[AccessEvent, ...]:
         """Read what its access log tells since the last read: how doors opened, its alarms.

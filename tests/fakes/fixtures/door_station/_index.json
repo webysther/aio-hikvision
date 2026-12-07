@@ -606,5 +606,29 @@
  "/ISAPI/VideoIntercom/ringBackTone/capabilities?format=json": {
   "file": "ISAPI_VideoIntercom_ringBackTone_capabilities.json",
   "status": 200
+ },
+ "/ISAPI/AccessControl/UserInfo/Count?format=json": {
+  "file": "ISAPI_AccessControl_UserInfo_Count_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/UserInfo/capabilities?format=json": {
+  "file": "ISAPI_AccessControl_UserInfo_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/CardInfo/Count?format=json": {
+  "file": "ISAPI_AccessControl_CardInfo_Count_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/CardInfo/capabilities?format=json": {
+  "file": "ISAPI_AccessControl_CardInfo_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/CardReaderCfg/1?format=json": {
+  "file": "ISAPI_AccessControl_CardReaderCfg_1_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/AccessControl/AcsEventTotalNum/capabilities?format=json": {
+  "file": "ISAPI_AccessControl_AcsEventTotalNum_capabilities_format_json.json",
+  "status": 200
  }
 }

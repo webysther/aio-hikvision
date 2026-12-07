@@ -1,0 +1,115 @@
+{
+	"UserInfo":	{
+		"supportFunction":	{
+			"@opt":	"post,delete,put,get,setUp"
+		},
+		"UserInfoSearchCond":	{
+			"maxResults":	{
+				"@min":	1,
+				"@max":	30
+			},
+			"EmployeeNoList":	{
+				"maxSize":	30
+			},
+			"fuzzySearch":	{
+				"@min":	1,
+				"@max":	32
+			},
+			"fuzzySearchType":	{
+				"@size":	3,
+				"@opt":	["employeeNo", "name", "roomNo"]
+			},
+			"isSupportNumOfFP":	true
+		},
+		"UserInfoDelCond":	{
+			"EmployeeNoList":	{
+				"maxSize":	30,
+				"employeeNo":	{
+					"@min":	1,
+					"@max":	32
+				}
+			},
+			"loginPassword":	{
+				"@min":	8,
+				"@max":	16
+			}
+		},
+		"employeeNo":	{
+			"@min":	1,
+			"@max":	32
+		},
+		"name":	{
+			"@min":	0,
+			"@max":	32
+		},
+		"userType":	{
+			"@opt":	"normal"
+		},
+		"Valid":	{
+			"enable":	"true,false",
+			"beginTime":	{
+				"@min":	1,
+				"@max":	32
+			},
+			"endTime":	{
+				"@min":	1,
+				"@max":	32
+			},
+			"timeType":	{
+				"@opt":	"local,UTC"
+			}
+		},
+		"password":	{
+			"@min":	4,
+			"@max":	8
+		},
+		"localPassword":	{
+			"@min":	4,
+			"@max":	8
+		},
+		"RightPlan":	{
+			"maxSize":	1,
+			"doorNo":	{
+				"@min":	1,
+				"@max":	2
+			},
+			"maxPlanTemplate":	4,
+			"planTemplateNo":	{
+				"@min":	1,
+				"@max":	255
+			}
+		},
+		"floorNumber":	{
+			"@min":	0,
+			"@max":	999
+		},
+		"roomNumber":	{
+			"@min":	1,
+			"@max":	9999
+		},
+		"dynamicCode":	{
+			"@min":	4,
+			"@max":	8
+		},
+		"localUIRight":	"true,false",
+		"callNumbersDetails":	{
+			"roomNumber":	{
+				"@min":	1,
+				"@max":	9999
+			},
+			"roomNumberSeq":	1
+		},
+		"callNumbers":	{
+			"maxSize":	5,
+			"@min":	1,
+			"@max":	4
+		},
+		"floorNumbers":	{
+			"maxSize":	1,
+			"@min":	0,
+			"@max":	999
+		},
+		"checkUser":	"true,false",
+		"maxRecordNum":	2000
+	}
+}
