@@ -30,7 +30,7 @@ l'installation par défaut n'a aucune dépendance :
 | `rtp` | audioop-lts | RTP et G.711 : le son des appels, dans les deux sens |
 | `rtsp` | av (PyAV) | la vidéo en direct (`camera.live()`, `LiveHub`) ; la vidéo d'un appel, lue avec PyAV (`VideoSource.PYAV`) |
 | `sip` | `[rtp]`, aiosipua | les appels SIP des portiers vidéo |
-| `scrambling` | `[isapi]`, cryptography | les flux de programme chiffrés des enregistrements |
+| `crypto` | `[isapi]`, cryptography | les flux de programme chiffrés des enregistrements |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le lecteur RTP d'aiortc (`RtpParser.AIORTC`) |
 | `all` | tout | |
 

@@ -21,7 +21,7 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     "rtsp": ("av",),
     "video": ("aiortc", "av"),
     "sip": ("aiosipua",),
-    "scrambling": ("cryptography",),
+    "crypto": ("cryptography",),
 }
 """The modules each part needs to import."""
 

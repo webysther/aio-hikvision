@@ -37,7 +37,7 @@ def inspect_head(data: bytes) -> MediaHead:
     """Look at the first video packets: codec and whether the payload is scrambled.
 
     Devices with stream encryption on set the PES scrambling bits of encrypted packets;
-    ``services.scrambling`` undoes it with the device's verification code.
+    ``services.crypto`` undoes it with the device's verification code.
     """
     header = HEADER_MAGIC in data[:64]
     codec = None

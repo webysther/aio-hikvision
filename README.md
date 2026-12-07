@@ -457,7 +457,7 @@ its extra raises `MissingExtra`, which says what to install.
 | `rtsp` | av (PyAV) | live video (`camera.live()`, `LiveHub`); the video of a call read with PyAV (`VideoSource.PYAV`) |
 | `sip` | aiosipua | the calls of door stations |
 | `rtp` | audioop-lts | RTP and G.711: the sound of calls |
-| `scrambling` | cryptography | encrypted program streams of recordings |
+| `crypto` | cryptography | encrypted program streams of recordings |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
 | `all` | everything | |
 
@@ -487,7 +487,7 @@ and were changed for this library: the ISAPI layer (`aiohikvision.isapi.wire`), 
 digest authentication (`aiohikvision.auth.digest`), what came from its device model
 (`aiohikvision.services.settings` with `aiohikvision.models.settings`, the parts of
 `aiohikvision.services.intercom` that read capabilities and the access log,
-`aiohikvision.services` `.write`, `.health`, `.linkage`, `.scrambling`, `.privacy`, the
+`aiohikvision.services` `.write`, `.health`, `.linkage`, `.crypto`, `.privacy`, the
 motion regions of `.detections` and the recordings' clock of `.media`, the PTZ moves of
 `aiohikvision.models.media`, `aiohikvision.parsers.ids` and `.vocabulary`,
 `aiohikvision.media.program_stream`), and, in the tests, the fake ISAPI device

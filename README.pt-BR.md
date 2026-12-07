@@ -29,7 +29,7 @@ não tem nenhuma dependência:
 | `rtp` | audioop-lts | RTP e G.711: o áudio das chamadas, nos dois sentidos |
 | `rtsp` | av (PyAV) | o vídeo ao vivo (`camera.live()`, `LiveHub`); o vídeo de uma chamada, lido com PyAV (`VideoSource.PYAV`) |
 | `sip` | `[rtp]`, aiosipua | as chamadas SIP dos porteiros |
-| `scrambling` | `[isapi]`, cryptography | os fluxos de programa criptografados das gravações |
+| `crypto` | `[isapi]`, cryptography | os fluxos de programa criptografados das gravações |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | o vídeo de uma chamada, recebido com aiortc (`VideoSource.AIORTC`; o `VideoSource.PYAV` precisa só do PyAV); o leitor de RTP do aiortc (`RtpParser.AIORTC`) |
 | `all` | tudo | |
 

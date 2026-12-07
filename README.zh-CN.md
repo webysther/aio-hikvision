@@ -23,7 +23,7 @@ pip install "aiohikvision[isapi]"
 | `rtp` | audioop-lts | RTP 和 G.711：通话的双向声音 |
 | `rtsp` | av (PyAV) | 实时视频（`camera.live()`、`LiveHub`）；用 PyAV 读取的通话视频（`VideoSource.PYAV`） |
 | `sip` | `[rtp]`, aiosipua | 门口机的 SIP 通话 |
-| `scrambling` | `[isapi]`, cryptography | 录像的加密节目流（program stream） |
+| `crypto` | `[isapi]`, cryptography | 录像的加密节目流（program stream） |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`） |
 | `all` | 全部 | |
 

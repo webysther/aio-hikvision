@@ -15,6 +15,18 @@ All notable changes to aiohikvision. The format follows
   `LinkedDevices` (online, offline). What it does not answer is None; what it can hold is read
   once. None of these reads is written into its access log (a DS-KD8003, V3.7.3).
 
+### Changed
+
+- The extra `[scrambling]` is named `[crypto]`, and the module `services.scrambling` is
+  `services.crypto`: install `aiohikvision[crypto]` and import `aiohikvision.services.crypto`
+  to undo the stream encryption of recordings.
+
+### Deprecated
+
+- `aiohikvision.services.scrambling`: it gives the names of `services.crypto` with a
+  `DeprecationWarning`, and goes in 0.3. Home Assistant ships cryptography, so an integration
+  still asking for `[scrambling]` keeps working meanwhile.
+
 ## [0.2.5] - 2026-12-07
 
 ### Added

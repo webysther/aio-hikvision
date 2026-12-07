@@ -83,7 +83,7 @@ src/aiohikvision/
                  one module per source: image, audio, doors, access, speaker,
                  signals, park), intercom/ Intercom and CallStatus (with the
                  door station's capabilities, inputs, outputs, two-way audio
-                 and access log), health.py, linkage.py, scrambling.py), I/O
+                 and access log), health.py, linkage.py, crypto.py), I/O
                  only; _switch.py flips a document's enabled and writes the rest
                  back untouched; write.py patches and reads back
                  (VerifyMismatch); events.py also holds EventStates, the pure
@@ -175,7 +175,7 @@ Each part is an extra, and the default install has no dependency:
 | `rtsp` | PyAV (av) | `rtsp/`: live video for browsers (`LiveHub`); `sip/video_pyav.py` |
 | `sip` | `[rtp]`, aiosipua | `sip/` |
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
-| `scrambling` | `[isapi]`, cryptography | the program streams of `isapi.model.features.scrambling` |
+| `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
 | `all` | everything | |
 
 A subpackage that needs an extra calls `_extras.require("<extra>")` in its
