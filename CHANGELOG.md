@@ -4,7 +4,7 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
-## [Unreleased]
+## [0.2.4] - Unreleased
 
 ### Added
 
@@ -20,7 +20,6 @@ All notable changes to aiohikvision. The format follows
 - `DoorStation.read_health(cpu=False)` leaves the CPU out: on a DS-KD8003 every read of
   `/ISAPI/System/status` is an operation in its access log (major 3, minor 120): read every
   minute, they were 757 of the 913 entries its log held.
-
 - The video and sound of a door station's streams among its settings (`read_settings`), next
   to the I-frame interval: the video codec, the resolution (`1920x1080`: its width and height
   written together), the frame rate (pictures a second: the device's `3000` is `30`), the
