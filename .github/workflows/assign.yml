@@ -1,0 +1,23 @@
+name: Assign
+
+# Assigns the maintainer to every issue opened, from a template or not: GitHub then
+# notifies them, whatever they watch.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  assign:
+    runs-on: "ubuntu-26.04"
+    name: Assign the maintainer
+    steps:
+      - name: Assign the issue
+        run: gh issue edit "$NUMBER" --repo "$REPOSITORY" --add-assignee "$MAINTAINER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          REPOSITORY: ${{ github.repository }}
+          MAINTAINER: webysther
