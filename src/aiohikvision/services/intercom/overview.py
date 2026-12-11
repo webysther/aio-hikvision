@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, NotIsapi, Unsupported
+from aiohikvision.services.intercom._json import block, integer
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -112,61 +113,44 @@ class Overview:
     """The indoor stations linked to it (``indoor`` units)."""
 
 
-def _int(value: object) -> int | None:
-    """Return a count the device wrote as a number or digits; None otherwise."""
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, str) and value.strip().isdigit():
-        return int(value)
-    return None
-
-
-def _block(document: object, name: str) -> dict[str, Any]:
-    """Return the object a JSON document holds under ``name``; empty when it holds none."""
-    block = document.get(name) if isinstance(document, dict) else None
-    return block if isinstance(block, dict) else {}
-
-
 def parse_persons(document: object) -> int | None:
     """Return how many persons (users) a door station holds."""
-    return _int(_block(document, "UserInfoCount").get("userNumber"))
+    return integer(block(document, "UserInfoCount").get("userNumber"))
 
 
 def parse_cards(document: object) -> int | None:
     """Return how many cards a door station holds."""
-    return _int(_block(document, "CardInfoCount").get("cardNumber"))
+    return integer(block(document, "CardInfoCount").get("cardNumber"))
 
 
 def parse_max_records(document: object, name: str) -> int | None:
     """Return the ``maxRecordNum`` of a capabilities document (``UserInfo``, ``CardInfo``)."""
-    return _int(_block(document, name).get("maxRecordNum"))
+    return integer(block(document, name).get("maxRecordNum"))
 
 
 def parse_fingerprints(document: object) -> Capacity | None:
     """Return the fingerprints the card reader holds, out of how many it can hold."""
-    reader = _block(document, "CardReaderCfg")
-    used = _int(reader.get("fingerPrintNum"))
+    reader = block(document, "CardReaderCfg")
+    used = integer(reader.get("fingerPrintNum"))
     if used is None:
         return None
-    return Capacity(used, _int(reader.get("fingerPrintCapacity")))
+    return Capacity(used, integer(reader.get("fingerPrintCapacity")))
 
 
 def parse_events(document: object) -> int | None:
     """Return how many entries the access log holds, from its total search."""
-    return _int(_block(document, "AcsEventTotalNum").get("totalNum"))
+    return integer(block(document, "AcsEventTotalNum").get("totalNum"))
 
 
 def parse_max_events(document: object) -> int | None:
     """Return how many entries the access log can hold (the ``@max`` of ``totalNum``)."""
-    total = _block(document, "AcsEvent").get("totalNum")
-    return _int(total.get("@max")) if isinstance(total, dict) else None
+    total = block(document, "AcsEvent").get("totalNum")
+    return integer(total.get("@max")) if isinstance(total, dict) else None
 
 
 def parse_wired_network(document: object) -> bool | None:
     """Return whether the wired network is connected, as the web page reads the working status."""
-    status = _block(document, "AcsWorkStatus")
+    status = block(document, "AcsWorkStatus")
     interfaces = status.get("InterfaceStatusList")
     if isinstance(interfaces, list) and interfaces:
         # netType 1 is the wired interface
@@ -180,13 +164,13 @@ def parse_wired_network(document: object) -> bool | None:
 
 def parse_hik_connect(document: object) -> bool | None:
     """Return whether the door station is online on Hik-Connect (EZVIZ), from the working status."""
-    status = _block(document, "AcsWorkStatus").get("ezvizStatus")
+    status = block(document, "AcsWorkStatus").get("ezvizStatus")
     return status not in _HIK_CONNECT_OFF if isinstance(status, str) else None
 
 
 def parse_matches(document: object) -> int | None:
     """Return the total a search found (``totalMatches``)."""
-    return _int(_block(document, "SearchTaskResponse").get("totalMatches"))
+    return integer(block(document, "SearchTaskResponse").get("totalMatches"))
 
 
 def _capacity(used: int | None, total: int | None) -> Capacity | None:

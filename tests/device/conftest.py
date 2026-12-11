@@ -24,8 +24,14 @@ if TYPE_CHECKING:
 
 load_dotenv(Path(__file__).parents[2] / ".env")
 
-READ_ONLY_POSTS = ("/ISAPI/ContentMgmt/search", "/ISAPI/ContentMgmt/record/tracks/")
-"""POSTs that only read: a search of recordings, the days that have some."""
+READ_ONLY_POSTS = (
+    "/ISAPI/ContentMgmt/search",
+    "/ISAPI/ContentMgmt/record/tracks/",
+    "/ISAPI/AccessControl/UserInfo/Search",
+    "/ISAPI/AccessControl/CardInfo/Search",
+)
+"""POSTs that only read: a search of recordings, the days that have some, a search of a door
+station's persons and of their cards."""
 
 
 @dataclass(frozen=True, slots=True)

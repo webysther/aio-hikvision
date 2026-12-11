@@ -1,0 +1,12 @@
+{
+	"CallerInfo":	{
+		"buildingNo":	1,
+		"floorNo":	1,
+		"zoneNo":	1,
+		"unitNo":	1,
+		"devNo":	0,
+		"devType":	1,
+		"lockNum":	1,
+		"status":	"idle"
+	}
+}

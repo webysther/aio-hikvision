@@ -1,0 +1,17 @@
+{
+	"CardInfoSearch":	{
+		"searchID":	"probe",
+		"responseStatusStrg":	"OK",
+		"numOfMatches":	2,
+		"totalMatches":	2,
+		"CardInfo":	[{
+				"employeeNo":	"REDACTED-1",
+				"cardNo":	"REDACTED",
+				"cardType":	"normalCard"
+			}, {
+				"employeeNo":	"REDACTED-2",
+				"cardNo":	"REDACTED",
+				"cardType":	"normalCard"
+			}]
+	}
+}

@@ -4,6 +4,38 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [0.2.9] - Unreleased
+
+Thanks to Fabio Pergola (@pergolafabio), whose
+[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) add-on and years of
+findings shared in the Home Assistant forum mapped what Hikvision's door and indoor stations
+answer, and who released it under the MIT license so that its work can live on here. The
+persons, cards, door passwords and caller of this release follow what the add-on reads and
+writes.
+
+### Added
+
+- The persons a door station lets in and their cards, `DoorStation.people` (`People`):
+  `persons()` and `person(employee_no)`, `cards()` (all, or a person's) and `card(card_no)`
+  (whose a card is), each search read a page at a time to its end. A `Person` has their
+  doors, when they may open them (`Validity`, None for at all times), room, floor, call
+  numbers, how many cards, fingerprints and faces, and whether they have a password of their
+  own; the password itself, which the door station gives back in clear, never leaves the
+  library, and names and card numbers stay out of the `repr` of `Person` and `Card`.
+- Writing them, each read back (`VerifyMismatch` naming only the element that did not
+  stick): `set_person()` adds a person or changes one, keeping what it is not asked to change
+  (room, call numbers, their password); `remove_person()` removes a person and their cards;
+  `add_card()`, `remove_card()` and `remove_cards()`. A number or name the door station would
+  not take, no door, or a period that ends before it begins raise `ValueError` before
+  anything is sent. These are the documents the Hikvision-Addons add-on writes; on the door
+  stations measured here they were only read.
+- `DoorStation.read_door_passwords()`: which of its door passwords are set (16 public ones,
+  engineering, arming, duress…), with the name a person gave each and its locks. The door
+  station never gives a password back.
+- `DoorStation.read_caller()`: the device of the call, in the numbering of a building's
+  intercom (building, unit, floor, zone, device number and type), and where the call stands
+  (`CallerInfo`).
+
 ## [0.2.8] - 2026-12-11
 
 ### Fixed
@@ -640,6 +672,8 @@ DS-KD8003-IME1(B), firmware V3.7.1 and V3.7.3 ([findings](docs/DEVICE_FINDINGS.m
 - **`scripts/door_server.py`:** the library as the door's server, from a terminal. Its `facade`
   mode rings until the door gives up; its `hybrid` mode answers and talks in tone bursts.
 
+[0.2.9]: https://github.com/webysther/aio-hikvision/compare/v0.2.8...HEAD
+[0.2.8]: https://github.com/webysther/aio-hikvision/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/webysther/aio-hikvision/compare/v0.2.6...v0.2.7
 [0.2.0]: https://github.com/webysther/aio-hikvision/compare/v0.1.7...v0.2.0
 [0.1.7]: https://github.com/webysther/aio-hikvision/compare/v0.1.6...v0.1.7

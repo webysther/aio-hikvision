@@ -630,5 +630,25 @@
  "/ISAPI/AccessControl/AcsEventTotalNum/capabilities?format=json": {
   "file": "ISAPI_AccessControl_AcsEventTotalNum_capabilities_format_json.json",
   "status": 200
+ },
+ "/ISAPI/VideoIntercom/callerInfo?format=json": {
+  "file": "ISAPI_VideoIntercom_callerInfo_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callerInfo/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_callerInfo_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callSignal/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_callSignal_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/PrivilegePasswordStatus": {
+  "file": "ISAPI_VideoIntercom_PrivilegePasswordStatus.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/PrivilegePasswordCfg/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_PrivilegePasswordCfg_capabilities_format_json.json",
+  "status": 200
  }
 }

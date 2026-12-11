@@ -364,6 +364,10 @@ cards, fingerprints and access log entries, each `Capacity(used, total)`; whethe
 network is connected and it is online on Hik-Connect; and the door stations and indoor
 stations linked to it, `LinkedDevices(online, offline)`. What it does not answer is None.
 
+`door.people` holds the persons it lets in and their cards: read them, add or change a person
+(their doors, and when they may open them), give or take a card. Names, card numbers and
+passwords are personal data: the library never logs them, and gives no password back.
+
 ### Its calls, over SIP
 
 A door station calls over SIP (`pip install "aiohikvision[sip]"`): the library is the
@@ -499,6 +503,11 @@ back what they wrote.
 | `await door.read_inputs()`, `read_outputs()` | What its inputs read and its outputs drive |
 | `await door.read_access_events()` | What its access log tells since the last read: how doors opened, its alarms |
 | `await door.read_overview()` | Its web page's home: persons, cards, fingerprints, log entries (`Capacity`), network, linked devices |
+| `door.people` | The persons it lets in and their cards: `persons()`, `person(no)`, `cards()`, `card(no)` |
+| `door.people.set_person(no, name, doors=, validity=)`, `remove_person(no)` | Adds or changes a person, removes one and their cards (*write*) |
+| `door.people.add_card(no, card)`, `remove_card(card)`, `remove_cards(no)` | A person's cards (*write*) |
+| `await door.read_door_passwords()` | Which of its door passwords are set (never what they are) |
+| `await door.read_caller()` | The device of the call: building, unit, floor, zone, number, type |
 | `await door.read_clock()` | The time it keeps |
 | `await door.read_health()` | Its CPU, and how many clients stream from it |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | The SIP server its VoIP line registers with; points it at yours (*write*) |

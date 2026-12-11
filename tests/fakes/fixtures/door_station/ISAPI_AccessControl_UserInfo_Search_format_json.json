@@ -1,0 +1,55 @@
+{
+	"UserInfoSearch":	{
+		"searchID":	"probe",
+		"responseStatusStrg":	"OK",
+		"numOfMatches":	2,
+		"totalMatches":	2,
+		"UserInfo":	[{
+				"employeeNo":	"REDACTED-1",
+				"name":	"REDACTED",
+				"userType":	"normal",
+				"Valid":	{
+					"enable":	false,
+					"beginTime":	"2025-10-29T00:00:00",
+					"endTime":	"2035-10-29T23:59:59",
+					"timeType":	"local"
+				},
+				"localPassword":	"REDACTED",
+				"doorRight":	"1",
+				"RightPlan":	[],
+				"maxOpenDoorTime":	0,
+				"openDoorTime":	0,
+				"floorNumbers":	[1],
+				"callNumbers":	["1"],
+				"roomNumber":	1,
+				"floorNumber":	1,
+				"numOfFace":	0,
+				"numOfFP":	0,
+				"numOfCard":	1,
+				"localUIRight":	false
+			}, {
+				"employeeNo":	"REDACTED-2",
+				"name":	"REDACTED",
+				"userType":	"normal",
+				"Valid":	{
+					"enable":	false,
+					"beginTime":	"2025-10-29T00:00:00",
+					"endTime":	"2035-10-29T23:59:59",
+					"timeType":	"local"
+				},
+				"localPassword":	"REDACTED",
+				"doorRight":	"1",
+				"RightPlan":	[],
+				"maxOpenDoorTime":	0,
+				"openDoorTime":	0,
+				"floorNumbers":	[1],
+				"callNumbers":	["1"],
+				"roomNumber":	1,
+				"floorNumber":	1,
+				"numOfFace":	0,
+				"numOfFP":	0,
+				"numOfCard":	1,
+				"localUIRight":	false
+			}]
+	}
+}

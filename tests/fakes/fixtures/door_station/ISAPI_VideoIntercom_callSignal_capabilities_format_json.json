@@ -1,0 +1,10 @@
+{
+	"CallSignal":	{
+		"cmdType":	{
+			"@opt":	["request", "cancel", "answer", "reject", "bellTimeout", "hangUp", "deviceOnCall"]
+		},
+		"industryType":	{
+			"@opt":	["builidings", "prison", "medicalTreatment", "broadcasting"]
+		}
+	}
+}

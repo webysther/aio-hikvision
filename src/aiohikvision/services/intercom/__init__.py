@@ -6,6 +6,9 @@ for its indoor station is here, on one authenticated link:
 - what it is (model, serial, firmware), and which doors, inputs, call buttons and speaker it has;
 - opening a door (its lock relay), and holding it open;
 - what its access log tells: how each door opened, and its alarms (``read_access_events``);
+- who it lets in: its persons and their cards (``Intercom.people``: ``People``), and which of
+  its door passwords are set (``read_door_passwords``);
+- the device of a call, in the numbering of a building's intercom (``read_caller``);
 - its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
 - how loaded it is (CPU, open video sessions), and the time it keeps (``read_clock``);
 - its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
@@ -27,16 +30,19 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from aiohikvision.errors import HikvisionError
-from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
+from aiohikvision.services.intercom import caller, door_mode, inputs, outputs, overview, pins, ringback, voip
 from aiohikvision.services.intercom import capabilities as intercom
-from aiohikvision.services.intercom import door_mode, inputs, outputs, overview, ringback, voip
 from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
+from aiohikvision.services.intercom.call_status import (
+    CallStatus as CallStatus,  # re-exported: its public home since 0.1
+)
 from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.outputs import Output, OutputUse
+from aiohikvision.services.intercom.people import People
 from aiohikvision.services.intercom.screen import Screen, SubModule
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from aiohikvision.services.settings import Setting, Settings
@@ -49,7 +55,9 @@ if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.settings import SettingValue
     from aiohikvision.models.system import Clock
+    from aiohikvision.services.intercom.caller import CallerInfo
     from aiohikvision.services.intercom.overview import Limits, Overview
+    from aiohikvision.services.intercom.pins import DoorPassword
     from aiohikvision.services.intercom.ringback import RingbackLimits, RingbackTone
     from aiohikvision.services.intercom.voip import VoipLine
 
@@ -169,20 +177,6 @@ class DoorStationHealth:
     """How many clients stream its video (RTSP or HTTP); each one costs the door station CPU."""
 
 
-@coded(IDLE=1, RINGING=2, ON_CALL=3)
-class CallStatus(CodedEnum):
-    """Where a door station's call stands, as ``/ISAPI/VideoIntercom/callStatus`` says."""
-
-    IDLE = "idle"
-    RINGING = "ringing"
-    ON_CALL = "on_call"
-
-    @classmethod
-    def of(cls, written: str | None) -> CallStatus | None:
-        """Return the status a door station wrote; None for one it did not, or one unknown."""
-        return next((status for status in cls if status.value == written), None)
-
-
 class Intercom:
     """The video intercom of a door station, on the link of its device."""
 
@@ -195,6 +189,8 @@ class Intercom:
         """The pictures its touch screen shows, and the text over them."""
         self.access_log = AccessLog(link)
         """Its access log, which ``read_access_events`` reads on from where it stood."""
+        self.people = People(link)
+        """The persons it lets in and their cards: searched, added, changed and removed."""
         self.info: DoorStationInfo | None = None
         # How many persons, cards and log entries it can hold: read with the first overview
         self._limits: Limits | None = None
@@ -346,6 +342,14 @@ class Intercom:
         """
         frames = await self.access_log.poll()
         return tuple(event for frame in frames if (event := access_event_of(frame)) is not None)
+
+    async def read_door_passwords(self) -> tuple[DoorPassword, ...]:
+        """Read which of its door passwords are set (never what they are); empty when it does not say."""
+        return await pins.read_door_passwords(self.link)
+
+    async def read_caller(self) -> CallerInfo | None:
+        """Read the device of the call, in the numbering of a building's intercom; None if it does not say."""
+        return await caller.read_caller(self.link)
 
     async def read_voip_line(self, line: int = voip.FIRST_LINE) -> VoipLine | None:
         """Read a VoIP line (the first is the one its web page shows); None without standard SIP."""

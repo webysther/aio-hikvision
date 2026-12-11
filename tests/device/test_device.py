@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from aiohikvision import AudioChunk, AudioConfig, DecoderConfig, StreamKind, VideoChunk
+from aiohikvision.services.intercom import overview
 
 if TYPE_CHECKING:
     import aiohikvision
@@ -97,6 +98,31 @@ async def test_its_door_station(hik: aiohikvision.Hikvision) -> None:
         f"\ndoors {door.info.doors}, {health}, {len(settings)} settings ({len(values)} read), call {status}"
     )
     assert values
+
+
+async def test_who_its_door_station_lets_in(hik: aiohikvision.Hikvision) -> None:
+    """Its persons, their cards, which door passwords are set and the caller, only counted.
+
+    Names, card numbers and passwords are personal data: nothing of them is printed.
+    """
+    door = hik.door_station
+    if door is None:
+        pytest.skip("not a door station")
+    persons = await door.people.persons()
+    cards = await door.people.cards()
+    passwords = await door.read_door_passwords()
+    caller = await door.read_caller()
+    counted_persons = overview.parse_persons(await door.link.read_json(overview.PERSONS_PATH, optional=True))
+    counted_cards = overview.parse_cards(await door.link.read_json(overview.CARDS_PATH, optional=True))
+    print(
+        f"\n{len(persons)} persons, {len(cards)} cards, "
+        f"{sum(p.configured for p in passwords)} of {len(passwords)} door passwords set, "
+        f"caller {caller.status if caller else None}"
+    )
+    # The searches find what the door station counts
+    assert counted_persons in (None, len(persons))
+    assert counted_cards in (None, len(cards))
+    assert {card.employee_no for card in cards} <= {person.employee_no for person in persons}
 
 
 async def test_the_report_is_anonymous(hik: aiohikvision.Hikvision, account: Account) -> None:

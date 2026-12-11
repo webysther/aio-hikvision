@@ -24,7 +24,7 @@ the library, and how the project could do the same with aiohikvision.
 
 | Project | License | Constraint |
 |---|---|---|
-| pergolafabio/Hikvision-Addons | none at the root; bundles the proprietary Hikvision SDK (`hikvision-doorbell/lib-amd64`, `lib-aarch64`) and its manuals; `hikvision-doorbell/examples/hikcli-main` alone is Apache-2.0 | facts only |
+| pergolafabio/Hikvision-Addons | MIT since 2026-12-11, except what its README's License section lists: the bundled proprietary Hikvision SDK (`hikvision-doorbell/lib-amd64`, `lib-aarch64`) and its manuals, `hikvision-doorbell/examples/hikcli-main` (Apache-2.0) and the Hik-Connect logo | MIT code may be adapted; SDK: facts only |
 | arturzx/sip-indoor-station | none | facts only |
 | arturzx/sip-indoor-station-integration | none | facts only |
 | arturzx/sip-indoor-station-card | none (`"license": "MIT"` in `package.json` only, no license text) | facts only |
@@ -48,7 +48,7 @@ the library, and how the project could do the same with aiohikvision.
 | Does | MQTT add-on for door and indoor stations: SDK login on port 8000 for rings, door events and talk-back; ISAPI tunnelled through the SDK (`NET_DVR_STDXMLConfig`) for the rest | — |
 | Call status | `GET /ISAPI/VideoIntercom/callStatus?format=json`, polled (`hikvision-doorbell/src/mqtt.py:261`) | `DoorStation.call_status()` |
 | Call commands | `PUT /ISAPI/VideoIntercom/callSignal?format=json` `{"CallSignal":{"cmdType":"answer"\|"reject"\|"hangUp"}}`, SDK fallback on SDK error 23 (`hikvision-doorbell/src/mqtt_input.py:601-664`) | not covered: a no-op on doors (notes, "Do not") |
-| Caller | `GET /ISAPI/VideoIntercom/callerInfo?format=json` (`hikvision-doorbell/src/mqtt_input.py:673`) | not yet (notes P3) |
+| Caller | `GET /ISAPI/VideoIntercom/callerInfo?format=json` (`hikvision-doorbell/src/mqtt_input.py:673`) | `DoorStation.read_caller()` (0.2.9): `CallerInfo` |
 | Open a door | `PUT /ISAPI/AccessControl/RemoteControl/door/{n}` `<cmd>open</cmd>`, after the SDK's `NET_DVR_RemoteControl` (`hikvision-doorbell/src/doorbell.py:167-196`) | `DoorStation.open_door()` |
 | Door count | user option, SDK ability `IOOutNo@max`, `IO/outputs` count, `RemoteControl/door/capabilities` `doorNo@max`, `deviceInfo` `electroLockNum` (`hikvision-doorbell/src/doorbell.py:1000-1053`) | `DoorStationInfo.doors`: the doors the remote control lists, else one per lock of `electroLockNum` (`Identity.locks`); `DoorStationInfo.locks`; `DoorStation.read_outputs()` |
 | Volumes | `GET/PUT /ISAPI/System/Audio/AudioOut/channels/1` `volume`, `talkVolume`; mute = volume 0 (`hikvision-doorbell/src/doorbell.py:1138-1197`) | `DoorStation.read_settings()`: `output_volume`, `talk_volume`, `input_volume` |
@@ -58,7 +58,8 @@ the library, and how the project could do the same with aiohikvision.
 | Relay | `PUT /ISAPI/System/IO/outputs/{n}/trigger` `outputState` high/low (`doorbell/ISAPI.md:20-21`) | `Hikvision.set_output(port, on=)`, the ports of `Hikvision.ports`; not on `DoorStation` |
 | Button backlight | `GET/PUT /ISAPI/VideoIntercom/SubModuleBacklight?format=json` (`doorbell/ISAPI.md:22-24`, `hikvision-doorbell/src/mqtt_input.py:814`) | the `button_backlight` setting of `DoorStation.read_settings()` (always on, off, automatic, custom) |
 | Indoor station | `PUT /ISAPI/SecurityCP/control/outputs/{n}?format=json` `{"OutputsCtrl":{"switch":"open"\|"close"}}` (`hikvision-doorbell/src/doorbell.py:136-164`); `POST /ISAPI/SecurityCP/status/outputStatus?format=json` (`doorbell/ISAPI.md:13`); `GET/PUT /ISAPI/VideoIntercom/scene/nowMode` (`hikvision-doorbell/src/mqtt_input.py:264`, `831-874`); `GET/PUT /ISAPI/SecurityCP/AlarmControlByPhone` (`hikvision-doorbell/src/mqtt_input.py:305`, `887-902`) | not yet |
-| Users and cards | `POST /ISAPI/AccessControl/UserInfo/Search?format=json`, `CardInfo/Search` (`hikvision-doorbell/src/doorbell.py:1114`, `1130`) | how many: `DoorStation.read_overview()` (`persons`, `cards`, `fingerprints`, each a `Capacity`); the records themselves: not yet |
+| Users and cards | `POST /ISAPI/AccessControl/UserInfo/Search?format=json`, `CardInfo/Search` (`hikvision-doorbell/src/doorbell.py:1114`, `1130`); `UserInfo/SetUp`, `UserInfo/Delete`, `CardInfo/Record`, `CardInfo/Delete` (`hikvision-doorbell/src/user_management.py:827-952`) | how many: `DoorStation.read_overview()`; the records (0.2.9): `DoorStation.people` (`persons()`, `person()`, `cards()`, `card()`, `set_person()`, `remove_person()`, `add_card()`, `remove_card()`, `remove_cards()`) |
+| Door passwords | `GET /ISAPI/VideoIntercom/PrivilegePasswordStatus`; `PUT /ISAPI/VideoIntercom/PrivilegePasswordCfg?format=json` with `passwordType` public N as N + 5 (`hikvision-doorbell/src/user_management.py:584-787`) | which are set (0.2.9): `DoorStation.read_door_passwords()`; writing them: not yet (a DS-KD8003 lists types 5, 6, 7 and 9 to 21, not matched to the names yet) |
 | Rings, door events, talk | SDK alarm channel (`COMM_ALARM_VIDEO_INTERCOM`, `COMM_ALARM_ACS`: `hikvision-doorbell/src/event.py:197-207`) and SDK voice talk | rings: `CallServer` (SIP); door events: `DoorStation.read_access_events()`; talk: `DoorStation.talk()` outside a call, `Call.push()` in one |
 | SIP (Asterisk as an indoor extension) | REGISTER to the indoor station's SIP server on UDP 5065, digest MD5, a `<regXML>` body (`asterisk/asterisk.as.indoor.md:39-64`, `asterisk/hikvision_register.py:69-76`, `190-208`) | not yet (`<regXML>`: notes P3) |
 | SIP (to ring an indoor station) | commented-out INVITE with `a=doorFloor:0`, `a=responseType:0`, `a=doorType:1`, `a=isSpecialType:0` in the SDP (`hikvision-doorbell/src/doorbell.py:794-838`, inside a `'''` block) | not yet |
@@ -252,7 +253,7 @@ measured by aiohikvision. Each item ends with where it stands in 0.2.7: *Done*, 
 10. **More of `deviceInfo`:** `subDeviceType` (`villaDoorStation`) (schmidt-gabriel
     `docs/protocol.md:18`, `custom_components/hikvision_intercom/isapi/models.py:93`, MIT),
     `electroLockNum` (locks) and `alarmOutNum` (relays of an indoor station) (Hikvision-Addons
-    `hikvision-doorbell/src/doorbell.py:1040-1050`, `1073-1081`, facts only). *Fit:* parser fields
+    `hikvision-doorbell/src/doorbell.py:1040-1050`, `1073-1081`, MIT). *Fit:* parser fields
     of `Identity`; `electroLockNum` as a fallback for `DoorStationInfo.doors` when the
     remote-control capabilities are missing. *Done:* `Identity.sub_type`, `Identity.locks` (the
     fallback of `DoorStationInfo.doors`) and `Identity.outputs`.
@@ -282,13 +283,13 @@ measured by aiohikvision. Each item ends with where it stands in 0.2.7: *Done*, 
     `max_ring_time` and `message_time` settings.
 15. **Button backlight of a door station:** `/ISAPI/VideoIntercom/SubModuleBacklight?format=json`,
     `backlightMode` `auto`/`custom`, `customBacklightTime` `beginTime`/`endTime`, `hostSyncEnabled`
-    (Hikvision-Addons `doorbell/ISAPI.md:22-24`, facts only). *Done:* the `button_backlight`
+    (Hikvision-Addons `doorbell/ISAPI.md:22-24`, MIT). *Done:* the `button_backlight`
     setting, offered when its capabilities answer.
 16. **Indoor-station ISAPI:** scene `nowMode` (`atHome`, `goOut`, `goToBed`, `custom`),
     `AlarmControlByPhone` `commandType` (`setupAlarm`, `closeAlarm`), relays through
     `SecurityCP/control/outputs` and `outputStatus` (Hikvision-Addons
     `hikvision-doorbell/src/mqtt_input.py:264-305`, `831-902`,
-    `hikvision-doorbell/src/doorbell.py:136-164`, facts only). Its docs say indoor stations do not
+    `hikvision-doorbell/src/doorbell.py:136-164`, MIT). Its docs say indoor stations do not
     open port 80 (`doorbell/DOCS.md:143`). *Fit:* only if indoor stations with HTTP ISAPI turn up.
     *Open.*
 17. **Devices without HTTP ISAPI:** the 2-wire DS-KIS701-class kit has ports 80/443 closed and port
@@ -300,12 +301,12 @@ measured by aiohikvision. Each item ends with where it stands in 0.2.7: *Done*, 
     optional), REGISTER with `Content-Type: text/xml` and a `<regXML>` body (`regDevName`,
     `regDevSerial`, `regDevMacAddr`), Expires 900, the extension's user an 11-digit number ending in
     its index (Hikvision-Addons `asterisk/asterisk.as.indoor.md:39-64`,
-    `asterisk/hikvision_register.py:69-76`, `190-208`, facts only). The door's call is forwarded to
+    `asterisk/hikvision_register.py:69-76`, `190-208`, MIT). The door's call is forwarded to
     the extension without video. *Fit:* a possible "extension of an indoor station" mode, next to
     the door's own VoIP line. *Open.*
 19. **Hikvision SDP attributes of a call to an indoor station:** `a=doorFloor`, `a=responseType`,
     `a=doorType`, `a=isSpecialType` (Hikvision-Addons `hikvision-doorbell/src/doorbell.py:794-838`,
-    commented-out code, unverified, facts only). *Fit:* names to look for in the door's INVITE
+    commented-out code, unverified, MIT). *Fit:* names to look for in the door's INVITE
     (notes P2#9). *Open.*
 20. **httpHosts details:** one slot, URL at most 128 characters, an empty `<url>` refused with 400
     `badXmlFormat`, DELETE to unconfigure, then GET answers 400 `badParameters` (schmidt-gabriel
@@ -322,7 +323,7 @@ measured by aiohikvision. Each item ends with where it stands in 0.2.7: *Done*, 
     `internal/hikvision/stream_writer.go:167-171`, Apache-2.0); `TwoWayAudio.send()` assumes a
     real-time source. *Done:* `TwoWayAudio.play(sound)` sends 20 ms frames on an absolute clock.
 23. **Snapshot query parameters** `snapShotImageType=JPEG` and `imageQuality=best` (Hikvision-Addons
-    `hikvision-doorbell/src/doorbell.py:316`, facts only). *Fit:* optional arguments of
+    `hikvision-doorbell/src/doorbell.py:316`, MIT). *Fit:* optional arguments of
     `Streaming.snapshot()`, if a device needs them. *Open.*
 
 ## 3. Using aiohikvision instead
