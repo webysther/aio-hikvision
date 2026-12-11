@@ -116,7 +116,8 @@ class Setting:
     """A setting a device offers on a channel: which one, and its choices or range.
 
     ``key`` is one of ``BY_KEY``; the channel is a camera, or the number of a door. Values are
-    typed: a switch is a ``bool``, a number an ``int``, a choice one of its options (``str``).
+    typed: a switch is a ``bool``, a number an ``int``, a choice one of its options and a text
+    a ``str`` (written without the spaces around it, its length within the range).
     """
 
     key: str
@@ -162,6 +163,17 @@ class Setting:
                 msg = f"{self.key} goes from {low} to {high}, not {value}"
                 raise ValueError(msg)
             return str(value)
+        if kind is SettingKind.TEXT:
+            if not isinstance(value, str):
+                msg = f"{self.key} is a text, not {value!r}"
+                raise ValueError(msg)
+            # The device keeps a name without the spaces around it, and reads it back so
+            text = value.strip()
+            low, high = capability.minimum, capability.maximum
+            if (low is not None and len(text) < low) or (high is not None and len(text) > high):
+                msg = f"{self.key} is {low} to {high} characters long, not {len(text)}"
+                raise ValueError(msg)
+            return text
         if not isinstance(value, str) or (capability.options and value not in capability.options):
             msg = f"{self.key} is one of {', '.join(capability.options)}, not {value!r}"
             raise ValueError(msg)

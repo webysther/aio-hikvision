@@ -10,6 +10,7 @@ writes a resource the library has no service for.
 
 from __future__ import annotations
 
+import html
 import json
 from typing import Any, Final
 
@@ -81,7 +82,9 @@ async def patch_and_verify(
 
     check = RawDocument((await link.call("GET", target)).text)
     for element, value in edits.items():
-        actual = check.get(element)
+        # The document holds the text escaped (a door named "Gate &amp; garden")
+        raw = check.get(element)
+        actual = html.unescape(raw) if raw is not None else None
         if actual is not None and not reads_back_as(actual, value):
             shown = actual if element.lower() in SHOWN_ON_MISMATCH else None
             raise VerifyMismatch(

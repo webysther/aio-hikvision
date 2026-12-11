@@ -10,6 +10,7 @@ from aiohikvision.behaviours.rules import Source
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.io import PortKind
+from aiohikvision.models.settings import SettingKind
 from aiohikvision.models.streaming import AudioCodec, StreamKind, VideoCodec
 from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.services.intercom import CallStatus
@@ -38,6 +39,7 @@ RELEASED = {
     Kind: {"CAMERA": 1, "RECORDER": 2, "DOOR_STATION": 3, "OTHER": 4},
     VideoCodec: {"H264": 1, "H265": 2, "MJPEG": 3, "OTHER": 4},
     PortKind: {"INPUT": 1, "OUTPUT": 2},
+    SettingKind: {"SELECT": 1, "NUMBER": 2, "SWITCH": 3, "TEXT": 4},
     CallStatus: {"IDLE": 1, "RINGING": 2, "ON_CALL": 3},
     DoorEvent: {
         "UNLOCKED": 1,

@@ -2,7 +2,7 @@
 
 A setting is known by its key (``brightness``, ``door_open_duration``…), which callers keep:
 the integration's entities are named after it. Its kind says how it is shown and written: a
-choice among options, a number in a range, or a switch.
+choice among options, a number in a range, a switch, or a text of a length in a range.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from aiohikvision.models._coded import CodedEnum, coded
 
 
-@coded(SELECT=1, NUMBER=2, SWITCH=3)
+@coded(SELECT=1, NUMBER=2, SWITCH=3, TEXT=4)
 class SettingKind(CodedEnum):
     """How a setting is shown and written."""
 
@@ -22,6 +22,8 @@ class SettingKind(CodedEnum):
     """A whole number between the device's minimum and maximum."""
     SWITCH = "switch"
     """On or off."""
+    TEXT = "text"
+    """A text whose length is between the device's minimum and maximum (a door's name)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,7 +44,10 @@ class SettingSpec:
 
 @dataclass(frozen=True, slots=True)
 class SettingCapability:
-    """What a device supports of one setting: its options, or its range."""
+    """What a device supports of one setting: its options, or its range.
+
+    The range of a text is that of its length.
+    """
 
     key: str
     options: tuple[str, ...] = ()

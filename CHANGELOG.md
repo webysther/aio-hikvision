@@ -4,6 +4,25 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [0.2.7] - Unreleased
+
+### Added
+
+- The name of each door of a door station as a setting, `door_name` (its `doorName`, "Door1"
+  and "Door2" from the factory), offered by `DoorStation.read_settings()` beside the open
+  time and written the same way, read back. Its length is the one the door's capabilities
+  give: 1 to 32 characters on a DS-KD8003 (V3.7.3), and so when they give none.
+  `DoorStationInfo.door_names` still holds the names read on connecting.
+- `SettingKind.TEXT`: a setting that is a text, whose capability's `minimum` and `maximum`
+  are its length. `Setting.written` takes a `str` and writes it without the spaces around
+  it; one shorter or longer raises `ValueError`, and nothing is sent.
+
+### Fixed
+
+- `patch_and_verify` reads back a value holding `&`, `<`, `>` or quotes as it was written:
+  it compared the escaped text of the document, so it raised `VerifyMismatch` although the
+  device kept the value.
+
 ## [0.2.6] - 2026-12-07
 
 ### Added
@@ -601,6 +620,7 @@ DS-KD8003-IME1(B), firmware V3.7.1 and V3.7.3 ([findings](docs/DEVICE_FINDINGS.m
 - **`scripts/door_server.py`:** the library as the door's server, from a terminal. Its `facade`
   mode rings until the door gives up; its `hybrid` mode answers and talks in tone bursts.
 
+[0.2.7]: https://github.com/webysther/aio-hikvision/compare/v0.2.6...v0.2.7
 [0.2.0]: https://github.com/webysther/aio-hikvision/compare/v0.1.7...v0.2.0
 [0.1.7]: https://github.com/webysther/aio-hikvision/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/webysther/aio-hikvision/compare/v0.1.5...v0.1.6

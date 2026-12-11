@@ -421,6 +421,9 @@ async def test_the_settings_it_offers(serve, session) -> None:
     # How long each door stays open: its doors have no capabilities, so the guide's range
     assert offered[("open_time", "1")] == SettingCapability("open_time", minimum=1, maximum=255)
     assert ("open_time", "2") in offered
+    # The name of each door, of the length its capabilities say (32 on a DS-KD8003)
+    assert offered[("door_name", "1")] == SettingCapability("door_name", minimum=1, maximum=32)
+    assert ("door_name", "2") in offered
     # What it says when a door opens
     assert offered[("door_voice_prompt", "1")] == SettingCapability("door_voice_prompt")
     assert offered[("door_voice_prompt_type", "1")].options == ("long", "short", "doorIsOpen")
@@ -439,6 +442,8 @@ async def test_the_values_of_its_settings(serve, session) -> None:
     assert values[("input_volume", "1")].value == "7"
     assert values[("open_time", "1")] == SettingValue("openDuration", "1")
     assert values[("open_time", "2")].value == "7"
+    assert values[("door_name", "1")] == SettingValue("doorName", "Door1")
+    assert values[("door_name", "2")].value == "Door2"
     assert values[("door_voice_prompt", "1")] == SettingValue("openDoorVoicePromptEnabled", "true")
     assert values[("door_voice_prompt_type", "1")].value == "doorIsOpen"
     # A setting whose document does not answer is left out
@@ -460,6 +465,12 @@ async def test_changing_its_settings(serve, session) -> None:
     await door.write_setting(settings[("open_time", "2")], 10)
     assert device.writes[-1][1] == "/ISAPI/AccessControl/Door/param/2"
     assert "<openDuration>10</openDuration>" in device.writes[-1][2]
+    # A door's name, without the spaces around it, escaped in the document
+    await door.write_setting(settings[("door_name", "1")], " Gate & garden ")
+    method, path, body = device.writes[-1]
+    assert (method, path) == ("PUT", "/ISAPI/AccessControl/Door/param/1")
+    assert "<doorName>Gate &amp; garden</doorName>" in body
+    assert "<openDuration>1</openDuration>" in body
     await door.write_setting(settings[("door_voice_prompt", "1")], False)
     method, path, body = device.writes[-1]
     assert path == "/ISAPI/AccessControl/AcsCfg?format=json"
@@ -485,6 +496,10 @@ async def test_a_value_the_device_does_not_take_is_not_sent(serve, session) -> N
         (("door_voice_prompt", "1"), "false"),
         (("door_voice_prompt_type", "1"), "loud"),
         (("door_voice_prompt_type", "1"), 3),
+        (("door_name", "1"), ""),
+        (("door_name", "1"), "   "),
+        (("door_name", "1"), "x" * 33),
+        (("door_name", "1"), 1),
     ):
         with pytest.raises(ValueError, match=ref[0]):
             await door.write_setting(settings[ref], wrong)
@@ -511,6 +526,14 @@ def test_a_setting_knows_how_it_is_read() -> None:
     )
     assert choice.read(SettingValue("openDoorVoicePromptType", "short")) == "short"
     assert choice.written("doorIsOpen") == "doorIsOpen"
+    name = Setting("door_name", "1", SettingCapability("door_name", minimum=1, maximum=32))
+    assert name.spec.kind is SettingKind.TEXT
+    assert name.spec.source == "door"
+    assert name.read(SettingValue("doorName", "Gate")) == "Gate"
+    assert name.written(" Gate ") == "Gate"
+    assert name.written("x" * 32) == "x" * 32
+    unbounded = Setting("door_name", "1", SettingCapability("door_name"))
+    assert unbounded.written("") == ""
 
 
 def test_volumes_and_doors_a_device_does_not_describe() -> None:
@@ -540,6 +563,16 @@ def test_volumes_and_doors_a_device_does_not_describe() -> None:
     assert doors.parse_capabilities(param, upside_down)["open_time"].minimum == 1
     assert doors.parse_values(param, {"name"}) == {}
     assert doors.parse_values(parse("<DoorParam/>")) == {}
+    # A name without a range in the capabilities takes the length a DS-KD8003 takes
+    named = parse("<DoorParam><doorName>Gate</doorName></DoorParam>")
+    assert doors.parse_capabilities(named, None) == {
+        "door_name": SettingCapability("door_name", minimum=1, maximum=32)
+    }
+    lengths = parse("<DoorParam><doorName min='1' max='16'/></DoorParam>")
+    assert doors.parse_capabilities(named, lengths)["door_name"].maximum == 16
+    assert doors.parse_values(named, {"door_name"}) == {"door_name": SettingValue("doorName", "Gate")}
+    assert doors.parse_values(named, {"open_time"}) == {}
+    assert doors.parse_values(None) == {}
 
     assert access.parse_capabilities(None) == {}
     assert access.parse_capabilities({"AcsCfg": {"openDoorVoicePromptType": {"@opt": ["long"]}}}) == {}
@@ -583,6 +616,7 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
     assert adjust.BY_KEY["talk_time"].source == "calls"
     assert adjust.BY_KEY["voip_ring_time"].source == "priority"
     assert adjust.BY_KEY["open_time"].source == "door"
+    assert adjust.BY_KEY["door_name"].source == "door"
     assert adjust.source_of("door") is adjust.DOOR_STATION_SOURCES["door"]
 
 
