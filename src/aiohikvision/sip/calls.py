@@ -484,8 +484,16 @@ class CallServer:
         return call
 
     def _on_invite(self, incoming: IncomingCall) -> None:
-        """Ring a new call (180), or answer busy (486) to a door already in a call."""
+        """Ring a new call (180), or answer busy (486) to a door already in a call.
+
+        An INVITE of a call that has not ended is the door sending it again, because our answer
+        was lost on the way (UDP): the call stays the one it was, and it hears its 180 again.
+        """
         door = incoming.source_addr[0]
+        known = self.calls.get(incoming.call_id)
+        if known is not None and known.state is not CallState.ENDED and known._incoming is not None:  # noqa: SLF001
+            self._repeated_invite(known, known._incoming)  # noqa: SLF001
+            return
         if self.current(door) is not None:
             _LOGGER.info("Door station %s called again during a call: busy", door)
             incoming.reject(486)
@@ -502,6 +510,20 @@ class CallServer:
         incoming.ringing()
         _LOGGER.info("Door station %s calls %s", door, call.callee)
         self._notify(call)
+
+    def _repeated_invite(self, call: Call, original: IncomingCall) -> None:
+        """Keep a call on its first INVITE when the door sends that INVITE again.
+
+        aiosipua takes every INVITE of a dialog not yet confirmed for a new call, and files the
+        new one under the Call-ID in place of the first: the ACK, BYE and CANCEL that follow
+        would then reach a call we never answered. The first goes back in its place, and the
+        door hears again what it last heard: 180 while it rings (an answered call's 200 is
+        resent by aiosipua until the ACK comes).
+        """
+        self._uas._calls[call.id] = original  # noqa: SLF001
+        _LOGGER.debug("Door station %s sent the INVITE of call %s again", call.door, call.id)
+        if call.state is CallState.RINGING:
+            original.ringing()
 
     def _on_cancel(self, request: SipRequest, _addr: tuple[str, int]) -> None:
         """End a ringing call the door stopped ringing."""

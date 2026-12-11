@@ -4,6 +4,26 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Fixed
+
+- `CallServer` takes an INVITE that a door station sends again, when our answer to it was
+  lost on the way (UDP), for the call it already is: a ringing call hears its 180 again and
+  stays the same call. It took it for a second call of the same door and refused it with
+  486, and aiosipua's later ACK, BYE and CANCEL of that call reached the refused INVITE.
+
+### Changed
+
+- `DoorStation.call_status()` says what it cannot tell: `ON_CALL` is not "answered" (an
+  unanswered ring becomes a call while the visitor leaves a message), and a door can stay
+  `IDLE` while it rings an indoor station; SIP (`CallServer`) tells both.
+- The guide for the intercom projects (`docs/migration/intercom-projects.md`) is up to date
+  with 0.2.7: what each project relies on that the library now has (reboot, call buttons,
+  button backlight, door modes, call times, the counts of persons and cards, the identity's
+  locks and sub type, notification hosts), where each finding stands, and examples that
+  start from `aiohikvision.connect()` and `hik.door_station`, checked by mypy.
+
 ## [0.2.7] - 2026-12-11
 
 ### Added

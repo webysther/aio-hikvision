@@ -47,8 +47,8 @@ rtsp = ["av>=19"]
 video = ["aiohikvision[rtp,rtsp]", "aiortc==1.17.0"]
 sip = [
   "aiohikvision[rtp]",
-  # The library reaches into two private parts of aiosipua 0.7 (the method table of the
-  # UAS and the dispatch of the UDP transport), so the version is pinned
+  # The library reaches into three private parts of aiosipua 0.7 (the method table of the
+  # UAS, its table of calls and the dispatch of the UDP transport), so the version is pinned
   "aiosipua==0.7.1",
 ]
 crypto = ["aiohikvision[isapi]", "cryptography>=42"]

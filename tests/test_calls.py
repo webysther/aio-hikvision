@@ -157,6 +157,38 @@ async def test_ring_answer_talk_hang_up(server: Server, door: FakeDoorStation) -
     ]
 
 
+async def test_a_repeated_invite_rings_the_same_call(server: Server, door: FakeDoorStation) -> None:
+    """An INVITE the door sends again (its answer lost on the way) is the same call: 180, not 486."""
+    fake = door.call("REDACTED")
+    await asyncio.wait_for(fake.ringing.wait(), 2)
+    call = server.call()
+    fake.ringing.clear()
+
+    door.resend(fake)
+    await asyncio.wait_for(fake.ringing.wait(), 2)
+    assert server.calls.current(HOST) is call
+    assert call.state is CallState.RINGING
+
+    await server.calls.answer(call.id)
+    await fake.answered()
+    original = call._incoming
+    assert original is not None
+    original.ringing = Mock()  # type: ignore[method-assign]  # to see that nothing rings again
+
+    # Sent again before our ACK came: still the call we answered, its 200 resent by aiosipua
+    server.calls._on_invite(Mock(call_id=call.id, source_addr=(HOST, door.port)))
+    assert server.calls._uas._calls[call.id] is original
+    original.ringing.assert_not_called()
+
+    await server.calls.hangup(call.id)
+    await asyncio.wait_for(fake.ended.wait(), 2)
+    assert [state for _, state, _ in server.changes] == [
+        CallState.RINGING,
+        CallState.ANSWERED,
+        CallState.ENDED,
+    ]
+
+
 async def test_the_door_hangs_up(server: Server, door: FakeDoorStation) -> None:
     """The visitor, or the door's talk time, ends the call."""
     fake = door.call("REDACTED")

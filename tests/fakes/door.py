@@ -239,6 +239,10 @@ class FakeDoorStation:
         self.calls[fake.id] = fake
         return fake
 
+    def resend(self, fake: FakeCall) -> None:
+        """Send a call's INVITE again, as the door does when no answer to it arrives in time."""
+        self.transport.send(fake.call.invite, self.server)
+
     def lock_message(self, locks: int = 1) -> None:
         """Send the out-of-dialog MESSAGE that follows its ACK, to its own number."""
         body = f"<locknumXML>\n<lockNum>{locks}</lockNum>\n</locknumXML>\n"

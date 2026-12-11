@@ -398,7 +398,14 @@ class Intercom:
         await ringback.remove_tone(self.link)
 
     async def call_status(self) -> CallStatus | None:
-        """Return whether the door station is idle, ringing or in a call; None if it does not say."""
+        """Return whether the door station is idle, ringing or in a call; None if it does not say.
+
+        ``ON_CALL`` is not "answered": a ring nobody answers turns into a call while the visitor
+        leaves a message (a DS-KB8113-IME1(B), V2.2.60, reportedly rings 31 s, then is on a call
+        31 s more), so only how long it rang tells an answer from a miss. And it can stay
+        ``IDLE`` while the door rings an indoor station (reported on a DS-KV6113). To know that
+        the door rings, and whether a call was answered, be its SIP server (``CallServer``).
+        """
         return CallStatus.of(await intercom.read_call_status(self.link))
 
     @property
