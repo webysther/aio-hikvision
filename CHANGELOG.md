@@ -4,6 +4,17 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Fixed
+
+- `ensure_center` adds the center linkage to a trigger whose notification list has a namespace
+  prefix (`<hik:EventTriggerNotificationList>`) or is an empty element written with a space
+  or attributes (`<EventTriggerNotificationList />`): it said no change was needed and added
+  none. The entry takes the list's prefix, so it lands in its namespace.
+- `AccessLog.poll` and `AccessLog.latest` no longer search one page more than they read once
+  they reach `MAX_PAGES`: a poll of a long backlog made 11 searches for 10 pages.
+
 ## [0.2.10] - 2026-12-11
 
 ### Added
@@ -694,7 +705,8 @@ DS-KD8003-IME1(B), firmware V3.7.1 and V3.7.3 ([findings](docs/DEVICE_FINDINGS.m
 - **`scripts/door_server.py`:** the library as the door's server, from a terminal. Its `facade`
   mode rings until the door gives up; its `hybrid` mode answers and talks in tone bursts.
 
-[Unreleased]: https://github.com/webysther/aio-hikvision/compare/v0.2.9...HEAD
+[Unreleased]: https://github.com/webysther/aio-hikvision/compare/v0.2.10...HEAD
+[0.2.10]: https://github.com/webysther/aio-hikvision/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/webysther/aio-hikvision/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/webysther/aio-hikvision/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/webysther/aio-hikvision/compare/v0.2.6...v0.2.7

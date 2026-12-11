@@ -2,21 +2,33 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from aiohikvision.isapi.wire.link import IsapiLink
-from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
+from aiohikvision.isapi.wire.xmlview import XmlNode, parse
 from aiohikvision.parsers.ids import seg, token_id
 from aiohikvision.parsers.vocabulary import Kind, canonical
 from aiohikvision.services.write import VerifyMismatch
 
 LIST_PATH = "/ISAPI/Event/triggers"
-_CENTER_ENTRY = (
-    "<EventTriggerNotification><id>center</id>"
-    "<notificationMethod>center</notificationMethod>"
-    "<notificationRecurrence>beginning</notificationRecurrence>"
-    "</EventTriggerNotification>"
+# The notification list as a firmware may write it: with a namespace prefix (``hik:``), in any
+# case, its closing tag or an empty element (``<EventTriggerNotificationList />``, attributes too)
+_PREFIX = r"(?P<prefix>[^\s<>/:]+:)?"
+_LIST_CLOSE = re.compile(rf"</{_PREFIX}EventTriggerNotificationList\s*>", re.IGNORECASE)
+_LIST_EMPTY = re.compile(
+    rf"<{_PREFIX}(?P<name>EventTriggerNotificationList)(?P<attrs>\s+[^\s/>][^>]*?)?\s*/>", re.IGNORECASE
 )
+
+
+def _center_entry(prefix: str) -> str:
+    """The center notification, its elements in the list's namespace prefix (none: ``""``)."""
+    return (
+        f"<{prefix}EventTriggerNotification><{prefix}id>center</{prefix}id>"
+        f"<{prefix}notificationMethod>center</{prefix}notificationMethod>"
+        f"<{prefix}notificationRecurrence>beginning</{prefix}notificationRecurrence>"
+        f"</{prefix}EventTriggerNotification>"
+    )
 
 
 @dataclass(slots=True)
@@ -65,26 +77,30 @@ def parse_triggers(document: XmlNode | None) -> list[TriggerLink]:
 
 
 def add_center(document_text: str) -> str | None:
-    """Return the trigger document with a center notification added, or None if present."""
-    if parse(document_text).first("EventTriggerNotificationList") is None:
-        return None
+    """Return the trigger document with a center notification added, or None if present.
+
+    None too when the trigger has no notification list to add it to. The document is edited as
+    text, so the rest of it reaches the device as it came.
+    """
     if any((m.value or "").lower() == "center" for m in parse(document_text).walk("notificationMethod")):
         return None
-    raw = RawDocument(document_text)
-    lower = raw.text.lower()
-    close = lower.rfind("</eventtriggernotificationlist>")
-    if close != -1:
-        return raw.text[:close] + _CENTER_ENTRY + raw.text[close:]
-    empty = lower.rfind("<eventtriggernotificationlist/>")
-    if empty == -1:
+    closes = list(_LIST_CLOSE.finditer(document_text))
+    if closes:
+        close = closes[-1]
+        entry = _center_entry(close["prefix"] or "")
+        return document_text[: close.start()] + entry + document_text[close.start() :]
+    empties = list(_LIST_EMPTY.finditer(document_text))
+    if not empties:
         return None
-    end = empty + len("<EventTriggerNotificationList/>")
+    empty = empties[-1]
+    prefix = empty["prefix"] or ""
+    name = prefix + empty["name"]
     return (
-        raw.text[:empty]
-        + "<EventTriggerNotificationList>"
-        + _CENTER_ENTRY
-        + "</EventTriggerNotificationList>"
-        + raw.text[end:]
+        document_text[: empty.start()]
+        + f"<{name}{empty['attrs'] or ''}>"
+        + _center_entry(prefix)
+        + f"</{name}>"
+        + document_text[empty.end() :]
     )
 
 

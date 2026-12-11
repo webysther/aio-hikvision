@@ -444,13 +444,15 @@ async def test_a_poll_reads_no_more_than_its_pages() -> None:
     link = FakeLink(log)
     access = acslog.AccessLog(link)
     await access.poll()
+    before = len(link.searches)
 
     log.extend(_entry(n) for n in range(2, 402))  # 400 entries since: more than a poll reads
     frames = await access.poll()
 
     limit = acslog.PAGE * acslog.MAX_PAGES
     assert [f.extra["serial"] for f in frames] == list(range(402 - limit, 402))  # the newest ones
-    assert max(search[2] for search in link.searches) <= limit  # the oldest pages never read
+    # One search per page read, and the oldest pages never read
+    assert [search[2] for search in link.searches[before:]] == list(range(0, limit, acslog.PAGE))
 
 
 async def test_latest_reads_no_more_than_its_pages() -> None:
@@ -463,4 +465,6 @@ async def test_latest_reads_no_more_than_its_pages() -> None:
     assert newest.keys() == {1}
     assert newest[1].device_time is not None
     assert newest[1].device_time.strftime("%H:%M") == "06:39"
-    assert max(search[2] for search in link.searches) < len(log) - acslog.PAGE
+    # One search per page read, and the oldest pages never read
+    limit = acslog.PAGE * acslog.MAX_PAGES
+    assert [search[2] for search in link.searches] == list(range(0, limit, acslog.PAGE))

@@ -99,12 +99,45 @@ def test_center_added_to_an_empty_notification_list() -> None:
 
 def test_no_center_where_there_is_no_notification_list_to_add_it_to() -> None:
     assert linkage.add_center("<EventTrigger><id>IO-1</id></EventTrigger>") is None
-    # A list closed with a namespace prefix is not one the text edit can find.
-    prefixed = (
-        '<hik:EventTrigger xmlns:hik="http://www.hikvision.com/ver20/XMLSchema"><hik:id>IO-1</hik:id>'
-        "<hik:EventTriggerNotificationList></hik:EventTriggerNotificationList></hik:EventTrigger>"
+
+
+HIK = 'xmlns:hik="http://www.hikvision.com/ver20/XMLSchema"'
+HIK_CENTER = (
+    "<hik:EventTriggerNotification><hik:id>center</hik:id>"
+    "<hik:notificationMethod>center</hik:notificationMethod>"
+    "<hik:notificationRecurrence>beginning</hik:notificationRecurrence>"
+    "</hik:EventTriggerNotification>"
+)
+
+
+@pytest.mark.parametrize(
+    ("notifications", "expected"),
+    [
+        (
+            "<hik:EventTriggerNotificationList></hik:EventTriggerNotificationList>",
+            f"<hik:EventTriggerNotificationList>{HIK_CENTER}</hik:EventTriggerNotificationList>",
+        ),
+        (
+            "<hik:EventTriggerNotificationList />",
+            f"<hik:EventTriggerNotificationList>{HIK_CENTER}</hik:EventTriggerNotificationList>",
+        ),
+    ],
+)
+def test_center_added_to_a_list_with_a_namespace_prefix(notifications: str, expected: str) -> None:
+    # The center entry takes the list's prefix, so it lands in the same namespace
+    head = f"<hik:EventTrigger {HIK}><hik:id>IO-1</hik:id>"
+    updated = linkage.add_center(f"{head}{notifications}</hik:EventTrigger>")
+    assert updated == f"{head}{expected}</hik:EventTrigger>"
+    assert [m.value for m in parse(updated).walk("notificationMethod")] == ["center"]
+
+
+def test_center_added_to_an_empty_list_written_with_a_space_and_attributes() -> None:
+    updated = linkage.add_center(
+        '<EventTrigger><id>IO-1</id><EventTriggerNotificationList version="2.0" /></EventTrigger>'
     )
-    assert linkage.add_center(prefixed) is None
+    assert updated is not None
+    assert '<EventTriggerNotificationList version="2.0"><EventTriggerNotification>' in updated
+    assert updated.endswith("</EventTriggerNotification></EventTriggerNotificationList></EventTrigger>")
 
 
 async def test_a_center_linkage_the_device_does_not_keep(link_to) -> None:

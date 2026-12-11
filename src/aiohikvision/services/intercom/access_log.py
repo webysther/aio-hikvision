@@ -456,6 +456,14 @@ def _device_clock(raw: Any) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def _keep_newest(newest: dict[int | None, dict[str, Any]], entries: list[dict[str, Any]]) -> None:
+    """Keep in ``newest`` each door's newest entry of ``entries`` (None: the entries naming none)."""
+    for entry in entries:
+        door = _door_of(entry)
+        if door not in newest or _order(entry) > _order(newest[door]):
+            newest[door] = entry
+
+
 def _order(info: dict[str, Any]) -> float:
     """Position of an entry in the log: its serial number, else its time."""
     serial = _to_int(info.get("serialNo"))
@@ -566,15 +574,16 @@ class AccessLog:
             _, entries = await self._search(position)
         else:
             position, step = 0, PAGE
-        found: list[dict[str, Any]] = []
-        for _ in range(MAX_PAGES):
-            found.extend(entries)
+        found = list(entries)
+        # The page read already is the first of MAX_PAGES: a page is searched only to be read
+        for _ in range(MAX_PAGES - 1):
             if not entries or self._last is None or any(_order(e) <= self._last for e in entries):
                 break
             position += step
             if position < 0 or position >= total:
                 break
             _, entries = await self._search(position)
+            found.extend(entries)
         return sorted(found, key=_order)
 
     def _learn_order(self, entries: list[dict[str, Any]]) -> None:
@@ -602,15 +611,14 @@ class AccessLog:
             position, step = max(total - PAGE, 0), -PAGE
             _, entries = await self._search(position, event.major, event.minor)
         newest: dict[int | None, dict[str, Any]] = {}
-        for _ in range(MAX_PAGES):
-            for entry in entries:
-                door = _door_of(entry)
-                if door not in newest or _order(entry) > _order(newest[door]):
-                    newest[door] = entry
+        _keep_newest(newest, entries)
+        # The page read already is the first of MAX_PAGES: a page is searched only to be read
+        for _ in range(MAX_PAGES - 1):
             position += step
             if None in newest or set(doors) <= newest.keys() or not entries or not 0 <= position < total:
                 break
             _, entries = await self._search(position, event.major, event.minor)
+            _keep_newest(newest, entries)
         return {
             door: frame for door, entry in newest.items() if (frame := frame_from_entry(entry)) is not None
         }
