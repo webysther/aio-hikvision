@@ -8,6 +8,10 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- `Transport(on_dropped=)`: called with the address of each datagram dropped because its
+  host is not among `allowed_hosts`. A door station behind a router that translates its
+  address (NAT, as between two subnets) arrives from the router's, and was only told in
+  the debug log: an integration can now say so, and where it came from.
 - `DoorStation.set_door_password(name, code, lock=, alias=)`: sets a public door password
   (`public1` to `public16`, 4 to 6 digits, the lock it opens and a name), read back
   (`VerifyMismatch` naming only the element that did not stick); the code is never logged nor

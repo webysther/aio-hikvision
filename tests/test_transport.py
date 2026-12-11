@@ -51,6 +51,21 @@ def test_other_hosts_are_dropped_without_an_answer() -> None:
     assert transport.dropped == 1
 
 
+def test_dropped_datagrams_say_where_they_came_from() -> None:
+    """A door behind a router's NAT arrives from the router's address: it is told."""
+    dropped: list[tuple[str, int]] = []
+    messages: list[object] = []
+    transport = Transport(
+        allowed_hosts={DOOR}, on_message=lambda m, a: messages.append((m, a)), on_dropped=dropped.append
+    )
+    transport._dispatch(register(door="192.0.2.99"), ("192.0.2.99", 5060))
+    transport._dispatch(b"jaK\x00", ("192.0.2.99", 5060))
+    transport._dispatch(register(), (DOOR, 5060))
+    assert dropped == [("192.0.2.99", 5060), ("192.0.2.99", 5060)]
+    assert transport.dropped == 2
+    assert len(messages) == 1
+
+
 def test_keepalives_are_counted_not_parsed(caplog: pytest.LogCaptureFixture) -> None:
     """A keepalive tells the door is alive, and logs nothing."""
     alive: list[tuple[str, int]] = []

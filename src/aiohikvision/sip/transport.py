@@ -35,6 +35,13 @@ class Transport(UdpSipTransport):
     on_keepalive: Callable[[tuple[str, int]], None] | None = None
     """Called with the address of a door station on each keepalive: it is alive."""
 
+    on_dropped: Callable[[tuple[str, int]], None] | None = None
+    """Called with the address of each datagram dropped because its host is unknown.
+
+    A door station behind a router that translates its address (NAT, as between two
+    subnets) arrives from the router's: this tells an integration where it came from.
+    """
+
     keepalives: int = field(default=0, init=False)
     """How many keepalives of the door stations were dropped (and handed to ``on_keepalive``)."""
     dropped: int = field(default=0, init=False)
@@ -47,6 +54,8 @@ class Transport(UdpSipTransport):
         if addr[0] not in self.allowed_hosts:
             self.dropped += 1
             _LOGGER.debug("Dropped %d bytes from %s, not a door station", len(data), addr[0])
+            if self.on_dropped is not None:
+                self.on_dropped(addr)
             return
         if is_keepalive(data):
             self.keepalives += 1

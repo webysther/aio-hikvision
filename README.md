@@ -535,7 +535,7 @@ back what they wrote.
 
 | | What it does |
 |---|---|
-| `Transport(local_addr, allowed_hosts=)` | The UDP port, hearing only the door stations it knows |
+| `Transport(local_addr, allowed_hosts=, on_dropped=)` | The UDP port, hearing only the door stations it knows; `on_dropped` gets the address of every other datagram (a door behind a router's NAT) |
 | `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | The server of the door station's VoIP line: rings, and answers, rejects and hangs up on command |
 | `await calls.start()`, `stop()` | Listens; hangs up and refuses everything, and stops |
 | `await calls.answer(call_id, video=)` | Answers a ringing call (200 OK) |
