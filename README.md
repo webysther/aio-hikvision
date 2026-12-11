@@ -10,6 +10,16 @@ pip install "aiohikvision[isapi]"
 
 Python 3.13 or newer.
 
+| Built on it                                                                                          | In Home Assistant                                      |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Cameras, recorders and door stations                   |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant as the indoor station of a door station |
+| [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) add-on                        | Door and indoor stations; moving onto it               |
+
+Coming from pyHik, hikvision_next or an intercom project?
+[Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
+use to aiohikvision, with the code before and after.
+
 ## First steps
 
 Connect, and ask the device what it is:
