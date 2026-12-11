@@ -65,6 +65,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The backlight's mode now, if ``keys`` (None: every one) asks for it; the channel is ignored.
+
+    None when the device does not serve ``SubModuleBacklight``.
+    """
     document = await link.read_json(BACKLIGHT_PATH, optional=True)
     return parse_values(document, keys) if document is not None else None
 

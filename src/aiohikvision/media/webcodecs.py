@@ -58,7 +58,9 @@ class AudioConfig:
     codec: str
     """``ulaw``, ``alaw``, ``mp4a.40.2`` or ``opus``."""
     sample_rate: int
+    """Samples per second, as the stream says (8000 for G.711)."""
     channels: int
+    """How many channels, as the stream says; 1 when it does not."""
     description: bytes | None = None
     """The AudioSpecificConfig of AAC; None for the others."""
 
@@ -82,6 +84,7 @@ class AudioChunk:
     timestamp_us: int
     """Its time from the first sound of the stream, in microseconds."""
     data: bytes
+    """The encoded sound, as the stream carries it."""
 
 
 def nal_units(data: bytes) -> list[bytes]:

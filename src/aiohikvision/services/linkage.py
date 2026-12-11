@@ -24,10 +24,15 @@ class TriggerLink:
     """Which notification methods a device-side trigger uses."""
 
     trigger_id: str
+    """The trigger's id, as its path takes it (``VMD-1``…)."""
     kind: Kind
+    """The event, in the library's vocabulary."""
     raw_type: str
+    """The event type as the device writes it (``VMD``, ``fielddetection``…)."""
     channel_id: str | None
+    """The video channel or input port the trigger watches; None when it names neither."""
     methods: set[str]
+    """How the device notifies the event, in lower case (``center``, ``email``, ``ftp``, ``record``…)."""
 
     @property
     def notifies_center(self) -> bool:
@@ -36,6 +41,10 @@ class TriggerLink:
 
 
 def parse_triggers(document: XmlNode | None) -> list[TriggerLink]:
+    """Return the triggers of ``/ISAPI/Event/triggers`` and how each notifies its event.
+
+    A trigger without an event type, or with an id unsafe in a path, is left out.
+    """
     if document is None:
         return []
     links: list[TriggerLink] = []

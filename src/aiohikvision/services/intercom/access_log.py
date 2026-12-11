@@ -77,40 +77,74 @@ EVENT: Final = 5
 class DoorEvent(CodedEnum):
     """What an entry of the access log says happened to a door."""
 
-    UNLOCKED = "unlocked"  # its lock opened
+    UNLOCKED = "unlocked"
+    """Its lock opened."""
     LOCKED = "locked"
-    OPENED = "opened"  # its door contact opened
+    """Its lock closed."""
+    OPENED = "opened"
+    """Its door contact opened."""
     CLOSED = "closed"
-    FORCED_OPEN = "forced_open"  # opened while locked
-    OPEN_TOO_LONG = "open_too_long"  # left open past its time
+    """Its door contact closed."""
+    FORCED_OPEN = "forced_open"
+    """Opened while locked."""
+    OPEN_TOO_LONG = "open_too_long"
+    """Left open past its time."""
     EXIT_BUTTON_PRESSED = "exit_button_pressed"
+    """Its exit button was pressed."""
     EXIT_BUTTON_RELEASED = "exit_button_released"
-    ALWAYS_OPEN_BEGIN = "always_open_begin"  # held open by its schedule
+    """Its exit button was released."""
+    ALWAYS_OPEN_BEGIN = "always_open_begin"
+    """Held open by its schedule."""
     ALWAYS_OPEN_END = "always_open_end"
+    """No longer held open by its schedule."""
     ALWAYS_CLOSED_BEGIN = "always_closed_begin"
+    """Held closed by its schedule."""
     ALWAYS_CLOSED_END = "always_closed_end"
+    """No longer held closed by its schedule."""
     LOCK_OPEN_TOO_LONG = "lock_open_too_long"
-    REMOTE_OPEN = "remote_open"  # opened from afar (ISAPI, an app, an indoor station)
-    REMOTE_CLOSE = "remote_close"  # back to normal from afar
+    """Its lock left open past its time."""
+    REMOTE_OPEN = "remote_open"
+    """Opened from afar (ISAPI, an app, an indoor station)."""
+    REMOTE_CLOSE = "remote_close"
+    """Back to normal from afar."""
     REMOTE_ALWAYS_OPEN = "remote_always_open"
+    """Held open from afar."""
     REMOTE_ALWAYS_CLOSED = "remote_always_closed"
-    ABNORMALLY_UNLOCKED = "abnormally_unlocked"  # its lock opened in an unexpected way
-    NOT_CLOSED = "not_closed"  # its contact still open a while after the lock closed
-    UNLOCK_RECORDED = "unlock_recorded"  # the device reports an unlocking (who, when)
-    NOT_OPENED = "not_opened"  # the lock opened and the door did not
-    FIRE_ALWAYS_OPEN_BEGIN = "fire_always_open_begin"  # held open by the fire relay
-    FIRE_ALWAYS_OPEN_END = "fire_always_open_end"  # the fire relay recovered: back to normal
-    MONITOR_OPEN = "monitor_open"  # opened from an indoor station
-    PASSWORD_OPEN = "password_open"  # opened with the public password
-    LOCK_INPUT_SHORT_CIRCUIT = "lock_input_short_circuit"  # the wire of its lock's input shorted
-    LOCK_INPUT_BROKEN_CIRCUIT = "lock_input_broken_circuit"  # that wire cut
-    LOCK_INPUT_EXCEPTION = "lock_input_exception"  # that input faulty otherwise
-    CONTACT_INPUT_SHORT_CIRCUIT = "contact_input_short_circuit"  # the wire of its door contact shorted
+    """Held closed from afar."""
+    ABNORMALLY_UNLOCKED = "abnormally_unlocked"
+    """Its lock opened in an unexpected way."""
+    NOT_CLOSED = "not_closed"
+    """Its contact still open a while after the lock closed."""
+    UNLOCK_RECORDED = "unlock_recorded"
+    """The device reports an unlocking (who, when)."""
+    NOT_OPENED = "not_opened"
+    """The lock opened and the door did not."""
+    FIRE_ALWAYS_OPEN_BEGIN = "fire_always_open_begin"
+    """Held open by the fire relay."""
+    FIRE_ALWAYS_OPEN_END = "fire_always_open_end"
+    """The fire relay recovered: back to normal."""
+    MONITOR_OPEN = "monitor_open"
+    """Opened from an indoor station."""
+    PASSWORD_OPEN = "password_open"
+    """Opened with the public password."""
+    LOCK_INPUT_SHORT_CIRCUIT = "lock_input_short_circuit"
+    """The wire of its lock's input shorted."""
+    LOCK_INPUT_BROKEN_CIRCUIT = "lock_input_broken_circuit"
+    """The wire of its lock's input cut."""
+    LOCK_INPUT_EXCEPTION = "lock_input_exception"
+    """Its lock's input faulty otherwise."""
+    CONTACT_INPUT_SHORT_CIRCUIT = "contact_input_short_circuit"
+    """The wire of its door contact shorted."""
     CONTACT_INPUT_BROKEN_CIRCUIT = "contact_input_broken_circuit"
+    """The wire of its door contact cut."""
     CONTACT_INPUT_EXCEPTION = "contact_input_exception"
-    EXIT_BUTTON_INPUT_SHORT_CIRCUIT = "exit_button_input_short_circuit"  # the wire of its exit button shorted
+    """Its door contact's input faulty otherwise."""
+    EXIT_BUTTON_INPUT_SHORT_CIRCUIT = "exit_button_input_short_circuit"
+    """The wire of its exit button shorted."""
     EXIT_BUTTON_INPUT_BROKEN_CIRCUIT = "exit_button_input_broken_circuit"
+    """The wire of its exit button cut."""
     EXIT_BUTTON_INPUT_EXCEPTION = "exit_button_input_exception"
+    """Its exit button's input faulty otherwise."""
 
     @classmethod
     def of(cls, major: int | None, minor: int | None) -> DoorEvent | None:
@@ -233,9 +267,12 @@ _MODE_AFTER: Final[dict[DoorEvent, DoorMode]] = {
 class DoorState:
     """What a door's entries add up to; None where no entry has said it yet."""
 
-    open: bool | None = None  # its door contact
-    unlocked: bool | None = None  # its lock
+    open: bool | None = None
+    """Whether its door contact says the door is open."""
+    unlocked: bool | None = None
+    """Whether its lock is unlocked."""
     mode: DoorMode | None = None
+    """Whether the door follows its lock, or is held open or closed."""
 
     def after(self, event: DoorEvent) -> DoorState:
         """Return the state once an event happened; events that change nothing keep it."""
@@ -318,16 +355,26 @@ def frame_from_entry(info: dict[str, Any]) -> FeedFrame | None:
 class AccessKind(StrEnum):
     """What an entry of the access log tells a person: how a door opened, or an alarm."""
 
-    CARD = "card"  # opened with a valid card
-    PASSWORD = "password"  # opened with the public password
-    EXIT_BUTTON = "exit_button"  # its exit button pressed
-    REMOTE = "remote"  # opened from afar (ISAPI, an app)
-    INDOOR_STATION = "indoor_station"  # opened from an indoor station
-    HELD_OPEN = "held_open"  # held open (remotely, by its schedule or the fire relay)
-    FORCED_OPEN = "forced_open"  # opened while locked
-    NOT_CLOSED = "not_closed"  # its door contact still open a while after it opened
-    OPEN_TOO_LONG = "open_too_long"  # it, or its lock, open past its time
-    TAMPER = "tamper"  # the device opened or taken off the wall
+    CARD = "card"
+    """Opened with a valid card."""
+    PASSWORD = "password"
+    """Opened with the public password."""
+    EXIT_BUTTON = "exit_button"
+    """Its exit button pressed."""
+    REMOTE = "remote"
+    """Opened from afar (ISAPI, an app)."""
+    INDOOR_STATION = "indoor_station"
+    """Opened from an indoor station."""
+    HELD_OPEN = "held_open"
+    """Held open (remotely, by its schedule or the fire relay)."""
+    FORCED_OPEN = "forced_open"
+    """Opened while locked."""
+    NOT_CLOSED = "not_closed"
+    """Its door contact still open a while after it opened."""
+    OPEN_TOO_LONG = "open_too_long"
+    """It, or its lock, open past its time."""
+    TAMPER = "tamper"
+    """The device opened or taken off the wall."""
 
 
 # A valid card (major 5, minor 0x01): an access, not a door's event (who it was stays out).
@@ -352,8 +399,12 @@ class AccessEvent:
     """An entry of the access log a person cares about: its kind, door and time."""
 
     kind: AccessKind
-    door: int | None  # None when the entry names no door (a tamper alarm)
-    time: datetime | None  # the device's clock, read as UTC (it gives no zone)
+    """How the door opened, or which alarm it was."""
+    door: int | None
+    """The door's number, from 1; None when the entry names no door (a tamper alarm)."""
+    time: datetime | None
+    """When it happened, by the device's clock read as UTC (it gives no zone); None when the
+    entry has no time."""
 
 
 def access_event_of(frame: FeedFrame) -> AccessEvent | None:
@@ -376,6 +427,7 @@ def access_event_of(frame: FeedFrame) -> AccessEvent | None:
 
 
 def _to_int(value: Any) -> int | None:
+    """Return a code of the log as an int, whether the device wrote it as a number or a string."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
@@ -394,6 +446,7 @@ def _door_of(info: dict[str, Any]) -> int | None:
 
 
 def _device_clock(raw: Any) -> datetime | None:
+    """Return an entry's time; one without a zone is read as UTC, the device giving none."""
     if not isinstance(raw, str) or not raw:
         return None
     try:
@@ -414,11 +467,21 @@ def _order(info: dict[str, Any]) -> float:
 
 @dataclass(slots=True)
 class LogStats:
+    """How the reads of an :class:`AccessLog` went, for diagnostics."""
+
     polls: int = 0
+    """How many times :meth:`AccessLog.poll` was called."""
     entries: int = 0
+    """How many new entries the polls handed on, as frames."""
     failures: int = 0
+    """How many polls failed."""
     last_error: str | None = None
+    """The class name of the last failure's error (``Unsupported``, ``Forbidden``…); None
+    until one fails."""
     newest_first: bool | None = None
+    """Whether the device lists the newest entry first, as asked (``timeReverseOrder``); False
+    when it ignores that and counts from the oldest; None until a page with two entries of
+    different positions tells."""
 
 
 @dataclass(slots=True)
@@ -426,14 +489,24 @@ class AccessLog:
     """Reads new entries of the access event log; the first read only marks where it stands."""
 
     link: IsapiLink
+    """The authenticated connection to the device."""
     stats: LogStats = field(default_factory=LogStats)
+    """How its reads went."""
     supported: bool | None = None
+    """Whether the device has an access event log; None until the first poll tells."""
     _last: float | None = None
-    _zone: str = ""  # some firmware only takes a period with a time zone
+    """The position (:func:`_order`) of the newest entry read; None before the first poll."""
+    _zone: str = ""
+    """The time zone written after the search's period: some firmware only takes a period with
+    one, so it becomes ``+00:00`` when a search without it is refused."""
 
     async def _search(
         self, position: int, major: int = 0, minor: int = 0
     ) -> tuple[int, list[dict[str, Any]]]:
+        """Search a page of the log, adding a time zone to the period if the device refuses it.
+
+        The zone is tried once, on the first search (:attr:`_zone`); then a refusal is raised.
+        """
         try:
             return await self._search_once(position, major, minor)
         except DeviceRejected:
@@ -443,6 +516,12 @@ class AccessLog:
             return await self._search_once(position, major, minor)
 
     async def _search_once(self, position: int, major: int, minor: int) -> tuple[int, list[dict[str, Any]]]:
+        """Return the number of matches and the entries of a page of the log.
+
+        Major and minor 0 match every code. The newest entry is asked for first, which some
+        devices ignore (:attr:`LogStats.newest_first`). Raises NotIsapi when the answer is not
+        the expected JSON.
+        """
         cond = {
             "searchID": uuid.uuid4().hex,
             "searchResultPosition": position,

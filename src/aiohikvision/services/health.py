@@ -20,12 +20,20 @@ EPOCH_RANGE = (946_684_800, 4_102_444_800)
 
 @dataclass(frozen=True, slots=True)
 class DeviceHealth:
+    """How a device is doing, from its status (``/ISAPI/System/status``); None where it does not say."""
+
     uptime_seconds: int | None = None
+    """How long since it started, in seconds."""
     cpu_percent: int | None = None
+    """How busy its CPU is, in percent."""
     memory_percent: float | None = None
+    """How much of its memory is used, in percent to one decimal; only for recorders (cameras
+    report memory on an undocumented scale), None otherwise."""
     reboots: int | None = None
-    # A timestamp the device reported in place of the reboot count.
+    """How many times it has restarted; None when it reports a timestamp in its place."""
     reboots_timestamp: datetime | None = None
+    """A timestamp (UTC) the device reported in place of the reboot count, as some firmware
+    does; None otherwise."""
 
 
 def _reboots(raw: float | None) -> tuple[int | None, datetime | None]:
@@ -40,6 +48,7 @@ def _reboots(raw: float | None) -> tuple[int | None, datetime | None]:
 
 
 def _number(raw: str | None) -> float | None:
+    """Return a number of the document; None when it is missing or not a number."""
     try:
         return float(raw) if raw is not None else None
     except ValueError:
@@ -75,6 +84,11 @@ def parse_status(document: XmlNode | None, *, memory_in_mb: bool) -> DeviceHealt
 
 
 async def read_status(link: IsapiLink, *, memory_in_mb: bool) -> DeviceHealth | None:
+    """Read the device's uptime, CPU, memory and reboots (:func:`parse_status`).
+
+    ``memory_in_mb`` says whether the device reports its memory in MB (recorders do). None when
+    the device does not answer, or says none of its uptime, CPU and memory.
+    """
     document = await link.read_xml(STATUS_PATH, optional=True)
     return parse_status(document, memory_in_mb=memory_in_mb)
 
@@ -106,5 +120,9 @@ def parse_recording(document: Any) -> dict[str, bool]:
 
 
 async def read_recording(link: IsapiLink) -> dict[str, bool] | None:
+    """Read whether each channel of a recorder is recording now, by channel id.
+
+    None when the device has no working status (it is no recorder).
+    """
     document = await link.read_json(WORKING_PATH, optional=True)
     return parse_recording(document) if document is not None else None

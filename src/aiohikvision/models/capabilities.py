@@ -21,7 +21,9 @@ class Support(CodedEnum):
     """Whether a device has something."""
 
     PRESENT = "present"
+    """The device says it has it."""
     ABSENT = "absent"
+    """The device says nothing of it, in a document that says what it has."""
     UNKNOWN = "unknown"
     """The device did not say: ask it."""
 
@@ -96,7 +98,10 @@ class CapabilityTree:
     """
 
     values: Mapping[str, str] = field(default_factory=dict)
+    """The text of each element, by its path; empty when the device sent no document."""
     options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    """The values each element offers (its ``opt`` attribute, split at the commas), by its path; only the
+    elements that have one."""
 
     def __bool__(self) -> bool:
         """Return whether the device sent a document."""
@@ -132,6 +137,7 @@ class Capabilities:
     """What a device says it can do (``/ISAPI/System/capabilities``)."""
 
     tree: CapabilityTree = field(default_factory=CapabilityTree)
+    """Every element of the document; an empty tree when the device sent none."""
 
     def support(self, domain: Domain) -> Support:
         """Return whether the device has a domain, from the evidence of :data:`DOMAIN_EVIDENCE`."""

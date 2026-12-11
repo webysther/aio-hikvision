@@ -58,21 +58,32 @@ class SubModule:
     """A module plugged into a door station: a touch screen, a keypad, a card reader."""
 
     id: int
-    type: str  # its model: DS-KD-TDM for the touch screen
+    """Its id on the door station, as it lists its sub modules."""
+    type: str
+    """Its model: ``DS-KD-TDM`` for the touch screen; empty when the door station does not say."""
     online: bool
-    firmware: str | None = None  # as it writes it: "V1.0.3 build250519"
+    """Whether the door station reaches it now."""
+    firmware: str | None = None
+    """Its firmware as it writes it (``V1.0.3 build250519``); None when it does not say."""
 
 
 @dataclass(frozen=True, slots=True)
 class ScreenLimits:
     """What the screen saver of a door station takes."""
 
-    max_pictures: int  # kept at once
-    max_bytes: int  # of one picture
-    width: int | None  # of its window, in pixels
+    max_pictures: int
+    """How many pictures the door station keeps at once."""
+    max_bytes: int
+    """The largest size of one picture, in bytes (:data:`DEFAULT_MAX_BYTES` when it does not say)."""
+    width: int | None
+    """The width of the screen saver's window, in pixels; None when the door station does not say."""
     height: int | None
-    shown_at_once: int  # pictures one program cycles through
-    seconds: tuple[int, int]  # how long one picture may show
+    """The height of the screen saver's window, in pixels; None when the door station does not say."""
+    shown_at_once: int
+    """How many pictures one program cycles through."""
+    seconds: tuple[int, int]
+    """The shortest and longest time one picture may show, in seconds (:data:`DEFAULT_SECONDS`
+    when the door station does not say)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,8 +91,11 @@ class ScreenPicture:
     """A picture the door station keeps for its screen."""
 
     id: int
+    """Its id on the door station, which a program lists and :meth:`Screen.show` takes."""
     name: str
-    size: int  # bytes
+    """The name it was added with; empty when it has none."""
+    size: int
+    """The size of its file, in bytes; 0 when the door station does not say."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,9 +103,13 @@ class ScreenProgram:
     """What the screen saver shows: which pictures, in order, and how long each."""
 
     id: int
+    """Its id on the door station."""
     name: str
-    pictures: tuple[int, ...]  # the ids of its pictures
+    """Its name; empty when it has none."""
+    pictures: tuple[int, ...]
+    """The ids of its pictures (:attr:`ScreenPicture.id`), in the order they show."""
     seconds: int | None
+    """How long each picture shows, in seconds; None when its page has no picture."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,7 +117,9 @@ class ScreenText:
     """The text the screen can show over its pictures."""
 
     enabled: bool
+    """Whether the screen shows the text."""
     content: str
+    """The text; empty when none is set."""
 
 
 def parse_sub_modules(document: Any) -> tuple[SubModule, ...]:  # noqa: ANN401  # JSON
@@ -141,6 +161,7 @@ def parse_limits(
 
 
 def _bound(window: XmlNode | None, path: str) -> int | None:
+    """Return the largest value the window's capabilities allow at a path (its ``max``)."""
     node = window.first(path) if window is not None else None
     return number(node.attrs.get("max")) if node is not None else None
 

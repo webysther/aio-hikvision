@@ -21,6 +21,10 @@ _WORD_BYTES: Final = 4
 
 
 def _feedback(kind: int, sender_ssrc: int, media_ssrc: int, fci: bytes = b"") -> bytes:
+    """Return a payload-specific feedback packet of ``kind`` (RFC 4585 §6.1).
+
+    Its length counts the 32-bit words after the first, as every RTCP length does.
+    """
     payload = struct.pack("!II", sender_ssrc, media_ssrc) + fci
     first = VERSION << 6 | kind
     return struct.pack("!BBH", first, PAYLOAD_SPECIFIC_FEEDBACK, len(payload) // _WORD_BYTES) + payload

@@ -162,6 +162,7 @@ def parse_image(capabilities: XmlNode | None, values: XmlNode | None) -> tuple[I
 
 
 def _leaves(node: XmlNode, prefix: str) -> list[tuple[str, XmlNode]]:
+    """Return the elements under a node that hold no element, each with its path from it."""
     leaves = []
     for child in node.children():
         name = f"{prefix}{child.name}"

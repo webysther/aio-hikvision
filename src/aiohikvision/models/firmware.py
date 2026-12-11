@@ -23,8 +23,12 @@ class Firmware:
     """
 
     parts: tuple[int, ...]
+    """The numbers of the version: ``(3, 7, 3)`` for ``V3.7.3``; empty when it could not be read."""
     build: int | None = None
+    """The build date as a number, as the device writes it (``260915``, yymmdd; some write yyyymmdd); None
+    when it gives none."""
     raw: str = field(default="", compare=False)
+    """The version and release date as the device wrote them; ignored when comparing."""
 
     @classmethod
     def parse(cls, version: str | None, released: str | None = None) -> Firmware:

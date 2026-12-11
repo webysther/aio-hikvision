@@ -14,7 +14,9 @@ class Protocol:
     name: str
     """In lower case: ``http``, ``https``, ``rtsp``, ``dev_manage`` (the SDK)…"""
     port: int
+    """The port it listens on."""
     enabled: bool
+    """Whether the device accepts it; True when the document does not say."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,10 +24,15 @@ class Holiday:
     """A holiday of the device's schedules (``/ISAPI/System/Holidays``)."""
 
     id: int
+    """The holiday's number in the list, from 1."""
     name: str | None
+    """Its name as set on the device; None when it has none."""
     enabled: bool
+    """Whether the schedules treat it as a holiday."""
     start: date | None = None
+    """Its first day; None when the device gives none or no ISO date."""
     end: date | None = None
+    """Its last day; None when the device gives none or no ISO date."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,9 +40,13 @@ class AlarmServer:
     """Where the device posts its events over HTTP (``/ISAPI/Event/notification/httpHosts``)."""
 
     id: int
+    """The server's number in the device's list, from 1."""
     host: str | None
+    """Its IP address or, without one, its host name; None when the device has neither."""
     port: int | None
+    """Its port; None when the device gives none."""
     path: str = "/"
+    """The path the events are posted to."""
     protocol: str = "http"
     """``http`` or ``https``."""
 
@@ -49,12 +60,17 @@ class Disk:
     """A disk the device records on: a local one, or a NAS (``/ISAPI/ContentMgmt/Storage``)."""
 
     id: int
+    """The disk's number on the device, from 1."""
     name: str | None
+    """Its name (``hddName``) or, for a NAS, its address; None when the device gives neither."""
     nas: bool
+    """Whether it is a network disk rather than one inside the device."""
     status: str | None
     """As the device says it, in lower case: ``ok``, ``unformatted``, ``error``…"""
     capacity_mb: int | None
+    """Its size in megabytes; None when the device does not say."""
     free_mb: int | None
+    """Its free space in megabytes; None when the device does not say."""
 
     @property
     def healthy(self) -> bool:
@@ -67,11 +83,17 @@ class ProxyChannel:
     """A camera reached through a recorder's input proxy channel."""
 
     id: int
+    """The recorder's input channel, from 1."""
     name: str | None
+    """The channel's name on the recorder; None when it has none."""
     address: str | None
+    """The camera's IP address; None when the recorder does not say."""
     model: str | None
+    """The camera's model; None when the recorder does not say."""
     serial: str | None
+    """The camera's serial number; None when the recorder does not say."""
     firmware: str | None
+    """The camera's firmware version; None when the recorder does not say."""
     online: bool | None = None
     """Whether the recorder reaches the camera now; None when its status does not say."""
     channel: int | None = None

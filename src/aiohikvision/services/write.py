@@ -37,6 +37,11 @@ class VerifyMismatch(DeviceRejected):
         element: str = "",
         actual: str | None = None,
     ) -> None:
+        """Name the element that did not stick (``element``) and what it reads back as.
+
+        ``actual`` is kept only for the elements of ``SHOWN_ON_MISMATCH``; for any other it is
+        None, since the value could be a secret.
+        """
         super().__init__(message, status, sub_status)
         # Name of the element that did not stick, and what the device reads back for it when
         # that value is shown (SHOWN_ON_MISMATCH only).
@@ -147,6 +152,10 @@ def _member(body: dict[str, Any], key: str) -> tuple[dict[str, Any], str] | None
 
 
 async def _edit(link: IsapiLink, path: str, edits: dict[str, str]) -> RawDocument:
+    """Set the elements of the XML document at ``path`` and write it back.
+
+    Raise ``Unsupported`` before writing when the document lacks one of them.
+    """
     document = RawDocument((await link.call("GET", path)).text)
     for element, value in edits.items():
         if not document.set(element, value):

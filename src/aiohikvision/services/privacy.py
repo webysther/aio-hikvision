@@ -25,10 +25,13 @@ class PrivacyState:
     """Whether privacy masking is enabled and covers the full frame."""
 
     enabled: bool
+    """Whether privacy masking is on."""
     full_frame: bool
+    """Whether one of its regions covers the whole frame (so switching it hides the picture)."""
 
 
 def _screen(document: XmlNode) -> tuple[int, int] | None:
+    """Return the size of the normalized screen the regions are drawn on; None when not given."""
     width = document.numeric("normalizedScreenSize/normalizedScreenWidth")
     height = document.numeric("normalizedScreenSize/normalizedScreenHeight")
     return (width, height) if width and height else None
@@ -45,6 +48,11 @@ def _regions(document: XmlNode) -> list[list[tuple[int, int]]]:
 
 
 def _covers_frame(points: list[tuple[int, int]], width: int, height: int) -> bool:
+    """Tell whether a region reaches every edge of the screen, within a margin of 2% of each side.
+
+    The margin is at least 8 units of the normalized screen; a region of fewer than 3 points
+    covers nothing.
+    """
     if len(points) < _MIN_REGION_POINTS:
         return False
     margin_x = max(_MIN_MARGIN, round(width * _MARGIN_SHARE))
@@ -59,6 +67,7 @@ def _covers_frame(points: list[tuple[int, int]], width: int, height: int) -> boo
 
 
 def _full_frame_region(document: XmlNode) -> int | None:
+    """Return the index of the first region that covers the whole frame; None when none does."""
     screen = _screen(document)
     if screen is None:
         return None

@@ -61,6 +61,7 @@ RESOLUTION_SEPARATOR: Final = "x"
 
 
 def _spec(key: str, kind: SettingKind, *fields: str, enabled: bool = True) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of a stream, from its element paths."""
     return SettingSpec(key, kind, "", "", fields, enabled_default=enabled, source="stream")
 
 
@@ -103,11 +104,13 @@ def frame_rate_written(shown: str) -> str:
 
 
 def _options(document: XmlNode, field: str) -> tuple[str, ...]:
+    """The options the capabilities list for an element; none when the element is absent."""
     node = document.first(field)
     return limits(node)[2] if node is not None else ()
 
 
 def _resolutions(document: XmlNode) -> tuple[str, ...]:
+    """The resolutions the capabilities offer, ``<width>x<height>``: widths and heights paired in order."""
     widths, heights = _options(document, WIDTH_FIELD), _options(document, HEIGHT_FIELD)
     if len(widths) != len(heights):
         return ()  # no way to tell which goes with which
@@ -167,6 +170,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The settings of a stream now, as they are offered, of ``keys`` (None: every one).
+
+    None when the device does not serve the stream's document.
+    """
     document = await link.read_xml(_path(channel_id), optional=True)
     return parse_values(document, keys) if document is not None else None
 

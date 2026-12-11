@@ -56,17 +56,22 @@ WAV_CONTENT_TYPE: Final = "audio/wav"
 class RingbackLimits:
     """What the ringback tone of a door station may be."""
 
-    max_bytes: int  # of its WAV file (819200 on a DS-KD8003)
-    max_name_length: int  # of its name, in UTF-8 bytes (32 on a DS-KD8003)
+    max_bytes: int
+    """The largest size of its WAV file, in bytes (819200 on a DS-KD8003)."""
+    max_name_length: int
+    """The longest name, in UTF-8 bytes (32 on a DS-KD8003)."""
 
 
 @dataclass(frozen=True, slots=True)
 class RingbackTone:
     """The ringback tone a door station has."""
 
-    name: str  # without its extension, as the door station keeps it
-    size: int  # bytes
+    name: str
+    """Its name without its extension, as the door station keeps it; empty when it has none."""
+    size: int
+    """The size of its file, in bytes; 0 when the door station does not say."""
     enabled: bool
+    """Whether the door station plays it while it rings (the switch of its web page)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +79,10 @@ class RingbackCapabilities:
     """The capabilities of the ringback tone: its limits, and the slot a tone goes in."""
 
     limits: RingbackLimits
+    """What a tone may be."""
     ring_id: int
+    """The slot a tone is imported into (``ringID``: the lowest the door station offers, 1 on a
+    DS-KD8003)."""
 
 
 def _bound(entry: Any, key: str) -> int | None:  # noqa: ANN401  # JSON

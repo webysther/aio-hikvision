@@ -20,7 +20,9 @@ class Port:
     """An alarm input or a relay output."""
 
     kind: PortKind
+    """Whether it is an input or an output."""
     id: int
+    """Its id on the device, from 1: the one its commands name."""
     name: str | None = None
     """The name the device gives it, when it gives one."""
     proxy: bool = False

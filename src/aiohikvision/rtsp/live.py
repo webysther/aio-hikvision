@@ -72,8 +72,11 @@ class Admission(StrEnum):
     """What a new viewer gets: a session already open, a new one, or none."""
 
     SHARE = "share"
+    """The stream has a session open: the viewer joins it."""
     OPEN = "open"
+    """The budget leaves room: the stream gets a session of its own."""
     REFUSE = "refuse"
+    """The budget is spent: the viewer gets none (:class:`SessionsExhausted`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +84,7 @@ class SessionBudget:
     """How many sessions may be open at once; None leaves it to the device to refuse."""
 
     limit: int | None = None
+    """The most sessions the hub keeps open at once; None for no limit of its own."""
 
     def admit(self, open_streams: Collection[str], stream: str, *, closing: int = 0) -> Admission:
         """Return what a viewer of ``stream`` gets, with ``open_streams`` already open.
@@ -289,12 +293,14 @@ class _Session:
         done: asyncio.Future[None] = loop.create_future()
 
         def call(callback: Callable[..., object], *args: object) -> None:
+            """Run ``callback`` on the loop; stop reading when the loop has closed."""
             try:
                 loop.call_soon_threadsafe(callback, *args)
             except RuntimeError:  # the event loop closed
                 self.stop.set()
 
         def work() -> None:
+            """Read the stream in the thread, and settle ``done`` with what stopped it."""
             error: BaseException | None = None
             try:
                 read(self.url, lambda item: call(self.take, item), self.stop, timeout=self.timeout)
@@ -342,6 +348,11 @@ class _Session:
         return self._last[kind]
 
     def _picture(self, packet: Packet) -> None:
+        """Hand a picture to the viewers and keep it in the group a new viewer starts from.
+
+        A key picture updates the decoder's configuration, and starts the group of pictures
+        over.
+        """
         data = packet.data
         if packet.keyframe and self._codec != "mjpeg":
             if not has_parameter_sets(self._codec, data) and self._parameter_sets:
@@ -452,6 +463,7 @@ class LiveHub:
         viewer.start(session.gop, session.config)
 
     def _open(self, url: str, stream: str, on_refused: Callable[[RtspAuthFailed], None] | None) -> _Session:
+        """Start the session of a stream, which forgets itself when its reading ends."""
         session = _Session(
             url, stream, timeout=self.timeout, max_gop_bytes=self.max_gop_bytes, on_refused=on_refused
         )
@@ -494,6 +506,11 @@ class LiveHub:
         session.task.cancel()
 
     def _ended(self, stream: str, session: _Session, task: asyncio.Task[None]) -> None:
+        """Forget a session whose reading ended, and end its viewers with what ended it.
+
+        A refused account goes to the session's ``on_refused``, or is kept for the address so
+        that the next viewer is refused without asking the device again.
+        """
         if self._sessions.get(stream) is session:
             del self._sessions[stream]
         error = None if task.cancelled() else task.exception()

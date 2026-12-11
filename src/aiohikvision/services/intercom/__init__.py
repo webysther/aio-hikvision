@@ -114,26 +114,27 @@ class DoorStationInfo:
     """What a door station is and what it has."""
 
     identity: Identity
-    # The doors its relays open (1 and 2 on a DS-KD8003), from its remote control capabilities.
+    """Who it is: model, serial number, firmware."""
     doors: tuple[int, ...]
-    # Whether it answers /ISAPI/VideoIntercom/callStatus.
+    """The doors its relays open (1 and 2 on a DS-KD8003), from its remote control capabilities."""
     call_status: bool
-    # Its speaker, if it plays G.711 (the sound a browser sends).
+    """Whether it answers ``/ISAPI/VideoIntercom/callStatus``."""
     talk: TalkChannel | None
-    # What its outputs drive (the output of door N is output N); empty when it does not say.
+    """Its speaker, if it plays G.711 (the sound a browser sends); None otherwise."""
     outputs: tuple[Output, ...] = ()
-    # What its inputs read (door contact, exit button); empty when it does not say.
+    """What its outputs drive (the output of door N is output N); empty when it does not say."""
     inputs: tuple[Input, ...] = ()
-    # The name of each door, as its web page sets it (door number, name); a door without one is
-    # left out. A DS-KD8003 names them "Door1" and "Door2" until someone changes them.
+    """What its inputs read (door contact, exit button); empty when it does not say."""
     door_names: tuple[tuple[int, str], ...] = ()
-    # The modules plugged into it (a DS-KD-TDM touch screen); empty when it lists none.
+    """The name of each door, as its web page sets it (door number, name); a door without one is
+    left out. A DS-KD8003 names them ``Door1`` and ``Door2`` until someone changes them."""
     sub_modules: tuple[SubModule, ...] = ()
-    # Its call buttons, by id (``keyCfg``: one on a DS-KD8003); empty when it lists none.
+    """The modules plugged into it (a DS-KD-TDM touch screen); empty when it lists none."""
     call_buttons: tuple[int, ...] = ()
-    # The commands its doors' remote control takes (open, close, alwaysOpen and resume on a
-    # DS-KD8003); empty when it does not say.
+    """Its call buttons, by id (``keyCfg``: one on a DS-KD8003); empty when it lists none."""
     door_commands: tuple[str, ...] = ()
+    """The commands its doors' remote control takes (``open``, ``close``, ``alwaysOpen`` and
+    ``resume`` on a DS-KD8003); empty when it does not say."""
 
     def door_name(self, door: int) -> str | None:
         """Return the name the door station gives a door, if it gives one."""
@@ -163,8 +164,9 @@ class DoorStationHealth:
     """How loaded a door station is; None where it does not say."""
 
     cpu_percent: int | None = None
-    # Clients streaming its video (RTSP or HTTP); each one costs the door station CPU.
+    """How busy its CPU is, in percent."""
     video_sessions: int | None = None
+    """How many clients stream its video (RTSP or HTTP); each one costs the door station CPU."""
 
 
 @coded(IDLE=1, RINGING=2, ON_CALL=3)
@@ -304,6 +306,7 @@ class Intercom:
         await intercom.remote_open_door(self.link, door)
 
     def _check_lock(self, door: int) -> None:
+        """Raise NotALock when the door's output is listed and drives something other than a lock."""
         output = self.info.output_of(door) if self.info else None
         if output is not None and output.use is not OutputUse.ELECTRIC_LOCK:
             raise NotALock(door, output.use)
@@ -414,6 +417,7 @@ class Intercom:
                 await self._talk.close(TalkEnd.REPLACED)
 
             def ended(reason: TalkEnd) -> None:
+                """Forget the talk if it is still the open one, then tell the owner why it ended."""
                 if self._talk is session:  # pragma: no branch  # not when it ends before it is the open one
                     self._talk = None
                 on_end(reason)

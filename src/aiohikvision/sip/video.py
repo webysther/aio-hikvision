@@ -125,11 +125,13 @@ class AiortcVideoCall:
         self._receiver.request_keyframe()
 
     def _item(self, item: VideoItem) -> None:
+        """Hand a picture on; a key picture makes a pending FIR needless."""
         if isinstance(item, VideoChunk) and item.keyframe:
             self._cancel_fir()
         self.on_video(item)
 
     def _send_pli(self) -> None:
+        """Ask the door for a key picture with a PLI, and with a FIR if none comes in time."""
         if self._closed or self._rtcp_transport is None or self._receiver.ssrc is None:
             return
         self._rtcp_transport.sendto(picture_loss(self._sender_ssrc, self._receiver.ssrc), self.remote_rtcp)
@@ -137,6 +139,7 @@ class AiortcVideoCall:
         self._fir_handle = asyncio.get_running_loop().call_later(KEYFRAME_FIR_DELAY, self._send_fir)
 
     def _send_fir(self) -> None:
+        """Ask the door for a key picture with a FIR, for a sender that ignored the PLI."""
         self._fir_handle = None
         if self._closed or self._rtcp_transport is None or self._receiver.ssrc is None:
             return

@@ -94,6 +94,11 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The ring time of the VoIP line now, if ``keys`` (None: every one) asks for it.
+
+    None when the device does not serve ``callPriority``; empty when no priority calls the VoIP
+    line. The channel is ignored.
+    """
     document = await link.read_json(PRIORITY_PATH, optional=True)
     return parse_values(document, keys) if document is not None else None
 

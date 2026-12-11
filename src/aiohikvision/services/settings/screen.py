@@ -22,6 +22,7 @@ CAPS_PATH = "/ISAPI/VideoIntercom/SubModules/{module}/Configurations/capabilitie
 
 
 def _s(key: str, platform: SettingKind, field: str) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of the screen: one element of ``SubModulesCfg``."""
     return SettingSpec(key, platform, ROOT, "", (field,), enabled_default=True, source="screen")
 
 
@@ -35,6 +36,7 @@ BY_KEY = {setting.key: setting for setting in SETTINGS}
 
 
 def _body(document: Any) -> dict[str, Any]:
+    """The ``SubModulesCfg`` object of a JSON document; empty when it has none."""
     body = document.get(ROOT) if isinstance(document, dict) else None
     return body if isinstance(body, dict) else {}
 
@@ -53,6 +55,7 @@ def _text(value: Any) -> str:  # any JSON value
 
 
 def _whole(value: Any) -> int | None:  # any JSON value
+    """A JSON value as a whole number; None when it is not one."""
     try:
         return int(value)
     except (TypeError, ValueError):
@@ -60,6 +63,11 @@ def _whole(value: Any) -> int | None:  # any JSON value
 
 
 def _capability(setting: SettingSpec, entry: Any) -> SettingCapability | None:
+    """What an entry of the capabilities allows a setting; None when it gives no choice.
+
+    A number needs ``@min`` below ``@max``; a switch, both ``true`` and ``false``; a choice, two
+    options at least.
+    """
     if setting.kind == "number":
         low = _whole(entry.get("@min")) if isinstance(entry, dict) else None
         high = _whole(entry.get("@max")) if isinstance(entry, dict) else None
@@ -108,6 +116,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The settings of sub module ``channel_id`` now, of ``keys`` (None: every one).
+
+    None when the sub module has no configuration document (it is not a screen).
+    """
     document = await link.read_json(CONFIG_PATH.format(module=seg(channel_id)), optional=True)
     return parse_values(document, keys) if document is not None else None
 

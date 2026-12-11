@@ -46,17 +46,23 @@ class VoipLine:
     """A VoIP line of a door station, as it reads (without its password)."""
 
     line: int
+    """Its number on the door station, from 1 (the line its web page shows)."""
     enabled: bool
+    """Whether the line is on."""
     registered: bool
-    # The address of the SIP server it registers with ("" when none).
+    """Whether it is registered with its server now (``registerStatus``)."""
     server: str
+    """The address of the SIP server it registers with (``proxy``); empty when none."""
     port: int | None
-    # The number it registers as, and the user name it registers under.
+    """The port of that server (``proxyPort``); None when the door station does not say."""
     number: str
+    """The number it registers as (``userName``, the web page's **Number**); empty when none."""
     user_name: str
+    """The user name it registers under (``authID``, **Register User Name**); empty when none."""
     display_name: str
-    # How long a registration lasts, in minutes.
+    """The name it is shown by (``displayName``); empty when none."""
     expires: int | None
+    """How long a registration lasts, in minutes (15 to 99); None when the door station does not say."""
 
     def points_at(self, server: str, port: int) -> bool:
         """Whether the line is on and registers with ``server`` at ``port``."""

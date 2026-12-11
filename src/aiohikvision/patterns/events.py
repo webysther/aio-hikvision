@@ -69,6 +69,7 @@ class EventMonitor:
         callbacks.append(callback)
 
         def unsubscribe() -> None:
+            """Stop calling ``callback``; a second call does nothing."""
             with contextlib.suppress(ValueError):
                 callbacks.remove(callback)
 
@@ -131,12 +132,14 @@ class EventMonitor:
                     await runner
 
     def _on_frame(self, frame: Frame) -> None:
+        """Apply a frame of the stream or of a post, and tell whoever its change concerns."""
         source = self._states.apply(frame)
         if source is not None:
             self._changed(source)
         self._arm()
 
     def _on_state(self, connected: bool, fault: HikvisionError | None) -> None:  # noqa: FBT001  # the feed's handler
+        """Record whether the stream is open, and call every subscriber, whatever its source."""
         self.connected, self.fault = connected, fault
         for callbacks in list(self._callbacks.values()):
             for callback in list(callbacks):
@@ -148,6 +151,7 @@ class EventMonitor:
             self._on_state(connected=False, fault=None)
 
     def _changed(self, source: EventSource) -> None:
+        """Tell the subscribers of ``source``, those of every source, and :meth:`watch`'s listeners."""
         for callback in [*self._callbacks.get(source, ()), *self._callbacks.get(None, ())]:
             _call(callback)
         for listener in list(self._listeners):
@@ -162,6 +166,7 @@ class EventMonitor:
             self._timer = asyncio.get_running_loop().call_later(max(delay, 0), self._expire)
 
     def _expire(self) -> None:
+        """Turn off the events whose last post is ``off_after`` old, and wait for the next."""
         self._timer = None
         for source in self._states.expire(datetime.now(UTC)):
             self._changed(source)
@@ -174,6 +179,7 @@ class EventMonitor:
 
 
 def _call(callback: Callable[[], object]) -> None:
+    """Call a subscriber, logging what it raises so that one failing does not stop the others."""
     try:
         callback()
     except Exception:

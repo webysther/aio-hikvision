@@ -62,7 +62,10 @@ class BadCredentials(HikvisionError):
 
 
 class LockedOut(HikvisionError):
-    """The device locked the account or our IP address."""
+    """The device locked the account or our IP address.
+
+    ``retry_after`` is how many seconds the device says the lock holds, when it says.
+    """
 
     translation_key = "locked_out"
 
@@ -115,12 +118,19 @@ class DeviceStatus:
     """The device's own status block contained in error responses."""
 
     status_code: int | None = None
+    """``statusCode``: 0 and 1 are OK, 7 a change applied after a reboot, others a failure (3 "Device Error")."""
     status_string: str | None = None
+    """``statusString``, the name of the status code (``OK``, ``Device Error``, ``Invalid Content``…)."""
     sub_status: str | None = None
+    """``subStatusCode``, the detail as the device wrote it (``notSupport``, ``lowPrivilege``, ``userLocked``…)."""
     error_message: str | None = None
+    """``errorMsg``, a free text some firmwares add."""
     lock_state: str | None = None
+    """``lockStatus``: ``lock`` or ``locked`` when the account or the address is locked, else ``unlock``."""
     unlock_seconds: int | None = None
+    """Seconds until a lock lifts (``unlockTime`` or ``resLockTime``)."""
     retries_left: int | None = None
+    """Failed logins the device still allows before it locks the account (``retryLoginTime`` or ``retryTimes``)."""
 
 
 # The statusCode of a ResponseStatus that mean success: 0 and 1 are OK (the ISAPI guide
@@ -138,6 +148,10 @@ _LOCK_SUB = {"userlocked", "iplocked", "userlock", "locked"}
 
 
 def _xml_value(text: str, name: str) -> str | None:
+    """The text of the first element of that name, any namespace prefix; found by pattern, not parsed.
+
+    Error bodies are read even when they are not well-formed XML (an HTML page, a truncated answer).
+    """
     match = re.search(_TAG.format(name=name), text, flags=re.IGNORECASE)
     return match.group(1).strip() if match else None
 
@@ -212,6 +226,7 @@ def classify(http_status: int, body: str) -> HikvisionError | None:
 
 
 def _from_sub_status(http_status: int, status: DeviceStatus) -> HikvisionError:
+    """The fault a refusal stands for: its ``subStatusCode`` first, then its HTTP status."""
     sub = (status.sub_status or "").lower()
     if is_lock(status):
         return LockedOut(sub or "locked", status.unlock_seconds)

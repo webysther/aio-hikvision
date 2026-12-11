@@ -27,6 +27,7 @@ CAPS_PATH = f"{TIMES_PATH}/capabilities"
 
 
 def _s(key: str, field: str, *, enabled: bool) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of a call time: a number of seconds in one element."""
     return SettingSpec(
         key, SettingKind.NUMBER, "", "", (field,), enabled_default=enabled, seconds=True, source="calls"
     )
@@ -80,6 +81,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The call times now, of ``keys`` (None: every one); the channel is ignored.
+
+    None when the device does not serve ``operationTime``.
+    """
     document = await link.read_xml(TIMES_PATH, optional=True)
     return parse_values(document, keys) if document is not None else None
 

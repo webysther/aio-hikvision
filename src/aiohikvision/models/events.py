@@ -36,6 +36,7 @@ class EventState:
     """How an event stands: on while the device reports it."""
 
     active: bool = False
+    """Whether the device reports it now."""
     changed: datetime | None = None
     """When it last turned on or off; None while it never did."""
     count: int = 0
@@ -49,5 +50,6 @@ class Trigger:
     """An event the device is set to notify, and how (``/ISAPI/Event/triggers``)."""
 
     source: EventSource
+    """The event and its channel."""
     methods: frozenset[str]
     """How it notifies, in lower case: ``center`` (the alert stream), ``http``, ``record``…"""

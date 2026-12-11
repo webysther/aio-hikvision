@@ -56,11 +56,16 @@ ACCESS_EVENT_TYPES: dict[tuple[int, int], str] = {(1, 3): "VMD"}
 
 @dataclass(slots=True)
 class Part:
+    """One part of the multipart event stream: an event document or a picture."""
+
     headers: dict[str, str]
+    """Its headers, names in lower case."""
     body: bytes
+    """Its body; empty when it outgrew ``MAX_PART_BYTES`` and was skipped."""
 
     @property
     def content_type(self) -> str:
+        """The media type of the part in lower case, without parameters (``image/jpeg``); empty when unnamed."""
         return self.headers.get("content-type", "").split(";")[0].strip().lower()
 
     @property
@@ -85,11 +90,16 @@ class MultipartSplitter:
     """
 
     def __init__(self, boundary: str | None) -> None:
+        """Cut at ``boundary`` (from the ``Content-Type``, quotes allowed); None when it named none."""
         self._boundary = ("--" + boundary.strip('"')).encode() if boundary else None
         self._buffer = bytearray()
         self._skip = 0
 
     def push(self, chunk: bytes) -> Iterator[Part]:
+        """Add the next bytes of the stream and yield the parts they complete.
+
+        Consume the iterator before the next push: a part left unread stays in the buffer.
+        """
         self._buffer.extend(chunk)
         while True:
             if self._skip:
@@ -125,6 +135,11 @@ class MultipartSplitter:
         return
 
     def _next(self) -> Part | None:
+        """Cut the next complete part from the buffer; None until more bytes arrive.
+
+        An oversized part with a ``Content-Length`` comes out with an empty body while the rest
+        of it is skipped as it arrives.
+        """
         start = self._boundary_at_start()
         if start is None:
             if len(self._buffer) > MAX_PART_BYTES:
@@ -175,16 +190,26 @@ class PlateRead:
     """What a licence plate (ANPR) camera read for one vehicle."""
 
     number: str | None
+    """The plate as read; None when the camera saw a vehicle but could not read it (``unknown``)."""
     country: str | None = None
+    """The country the camera took the plate for, as it says it (``DE``)."""
     direction: str | None = None
+    """Which way the vehicle went, as the camera says it (``forward``, ``reverse``)."""
     confidence: int | None = None
+    """How sure the camera is of the reading (``confidenceLevel``), in percent."""
     plate_type: str | None = None
+    """The kind of plate, as the camera names it (``unknown`` when it cannot tell)."""
     plate_color: str | None = None
+    """The colour of the plate, as the camera names it (``white``)."""
     vehicle_type: str | None = None
+    """The kind of vehicle, as the camera names it (``vehicle``, or a code on some firmware)."""
     vehicle_color: str | None = None
+    """The colour of the vehicle, as the camera names it (``blue``)."""
     list_name: str | None = None
+    """The list the plate is on: ``allow``, ``block`` or ``other`` (older ``white`` and ``black`` renamed)."""
 
     def as_dict(self) -> dict[str, Any]:
+        """Return the reading as plain data (``plate``, ``list``…), for event payloads."""
         return {
             "plate": self.number,
             "country": self.country,
@@ -199,6 +224,7 @@ class PlateRead:
 
 
 def _plate_number(raw: Any) -> str | None:
+    """The plate as text; None when the camera reports it could not read one (``_NO_PLATE``)."""
     if raw is None:
         return None
     text = str(raw).strip()
@@ -230,24 +256,48 @@ class FeedFrame:
     """One normalised notification from a device."""
 
     raw_type: str
+    """The event type as the device names it (``VMD``, ``linedetection``, ``doorbell``…).
+
+    A duration alert takes the type of the event it relates to, an access controller event the
+    type of ``ACCESS_EVENT_TYPES``, and a door station's call that names no type (major 5, minor 37
+    or 38) ``doorbell``.
+    """
     state: str
+    """``active`` or ``inactive``, in lower case; ``active`` when the device does not say."""
     channel_id: str | None = None
+    """The video channel the event is on; None when it names none."""
     port_id: str | None = None
+    """The alarm input the event is on; None when it names none."""
     device_time: datetime | None = None
+    """When it happened on the device's clock, with its offset (UTC when it gives none); None when unstamped."""
     received: datetime = field(default_factory=lambda: datetime.now(UTC))
+    """When it arrived, on the local clock, in UTC."""
     targets: tuple[str, ...] = ()
+    """What the detection saw, in lower case (``human``, ``vehicle``); empty when it does not say."""
     region_id: str | None = None
+    """The region of the detection rule that fired; None when it names none."""
     description: str | None = None
+    """The device's own description of the event (``eventDescription``)."""
     channel_name: str | None = None
+    """The name of the channel as the device knows it; None when it does not send it."""
     mac: str | None = None
+    """The MAC address of the device that sent it."""
     picture: bytes | None = None
-    pictures: dict[str, bytes] = field(default_factory=dict)  # by picture_slot
+    """The first picture that came with the event; None when none came."""
+    pictures: dict[str, bytes] = field(default_factory=dict)
+    """The pictures that came with the event, by :func:`picture_slot`: ``plate`` or ``scene``."""
     pictures_expected: int = 0
+    """How many pictures the event announced (``pictureInfo`` elements or ``picNum``)."""
     pictures_received: int = 0
+    """How many pictures arrived after the event so far."""
     plate: PlateRead | None = None
+    """What a plate camera read; None for other events."""
     extra: dict[str, Any] = field(default_factory=dict)
+    """Further details: ``active_count`` (``activePostCount``, how often an active event was
+    posted, XML only) and ``via`` (``duration`` when a duration alert carried the event)."""
 
     def add_picture(self, data: bytes, name: str | None) -> None:
+        """Attach a picture part that followed the event; ``name`` is the part's file name."""
         if self.picture is None:
             self.picture = data
         self.pictures.setdefault(picture_slot(name), data)
@@ -260,6 +310,7 @@ class FeedFrame:
 
     @property
     def is_active(self) -> bool:
+        """Tell whether the event started (``active``) rather than ended."""
         return self.state == "active"
 
     @property
@@ -269,6 +320,7 @@ class FeedFrame:
 
 
 def _device_clock(raw: str | None) -> datetime | None:
+    """A device's ISO 8601 time; one without an offset is taken as UTC; None when unreadable."""
     if not raw:
         return None
     try:
@@ -323,6 +375,7 @@ def _access_event(raw_type: str, major: Any, minor: Any) -> str:
 
 
 def frame_from_xml(node: XmlNode) -> FeedFrame | None:
+    """Read an XML ``EventNotificationAlert``; None when it names no event type."""
     raw_type = node.text("eventType")
     if not raw_type:
         major = node.numeric("majorEventType")
@@ -373,6 +426,10 @@ def frame_from_xml(node: XmlNode) -> FeedFrame | None:
 
 
 def _json_find(data: Any, key: str) -> Any:
+    """The value of the first key of that name (case-insensitive) at any depth, the shallowest first.
+
+    Firmwares nest the same fields at different depths of the JSON alert.
+    """
     wanted = key.lower()
     if isinstance(data, dict):
         for k, v in data.items():
@@ -391,11 +448,13 @@ def _json_find(data: Any, key: str) -> Any:
 
 
 def _json_text(data: Any, key: str) -> str | None:
+    """The value of a key (:func:`_json_find`) as text; None when missing, empty or not a scalar."""
     value = _json_find(data, key)
     return None if value in (None, "") or isinstance(value, dict | list) else str(value)
 
 
 def _plate_from_json(data: Any) -> PlateRead | None:
+    """Read the ``ANPR`` object of a JSON plate notification, as :func:`_plate_from_xml` reads XML."""
     anpr = _json_find(data, "ANPR")
     if not isinstance(anpr, dict):
         return None
@@ -415,6 +474,7 @@ def _plate_from_json(data: Any) -> PlateRead | None:
 
 
 def frame_from_json(data: Any) -> FeedFrame | None:
+    """Read a JSON event notification; None when it is not an object or names no event type."""
     if not isinstance(data, dict):
         return None
     raw_type = _json_find(data, "eventType")
@@ -474,6 +534,7 @@ def frame_from_part(part: Part) -> FeedFrame | bytes | None:
 
 
 def boundary_of(content_type: str) -> str | None:
+    """Return the multipart boundary a ``Content-Type`` names; None when it names none."""
     match = re.search(r'boundary="?([^";]+)"?', content_type, flags=re.IGNORECASE)
     return match.group(1) if match else None
 
@@ -484,14 +545,24 @@ StateHandler = Callable[[bool, HikvisionError | None], Awaitable[None] | None]
 
 @dataclass(slots=True)
 class FeedStats:
+    """Counters of an :class:`AlarmFeed`, for diagnostics."""
+
     connects: int = 0
+    """Connections the device answered."""
     frames: int = 0
+    """Events delivered to the handler (heartbeats and dropped replays are not)."""
     heartbeats: int = 0
+    """Heartbeats received: inactive video loss notices, which some devices send as keep-alive."""
     backlog_dropped: int = 0
+    """Events dropped as replays of the device's backlog: stamped before the connection."""
     pictures: int = 0
+    """Picture parts received."""
     last_frame: float | None = None
+    """When an event or a heartbeat last arrived, on the :func:`time.monotonic` clock; None before the first."""
     connected_since: datetime | None = None
+    """When the last connection was answered, in UTC; None before the first."""
     last_error: str | None = None
+    """The class name of the last fault, or what the stream's behaviour records (``NO_STREAM``…)."""
 
 
 PROBE_TIMEOUT = 15.0
@@ -517,8 +588,10 @@ async def stream_missing(link: IsapiLink, path: str = STREAM_PATH) -> bool:
 class SessionEnd(Enum):
     """Why a connection to the event stream ended without an error."""
 
-    CLOSED = "closed"  # the device closed it
-    QUIET = "quiet"  # nothing came for SILENCE_LIMIT
+    CLOSED = "closed"
+    """The device closed it."""
+    QUIET = "quiet"
+    """Nothing came for ``SILENCE_LIMIT`` seconds."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -526,9 +599,13 @@ class Session:
     """What one connection to the event stream did: what the reconnect decision reads."""
 
     end: SessionEnd
-    multipart: bool  # the answer named a multipart boundary
-    frames: int  # frames delivered (backlog replays dropped are not)
-    seconds: float  # from the answer to the end
+    """How it ended."""
+    multipart: bool
+    """The answer named a multipart boundary."""
+    frames: int
+    """Frames delivered (backlog replays dropped are not)."""
+    seconds: float
+    """From the answer to the end."""
 
     @property
     def bare(self) -> bool:
@@ -548,19 +625,19 @@ class StreamBehaviour(Enum):
     (:class:`Reconnects`) instead of in the loop of the feed.
     """
 
-    # Frames, or a connection that lasted: connect again after the first delay.
     LIVE = "live"
-    # Nothing for SILENCE_LIMIT: door stations send no heartbeats. Reopened at once, and the
-    # feed stays connected (a failing reconnect still reports the drop).
+    """Frames, or a connection that lasted: connect again after the first delay."""
     QUIET = "quiet"
-    # Closed at once with nothing in it: no sign of a working stream, the backoff keeps growing.
+    """Nothing for ``SILENCE_LIMIT``: door stations send no heartbeats. Reopened at once, and the
+    feed stays connected (a failing reconnect still reports the drop)."""
     QUICK_CLOSE = "quick_close"
-    # 200 without a multipart body, then closed: door stations on some firmware answer so (a
-    # bare XML declaration) instead of a 404 (hikvision_bridge #84). Backs off like QUICK_CLOSE.
+    """Closed at once with nothing in it: no sign of a working stream, the backoff keeps growing."""
     BARE = "bare"
-    # BARE_LIMIT bare answers in a row: the device has no event stream. Reported as
-    # Unsupported, tried again every UNSUPPORTED_RETRY.
+    """200 without a multipart body, then closed: door stations on some firmware answer so (a
+    bare XML declaration) instead of a 404 (hikvision_bridge #84). Backs off like ``QUICK_CLOSE``."""
     NO_STREAM = "no_stream"
+    """``BARE_LIMIT`` bare answers in a row: the device has no event stream. Reported as
+    :class:`~aiohikvision.isapi.wire.faults.Unsupported`, tried again every ``UNSUPPORTED_RETRY``."""
 
     @property
     def error(self) -> str | None:
@@ -580,7 +657,9 @@ class Retry:
     """The decision after a connection: how the stream behaves, and when to connect again."""
 
     behaviour: StreamBehaviour
+    """How the stream behaved at that connection."""
     delay: float
+    """Seconds to wait before connecting again; 0 to reconnect at once."""
 
 
 class Reconnects:
@@ -591,6 +670,7 @@ class Reconnects:
     """
 
     def __init__(self) -> None:
+        """Start at the first delay, with no bare answer seen."""
         self._delay = BACKOFF_FIRST
         self._bare_streak = 0
 
@@ -616,6 +696,7 @@ class Reconnects:
         return self._next_delay()
 
     def _next_delay(self) -> float:
+        """The current delay, doubling the next one up to ``BACKOFF_MAX``."""
         delay = self._delay
         self._delay = min(delay * 2, BACKOFF_MAX)
         return delay
@@ -631,6 +712,11 @@ class AlarmFeed:
         on_state: StateHandler,
         path: str = STREAM_PATH,
     ) -> None:
+        """Read the stream at ``path`` through ``link``; nothing is sent before :meth:`start` or :meth:`run`.
+
+        ``on_frame`` is called with each event delivered, ``on_state`` (a function or a coroutine
+        function) with whether the stream is connected and the fault that ended it, if any.
+        """
         self._link = link
         self._on_frame = on_frame
         self._on_state = on_state
@@ -641,10 +727,12 @@ class AlarmFeed:
         # Where the offset came from: None (unknown), "heartbeat" or "event".
         self._offset_source: str | None = None
         self.stats = FeedStats()
+        """The counters of the feed."""
         self._behaviour: StreamBehaviour | None = None
 
     @property
     def connected(self) -> bool:
+        """Tell whether the stream is open now (a quiet stream being reopened counts as open)."""
         return self._connected
 
     @property
@@ -659,13 +747,20 @@ class AlarmFeed:
 
     @property
     def clock_offset_source(self) -> str | None:
+        """Where :attr:`clock_offset` was learnt: ``heartbeat``, ``event``, or None while unknown."""
         return self._offset_source
 
     def start(self, create_task: Callable[..., asyncio.Task[None]]) -> None:
+        """Run the feed in a task made by ``create_task(coroutine, name)``; nothing when it runs already.
+
+        ``create_task`` is the caller's, so the task belongs to its loop and lifecycle (Home
+        Assistant's ``async_create_background_task``, for one).
+        """
         if self._task is None:
             self._task = create_task(self.run(), f"aiohikvision feed {self._link.endpoint.host}")
 
     async def stop(self) -> None:
+        """Cancel the task :meth:`start` made, wait for it, and report the stream disconnected."""
         task, self._task = self._task, None
         if task is not None:
             task.cancel()
@@ -674,6 +769,7 @@ class AlarmFeed:
         await self._set_state(False, None)
 
     async def _set_state(self, connected: bool, fault: HikvisionError | None) -> None:
+        """Call ``on_state`` when the connection changes, or with any fault, awaiting a coroutine."""
         if connected == self._connected and fault is None:
             return
         self._connected = connected
@@ -824,6 +920,12 @@ class AlarmFeed:
                     pending = None
 
     def _deliver(self, frame: FeedFrame, connected_at: datetime) -> None:
+        """Hand a frame to ``on_frame`` unless it is a replay of the device's backlog.
+
+        A frame stamped before the connection (by the device's clock, corrected by the offset) is
+        a replay, unless the device sends no heartbeats and the frame came after ``REPLAY_WINDOW``:
+        then it is live, and its stamp gives the clock offset instead.
+        """
         host = self._link.endpoint.host
         if frame.device_time is not None:
             live = (

@@ -18,16 +18,28 @@ _DOOR_CONTROL_CMD = (
 
 @dataclass(slots=True)
 class IntercomCapabilities:
+    """What a door station's video intercom and remote door control say they can do."""
+
     has_call_status: bool = False
+    """Whether it answers ``/ISAPI/VideoIntercom/callStatus``, by its flag or, when the flag is
+    missing, by asking."""
     doors: tuple[int, ...] = ()
-    # Whether the doors come from the remote door control capabilities, which list them all.
+    """The doors its remote control opens, by number from 1; empty when it opens none."""
     doors_listed: bool = False
-    # The commands the remote door control takes, as written (open, close, alwaysOpen, resume
-    # on a DS-KD8003, V3.7.3); empty when it does not say.
+    """Whether the doors come from the remote door control capabilities, which list them all,
+    rather than from a single flag of the intercom's (then door 1 alone)."""
     door_commands: tuple[str, ...] = ()
+    """The commands the remote door control takes, as written (``open``, ``close``,
+    ``alwaysOpen``, ``resume`` on a DS-KD8003, V3.7.3); empty when it does not say."""
 
 
 def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -> IntercomCapabilities | None:
+    """Return the capabilities from the intercom's and the remote door control's documents.
+
+    The doors are the remote door control's range of ``doorNo`` when it takes ``open`` (door 1
+    when it gives no range), else door 1 when the intercom says it opens a door remotely. None
+    when neither document was answered.
+    """
     if intercom_doc is None and door_doc is None:
         return None
     has_call_status = bool(intercom_doc and intercom_doc.flag("isSupportCallStatus", False))
@@ -54,6 +66,11 @@ def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -
 
 
 async def read_capabilities(link: IsapiLink) -> IntercomCapabilities | None:
+    """Read the capabilities of the video intercom and the remote door control.
+
+    None when the device answers neither (it is no door station). A call status the intercom
+    does not mention is asked for, as some door stations answer it all the same.
+    """
     intercom_doc = await link.read_xml("/ISAPI/VideoIntercom/capabilities", optional=True)
     door_doc = await link.read_xml("/ISAPI/AccessControl/RemoteControl/door/capabilities", optional=True)
     caps = parse_capabilities(intercom_doc, door_doc)
@@ -72,6 +89,10 @@ async def read_capabilities(link: IsapiLink) -> IntercomCapabilities | None:
 
 
 def canonical_call_status(raw: str | None) -> str:
+    """Return a door station's call status in one spelling: ``idle``, ``ringing`` or ``on_call``.
+
+    ``ring`` and ``onCall`` are spelled the library's way; anything else, or nothing, is ``idle``.
+    """
     if not raw:
         return "idle"
     clean = raw.strip().lower()
@@ -83,6 +104,11 @@ def canonical_call_status(raw: str | None) -> str:
 
 
 async def read_call_status(link: IsapiLink) -> str | None:
+    """Read where the door station's call stands (:func:`canonical_call_status`).
+
+    None when the door station does not answer ``/ISAPI/VideoIntercom/callStatus`` or answers
+    something other than its JSON.
+    """
     reply = await link.read_text("/ISAPI/VideoIntercom/callStatus?format=json", optional=True)
     if reply is None:
         return None
@@ -95,6 +121,10 @@ async def read_call_status(link: IsapiLink) -> str | None:
 
 
 async def remote_open_door(link: IsapiLink, door_no: int = 1) -> None:
+    """Open a door by its remote control: its lock relay pulses for the door's open time.
+
+    Raises HikvisionError when the door station refuses it.
+    """
     await remote_door_command(link, door_no, "open")
 
 

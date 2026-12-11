@@ -90,6 +90,11 @@ class Events:
         )
 
     async def _from_triggers(self) -> tuple[EventSource, ...]:
+        """Return the sources that notify, from the list of event triggers.
+
+        Empty when the device does not serve the list; a server error falls back to the triggers'
+        capabilities (:meth:`_from_cap`), which some cameras without storage still answer.
+        """
         try:
             triggers = parse_triggers(await self.link.read_xml(EVENT_TRIGGERS))
         except (Unsupported, Forbidden):
@@ -102,6 +107,7 @@ class Events:
         return tuple(dict.fromkeys(trigger.source for trigger in triggers if trigger.methods & NOTIFYING))
 
     async def _from_cap(self) -> tuple[EventSource, ...]:
+        """Return the sources the capabilities of the event triggers list."""
         return parse_triggers_cap(await self.link.read_xml(TRIGGERS_CAP, optional=True))
 
     async def alarm_servers(self) -> tuple[AlarmServer, ...]:

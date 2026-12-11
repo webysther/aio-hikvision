@@ -71,6 +71,7 @@ def parse_armed(document: XmlNode | None) -> dict[str, bool]:
 
 
 def _active(state: str | None) -> bool | None:
+    """Return whether an ``ioState`` is active (``active``, ``high``); None for a state it is not."""
     written = (state or "").lower()
     return True if written in ACTIVE_STATES else False if written in INACTIVE_STATES else None
 

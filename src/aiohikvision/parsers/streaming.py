@@ -31,6 +31,7 @@ def parse_streams(document: XmlNode | None) -> tuple[Stream, ...]:
 
 
 def _stream(node: XmlNode) -> Stream | None:
+    """Return the stream of a ``StreamingChannel``; None when its id is no stream's or it is disabled."""
     try:
         stream_id = StreamId.parse(node.text("id") or "")
     except ValueError:
@@ -50,6 +51,7 @@ def _stream(node: XmlNode) -> Stream | None:
 
 
 def _video(video: XmlNode) -> VideoFormat:
+    """Return the format of a ``Video`` element; its bitrate is the cap of a variable rate."""
     rate = video.numeric("maxFrameRate")
     variable = (video.text("videoQualityControlType") or "").upper() == "VBR"
     return VideoFormat(

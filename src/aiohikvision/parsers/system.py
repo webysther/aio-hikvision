@@ -122,6 +122,7 @@ def parse_holidays(document: XmlNode | None) -> tuple[Holiday, ...]:
 
 
 def _date(written: str | None) -> date | None:
+    """Return an ISO date; None for no text or another one."""
     try:
         return date.fromisoformat(written or "")
     except ValueError:
@@ -194,6 +195,7 @@ def alarm_server_list(document: str | None, server: AlarmServer) -> str:
 
 
 def _id_of(host: str) -> int | None:
+    """Return the id of an ``HttpHostNotification`` kept as text; None when it has none."""
     match = _HOST_ID.search(host)
     return int(match.group(1)) if match else None
 

@@ -24,7 +24,9 @@ class Recording:
     track: str
     """The track: the channel and its stream, as ISAPI numbers it (``101``)."""
     start: datetime
+    """When it starts, in UTC."""
     end: datetime
+    """When it ends, in UTC."""
     uri: str
     """Its RTSP playback address, which names the file to download."""
     kind: str | None = None
@@ -46,8 +48,11 @@ class ImageSetting:
     name: str
     """Its element in the section: ``brightnessLevel``, ``mode``, ``GeneralMode/generalLevel``."""
     value: str | None
+    """Its value now, as the device writes it."""
     minimum: int | None = None
+    """The lowest level it takes; None when it is a choice."""
     maximum: int | None = None
+    """The highest level it takes; None when it is a choice."""
     options: tuple[str, ...] = ()
     """The values it takes, when it is a choice."""
 
@@ -61,7 +66,9 @@ class Preset:
     """A position a PTZ camera goes to."""
 
     id: int
+    """The preset's number, from 1: what the camera is told to go to."""
     name: str | None
+    """Its name as set on the camera; None when it has none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,8 +76,11 @@ class PtzCapability:
     """Continuous movement and stored presets a PTZ channel offers."""
 
     pan_tilt: bool = False
+    """Whether the channel pans and tilts continuously."""
     zoom: bool = False
+    """Whether the channel zooms continuously."""
     presets: tuple[Preset, ...] = ()
+    """The enabled positions stored on the channel."""
 
     @property
     def directions(self) -> list[str]:

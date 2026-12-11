@@ -66,6 +66,7 @@ SIREN: tuple[SettingSpec, ...] = (
 
 
 def _range(node: Any) -> tuple[int, int] | None:
+    """The ``@min`` and ``@max`` of a capability entry; None when it has none, or they make no range."""
     if not isinstance(node, dict):
         return None
     try:
@@ -76,11 +77,16 @@ def _range(node: Any) -> tuple[int, int] | None:
 
 
 def _options(node: Any) -> tuple[str, ...]:
+    """The options of a capability entry's comma-separated ``@opt``."""
     raw = node.get("@opt", "") if isinstance(node, dict) else ""
     return tuple(part.strip() for part in str(raw).split(",") if part.strip())
 
 
 def parse_strobe_capabilities(document: Any) -> dict[str, SettingCapability]:
+    """The strobe settings a ``WhiteLightAlarmCap`` document offers: its duration and frequency.
+
+    A duration needs a range, a frequency two options at least.
+    """
     caps = document.get("WhiteLightAlarmCap") if isinstance(document, dict) else None
     if not isinstance(caps, dict):
         return {}
@@ -93,6 +99,12 @@ def parse_strobe_capabilities(document: Any) -> dict[str, SettingCapability]:
 
 
 def parse_siren_capabilities(document: Any) -> dict[str, SettingCapability]:
+    """The siren settings an ``AudioAlarmCap`` document offers: its sound, volume and repeats.
+
+    The sounds are the built-in ones it lists (the newer ``AlertAudioTypeListCap`` first, else
+    ``audioTypeListCap``), by id, with their descriptions as labels; they are offered only when
+    there are two at least and no two share a description.
+    """
     caps = document.get("AudioAlarmCap") if isinstance(document, dict) else None
     if not isinstance(caps, dict):
         return {}
@@ -124,6 +136,10 @@ def parse_siren_capabilities(document: Any) -> dict[str, SettingCapability]:
 def parse_values(
     document: Any, root: str, settings: tuple[SettingSpec, ...], keys: set[str] | None
 ) -> dict[str, SettingValue]:
+    """The values of ``settings`` under ``root`` in a JSON document, of ``keys`` (None: every one).
+
+    The first of a setting's elements the document has is used.
+    """
     body = document.get(root) if isinstance(document, dict) else None
     if not isinstance(body, dict):
         return {}
@@ -139,21 +155,34 @@ def parse_values(
 
 
 def _caps_path(path: str) -> str:
+    """The path of a resource's capabilities, as JSON."""
     return f"{path}/capabilities{JSON}"
 
 
 async def read_strobe_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:
+    """Read the strobe settings a channel offers (``.../channels/<ch>/whiteLightAlarm/capabilities``).
+
+    Empty when the device does not serve the resource.
+    """
     document = await link.read_json(_caps_path(STROBE_PATH.format(ch=seg(channel_id))), optional=True)
     return parse_strobe_capabilities(document)
 
 
 async def read_siren_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:
+    """Read the siren settings the camera offers (``.../AudioAlarm/capabilities``); the channel is ignored.
+
+    Empty when the device does not serve the resource.
+    """
     return parse_siren_capabilities(await link.read_json(_caps_path(SIREN_PATH), optional=True))
 
 
 async def read_strobe_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """Read the strobe settings of a channel now, of ``keys`` (None: every one).
+
+    None when the device does not serve the channel's ``whiteLightAlarm``.
+    """
     document = await link.read_json(STROBE_PATH.format(ch=seg(channel_id)) + JSON, optional=True)
     return parse_values(document, "WhiteLightAlarm", STROBE, keys) if document else None
 
@@ -161,15 +190,21 @@ async def read_strobe_values(
 async def read_siren_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """Read the siren settings now, of ``keys`` (None: every one); the channel is ignored.
+
+    None when the device does not serve ``AudioAlarm``.
+    """
     document = await link.read_json(SIREN_PATH + JSON, optional=True)
     return parse_values(document, "AudioAlarm", SIREN, keys) if document else None
 
 
 def _typed(key: str, value: str) -> Any:
+    """A value as the JSON wants it: the strobe frequency is a text, the other settings numbers."""
     return value if key == "strobe_frequency" else int(value)
 
 
 async def write_strobe(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+    """Change one strobe setting of a channel and read it back (``VerifyMismatch`` when it did not stick)."""
     await patch_json_and_verify(
         link,
         STROBE_PATH.format(ch=seg(channel_id)) + JSON,
@@ -198,6 +233,11 @@ async def trigger_siren(link: IsapiLink) -> None:
 
 
 async def write_siren(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+    """Change one siren setting and read it back (``VerifyMismatch`` when it did not stick).
+
+    A sound is written to whichever of ``alertAudioID`` and ``audioID`` the firmware has. The
+    channel is ignored.
+    """
     fields = ("alertAudioID", "audioID") if key == "siren_sound" else (field,)
     await patch_json_and_verify(
         link,

@@ -36,9 +36,12 @@ class Transport(UdpSipTransport):
     """Called with the address of a door station on each keepalive: it is alive."""
 
     keepalives: int = field(default=0, init=False)
+    """How many keepalives of the door stations were dropped (and handed to ``on_keepalive``)."""
     dropped: int = field(default=0, init=False)
+    """How many datagrams were dropped because their host is not in ``allowed_hosts``."""
 
     def _dispatch(self, data: bytes, addr: tuple[str, int]) -> None:
+        """Drop the datagrams of unknown hosts and the keepalives; hand the rest to aiosipua."""
         # aiosipua 0.7 has no hook before parsing: this private method is the one every
         # datagram goes through (hence the pinned version)
         if addr[0] not in self.allowed_hosts:

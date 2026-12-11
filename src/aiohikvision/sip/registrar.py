@@ -26,12 +26,15 @@ class Registration:
     user: str
     """The line's own SIP number, which the door's web page calls "Number"."""
     host: str
+    """The address the REGISTER came from: the door station's."""
     port: int
+    """The UDP port the REGISTER came from."""
     contact: str
     """The door's Contact URI, where calls to the line go."""
     expires_at: float
     """When the registration ends, on the registrar's clock."""
     user_agent: str | None
+    """The ``User-Agent`` header of the REGISTER, as the door writes it; None when it sent none."""
 
 
 class Registrar:
@@ -63,6 +66,7 @@ class Registrar:
         transport = uas.transport
 
         def handle(request: SipRequest, addr: tuple[str, int]) -> None:
+            """Answer a REGISTER over the UAS's transport."""
             self.handle(transport, request, addr)
 
         # aiosipua 0.7 answers 405 to REGISTER and has no public way to add a method: its
@@ -125,6 +129,7 @@ class Registrar:
         return expired
 
     def _notify(self, registration: Registration, *, registered: bool) -> None:
+        """Tell ``on_change`` that a line registered or unregistered."""
         if self._on_change is not None:
             self._on_change(registration, registered)
 

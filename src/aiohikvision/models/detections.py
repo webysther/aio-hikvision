@@ -23,15 +23,21 @@ class Detection(CodedEnum):
     """A detection of a camera; each raises the event of the same name."""
 
     MOTION = "motion"
+    """Something moving in the picture (``motionDetection``)."""
     TAMPER = "tamper"
     """The view covered (``tamperDetection``)."""
     LINE_CROSSING = "line_crossing"
+    """Something crossing a line drawn on the picture (``LineDetection``)."""
     INTRUSION = "intrusion"
     """Something inside a region (``FieldDetection``)."""
     REGION_ENTRANCE = "region_entrance"
+    """Something entering a region (``regionEntrance``)."""
     REGION_EXITING = "region_exiting"
+    """Something leaving a region (``regionExiting``)."""
     SCENE_CHANGE = "scene_change"
+    """The camera moved or its view changed (``SceneChangeDetection``)."""
     FACE = "face"
+    """A face in the picture (``FaceDetect``)."""
     PIR = "pir"
     """The passive infrared sensor of a wireless-alarm camera: one per device, not per channel."""
     VIDEO_LOSS = "video_loss"
@@ -43,5 +49,9 @@ class DetectionState:
     """Whether a detection is enabled and whether it has a configured region."""
 
     enabled: bool
+    """Whether the detection is on."""
     area_defined: bool | None = None
+    """Whether its line or region has points other than the origin; None for the detections that have
+    neither (motion, tamper…)."""
     target_filter: tuple[str, ...] = ()
+    """The targets its motion layout keeps (``human``, ``vehicle``); empty when it keeps any."""

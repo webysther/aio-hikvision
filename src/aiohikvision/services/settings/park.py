@@ -24,6 +24,7 @@ PARK_PATH = "/ISAPI/PTZCtrl/channels/{ch}/parkaction"
 
 
 def _s(key: str, platform: SettingKind, field: str, **kw: Any) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of the park action: one element of ``ParkAction``."""
     return SettingSpec(key, platform, "ParkAction", "", (field,), enabled_default=True, source="park", **kw)
 
 
@@ -53,6 +54,7 @@ NUMBER_FIELD = "Action/ActionNum"
 
 
 def _span(node: XmlNode | None, default: tuple[int, int]) -> tuple[int, int]:
+    """Return the ``min`` and ``max`` of a capability element; ``default`` when they make no range."""
     if node is None:
         return default
     try:
@@ -85,6 +87,10 @@ def parse_capabilities(document: XmlNode | None, caps: XmlNode | None) -> dict[s
 
 
 def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict[str, SettingValue]:
+    """Return the values of the park settings of ``keys`` (None: every one) in a park action document.
+
+    A setting whose element the document lacks is left out; empty without a document.
+    """
     if document is None:
         return {}
     values: dict[str, SettingValue] = {}
@@ -135,6 +141,11 @@ async def _number_for(link: IsapiLink, channel_id: str, action_type: str) -> dic
 
 
 async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:
+    """Read the park settings a PTZ channel offers (``/ISAPI/PTZCtrl/channels/<ch>/parkaction``).
+
+    Empty when the device does not serve the park action; its capabilities document, when
+    served, gives the ranges and action types.
+    """
     path = PARK_PATH.format(ch=seg(channel_id))
     document = await link.read_xml(path, optional=True)
     if document is None:
@@ -146,11 +157,19 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """Read the park settings of a PTZ channel now (``/ISAPI/PTZCtrl/channels/<ch>/parkaction``).
+
+    ``keys`` None reads every setting; None when the device does not serve the resource.
+    """
     document = await link.read_xml(PARK_PATH.format(ch=seg(channel_id)), optional=True)
     return parse_values(document, keys) if document is not None else None
 
 
 async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+    """Change one park setting and read it back (``VerifyMismatch`` when it did not stick).
+
+    A new action type is sent with a number it accepts: the current one if it fits, else the first.
+    """
     edits = {field: value}
     if key == "park_action_type":
         edits.update(await _number_for(link, channel_id, value))

@@ -95,6 +95,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The number button ``channel_id`` calls now, if ``keys`` (None: every one) asks for it.
+
+    None when the device has no such button.
+    """
     document = await link.read_xml(_path(channel_id), optional=True)
     return parse_values(document, keys) if document is not None else None
 

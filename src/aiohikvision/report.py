@@ -132,6 +132,7 @@ class Outcome(CodedEnum):
     """What became of a request of the report."""
 
     ANSWERED = "answered"
+    """The device sent the document."""
     UNSUPPORTED = "unsupported"
     """The device has no such resource (404, notSupport…): a result too."""
     FORBIDDEN = "forbidden"
@@ -177,10 +178,13 @@ class ReportEntry:
     """A document the report asked for, and what came of it."""
 
     path: str
+    """The path asked for, with its query."""
     outcome: Outcome
+    """What came of it."""
     body: str | None = None
     """The document, anonymized, when the device answered."""
     error: str | None = None
+    """What went wrong, anonymized, when its outcome is :attr:`Outcome.FAILED`; None otherwise."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,12 +192,21 @@ class CapabilityReport:
     """What a device is and answers, anonymized, and what this library makes of it."""
 
     library: str
+    """The version of this library that made the report."""
     device: dict[str, str | None]
+    """What the device is: its ``model``, ``firmware``, ``device_type`` and ``hardware``; None where it does
+    not say."""
     domains: dict[str, str]
+    """Whether the device has each domain (:class:`~aiohikvision.models.capabilities.Support`), by domain."""
     coverage: dict[str, str]
+    """How this library covers each domain the device may have (:class:`Coverage`), by domain."""
     behaviours: dict[str, dict[str, Any]]
+    """Each behaviour of the device by name: its ``value``, what ``decided_by`` it, and the model (or glob) of
+    the ``rule`` that did, or None."""
     unknown: tuple[str, ...]
+    """What this library did not recognise, in words: a codec of a stream, a model no rule knows."""
     entries: tuple[ReportEntry, ...] = field(default=())
+    """Each document asked for, in the order asked."""
 
     @property
     def failed(self) -> tuple[ReportEntry, ...]:
@@ -281,10 +294,16 @@ async def collect_report(device: Device, *, secrets: Iterable[str] = ()) -> Capa
 
 
 def _asked(device: Device, domain: Domain | None) -> bool:
+    """Return whether a document of a domain is asked for: unless the capabilities say the device lacks it."""
     return domain is None or device.capabilities.support(domain) is not Support.ABSENT
 
 
 async def _read(device: Device, path: str, anonymizer: Anonymizer) -> ReportEntry:
+    """Return what came of reading a document, anonymized.
+
+    A refused login is raised, to stop the report before the device locks the account out; any other error is
+    the entry's outcome.
+    """
     try:
         text = await device.link.read_text(path)
     except (BadCredentials, LockedOut):

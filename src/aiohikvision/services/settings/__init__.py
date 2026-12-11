@@ -37,13 +37,29 @@ from aiohikvision.services.settings import (
 
 @dataclass(frozen=True, slots=True)
 class Source:
+    """A family of settings served by the same ISAPI resources, and how to read and write them.
+
+    Each module of this package is one source; ``SOURCES`` and ``DOOR_STATION_SOURCES`` name
+    them, and a setting's ``SettingSpec.source`` says which one serves it. The channel each
+    function takes is a camera, a door, a call button, a stream or nothing, as the source says.
+    """
+
     settings: tuple[SettingSpec, ...]
+    """The settings the source may offer; which of them a device has, its capabilities tell."""
     # Camera settings that a recorder does not pass through: only read over a direct
     # connection (or from a camera configured on its own).
     direct_only: bool
+    """Whether the settings are read only over a direct connection to the camera, never
+    through a recorder."""
     read_capabilities: Callable[[IsapiLink, str], Awaitable[dict[str, SettingCapability]]]
+    """Read what a channel supports: its settings by key, with their options or range; empty
+    when it has none."""
     read_values: Callable[[IsapiLink, str, set[str] | None], Awaitable[dict[str, SettingValue] | None]]
+    """Read the values of a channel's settings now, of the keys given (None: every one); None
+    when the device does not answer the resource."""
     write: Callable[[IsapiLink, str, str, str, str], Awaitable[None]]
+    """Write one value (channel, key, element, value as the device writes it) and read it back:
+    ``VerifyMismatch`` when the device does not keep it."""
 
 
 SOURCES: dict[str, Source] = {
@@ -108,6 +124,12 @@ def source_of(name: str) -> Source:
 
 
 async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+    """Write a setting's value through the source that serves its key, and read it back.
+
+    ``field`` is the element the value goes to (one of its ``SettingSpec.fields``) and
+    ``value`` is as the device writes it (``Setting.written``). A value the device does not
+    keep raises ``VerifyMismatch``.
+    """
     await _ALL_SOURCES[BY_KEY[key].source].write(link, channel_id, key, field, value)
 
 
@@ -121,8 +143,12 @@ class Setting:
     """
 
     key: str
+    """Which setting it is: a key of ``BY_KEY`` (``brightness``, ``door_open_duration``…)."""
     channel: str
+    """Where it applies, as its source says: a camera's channel, a door's number, a call
+    button's id, a stream's id or a sub module's number; ignored by the settings of the device."""
     capability: SettingCapability
+    """What the device supports of it: its options, or its range."""
 
     @property
     def spec(self) -> SettingSpec:

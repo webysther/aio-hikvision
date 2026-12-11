@@ -31,13 +31,21 @@ class SettingSpec:
     """How a setting is read and written: where it is, and of which kind."""
 
     key: str
+    """The setting's key, which callers keep (``brightness``)."""
     kind: SettingKind
+    """How it is shown and written."""
     section: str
+    """The element of the picture's document its fields are below (``IrcutFilter``); empty where its
+    source finds the fields by itself."""
     resource: str
+    """The sub-resource it is read from and written to (``supplementLight``, ``AudioOut``); empty where
+    its source has a single resource."""
     fields: tuple[str, ...]
     """Element paths below the section; the first one present is used (they differ per mode)."""
     enabled_default: bool = False
+    """Whether a consumer shows it from the start; the others are offered but hidden until enabled."""
     seconds: bool = False
+    """Whether its number is a duration in seconds."""
     source: str = "image"
     """The family of resources that serves it (``services.settings.SOURCES``)."""
 
@@ -50,9 +58,13 @@ class SettingCapability:
     """
 
     key: str
+    """The key of the setting (:attr:`SettingSpec.key`)."""
     options: tuple[str, ...] = ()
+    """The values it takes, when it is a choice; empty otherwise."""
     minimum: int | None = None
+    """The lowest number it takes (of a text, its shortest length); None when it is a choice."""
     maximum: int | None = None
+    """The highest number it takes (of a text, its longest length); None when it is a choice."""
     labels: tuple[str, ...] = ()
     """Names to show for ``options`` when the device's values are ids (alarm sounds)."""
 
@@ -62,4 +74,6 @@ class SettingValue:
     """The value of a setting now, as the device writes it, and the element it was read from."""
 
     field: str
+    """The element it was read from, among :attr:`SettingSpec.fields`: the one written back."""
     value: str
+    """The value as the device writes it (``true``, ``50``, ``auto``)."""

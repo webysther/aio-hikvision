@@ -20,6 +20,7 @@ except ImportError:  # pragma: no cover - depends on installation
     _defused_fromstring = None
 
 MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
+"""The largest document :func:`parse` accepts, counted in characters: far above any device document."""
 _TRUE = {"true", "1", "yes", "on", "enable", "enabled"}
 
 
@@ -28,10 +29,12 @@ class XmlError(ValueError):
 
 
 def _local(tag: str) -> str:
+    """The local name of a tag, without its ``{namespace}`` or its ``prefix:``."""
     return tag.rsplit("}", 1)[-1].split(":")[-1]
 
 
 def _safe_fromstring(text: str) -> ET.Element:
+    """Parse with defusedxml, or refuse document types when it is missing: no entity expansion attacks."""
     if len(text) > MAX_DOCUMENT_BYTES:
         raise XmlError("document too large")
     if _defused_fromstring is not None:
@@ -46,21 +49,26 @@ class XmlNode:
     """Read-only view on an element, addressed by local names."""
 
     element: ET.Element
+    """The element of :mod:`xml.etree.ElementTree` it reads."""
 
     @property
     def name(self) -> str:
+        """The local name of the element, without its namespace."""
         return _local(self.element.tag)
 
     @property
     def attrs(self) -> dict[str, str]:
+        """The attributes of the element by local name (``opt``, ``min``, ``max``…)."""
         return {_local(k): v for k, v in self.element.attrib.items()}
 
     @property
     def value(self) -> str | None:
+        """The text of the element, stripped; None when it has none."""
         text = self.element.text
         return text.strip() if text is not None else None
 
     def children(self, name: str | None = None) -> Iterator[XmlNode]:
+        """Yield the child elements, only those of local ``name`` (case-insensitive) when given."""
         for child in self.element:
             if not isinstance(child.tag, str):
                 continue
@@ -96,18 +104,25 @@ class XmlNode:
                 yield XmlNode(element)
 
     def text(self, path: str, default: str | None = None) -> str | None:
+        """Return the stripped text at a path (as :meth:`first`); ``default`` when missing or empty."""
         node = self.first(path)
         if node is None or node.value in (None, ""):
             return default
         return node.value
 
     def flag(self, path: str, default: bool | None = None) -> bool | None:
+        """Return the text at a path as a boolean; ``default`` when missing.
+
+        ``true``, ``1``, ``yes``, ``on``, ``enable`` and ``enabled`` are True, in any case: firmwares
+        spell it differently. Any other text is False.
+        """
         raw = self.text(path)
         if raw is None:
             return default
         return raw.lower() in _TRUE
 
     def numeric(self, path: str, default: int | None = None) -> int | None:
+        """Return the text at a path as an integer (a decimal is truncated); ``default`` when missing or not a number."""
         raw = self.text(path)
         if raw is None:
             return default
@@ -149,6 +164,7 @@ def decode(raw: bytes) -> str:
 
 
 def _strip_declaration(text: str) -> str:
+    """The document without its ``<?xml ...?>`` declaration."""
     # ElementTree rejects str input that carries an encoding declaration.
     if text.startswith("<?xml"):
         end = text.find("?>")
@@ -158,6 +174,7 @@ def _strip_declaration(text: str) -> str:
 
 
 def escape(value: str) -> str:
+    """Escape text for an element or an attribute value: ``&``, ``<``, ``>`` and ``"``."""
     return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
@@ -170,12 +187,21 @@ _TOKEN = re.compile(
 
 @dataclass(slots=True)
 class _Span:
+    """Where an element sits in the text of a :class:`RawDocument`, as character offsets."""
+
     path: tuple[str, ...]
+    """The local names in lower case down to the element, the root's left out (as the paths of
+    :class:`RawDocument`)."""
     open_start: int
+    """Where its opening tag starts."""
     open_end: int
+    """Where its opening tag ends: the start of its text."""
     close_start: int
+    """Where its closing tag starts: the end of its text. ``open_end`` when it closes itself."""
     close_end: int
+    """Where its closing tag ends."""
     self_closing: bool
+    """It is written ``<name/>``, without a text or a closing tag."""
 
 
 class RawDocument:
@@ -186,9 +212,15 @@ class RawDocument:
     """
 
     def __init__(self, text: str) -> None:
+        """Edit ``text``, which :attr:`text` holds with the edits applied."""
         self.text = text
+        """The document as it stands, with the edits made so far."""
 
     def _spans(self) -> list[_Span]:
+        """Every element, in document order, found by a tokenizer that keeps offsets.
+
+        Unbalanced closing tags are tolerated: open elements left without one are dropped.
+        """
         spans: list[_Span] = []
         stack: list[tuple[str, int, int]] = []
         for match in _TOKEN.finditer(self.text):
@@ -213,6 +245,7 @@ class RawDocument:
         return spans
 
     def _find(self, path: str, occurrence: int) -> _Span | None:
+        """The ``occurrence``-th element (from 0) at a path; None when there are fewer."""
         wanted = tuple(part.lower() for part in path.split("/"))
         matches = [s for s in self._spans() if s.path == wanted]
         if occurrence >= len(matches):
@@ -220,10 +253,16 @@ class RawDocument:
         return matches[occurrence]
 
     def count(self, path: str) -> int:
+        """Return how many elements the path matches (the elements of a list)."""
         wanted = tuple(part.lower() for part in path.split("/"))
         return sum(1 for s in self._spans() if s.path == wanted)
 
     def get(self, path: str, occurrence: int = 0) -> str | None:
+        """Return the text of the ``occurrence``-th element at a path, stripped; None when missing.
+
+        The text is as written in the document: entities are not decoded. An element that closes
+        itself has the empty text.
+        """
         span = self._find(path, occurrence)
         if span is None:
             return None
@@ -247,4 +286,5 @@ class RawDocument:
         return True
 
     def has(self, path: str) -> bool:
+        """Tell whether the document has an element at the path."""
         return self._find(path, 0) is not None

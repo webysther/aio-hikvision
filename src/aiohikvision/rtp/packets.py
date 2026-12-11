@@ -73,6 +73,7 @@ class RtpParser(StrEnum):
         from aiortc.rtp import RtpPacket as AiortcRtpPacket  # noqa: PLC0415
 
         def parse_with_aiortc(data: bytes) -> RtpPacket | None:
+            """Read a datagram with aiortc, as :meth:`RtpPacket.parse` reads it."""
             try:
                 packet = AiortcRtpPacket.parse(data)
             except (ValueError, struct.error):
@@ -94,11 +95,18 @@ class RtpPacket:
     """An RTP packet: what a receiver needs to put its payload in order."""
 
     payload_type: int
+    """What the payload is, from 0 to 127: 0 is G.711 µ-law, 8 A-law, 96 and above as the SDP maps them."""
     sequence: int
+    """The sequence number, from 0 to 65535: one more each packet, wrapping round."""
     timestamp: int
+    """When the payload's first sample was taken, in units of the payload's clock (8000 a second
+    for G.711, 90000 for video), from a random start and wrapping round at 2**32."""
     ssrc: int
+    """The synchronization source: the number that tells one stream of the sender from another."""
     marker: bool
+    """The marker bit: the first packet after a silence for sound, the last of a picture for video."""
     payload: bytes
+    """What the packet carries, without its header, extension and padding."""
 
     @classmethod
     def parse(cls, data: bytes) -> RtpPacket | None:

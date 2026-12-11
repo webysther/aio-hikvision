@@ -89,6 +89,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """Whether a camera's motion detection is on, and its sensitivity, now, of ``keys`` (None: every one).
+
+    None when the device does not serve the channel's motion detection.
+    """
     document = await link.read_xml(_path(channel_id), optional=True)
     return parse_values(document, keys) if document is not None else None
 

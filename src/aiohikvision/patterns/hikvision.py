@@ -56,9 +56,13 @@ class Kind(CodedEnum):
     """What a device is."""
 
     CAMERA = "camera"
+    """A camera: its ``deviceType`` names one, or it has video channels."""
     RECORDER = "recorder"
+    """A recorder (NVR, DVR): its ``deviceType`` names one."""
     DOOR_STATION = "door_station"
+    """A video intercom (``deviceType`` ``VIS``, or the calls among its domains)."""
     OTHER = "other"
+    """Anything else, or a device that says too little to tell."""
 
     @classmethod
     def of(cls, device_type: str | None, capabilities: Capabilities) -> Kind:
@@ -78,6 +82,7 @@ class Kind(CodedEnum):
 
 
 def _known(support: Support) -> bool | None:
+    """Turn a support into a flag: None when the device does not say."""
     return None if support is Support.UNKNOWN else support is Support.PRESENT
 
 
@@ -86,18 +91,27 @@ class Supports:
     """What a device supports, in short; None where it does not say."""
 
     snapshot: bool | None
+    """Whether the device takes JPEG pictures of its cameras (``isSupportSnapshot``)."""
     streaming: bool | None
+    """Whether it has video channels and streams (:attr:`Domain.STREAMING`)."""
     events: bool | None
+    """Whether it raises alarms and streams its events (:attr:`Domain.EVENTS`)."""
     smart: bool | None
+    """Whether it has smart detections: line crossing, intrusion… (:attr:`Domain.SMART`)."""
     ptz: bool | None
+    """Whether it pans, tilts and zooms (:attr:`Domain.PTZ`)."""
     two_way_audio: bool | None
+    """Whether it plays sound sent to its speaker (:attr:`Domain.TWO_WAY_AUDIO`)."""
     intercom: bool | None
+    """Whether it makes the calls of a door or indoor station (:attr:`Domain.VIDEO_INTERCOM`)."""
     doors: bool | None
+    """Whether it controls doors and their locks (:attr:`Domain.ACCESS_CONTROL`)."""
     holidays: bool | None
+    """Whether its schedules have holidays (:attr:`Domain.HOLIDAYS`)."""
     inputs: int | None
-    """Alarm inputs."""
+    """How many alarm inputs it has; None when its capabilities do not count them."""
     outputs: int | None
-    """Relay outputs."""
+    """How many relay outputs it has; None when its capabilities do not count them."""
 
     @classmethod
     def of(cls, capabilities: Capabilities) -> Supports:
@@ -181,6 +195,7 @@ class Camera:
         return next((stream for stream in self.streams if stream.kind is kind), None)
 
     def _id(self, stream: StreamKind | StreamId) -> StreamId:
+        """Return the id of a stream; one the device did not list gets the usual id of its kind."""
         if isinstance(stream, StreamId):
             return stream
         listed = self._of(stream)
@@ -298,6 +313,7 @@ class Channel:
     """A camera of a device, and where it comes from: a recorder's proxy, or the device itself."""
 
     camera: Camera
+    """The camera of the channel: its streams, snapshots and live video."""
     source: ProxyChannel | None
     """The camera a recorder reaches through its input proxy; None for a channel of the
     device itself (a camera's own, or a recorder's local input)."""
@@ -435,6 +451,7 @@ class Hikvision:
 
 
 async def _cameras(device: Device) -> tuple[Camera, ...]:
+    """Make a camera per channel the streams name, sharing one :class:`Live`; channel 1 when none does."""
     streaming = device.streaming
     if streaming is None:
         return ()
@@ -471,6 +488,7 @@ class Connecting:
         self._hik: Hikvision | None = None
 
     async def _connect(self) -> Hikvision:
+        """Connect, closing the client's session when connecting fails."""
         try:
             device = await self._client.connect(*self._args, **self._options)
             self._hik = await Hikvision.from_device(device, self._client)

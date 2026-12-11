@@ -24,6 +24,7 @@ IMAGE_PATH = "/ISAPI/Image/channels/{ch}"
 
 
 def _s(key: str, platform: SettingKind, section: str, resource: str, *fields: str, **kw: Any) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of this source, its element paths given in line."""
     return SettingSpec(key, platform, section, resource, fields, **kw)
 
 
@@ -133,6 +134,11 @@ def option_key(option: str) -> str:
 
 
 def _capability(setting: SettingSpec, node: XmlNode) -> SettingCapability | None:
+    """Return what an element of the capabilities allows a setting; None when it is not adjustable.
+
+    A number without ``min`` and ``max`` takes its range from the numbers among its options.
+    A choice of a single option, or a range that is empty, is nothing to adjust.
+    """
     low, high, options = limits(node)
     if setting.kind == "switch":
         lowered = {o.lower() for o in options}
@@ -149,6 +155,7 @@ def _capability(setting: SettingSpec, node: XmlNode) -> SettingCapability | None
 
 
 def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]:
+    """Return the settings a channel's image capabilities offer, by key; empty without a document."""
     if document is None:
         return {}
     found: dict[str, SettingCapability] = {}
@@ -165,6 +172,10 @@ def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]
 
 
 def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict[str, SettingValue]:
+    """Return the values of the settings of ``keys`` (None: every one) in a channel's image document.
+
+    A setting whose element the document lacks is left out: its mode is not the active one.
+    """
     if document is None:
         return {}
     values: dict[str, SettingValue] = {}
@@ -180,12 +191,20 @@ def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict
 
 
 async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:
+    """Read the image settings a channel offers (``/ISAPI/Image/channels/<ch>/capabilities``).
+
+    Empty when the device does not serve the resource.
+    """
     return parse_capabilities(await link.read_xml(CAPS_PATH.format(ch=seg(channel_id)), optional=True))
 
 
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """Read the image settings of a channel now (``/ISAPI/Image/channels/<ch>``), by key.
+
+    ``keys`` None reads every setting; None when the device does not serve the resource.
+    """
     document = await link.read_xml(IMAGE_PATH.format(ch=seg(channel_id)), optional=True)
     return parse_values(document, keys) if document is not None else None
 

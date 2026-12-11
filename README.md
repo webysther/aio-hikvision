@@ -36,7 +36,8 @@ Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
 ```
 
 `connect` reads the device once, with GET only: nothing on it changes. Everything that
-follows starts from `hik`.
+follows starts from `hik`; every function is listed in
+[Everything it does](https://github.com/webysther/aio-hikvision#everything-it-does).
 
 ## A picture and a stream
 
@@ -426,18 +427,148 @@ a terminal. What the door station does, measured, is in
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
 point its VoIP line at your server, and set its SIP audio to G.711 only.
 
-## What it covers, and migrating to it
+## Everything it does
 
-| Part | Today |
+Every function, by what it belongs to. Those marked *write* change the device, and read
+back what they wrote.
+
+### The device: `hik`
+
+| | What it does |
 |---|---|
-| Who a device is, what it supports, its cameras, pictures and streams | Available |
-| Rules of model and firmware, the device report, the debug log | Available |
-| Door stations: doors, inputs and outputs, settings, speaker, calls over SIP | Available |
-| Events: which a device notifies, their state, the alert stream | Available |
-| Recorders: a camera per channel, its name, the relayed picture of a channel | Available |
-| Detections and their switches, alarm inputs and relay outputs, disks, reboot; holidays, alarm servers and protocols (level 2) | Available |
-| Recordings (days, search, download), picture settings, privacy mask, PTZ | Available |
-| Live video for the browser (H.264, H.265, MJPEG for WebCodecs; shared RTSP sessions) | Available |
+| `async with aiohikvision.connect(host, username, password) as hik` | Connects and reads the device once, GET only; leaving the block closes it. Options: `session=` (an aiohttp session), `port=`, `https=`, `ssl_context=`, `trusted=`, `rules=`, `overrides=` |
+| `hik.id`, `name`, `model`, `serial`, `firmware` | Who it is; `id` is stable, for unique IDs |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` or `OTHER` |
+| `hik.supports` | What it can do: snapshot, streaming, events, smart, PTZ, two-way audio, intercom, doors, holidays, inputs, outputs (None where it does not say) |
+| `hik.cameras`, `hik.camera` | Its cameras, one per channel; `camera` is the first |
+| `await hik.channels()` | Where each camera comes from: a recorder's (`name`, `online` now) or its own (`local`) |
+| `hik.events` | Its events (below); None when it has none |
+| `hik.ports` | Its alarm inputs and relay outputs, a recorder's cameras' too |
+| `await hik.io_states()` | Whether each input is alarmed and each output on |
+| `await hik.set_output(port, on=)` | Turns a relay output on or off (*write*) |
+| `await hik.disks()` | The disks or NAS it records on: status, capacity, free space |
+| `await hik.reboot()` | Restarts it (*write*): unreachable for a minute or two |
+| `hik.door_station` | Its doors, settings and speaker (below), when it is a door station |
+| `await hik.report()` | What it is and answers, anonymized, for a device report |
+| `await hik.check()` | Asks who it is: raises the fault of a device that is down or refuses the account |
+| `hik.device` | Level 2 (below) |
+
+### A camera: `hik.camera`
+
+| | What it does |
+|---|---|
+| `await camera.snapshot(stream)` | A JPEG now, of the main stream unless `StreamKind.SUB` or a stream id |
+| `await camera.stream_url(stream, credentials=)` | Its RTSP address, on the port the device reports; `credentials=False` to log it |
+| `camera.main`, `camera.sub` | Its streams, when the device lists them |
+| `camera.live(stream, audio=)` | A viewer of the live stream for WebCodecs (`[rtsp]`), shared with the other viewers |
+| `await camera.detections()` | Each detection it runs (`Detection.MOTION`, `LINE_CROSSING`, `INTRUSION`, `FACE`, `PIR`…), and whether it is on |
+| `await camera.switch(detection, on=)` | Turns a detection on or off, keeping its settings (*write*) |
+| `await camera.recorded_days(year, month)` | The days of a month with recordings |
+| `await camera.recordings(start, end)` | The recordings that overlap a period, oldest first |
+| `camera.download(recording)` | A recorded file, a piece at a time (`async for`) |
+| `await camera.image()` | Each setting of its picture, with its range or choices and its value |
+| `await camera.set_image(setting, value)` | Changes one setting of the picture (*write*) |
+| `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Whether its privacy mask is on; turns it on or off (*write*) |
+| `await camera.presets()`, `goto(preset)` | Its PTZ presets; turns to one |
+| `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Moves on until `stop()`, each speed from -100 to 100 |
+| `await camera.step(direction)` | Nudges it one step: `pan_left`, `tilt_up`, `zoom_in`… |
+
+### Events: `hik.events`
+
+| | What it does |
+|---|---|
+| `events.sources` | The events it notifies: `EventSource(type, channel)`, and `source.kind` (`motion` for `vmd`) |
+| `async for source, state in events.watch()` | Each event that turns on or off, running the alert stream meanwhile |
+| `await events.run()` | Keeps the alert stream open until cancelled, for subscribers |
+| `events.subscribe(callback, source)` | Calls back when a source (any, if None) changes; returns the unsubscribe |
+| `events.state(source)` | How it stands: `active`, `changed`, `count`; an event it stops posting turns off after 5 s |
+| `events.push(body, content_type)` | Takes a notification the device posted to a notification host, as the stream would |
+
+### A door station: `hik.door_station`
+
+| | What it does |
+|---|---|
+| `door.info` | What it has: `doors`, `locks`, `door_name(door)`, `inputs`, `outputs`, `call_buttons`, `sub_modules`, `talk` |
+| `await door.open_door(door)` | Opens a door: pulses its lock (*write*); `NotALock` when its output drives none |
+| `await door.hold_door_open(door, held=)` | Holds a door open, or brings it back to normal (*write*) |
+| `await door.read_door_modes()` | Whether each door follows its lock or is held |
+| `await door.call_status()` | Idle, ringing or in a call |
+| `await door.talk(on_end)` | Opens its speaker outside a call (ISAPI two-way audio): `send()`, `play()`, `close()` |
+| `await door.read_settings()`, `read_setting_values(settings)` | The settings it offers (volumes, door open time and name, image, voice prompt, streams, screen…) and their values |
+| `await door.write_setting(setting, value)` | Changes one (*write*) |
+| `await door.read_inputs()`, `read_outputs()` | What its inputs read and its outputs drive |
+| `await door.read_access_events()` | What its access log tells since the last read: how doors opened, its alarms |
+| `await door.read_overview()` | Its web page's home: persons, cards, fingerprints, log entries (`Capacity`), network, linked devices |
+| `await door.read_clock()` | The time it keeps |
+| `await door.read_health()` | Its CPU, and how many clients stream from it |
+| `await door.read_voip_line(line)`, `point_voip_line(server, port)` | The SIP server its VoIP line registers with; points it at yours (*write*) |
+| `await door.read_voip_first()`, `ring_voip_first()` | Whether the VoIP line rings first; makes it so (*write*) |
+| `await door.read_p2p()` | Whether its VoIP lines call by P2P instead of registering |
+| `await door.read_ringback()`, `read_ringback_limits()` | The tone a visitor hears while it rings, and what it may be |
+| `await door.set_ringback(name, wav)`, `remove_ringback()` | Imports a WAV as that tone, or removes it (*write*) |
+| `door.screen` | Its touch screen: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+
+### Calls over SIP: `[sip]`
+
+| | What it does |
+|---|---|
+| `Transport(local_addr, allowed_hosts=)` | The UDP port, hearing only the door stations it knows |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | The server of the door station's VoIP line: rings, and answers, rejects and hangs up on command |
+| `await calls.start()`, `stop()` | Listens; hangs up and refuses everything, and stops |
+| `await calls.answer(call_id, video=)` | Answers a ringing call (200 OK) |
+| `await calls.reject(call_id, code)` | Refuses it; with 486 the door shows "busy" |
+| `await calls.hangup(call_id)` | Hangs up an answered call (BYE) |
+| `calls.current(door)` | The call of a door station that has not ended |
+| `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; why it ended (`EndReason`) |
+| `call.push(frame)` | Sends a 20 ms G.711 frame of the microphone to the door (`[rtp]`) |
+| `call.watch()` | A viewer of the door's video over the call, as `camera.live()`'s |
+| `Registrar()` | Accepts the door stations' REGISTER: `registration(host)` |
+| `SipPeerProfile.of(behaviours)` | How a door station wants its audio (40 ms packets on a DS-KD8003) |
+
+### Live video: `[rtsp]`
+
+| | What it does |
+|---|---|
+| `async with camera.live() as view` | Joins the stream's session; `async for` gives `DecoderConfig`, then `VideoChunk`s from the last key picture |
+| `live(audio=True)` | Adds `AudioConfig` and `AudioChunk`s (G.711, AAC, Opus) |
+| `hik.hub`, `LiveHub` | The sessions of a device, one RTSP session per stream, ended 10 s after their last viewer |
+
+### Level 2: `hik.device`
+
+| | What it does |
+|---|---|
+| `device.identity`, `capabilities`, `behaviours` | Who it is in full; what it says it can do (`support(Domain.PTZ)`); how it behaves where devices differ |
+| `device.system` | `clock()`, `holidays()`, `set_holiday()`, `protocols()`, `proxy_channels()`, `reboot()` |
+| `device.streaming` | `streams()`, `snapshot(stream, width=, height=)`, `rtsp_url()`, `sessions()` |
+| `device.events` | `sources()`, `alarm_servers()`, `set_alarm_server(AlarmServer(...))` |
+| `device.io` | `ports()`, `states()`, `switch()`, `armed()`, `arm()` |
+| `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | One service per domain; None where the device has none |
+| `device.link` | Level 1: `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
+| `device.report()`, `summary()` | The anonymized report; how it was recognised, for a log |
+
+### Errors
+
+Every error is a `HikvisionError`:
+
+| | When |
+|---|---|
+| `BadCredentials` | The device refused the account, after a fresh challenge |
+| `LockedOut` | It locked the account or our address; the library stops before it gets there |
+| `Forbidden` | The account lacks a privilege |
+| `Unreachable` | No connection, or no answer in time |
+| `Unsupported` | Not on this device or firmware |
+| `DeviceRejected` | It understood and refused (bad value, busy); `VerifyMismatch` when it reads back another value, `PictureRefused` for a screen picture |
+| `InsecureAuth` | It asks for an authentication that would expose the password (Basic over plain HTTP) |
+| `NotIsapi`, `NotADoorStation`, `NotALock` | Not an ISAPI device; not a door station; a door whose output drives no lock |
+| `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | The stream could not be opened; the account was refused; no video session left; no codec a browser decodes |
+| `MissingExtra` | A part used without its extra (also an `ImportError`) |
+
+`CallError` (a command for a call that is not there, or not in that state) and
+`TalkError` (the speaker could not open) come from the calls and the talk.
+
+`python -m aiohikvision report <address>` and `live <address>` do the same from a terminal.
+
+## Migrating to it
 
 aiohikvision aims to be the one library the Hikvision projects of Home Assistant need.
 These guides map what each one uses to aiohikvision, with the code before and after:

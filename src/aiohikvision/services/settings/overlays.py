@@ -20,6 +20,7 @@ OVERLAYS_PATH = "/ISAPI/System/Video/inputs/channels/{channel}/overlays"
 
 
 def _s(key: str, field: str) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of an overlay: the switch of one element."""
     return SettingSpec(key, SettingKind.SWITCH, "", "", (field,), enabled_default=False, source="overlays")
 
 
@@ -69,6 +70,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """Whether each overlay of a camera is shown now, of ``keys`` (None: every one).
+
+    None when the device does not serve the overlays of the channel.
+    """
     document = await link.read_xml(_path(channel_id), optional=True)
     return parse_values(document, keys) if document is not None else None
 

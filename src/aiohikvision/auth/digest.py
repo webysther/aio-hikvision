@@ -26,10 +26,16 @@ class Challenge:
     """One parsed ``WWW-Authenticate`` challenge."""
 
     scheme: str
+    """The scheme in lower case: ``digest``, ``basic`` or ``bearer``."""
     params: dict[str, str] = field(default_factory=dict)
+    """Its parameters (``realm``, ``nonce``, ``qop``, ``algorithm``…), keys in lower case, values unquoted."""
 
     @property
     def stale(self) -> bool:
+        """Tell whether the device marked the challenge ``stale``: the nonce expired, not the password.
+
+        A stale refusal costs no login attempt, so the request is signed again with the new nonce.
+        """
         return self.params.get("stale", "").lower() == "true"
 
 
@@ -65,6 +71,7 @@ class Signer:
     scheme = ""
 
     def authorization(self, method: str, uri: str) -> str:
+        """Return the ``Authorization`` header value for a request of ``method`` to ``uri``."""
         raise NotImplementedError
 
     def accept(self, challenge: Challenge) -> None:
@@ -80,28 +87,43 @@ class Signer:
 
 
 class BasicSigner(Signer):
+    """Basic authentication: the account in every request, used only when no digest is offered."""
+
     scheme = "basic"
 
     def __init__(self, username: str, password: str) -> None:
+        """Encode the account once; the header never changes."""
         token = base64.b64encode(f"{username}:{password}".encode()).decode()
         self._value = f"Basic {token}"
         self._proven = False
 
     def authorization(self, method: str, uri: str) -> str:
+        """Return the same ``Basic`` header for any request."""
         return self._value
 
     @property
     def proven(self) -> bool:
+        """True once the device accepted the account."""
         return self._proven
 
     def mark_success(self) -> None:
+        """Record that the device accepted the account."""
         self._proven = True
 
 
 class DigestSigner(Signer):
+    """RFC 7616 digest authentication (MD5 or SHA-256, ``-sess`` and ``qop=auth`` when offered).
+
+    It keeps two kinds of proof apart: whether the account ever worked (:attr:`proven`) and
+    whether the current nonce did (:attr:`nonce_proven`). A refusal with a nonce that had
+    worked is an expired nonce, worth one retry; a refusal of a fresh nonce is a wrong account,
+    and the link stops before the device counts more failed logins.
+    """
+
     scheme = "digest"
 
     def __init__(self, username: str, password: str, challenge: Challenge) -> None:
+        """Sign with ``challenge`` until :meth:`accept` takes a newer one."""
         self._username = username
         self._password = password
         self._challenge = challenge
@@ -109,21 +131,28 @@ class DigestSigner(Signer):
         self._nonce_proven = False
         self._ever_proven = False
         self.generation = 0
+        """How many challenges were accepted after the first: a request signed with an older
+        generation tells nothing about the current nonce."""
         self.adopted_at = time.monotonic()
+        """When the current challenge was accepted, on the :func:`time.monotonic` clock."""
 
     @property
     def proven(self) -> bool:
+        """True once the account was accepted with any nonce."""
         return self._ever_proven
 
     @property
     def algorithm(self) -> str | None:
+        """The algorithm of the current challenge as the device wrote it; None when it named none (MD5)."""
         return self._challenge.params.get("algorithm")
 
     @property
     def nonce_proven(self) -> bool:
+        """True once a request signed with the current nonce was accepted."""
         return self._nonce_proven
 
     def accept(self, challenge: Challenge) -> None:
+        """Sign with a new challenge from now on: its nonce is not proven yet, and the count restarts."""
         self._challenge = challenge
         self._count = 0
         self._nonce_proven = False
@@ -131,16 +160,19 @@ class DigestSigner(Signer):
         self.adopted_at = time.monotonic()
 
     def mark_success(self) -> None:
+        """Record that the current nonce, and so the account, was accepted."""
         self._nonce_proven = True
         self._ever_proven = True
 
     def _hash(self, data: str) -> str:
+        """Hash with the challenge's algorithm: SHA-256 when it names it, MD5 otherwise (RFC 7616)."""
         algorithm = self._challenge.params.get("algorithm", "MD5").upper()
         if algorithm.startswith("SHA-256"):
             return hashlib.sha256(data.encode()).hexdigest()
         return hashlib.md5(data.encode(), usedforsecurity=False).hexdigest()
 
     def authorization(self, method: str, uri: str) -> str:
+        """Return a ``Digest`` header for a request of ``method`` to ``uri``, with the next nonce count."""
         params = self._challenge.params
         realm = params.get("realm", "")
         nonce = params.get("nonce", "")
@@ -178,6 +210,7 @@ class DigestSigner(Signer):
 
 
 def build_signer(username: str, password: str, challenge: Challenge) -> Signer:
+    """Return the signer of the challenge :func:`pick` chose: digest, or else basic."""
     if challenge.scheme == "digest":
         return DigestSigner(username, password, challenge)
     return BasicSigner(username, password)

@@ -46,12 +46,22 @@ class ProgramStream:
     """
 
     def __init__(self, key: bytes | None = None, codec: str | None = None) -> None:
+        """Decrypt with ``key`` (:func:`cipher_key`), or pass the stream through unchanged without one.
+
+        ``codec`` is ``h264`` or ``hevc``; None tells it from the first NAL unit. The module needs
+        the ``crypto`` extra (``cryptography``).
+        """
         # ECB is what the devices use; this only reads their format.
         self._aes = Cipher(algorithms.AES(key), modes.ECB()) if key else None  # noqa: S305
         self.codec = codec
+        """``h264`` or ``hevc``: as given, else told from the first NAL unit; None until then."""
         self.key_fits: bool | None = None  # known once an encrypted parameter set was seen
+        """Whether the key decrypts the stream, judged on its first encrypted parameter set;
+        None until one was seen."""
         # (stream offset of the pack, playing time) of each key frame, when asked for.
         self.key_frames: list[tuple[int, float]] | None = None
+        """Where each key frame starts, once a list is set here: the stream offset of its pack
+        header and its playing time in seconds; None collects nothing."""
         self._pack = 0  # stream offset of the latest pack header
         self._buffer = bytearray()
         self._base = 0  # stream offset of the first buffered byte
@@ -75,6 +85,11 @@ class ProgramStream:
         return ((self._pts - self._first_pts) % PTS_WRAP) / 90000
 
     def feed(self, data: bytes) -> bytes:
+        """Take the next piece of the stream and return what is ready of it, decrypted.
+
+        What is held back is only the packet, or the encrypted block, not complete yet:
+        :meth:`flush` gives it when the stream ends.
+        """
         self._buffer += data
         self._parse()
         limit = min(self._pending[0], self._next) if self._pending else self._next
@@ -96,6 +111,10 @@ class ProgramStream:
     # ------------------------------------------------------------- packets
 
     def _parse(self) -> None:
+        """Walk the whole packets buffered: note pack headers and read video PES packets.
+
+        Bytes that are not a packet are passed on as they are, up to the next start code.
+        """
         buffer = self._buffer
         while True:
             at = self._next - self._base
@@ -127,6 +146,10 @@ class ProgramStream:
             self._next += size
 
     def _video(self, at: int, end: int) -> None:
+        """Read a video PES packet: its time stamp, and the NAL units it starts or carries on.
+
+        Its scrambling bits are cleared when it is decrypted, so that players read it as clear.
+        """
         buffer = self._buffer
         flags = buffer[at + 6]
         scrambled = bool(flags & 0x30)
@@ -169,11 +192,13 @@ class ProgramStream:
         return None
 
     def _in_encrypted_prefix(self) -> bool:
+        """Tell whether the bytes reached are in an encrypted prefix, where a start code may be ciphertext."""
         return self._in_nal and self._encrypted and self._done < ENCRYPTED_PREFIX
 
     # ------------------------------------------------------------- NAL units
 
     def _open(self, header: int, scrambled: bool) -> None:
+        """Begin a NAL unit at its header: its type, whether it is encrypted, and a key frame's place."""
         first = self._buffer[header]
         if self.codec is None:
             self.codec = "hevc" if (first >> 1) & 0x3F in (32, 33, 34) else "h264"
@@ -189,6 +214,11 @@ class ProgramStream:
         self._first_block = self._encrypted
 
     def _body(self, start: int, end: int) -> None:
+        """Pass the bytes of the current NAL unit on, decrypting its encrypted prefix in place.
+
+        Whole blocks are decrypted at once; a block split by a PES header is collected byte by byte
+        until it is complete.
+        """
         if not self._in_nal or start >= end:
             return
         if self._skip:
@@ -211,12 +241,14 @@ class ProgramStream:
                 self._decrypt_scattered()
 
     def _decrypt_run(self, start: int, end: int) -> None:
+        """Decrypt whole blocks in place."""
         assert self._aes is not None
         plain = self._aes.decryptor().update(bytes(self._buffer[start:end]))
         self._buffer[start:end] = plain
         self._judge(plain[:BLOCK])
 
     def _decrypt_scattered(self) -> None:
+        """Decrypt in place the block whose bytes lie apart, split by PES headers."""
         assert self._aes is not None
         offsets = [p - self._base for p in self._pending]
         plain = self._aes.decryptor().update(bytes(self._buffer[o] for o in offsets))

@@ -79,7 +79,9 @@ class AudioSenderStats:
     """What an audio sender sent and threw away."""
 
     packets: int = 0
+    """RTP packets sent to the peer."""
     bursts: int = 0
+    """Bursts of speech sent: each starts after a silence, with the marker bit."""
     frames_dropped: int = 0
     """Frames thrown away to keep the delay short, or because they were not 20 ms."""
 
@@ -88,9 +90,11 @@ class _Endpoint(asyncio.DatagramProtocol):
     """The UDP socket of the stream: it sends our packets, and hands on what arrives."""
 
     def __init__(self, received: Callable[[bytes, tuple[str, int]], None] | None) -> None:
+        """Hand what arrives to ``received``; drop it when None."""
         self._received = received
 
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
+        """Hand a datagram of the peer on."""
         if self._received is not None:
             self._received(data, addr)
 
@@ -194,6 +198,7 @@ class AudioSender:
             self._transport = None
 
     async def _run(self) -> None:
+        """Wait for frames and send them a burst at a time, until cancelled."""
         loop = asyncio.get_running_loop()
         while True:
             await self._arrived.wait()
@@ -206,6 +211,7 @@ class AudioSender:
             await self._burst()
 
     async def _gather(self, frames: int, within: float) -> None:
+        """Wait until ``frames`` frames are queued, or ``within`` seconds have passed."""
         loop = asyncio.get_running_loop()
         deadline = loop.time() + within
         while len(self._frames) < frames and loop.time() < deadline:
@@ -221,6 +227,11 @@ class AudioSender:
                 self._packetizer.skip(round(silent * RATE))
 
     async def _burst(self) -> None:
+        """Send the queued frames a packet at a time on an absolute clock, until they stop coming.
+
+        The first packet carries the marker bit; a packet the frames do not fill is padded with
+        silence. The clock is absolute (``deadline``) so that late wake-ups do not add up.
+        """
         loop = asyncio.get_running_loop()
         self.stats.bursts += 1
         marker = True
@@ -244,6 +255,7 @@ class AudioSender:
         self._arrived.clear()
 
     def _send(self, packet: bytes) -> None:
+        """Send a packet to the peer and note when, for the timestamp of the next burst."""
         if self._transport is None:
             return
         self._transport.sendto(packet, self.remote)

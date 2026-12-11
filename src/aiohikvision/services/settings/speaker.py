@@ -43,6 +43,11 @@ def _span(caps: XmlNode | None, field: str) -> tuple[int, int]:
 
 
 def parse_capabilities(document: XmlNode | None, caps: XmlNode | None) -> dict[str, SettingCapability]:
+    """The volumes the two-way audio document has, with their ranges; nothing without the document.
+
+    ``caps`` is the capabilities document, whose ``min`` and ``max`` give the ranges; without it
+    a volume goes from 0 to 100.
+    """
     if document is None:
         return {}
     found: dict[str, SettingCapability] = {}
@@ -56,6 +61,7 @@ def parse_capabilities(document: XmlNode | None, caps: XmlNode | None) -> dict[s
 
 
 def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict[str, SettingValue]:
+    """The volumes of ``keys`` (None: every one) in the two-way audio document; nothing without it."""
     if document is None:
         return {}
     values: dict[str, SettingValue] = {}
@@ -69,6 +75,11 @@ def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict
 
 
 async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:
+    """The volumes a camera offers (``/ISAPI/System/TwoWayAudio/channels/1``).
+
+    Nothing when the device does not serve the resource. The channel is ignored: a camera has
+    one two-way audio channel.
+    """
     document = await link.read_xml(PATH, optional=True)
     if document is None:
         return {}
@@ -79,9 +90,17 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The volumes now, of ``keys`` (None: every one); None when the device does not serve the resource.
+
+    The channel is ignored, as in :func:`read_capabilities`.
+    """
     document = await link.read_xml(PATH, optional=True)
     return parse_values(document, keys) if document is not None else None
 
 
 async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+    """Change one volume and read it back (``VerifyMismatch`` when it did not stick).
+
+    The channel is ignored.
+    """
     await patch_and_verify(link, PATH, {field: value})

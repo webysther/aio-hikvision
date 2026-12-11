@@ -77,10 +77,16 @@ class Behaviours:
     """How a device behaves; each default is what a generic Hikvision device does."""
 
     talk_packet: PacketTime = PacketTime.MS_20
+    """How much sound each RTP packet sent to the device in a SIP call carries (its
+    :class:`~aiohikvision.SipPeerProfile`)."""
     alert_stream: AlertStream = AlertStream.MULTIPART
+    """Whether the device has an alert stream to read its events from (without one, no feed is run)."""
     call_status: CallStatusRead = CallStatusRead.ADVERTISED
+    """When the door station's call status is read."""
     triggers: TriggerSource = TriggerSource.EVENT_TRIGGERS
+    """Where the events the device notifies are read."""
     search_clock: SearchClock = SearchClock.WALL_CLOCK
+    """How the times of a search of recordings are read and written."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,10 +94,15 @@ class BehaviourPatch:
     """Some behaviours of :class:`Behaviours` to change; None leaves one as it is."""
 
     talk_packet: PacketTime | None = None
+    """The new :attr:`Behaviours.talk_packet`; None leaves it."""
     alert_stream: AlertStream | None = None
+    """The new :attr:`Behaviours.alert_stream`; None leaves it."""
     call_status: CallStatusRead | None = None
+    """The new :attr:`Behaviours.call_status`; None leaves it."""
     triggers: TriggerSource | None = None
+    """The new :attr:`Behaviours.triggers`; None leaves it."""
     search_clock: SearchClock | None = None
+    """The new :attr:`Behaviours.search_clock`; None leaves it."""
 
     def apply(self, behaviours: Behaviours) -> Behaviours:
         """Return the behaviours with the ones of the patch changed."""
@@ -113,6 +124,10 @@ class Measured:
     """Where a behaviour was seen: the device, its firmware, when, and who reported it."""
 
     model: str
+    """The model of the device it was seen on, as its ``deviceInfo`` writes it."""
     firmware: str
+    """The firmware version of that device (``V3.7.3``)."""
     on: dt.date
+    """The day it was seen."""
     source: str
+    """Who reported it and where it is written down: a document, an issue, a project."""

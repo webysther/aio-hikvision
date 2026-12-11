@@ -16,7 +16,9 @@ class VideoAnswer(StrEnum):
     """Whether a SIP call answer receives the door's video."""
 
     NONE = "none"
+    """The answer refuses the video: the picture comes over RTSP."""
     RECEIVE = "receive"
+    """The answer takes the door's H.264 video when the offer carries it, read by a :class:`VideoSource`."""
 
 
 class VideoSource(StrEnum):

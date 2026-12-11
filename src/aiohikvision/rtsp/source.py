@@ -77,9 +77,11 @@ class Opened:
     """What the stream carries: its video codec (FFmpeg's name), its parameter sets, its sound."""
 
     codec: str
+    """FFmpeg's name of the video codec: ``h264``, ``hevc`` or ``mjpeg``."""
     parameter_sets: bytes
     """The parameter sets of the description, in Annex B (``sprop-parameter-sets``); may be empty."""
     audio: AudioConfig | None
+    """How to decode the stream's sound; None when it has none WebCodecs decodes (:data:`AUDIO_CODECS`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,9 +89,14 @@ class Packet:
     """A packet of the stream: video or sound, its time in microseconds (None when unknown)."""
 
     video: bool
+    """True for a picture of the video, False for sound."""
     keyframe: bool
+    """Whether the picture is a key picture, which a decoder can start from."""
     time_us: int | None
+    """Its presentation time (its decoding time when it has none), in microseconds; None when
+    FFmpeg gives neither."""
     data: bytes
+    """The coded picture or sound, as FFmpeg read it."""
 
 
 def without_account(url: str) -> str:
@@ -151,6 +158,7 @@ def _packet(packet: av.Packet[av.stream.Stream], video: av.VideoStream) -> Packe
 
 
 def _audio_config(stream: av.audio.stream.AudioStream | None) -> AudioConfig | None:
+    """Return how WebCodecs decodes a sound stream; AAC needs its ``AudioSpecificConfig``."""
     if stream is None:
         return None
     context = stream.codec_context

@@ -59,7 +59,9 @@ class Capacity:
     """How many of something a door station holds, and how many it can hold (None: unsaid)."""
 
     used: int
+    """How many it holds now."""
     total: int | None = None
+    """How many it can hold; None when it does not say."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,8 +72,12 @@ class Limits:
     """
 
     persons: int | None = None
+    """How many persons (users) it can hold; None when its capabilities do not say."""
     cards: int | None = None
+    """How many cards it can hold; None when its capabilities do not say."""
     events: int | None = None
+    """How many entries its access log holds before it overwrites the oldest; None when its
+    capabilities do not say."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +85,9 @@ class LinkedDevices:
     """The devices of a kind linked to a door station, online and offline."""
 
     online: int
+    """How many of them the door station reaches now."""
     offline: int
+    """How many of them it does not reach."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,16 +95,21 @@ class Overview:
     """What the home page of a door station's web page shows; None where it does not say."""
 
     persons: Capacity | None = None
+    """The persons (users) it holds, out of how many it can hold."""
     cards: Capacity | None = None
+    """The cards it holds, out of how many it can hold."""
     fingerprints: Capacity | None = None
-    # The entries of its access log
+    """The fingerprints its card reader holds, out of how many it can hold."""
     events: Capacity | None = None
-    # Whether its wired network is connected
+    """The entries of its access log, out of how many it holds before overwriting the oldest."""
     wired_network: bool | None = None
-    # Whether it is online on Hik-Connect (off when not enabled)
+    """Whether its wired network is connected (an address conflict still counts as connected)."""
     hik_connect: bool | None = None
+    """Whether it is online on Hik-Connect; False when Hik-Connect is not enabled or not registered."""
     door_stations: LinkedDevices | None = None
+    """The door stations linked to it (``outdoor`` units)."""
     indoor_stations: LinkedDevices | None = None
+    """The indoor stations linked to it (``indoor`` units)."""
 
 
 def _int(value: object) -> int | None:
@@ -208,6 +221,7 @@ async def read_limits(link: IsapiLink) -> Limits:
 
 
 async def _linked(link: IsapiLink, unit: str) -> LinkedDevices | None:
+    """Count the linked devices of a unit type, online and offline; None when the search is not taken."""
     counts = []
     for state in ("online", "offline"):
         query = {

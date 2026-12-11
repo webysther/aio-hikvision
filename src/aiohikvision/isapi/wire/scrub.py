@@ -76,12 +76,14 @@ def scrub_text(text: str, secrets: Iterable[str] = ()) -> str:
 
 
 def _mask_xml(match: re.Match[str]) -> str:
+    """Mask the text of an element whose name is sensitive, keeping its tag and attributes."""
     if is_sensitive_name(match["tag"]):
         return f"<{match['tag']}{match['attrs']}>{MASK}</{match['tag']}>"
     return match[0]
 
 
 def _mask_json(match: re.Match[str]) -> str:
+    """Mask the string value of a sensitive key; an empty one stays, as it says nothing."""
     if is_sensitive_name(match["key"]) and match["val"]:
         return f'"{match["key"]}": "{MASK}"'
     return match[0]
@@ -96,6 +98,7 @@ class ScrubbingFilter(logging.Filter):
     """Logging filter that masks secrets in every record of the integration's loggers."""
 
     def __init__(self) -> None:
+        """Start with no literal secret: :meth:`remember` adds them as links are made."""
         super().__init__()
         self._secrets: set[str] = set()
 
@@ -108,6 +111,11 @@ class ScrubbingFilter(logging.Filter):
         self._secrets.difference_update(secrets)
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Mask the record's message and exception in place; always keep the record.
+
+        The message is formatted once and its arguments dropped, so nothing unmasked is formatted
+        later. A traceback whose exception text held a secret is dropped too.
+        """
         try:
             message = record.getMessage()
         except Exception:  # noqa: BLE001 - never break logging

@@ -100,19 +100,27 @@ class Call:
     caller: str
     """The door's display name, or its own number."""
     state: CallState = CallState.RINGING
+    """Where the call is: ringing until answered, rejected or ended."""
     end_reason: EndReason | None = None
+    """Why the call ended; None until it does."""
     lock_count: int | None = None
     """How many locks the door says it can open (its ``<locknumXML>`` MESSAGE)."""
     started_at: float = field(default_factory=time.monotonic)
+    """When the door called, in seconds of :func:`time.monotonic`."""
     answered_at: float | None = None
+    """When we answered, in seconds of :func:`time.monotonic`; None while not answered."""
     ended_at: float | None = None
+    """When the call ended, in seconds of :func:`time.monotonic`; None while it lasts."""
     microphone: AudioSender | None = field(default=None, repr=False)
     """Our microphone to the door, while the call is answered."""
     sound: RtpReceiver | None = field(default=None, repr=False)
     """The door's sound, while the call is answered, when the server hands it on."""
     _video: VideoCallSession | None = field(default=None, repr=False)
+    """The receiver of the door's video, while an answered call asked for it."""
     _video_feed: CallVideo | None = field(default=None, repr=False)
+    """The viewers of the call's video (:meth:`watch`), while it is received."""
     _incoming: IncomingCall | None = field(default=None, repr=False)
+    """The SIP stack's side of the call, which answers, rejects and hangs it up."""
 
     def push(self, frame: bytes) -> None:
         """Send a 20 ms G.711 frame of the microphone to the door, if the call is answered."""
@@ -429,6 +437,7 @@ class CallServer:
             feed = call_video.CallVideo(lambda: receiver.request_keyframe() if receiver is not None else None)
 
             def deliver(item: VideoItem) -> None:
+                """Hand a picture to the call's viewers, then to the server's ``on_video``."""
                 feed.take(item)
                 if on_video is not None:
                     on_video(call, item)
@@ -467,6 +476,7 @@ class CallServer:
         return receiver
 
     def _live(self, call_id: str, state: CallState) -> Call:
+        """Return the call of ``call_id`` if it is in ``state``; raise :class:`CallError` if not."""
         call = self.calls.get(call_id)
         if call is None or call.state is not state:
             msg = f"Call {call_id} is not {state.value}"
@@ -474,6 +484,7 @@ class CallServer:
         return call
 
     def _on_invite(self, incoming: IncomingCall) -> None:
+        """Ring a new call (180), or answer busy (486) to a door already in a call."""
         door = incoming.source_addr[0]
         if self.current(door) is not None:
             _LOGGER.info("Door station %s called again during a call: busy", door)
@@ -493,16 +504,19 @@ class CallServer:
         self._notify(call)
 
     def _on_cancel(self, request: SipRequest, _addr: tuple[str, int]) -> None:
+        """End a ringing call the door stopped ringing."""
         call = self.calls.get(request.call_id or "")
         if call is not None and call.state is CallState.RINGING:
             self._end_now(call, EndReason.CANCELLED)
 
     def _on_bye(self, incoming: IncomingCall, _request: SipRequest) -> None:
+        """End a call the door hung up, unless it already ended."""
         call = self.calls.get(incoming.call_id)
         if call is not None and call.state is not CallState.ENDED:
             self._end_now(call, EndReason.DOOR_HUNG_UP)
 
     def _on_ack_timeout(self, incoming: IncomingCall) -> None:
+        """End as lost an answered call the door never confirmed with an ACK."""
         call = self.calls.get(incoming.call_id)
         if call is not None and call.state is CallState.ANSWERED:
             self._end_now(call, EndReason.LOST)
@@ -557,6 +571,7 @@ class CallServer:
             self._notify(call)
 
     def _notify(self, call: Call) -> None:
+        """Tell ``on_change`` that a call changed, forgetting the oldest ended calls first."""
         if call.state is CallState.ENDED:
             self._forget_old_calls()
         if self._on_change is not None:

@@ -51,15 +51,24 @@ if TYPE_CHECKING:
 OFFSET_TTL: Final = 3600
 """Seconds before the device clock is read again, to account for daylight saving changes."""
 NOW_TOLERANCE: Final = timedelta(minutes=5)
+"""How near the present a recording's end counts as now; a wall offset within twice this is
+too small to tell the recording clock by."""
 EVENT_TOLERANCE: Final = timedelta(minutes=1)
+"""How far outside a recording an event time may fall and still count as recorded."""
 EVENT_SPACING: Final = timedelta(minutes=1)
+"""The least time between two event times remembered: a burst of events counts once."""
 EVENTS_SPAN: Final = timedelta(hours=6)
+"""How old a remembered event time may be and still help tell the recording clock."""
 EVENTS_KEPT: Final = 20
+"""How many event times are remembered."""
 PAST_SEARCH_SECONDS: Final = 600
+"""Seconds a search is kept, and shared when it covers only the past."""
 RECENT_SEARCH_SECONDS: Final = 90
+"""Seconds a search that reached the present is shared: newer recordings may have come since."""
 FULL_SEARCH_SECONDS: Final = 600
 """Seconds before refreshing the full span instead of only its newest minutes."""
 SEARCHES_KEPT: Final = 8
+"""How many searches are kept to be shared."""
 STEP_SPEED: Final = 50
 """The speed of a step of ``Ptz.step``, of -100 to 100: half, as the 0.1 buttons moved."""
 STEP_SECONDS: Final = 0.5
@@ -86,6 +95,7 @@ def basis_from_events(found: Iterable[Recording], events: Iterable[datetime], wa
     clips = tuple(found)
 
     def held(moment: datetime) -> bool:
+        """Tell whether a moment falls in one of the recordings found, give or take ``EVENT_TOLERANCE``."""
         return any(item.start - EVENT_TOLERANCE <= moment <= item.end + EVENT_TOLERANCE for item in clips)
 
     utc_count = wall_count = 0
@@ -102,16 +112,32 @@ def basis_from_events(found: Iterable[Recording], events: Iterable[datetime], wa
 
 @dataclass(slots=True)
 class _Searched:
+    """A search :meth:`Recordings.recent_search` ran or runs, kept to be shared."""
+
     track: str
+    """The track searched (``101``)."""
     start: datetime
+    """The start of the span searched, in UTC."""
     end: datetime
+    """The end of the span searched, in UTC."""
     wall: timedelta
+    """The wall offset of the device the search's times were written with."""
     at: datetime
+    """When the search began, in UTC: what was recorded later it cannot hold."""
     began: float
+    """When the search began, in seconds of the monotonic clock (its age)."""
     full: float
+    """When the span was last searched in full, in seconds of the monotonic clock: a search
+    that only added the newest minutes keeps the one it was built on."""
     task: asyncio.Task[tuple[Recording, ...]]
+    """The search, running or done."""
 
     def covers(self, track: str, start: datetime, end: datetime, wall: timedelta) -> bool:
+        """Tell whether this search answers a span of a track searched with the same wall offset.
+
+        A search that reached the time it ran covers any later end: what was recorded since is
+        told by its age, not by its span.
+        """
         until = self.end if self.end < self.at else datetime.max.replace(tzinfo=UTC)
         return self.track == track and self.wall == wall and self.start <= start and end <= until
 
@@ -198,6 +224,12 @@ class Recordings:
         await asyncio.shield(self._basis_task)
 
     async def _look_for_basis(self, track: str, now: datetime, events: list[datetime]) -> None:
+        """Search around now in UTC and judge whether the device's recording clock is UTC.
+
+        The newest recording's end decides first (:func:`basis_of`), then the event times
+        (:func:`basis_from_events`); when neither does, or the wall offset is too small to tell, or
+        the search fails, the clock stays unknown.
+        """
         wall = await self._clock()
         if abs(wall) <= 2 * NOW_TOLERANCE:
             return
@@ -216,6 +248,11 @@ class Recordings:
     async def _search(
         self, track: str, start: datetime, end: datetime, offset: timedelta
     ) -> tuple[Recording, ...]:
+        """Return the recordings of a track that overlap a span, oldest first, page after page.
+
+        The times are written shifted by ``offset``. The pages end when the device says there is no
+        more, or sends a page with nothing new (some devices repeat the last one).
+        """
         found: dict[str, Recording] = {}
         seen: set[str] = set()
         position = 0
@@ -243,7 +280,16 @@ class Recordings:
         full_search_seconds: float = FULL_SEARCH_SECONDS,
         searcher: Searcher | None = None,
     ) -> tuple[Recording, ...]:
-        """Share a recent or running search that covers this span."""
+        """Share a recent or running search that covers this span.
+
+        A search is shared while it runs, or for ``RECENT_SEARCH_SECONDS`` once done when it
+        reached the present (``PAST_SEARCH_SECONDS`` when it did not). With ``fresh`` only a
+        running one is shared; otherwise a done search of the same span that reached the
+        present is refreshed with what was recorded since it ran, as long as the span was
+        searched in full less than ``full_search_seconds`` ago, and searched in full again
+        after. ``searcher`` replaces :meth:`search` (called with the track, start and end),
+        for a caller that searches its own way.
+        """
         async with self._planning:
             await self.learn_basis(track)
             wall = await self.wall_offset()
@@ -283,6 +329,7 @@ class Recordings:
                 elif searcher is not None:
 
                     async def run_searcher() -> tuple[Recording, ...]:
+                        """Await the caller's searcher in a coroutine, which ``create_task`` needs."""
                         return await searcher(track, start, end)
 
                     task = asyncio.create_task(run_searcher())
@@ -305,7 +352,14 @@ class Recordings:
         wall: timedelta,
         searcher: Searcher | None,
     ) -> tuple[Recording, ...]:
+        """Refresh a done search with what was recorded since ``since``, oldest first.
+
+        The new recordings replace the known ones of the same track, start and name, and only those
+        that overlap the span are kept.
+        """
+
         def key(item: Recording) -> tuple[str, datetime, str]:
+            """Return the identity of a recording across two searches: its track, start and name."""
             return item.track, item.start, item.name or item.uri
 
         merged = {key(item): item for item in known}

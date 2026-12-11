@@ -43,6 +43,7 @@ def parse_triggers(document: XmlNode | None) -> tuple[Trigger, ...]:
 
 
 def _channel(node: XmlNode) -> int:
+    """Return the channel a trigger names, in the first of ``CHANNEL_ELEMENTS`` it has; 1 without any."""
     return next((number for element in CHANNEL_ELEMENTS if (number := node.numeric(element))), 1)
 
 

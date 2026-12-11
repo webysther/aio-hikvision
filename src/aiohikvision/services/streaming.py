@@ -90,6 +90,7 @@ class Streaming:
         return reply.body
 
     async def _relayed(self, path: str) -> Reply | None:
+        """Read a picture a recorder relays from its camera; None when it has none."""
         try:
             return await self._picture(path)
         except (Unsupported, DeviceRejected):

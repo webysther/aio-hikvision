@@ -92,12 +92,14 @@ def _describe_challenges(headers: list[str]) -> str:
 
 
 def _describe_signer(signer: Signer | None) -> str:
+    """The authentication a request was sent with, for the warning of a refused login."""
     if isinstance(signer, DigestSigner):
         return f"digest {signer.algorithm or 'without algorithm'}"
     return signer.scheme if signer is not None else "an unsigned request"
 
 
 def _describe_status(status: DeviceStatus) -> str:
+    """What the device said in the body of a refusal, without the fields it left out."""
     said = {
         "status": status.status_string,
         "sub status": status.sub_status,
@@ -112,6 +114,7 @@ class TlsOptions(TypedDict, total=False):
     """The TLS argument of a request: absent, the session's own settings apply."""
 
     ssl: ssl.SSLContext
+    """The TLS context of the link's HTTPS requests."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,11 +122,15 @@ class Endpoint:
     """Where a device is reached."""
 
     host: str
+    """A host name or an IPv4 or IPv6 address, without brackets."""
     port: int
+    """The TCP port of its web server (80, 443 or another the device was set to)."""
     scheme: str = "http"
+    """``http`` or ``https``."""
 
     @property
     def base(self) -> str:
+        """The URL every path is appended to: ``http://192.0.2.10:80``, IPv6 hosts in brackets."""
         host = self.host
         try:
             if ipaddress.ip_address(host).version == 6:
@@ -135,29 +142,45 @@ class Endpoint:
 
 @dataclass(slots=True)
 class Reply:
+    """The answer of a device to one request, read in full."""
+
     status: int
+    """The HTTP status, a success (2xx): :meth:`IsapiLink.call` raises a fault for any other."""
     content_type: str
+    """The ``Content-Type`` header; empty when the device sent none."""
     body: bytes
+    """The whole body, as it came."""
     elapsed_ms: float
+    """Milliseconds from the first attempt to the answer, a retry after a stale nonce included."""
 
     @property
     def text(self) -> str:
+        """The body as text, decoded as :func:`~aiohikvision.isapi.wire.xmlview.decode` does."""
         return decode(self.body)
 
     def xml(self) -> XmlNode:
+        """Parse the body as XML; raise :class:`~aiohikvision.isapi.wire.xmlview.XmlError` when it is not."""
         return parse(self.body)
 
     def json(self) -> Any:
+        """Parse the body as JSON; raise :class:`ValueError` when it is not."""
         return json.loads(self.text)
 
 
 @dataclass(slots=True)
 class LinkStats:
+    """Counters of an :class:`IsapiLink`, for diagnostics."""
+
     requests: int = 0
+    """Requests sent through :meth:`IsapiLink.call`, whatever their answer."""
     failures: int = 0
+    """Requests that failed to get an answer or were refused for their authentication."""
     last_success: float | None = None
+    """When a request was last answered, on the :func:`time.monotonic` clock; None before the first."""
     last_error: str | None = None
+    """The class name of the last fault (``Unreachable``, ``BadCredentials``…); None before the first."""
     latency_ms: dict[str, float] = field(default_factory=dict)
+    """The milliseconds the last answer of each path took, by path without its query."""
 
 
 class IsapiLink:
@@ -225,6 +248,7 @@ class IsapiLink:
 
     @property
     def auth_scheme(self) -> str | None:
+        """``digest`` or ``basic``; None before the first request or when the device asks for none."""
         return self._signer.scheme if self._signer else None
 
     def replace_credentials(self, username: str, password: str) -> None:
@@ -273,6 +297,7 @@ class IsapiLink:
     # ------------------------------------------------------------ transport
 
     def _url(self, path: str) -> URL:
+        """The URL of a path, kept as written: ids in it are already escaped (``parsers.ids``)."""
         return URL(self.endpoint.base + path, encoded=True)
 
     async def _raw(
@@ -283,6 +308,11 @@ class IsapiLink:
         body: bytes | None,
         limits: aiohttp.ClientTimeout,
     ) -> tuple[int, str, list[str], bytes]:
+        """Send one request as it is; the status, content type, challenges and body of the answer.
+
+        The errors of aiohttp become the library's faults, so callers tell an untrusted certificate,
+        an unknown name and a device that does not answer apart.
+        """
         try:
             async with self._session.request(
                 method,
@@ -427,6 +457,7 @@ class IsapiLink:
         content_type: str,
         limits: aiohttp.ClientTimeout,
     ) -> Reply:
+        """Send a request signed, and once more when :meth:`_after_refusal` says it is safe."""
         started = time.monotonic()
         self.stats.requests += 1
         for attempt in range(2):
@@ -468,6 +499,7 @@ class IsapiLink:
         return None
 
     def _mark_success(self, signed: tuple[int, bool] | None) -> None:
+        """Record that a signed request was answered: the credentials work, and the scheme is pinned."""
         signer = self._signer
         if signer is None:
             return
@@ -558,6 +590,7 @@ class IsapiLink:
         return self._blocked
 
     def _finish(self, method: str, path: str, reply: Reply) -> Reply:
+        """Return a reply that is not a fault, else remember an unsupported path or a lockout and raise."""
         fault = classify(reply.status, reply.text if reply.body else "")
         base = path.split("?", maxsplit=1)[0]
         if fault is None:
@@ -613,6 +646,10 @@ class IsapiLink:
             raise NotIsapi(f"{path}: {err}") from err
 
     async def read_text(self, path: str, *, optional: bool = False) -> str | None:
+        """GET a document as text. With ``optional`` unsupported or forbidden resources return None.
+
+        As :meth:`read_xml`, a path that answered before raises its errors.
+        """
         if optional and self._known_unsupported(path):
             return None
         try:
@@ -628,6 +665,11 @@ class IsapiLink:
             raise
 
     async def read_json(self, path: str, *, optional: bool = False) -> Any:
+        """GET a JSON document (a path ending in ``?format=json``), as :meth:`read_text`.
+
+        Text that is not JSON raises :class:`~aiohikvision.isapi.wire.faults.NotIsapi`, or returns
+        None with ``optional``.
+        """
         text = await self.read_text(path, optional=optional)
         if text is None:
             return None
@@ -641,9 +683,11 @@ class IsapiLink:
             raise NotIsapi(f"{path}: invalid JSON") from err
 
     async def read_bytes(self, path: str) -> Reply:
+        """GET a resource whatever its type (a picture, a file), as the whole :class:`Reply`."""
         return await self.call("GET", path)
 
     async def write_xml(self, path: str, document: str, method: str = "PUT") -> Reply:
+        """Send an XML document with ``method`` (``PUT`` by default); raise the device's fault if it refuses."""
         return await self.call(method, path, body=document)
 
     # ------------------------------------------------------------- streams
@@ -782,6 +826,7 @@ class Upload:
     """An open raw upload: write the body, close when done."""
 
     def __init__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, timeout: float) -> None:
+        """Wrap an open connection; ``timeout`` bounds each wait for the device's reply, in seconds."""
         self._reader = reader
         self._writer = writer
         self._timeout = timeout
@@ -843,4 +888,5 @@ class Upload:
         return True
 
     def close(self) -> None:
+        """Close the connection: the device takes it as the end of the body."""
         self._writer.close()

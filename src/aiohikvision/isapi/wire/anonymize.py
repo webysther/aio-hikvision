@@ -77,6 +77,10 @@ class Anonymizer:
         return _IPV4.sub(self._address, text)
 
     def _address(self, match: re.Match[str]) -> str:
+        """The replacement of an IPv4 address: the same for the same address, in the order met.
+
+        Past the last replacement the list starts over: two addresses may then share one.
+        """
         found = match[0]
         address = ipaddress.ip_address(found)
         keep = (
@@ -93,12 +97,14 @@ class Anonymizer:
 
     @staticmethod
     def _xml_name(match: re.Match[str]) -> str:
+        """Mask the text of a named element, keeping its tag and attributes."""
         if match["tag"].lower() in NAMED:
             return f"<{match['tag']}{match['attrs']}>{MASK}</{match['tag']}>"
         return match[0]
 
     @staticmethod
     def _json_name(match: re.Match[str]) -> str:
+        """Mask the value of a named key; an empty one stays, as it says nothing."""
         if match["key"].lower() in NAMED and match["val"]:
             return f'"{match["key"]}": "{MASK}"'
         return match[0]

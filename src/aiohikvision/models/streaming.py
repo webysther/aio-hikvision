@@ -29,6 +29,7 @@ class StreamKind(CodedEnum):
     THIRD = "third"
     """The third stream, on devices that have one."""
     OTHER = "other"
+    """A stream past the third."""
 
 
 @coded(H264=1, H265=2, MJPEG=3, OTHER=4)
@@ -39,6 +40,7 @@ class VideoCodec(CodedEnum):
     H265 = "h265"
     MJPEG = "mjpeg"
     OTHER = "other"
+    """A codec this library does not name, or none given."""
 
     @classmethod
     def of(cls, text: str | None) -> VideoCodec:
@@ -54,13 +56,17 @@ class AudioCodec(CodedEnum):
     G711_ULAW = "g711_ulaw"
     G711_ALAW = "g711_alaw"
     G722 = "g722"
+    """G.722, or G.722.1: both read as it."""
     G726 = "g726"
     AAC = "aac"
     MP2L2 = "mp2l2"
+    """MPEG-1 Audio Layer II."""
     MP3 = "mp3"
     PCM = "pcm"
+    """Uncompressed samples."""
     OPUS = "opus"
     OTHER = "other"
+    """A codec this library does not name, or none given."""
 
     @classmethod
     def of(cls, text: str | None) -> AudioCodec:
@@ -86,7 +92,9 @@ class StreamId:
     """A stream, by its channel and its place in the channel: ``StreamId(1, 2)`` is ``102``."""
 
     channel: int
+    """The video channel, from 1."""
     index: int
+    """The stream's place in its channel, from 1: 1 the main stream, 2 the sub stream."""
 
     @classmethod
     def parse(cls, text: str | int) -> StreamId:
@@ -118,9 +126,13 @@ class VideoFormat:
     """The video of a stream; None where the device does not say."""
 
     codec: VideoCodec
+    """How the video is encoded."""
     width: int | None = None
+    """The picture's width in pixels."""
     height: int | None = None
+    """The picture's height in pixels."""
     fps: float | None = None
+    """The most frames per second the stream sends (``maxFrameRate``)."""
     gop_frames: int | None = None
     """Frames from one key frame to the next (``GovLength``): a player starts at a key frame."""
     bitrate_kbps: int | None = None
@@ -144,8 +156,11 @@ class Stream:
     """A stream of a device: its video and, when it has sound, the codec of its sound."""
 
     id: StreamId
+    """The stream's channel and place."""
     name: str | None = None
+    """The channel's name as set on the device; None when it has none."""
     video: VideoFormat | None = None
+    """None when the stream's video is disabled or the device does not describe it."""
     audio: AudioCodec | None = None
     """None when the stream carries no sound."""
 

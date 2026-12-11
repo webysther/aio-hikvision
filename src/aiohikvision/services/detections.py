@@ -61,10 +61,15 @@ class Detections:
 
 
 def _has_points(nodes: list[XmlNode]) -> bool:
+    """Tell whether any of these coordinates is away from the origin: an area of all zeros is no area."""
     return any((node.numeric("positionX", 0) or 0) or (node.numeric("positionY", 0) or 0) for node in nodes)
 
 
 def _interpret(detection: Detection, document: XmlNode, *, enabled: bool) -> DetectionState:
+    """Read a detection's document: whether it has an area drawn, and the targets it looks for.
+
+    The area is None for a detection whose document does not tell (motion's grid among them).
+    """
     if detection is Detection.LINE_CROSSING:
         area = _has_points(list(document.walk("Coordinates")))
     elif detection in (Detection.INTRUSION, Detection.REGION_ENTRANCE, Detection.REGION_EXITING):
@@ -78,6 +83,11 @@ def _interpret(detection: Detection, document: XmlNode, *, enabled: bool) -> Det
 
 
 async def _draws_polygon(link: IsapiLink, path: str, document: XmlNode) -> bool:
+    """Tell whether a motion detection keeps a polygon its grid would erase if written back.
+
+    It does when its document says ``grid`` but holds region coordinates and its capabilities
+    offer ``region``: some cameras draw the area as a polygon and report it so.
+    """
     if (document.text("regionType") or "").lower() != "grid":
         return False
     if not _has_points(list(document.walk("RegionCoordinates"))):
@@ -91,6 +101,12 @@ async def _draws_polygon(link: IsapiLink, path: str, document: XmlNode) -> bool:
 
 
 async def _switch_motion(link: IsapiLink, path: str, *, on: bool) -> None:
+    """Switch motion detection on or off and read it back (``VerifyMismatch`` when it did not stick).
+
+    A camera that draws its area as a polygon is written as one (``regionType`` ``region``, the
+    grid cleared), so that the switch does not replace the polygon by the grid. ``Unsupported``
+    when the document has no ``enabled``.
+    """
     raw = RawDocument((await link.call("GET", path)).text)
     if not raw.set("enabled", "true" if on else "false"):
         message = f"{path} has no element enabled"

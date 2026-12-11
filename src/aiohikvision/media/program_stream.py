@@ -29,8 +29,14 @@ class MediaHead:
     """What the first bytes of a download tell about it."""
 
     header: bool
+    """Whether it starts with Hikvision's file header (``IMKH``), which FFmpeg needs to know the sound is
+    G.711."""
     codec: str | None
+    """The video codec, as FFmpeg names it: ``h264`` or ``hevc``; None when no parameter set was seen in the
+    first packets."""
     scrambled: bool
+    """Whether its video packets are encrypted (their PES scrambling bits set):
+    :mod:`aiohikvision.services.crypto` undoes it."""
 
 
 def inspect_head(data: bytes) -> MediaHead:

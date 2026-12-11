@@ -20,6 +20,7 @@ CAPS_PATH = "/ISAPI/AccessControl/AcsCfg/capabilities"
 
 
 def _s(key: str, platform: SettingKind, field: str) -> SettingSpec:
+    """Shorthand for a :class:`SettingSpec` of the access settings: one member of ``AcsCfg``."""
     return SettingSpec(key, platform, ROOT, "", (field,), enabled_default=True, source="access")
 
 
@@ -31,6 +32,7 @@ BY_KEY = {setting.key: setting for setting in SETTINGS}
 
 
 def _body(document: Any) -> dict[str, Any]:
+    """The ``AcsCfg`` object of a JSON document; empty when it has none."""
     body = document.get(ROOT) if isinstance(document, dict) else None
     return body if isinstance(body, dict) else {}
 
@@ -58,6 +60,7 @@ def parse_capabilities(document: Any) -> dict[str, SettingCapability]:
 
 
 def parse_values(document: Any, keys: set[str] | None = None) -> dict[str, SettingValue]:
+    """The access settings now, of ``keys`` (None: every one)."""
     body = _body(document)
     values: dict[str, SettingValue] = {}
     for setting in SETTINGS:
@@ -75,6 +78,10 @@ async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, Setti
 async def read_values(
     link: IsapiLink, channel_id: str, keys: set[str] | None = None
 ) -> dict[str, SettingValue] | None:
+    """The access settings now, of ``keys`` (None: every one); the channel is ignored.
+
+    None when the device does not serve ``AccessControl/AcsCfg``.
+    """
     document = await link.read_json(ACS_PATH, optional=True)
     return parse_values(document, keys) if document is not None else None
 

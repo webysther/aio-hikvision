@@ -29,6 +29,7 @@ class Dropped(StrEnum):
     """Why a datagram on the socket of a call is not the peer's media."""
 
     NOT_RTP = "not_rtp"
+    """Not an RTP packet of version 2, or one cut short."""
     FOREIGN = "foreign"
     """From an address that is not the peer's."""
     OTHER_PAYLOAD = "other_payload"
@@ -42,7 +43,9 @@ class ReceiverStats:
     """What the peer sent: the packets handed on, and those dropped, by why."""
 
     packets: int = 0
+    """The packets handed to the listener."""
     dropped: Counter[Dropped] = field(default_factory=Counter)
+    """The datagrams dropped, counted by why."""
 
 
 class RtpReceiver:

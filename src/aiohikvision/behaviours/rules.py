@@ -51,6 +51,7 @@ def _padded(version: Version, length: int) -> Version:
 
 
 def _compare(left: Version, right: Version, compare: Callable[[Version, Version], bool]) -> bool:
+    """Return whether two versions compare so, the shorter padded with zeros."""
     length = max(len(left), len(right))
     return compare(_padded(left, length), _padded(right, length))
 
@@ -60,7 +61,9 @@ class Bound:
     """One end of a range of versions."""
 
     version: Version
+    """The version at that end, as numbers: ``(3, 7)``."""
     inclusive: bool
+    """Whether the version itself is in the range (``>=``, ``<=``, ``==``) or not (``>``, ``<``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +71,9 @@ class VersionRange:
     """Firmware versions between two bounds, either open: ``VersionRange.parse(">=3.7,<3.8")``."""
 
     lower: Bound | None = None
+    """The lowest end; None when the range has no lower end."""
     upper: Bound | None = None
+    """The highest end; None when the range has no upper end."""
 
     @classmethod
     def parse(cls, text: str) -> VersionRange:
@@ -118,6 +123,7 @@ class VersionRange:
 
 
 def _highest_lower(first: Bound | None, second: Bound | None) -> Bound | None:
+    """Return the stricter of two lower ends; None when neither range has one."""
     if first is None or second is None:
         return first or second
     if _compare(first.version, second.version, operator.eq):
@@ -126,6 +132,7 @@ def _highest_lower(first: Bound | None, second: Bound | None) -> Bound | None:
 
 
 def _lowest_upper(first: Bound | None, second: Bound | None) -> Bound | None:
+    """Return the stricter of two upper ends; None when neither range has one."""
     if first is None or second is None:
         return first or second
     if _compare(first.version, second.version, operator.eq):
@@ -142,8 +149,11 @@ class Match:
     """
 
     model: str | None = None
+    """A model or a glob of models; None for every model."""
     firmware: VersionRange | None = None
+    """The firmware versions; None for every firmware."""
     device_type: str | None = None
+    """A ``deviceType`` (``VIS``), compared in upper case; None for every type."""
 
     def matches(self, identity: Identity) -> bool:
         """Return whether a device is one of these."""
@@ -174,8 +184,11 @@ class Rule:
     """Some behaviours of the devices a :class:`Match` is for, and where they were seen."""
 
     match: Match
+    """The devices it is for."""
     sets: BehaviourPatch
+    """The behaviours it gives them."""
     measured: Measured | None = None
+    """Where it was seen; None for a rule of the caller's that does not say."""
 
 
 @coded(DEFAULT=1, RULE=2, OVERRIDE=3)
@@ -183,8 +196,11 @@ class Source(CodedEnum):
     """What decided a behaviour."""
 
     DEFAULT = "default"
+    """The default of :class:`Behaviours`: no rule nor override set it."""
     RULE = "rule"
+    """A rule that matches the device."""
     OVERRIDE = "override"
+    """The caller's overrides."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,7 +208,9 @@ class Decision:
     """What decided a behaviour: the default, a rule (which one), or the caller's override."""
 
     source: Source
+    """Whether a default, a rule or an override decided it."""
     rule: Rule | None = None
+    """The rule that decided it; None unless :attr:`source` is :attr:`Source.RULE`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,7 +218,9 @@ class Resolved:
     """The behaviours of a device, and what decided each one."""
 
     behaviours: Behaviours
+    """The behaviours of the device."""
     decisions: Mapping[str, Decision] = field(default_factory=dict)
+    """What decided each behaviour, by the name of its field in :class:`Behaviours`."""
 
 
 def resolve(
@@ -235,8 +255,11 @@ class Ambiguity:
     """Two rules as specific, for the same devices, that set a behaviour differently."""
 
     first: Rule
+    """The rule listed first."""
     second: Rule
+    """The rule listed second, which wins today only by its place."""
     behaviour: str
+    """The name of the behaviour they set differently, a field of :class:`Behaviours`."""
 
 
 def ambiguities(rules: Iterable[Rule]) -> list[Ambiguity]:
@@ -261,6 +284,7 @@ def ambiguities(rules: Iterable[Rule]) -> list[Ambiguity]:
 
 
 def _same_devices(first: Match, second: Match) -> bool:
+    """Return whether two matches are as specific and could match the same device."""
     if first.specificity != second.specificity:
         return False
     if (first.model or "").upper() != (second.model or "").upper():

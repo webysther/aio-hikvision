@@ -43,7 +43,9 @@ class TalkChannel:
     """A two-way audio channel and the G.711 variant it expects."""
 
     channel_id: str
+    """Its id in ``/ISAPI/System/TwoWayAudio/channels`` (``1`` on a door station)."""
     codec: str
+    """The G.711 variant it expects, as the device writes it: ``G.711ulaw`` or ``G.711alaw``."""
 
     @property
     def path(self) -> str:
@@ -93,10 +95,14 @@ def session_id(document: XmlNode | None) -> str | None:
 class TalkEnd(StrEnum):
     """Why a talk ended."""
 
-    STOPPED = "stopped"  # the person stopped it, or left the page
-    REPLACED = "replaced"  # someone else started talking to the device
-    DEVICE = "device"  # the device closed the connection
-    UNLOADED = "unloaded"  # the owner of the talk went away
+    STOPPED = "stopped"
+    """The person stopped it, or left the page."""
+    REPLACED = "replaced"
+    """Someone else started talking to the device."""
+    DEVICE = "device"
+    """The device closed the connection."""
+    UNLOADED = "unloaded"
+    """The owner of the talk went away."""
 
 
 class TalkError(Exception):
@@ -154,6 +160,7 @@ class TwoWayAudio:
         self._watch = asyncio.get_running_loop().create_task(self._watch_device())
 
     async def _watch_device(self) -> None:
+        """End the talk (:attr:`TalkEnd.DEVICE`) when the device closes the upload itself."""
         upload = self._upload
         if upload is None:
             return

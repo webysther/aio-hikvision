@@ -50,10 +50,13 @@ class Output:
     """An output of a door station and what it drives."""
 
     number: int
+    """Its number on the door station, from 1 (the ``id`` of its port)."""
     name: str | None
+    """The name the door station gives it; None when it gives none."""
     use: OutputUse
-    # The uses it can be set to, when the device says (empty: it does not say).
+    """What it drives (an electric lock, a doorbell); OTHER for a use the library does not know."""
     options: tuple[OutputUse, ...] = ()
+    """The uses it can be set to; empty when the device does not say."""
 
 
 def _options(capabilities: XmlNode | None) -> dict[int, tuple[OutputUse, ...]]:
