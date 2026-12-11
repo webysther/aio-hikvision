@@ -1,0 +1,53 @@
+name: Coverage
+
+# The coverage badge of the README: on each push to main the tests run once with coverage, and
+# python-coverage-comment-action stores the badge (endpoint.json, which shields.io reads, and
+# badge.svg) on the branch python-coverage-comment-action-data, inside GitHub. A workflow of its
+# own: Tests is also called by Release, whose read-only token would refuse this job's write.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Coverage badge
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # pushes the badge to its branch
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install the package and the development tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . --group dev
+
+      - name: Test with coverage (pytest)
+        run: pytest --cov
+
+      - name: Store the coverage badge
+        # A third-party action holding a token that writes: pinned to the commit of its tag
+        uses: py-cov-action/python-coverage-comment-action@281cb0dcb5b15d4773037d51873558fddc5a7df8 # v4.7
+        with:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTIVITY: save_coverage_data_files
+          # Green from the floor of pyproject.toml (fail_under), orange a little below it
+          MINIMUM_GREEN: 95
+          MINIMUM_ORANGE: 85

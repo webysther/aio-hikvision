@@ -172,11 +172,13 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["aiohikvision"]
 branch = true
+# Paths from the repository root, as the coverage badge of CI (coverage.yml) reads them
+relative_files = true
 
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-# 95 for the library's own code; aiohikvision.isapi came with only part of its tests (the rest
-# exercise it through the integration), so the floor is the total measured when it moved
-fail_under = 77
+# The total measured once aiohikvision.isapi, which came from Hikvision Bridge with only part
+# of its tests, was covered (95.6%); the library's own code stays at 100%
+fail_under = 95
 exclude_also = ["if TYPE_CHECKING:", "\\.\\.\\.", "if __name__ == .__main__.:"]

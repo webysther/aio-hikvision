@@ -230,8 +230,9 @@ CI runs the same on Python 3.13 and 3.14, and installs the package without
 extras once (`lean`). Warnings are errors in pytest. The code inherited from
 Hikvision Bridge (`isapi/`, `auth/digest.py`, and the services that came from its
 model, listed in `pyproject.toml`) has some rules relaxed per file in
-`pyproject.toml`, to be tightened one at a time; the coverage floor is the total
-measured when it moved (77%), while the library's own code stays at 100%.
+`pyproject.toml`, to be tightened one at a time. The coverage floor is 95% of the
+total, while the library's own code stays at 100%; `coverage.yml` publishes the
+README's coverage badge from `main`.
 
 ## Tests
 
