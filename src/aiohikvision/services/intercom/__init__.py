@@ -7,7 +7,7 @@ for its indoor station is here, on one authenticated link:
 - opening a door (its lock relay), and holding it open;
 - what its access log tells: how each door opened, and its alarms (``read_access_events``);
 - who it lets in: its persons and their cards (``Intercom.people``: ``People``), and which of
-  its door passwords are set (``read_door_passwords``);
+  its door passwords are set, setting and removing the public ones (``read_door_passwords``);
 - the device of a call, in the numbering of a building's intercom (``read_caller``);
 - its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
 - how loaded it is (CPU, open video sessions), and the time it keeps (``read_clock``);
@@ -346,6 +346,19 @@ class Intercom:
     async def read_door_passwords(self) -> tuple[DoorPassword, ...]:
         """Read which of its door passwords are set (never what they are); empty when it does not say."""
         return await pins.read_door_passwords(self.link)
+
+    async def set_door_password(self, name: str, code: str, *, lock: int = 1, alias: str = "") -> None:
+        """Set a public door password (``public1`` to ``public16``) not set yet, read back (a write).
+
+        ``code`` is 4 to 6 digits, never logged; ``lock`` the lock it opens. ``ValueError``
+        before anything is sent when it is set already (remove it first) or an argument would
+        be refused; ``VerifyMismatch`` when it does not stick.
+        """
+        await pins.set_door_password(self.link, name, code, lock=lock, alias=alias)
+
+    async def remove_door_passwords(self, *names: str) -> None:
+        """Remove public door passwords, with the password of this account (a write)."""
+        await pins.remove_door_passwords(self.link, names)
 
     async def read_caller(self) -> CallerInfo | None:
         """Read the device of the call, in the numbering of a building's intercom; None if it does not say."""

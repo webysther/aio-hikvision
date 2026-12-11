@@ -367,6 +367,9 @@ stations linked to it, `LinkedDevices(online, offline)`. What it does not answer
 `door.people` holds the persons it lets in and their cards: read them, add or change a person
 (their doors, and when they may open them), give or take a card. Names, card numbers and
 passwords are personal data: the library never logs them, and gives no password back.
+`set_door_password()` sets one of its 16 public door passwords, which open a lock from its
+keypad; one already set is removed first with `remove_door_passwords()`, which the door
+station accepts only with the account's password, as its web page asks for it.
 
 ### Its calls, over SIP
 
@@ -507,6 +510,7 @@ back what they wrote.
 | `door.people.set_person(no, name, doors=, validity=)`, `remove_person(no)` | Adds or changes a person, removes one and their cards (*write*) |
 | `door.people.add_card(no, card)`, `remove_card(card)`, `remove_cards(no)` | A person's cards (*write*) |
 | `await door.read_door_passwords()` | Which of its door passwords are set (never what they are) |
+| `await door.set_door_password(name, code, lock=, alias=)`, `remove_door_passwords(*names)` | Sets a public door password not set yet, removes some (*write*) |
 | `await door.read_caller()` | The device of the call: building, unit, floor, zone, number, type |
 | `await door.read_clock()` | The time it keeps |
 | `await door.read_health()` | Its CPU, and how many clients stream from it |

@@ -27,7 +27,7 @@ from aiohikvision.services.intercom.people import (
     parse_person,
     person_document,
 )
-from aiohikvision.services.intercom.pins import DoorPassword, parse_door_passwords
+from aiohikvision.services.intercom.pins import PUBLIC_TYPES, DoorPassword, parse_door_passwords
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
@@ -487,7 +487,7 @@ def test_door_passwords_as_other_firmware_writes_them() -> None:
         "</PrivilegePasswordStatus>"
     )
     assert parse_door_passwords(document) == (
-        DoorPassword("public1", configured=True, alias="Front", lock_ids=(1, 0)),
+        DoorPassword("public1", configured=True, alias="Front", lock_ids=(1,)),
         DoorPassword("public2", configured=False, lock_ids=(2,)),
     )
     assert parse_door_passwords(None) == ()
@@ -517,3 +517,168 @@ def test_what_a_caller_says() -> None:
     assert parse_caller({"CallerInfo": {"devNo": 3}}).status is None
     assert parse_caller({"CallerInfo": {}}) is None
     assert parse_caller("odd") is None
+
+
+PASSWORD = "/ISAPI/VideoIntercom/PrivilegePasswordCfg"
+PASSWORD_DELETE = "/ISAPI/VideoIntercom/DeletePrivilegePasswordList"
+
+
+@dataclass
+class Passwords:
+    """The door passwords of a door station, kept as a DS-KD8003 (V3.7.3) keeps them.
+
+    A password is written with a flag per lock and read back as its lock's number; ``keeps``
+    False answers OK and changes nothing, ``drops_alias`` keeps no name, ``moves_lock`` keeps
+    the other lock.
+    """
+
+    configured: dict[str, bool] = field(default_factory=lambda: {f"public{n}": False for n in range(1, 17)})
+    aliases: dict[str, str] = field(default_factory=dict)
+    locks: dict[str, int] = field(default_factory=dict)
+    keeps: bool = True
+    drops_alias: bool = False
+    moves_lock: bool = False
+    written: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+    def attach(self, device: FakeIsapiDevice) -> None:
+        device.responders[PINS] = lambda _method, _body: web.Response(
+            text=self.status(), content_type="application/xml"
+        )
+        device.responders[PASSWORD] = self.write
+        device.responders[PASSWORD_DELETE] = self.delete
+
+    def status(self) -> str:
+        flags = "".join(
+            f"<{name}Configured>{str(on).lower()}</{name}Configured>" for name, on in self.configured.items()
+        )
+        infos = "".join(
+            f"<passwordInfo><passwordType>{name}</passwordType><passwordAlias>{self.aliases.get(name, '')}"
+            f"</passwordAlias><lockIDList>{self.locks.get(name, 1)}</lockIDList></passwordInfo>"
+            for name in self.configured
+        )
+        return f"<PrivilegePasswordStatus>{flags}<passwordInfoList>{infos}</passwordInfoList></PrivilegePasswordStatus>"
+
+    def write(self, method: str, body: str) -> web.Response:
+        document = json.loads(body)
+        self.written.append((method, document))
+        cfg = document["PrivilegePasswordCfg"]
+        name = next(n for n, number in PUBLIC_TYPES.items() if number == cfg["passwordType"])
+        if self.keeps:
+            self.configured[name] = True
+            self.aliases[name] = "" if self.drops_alias else cfg["passwordAlias"]
+            lock = cfg["lockIDList"].index(1) + 1
+            self.locks[name] = 3 - lock if self.moves_lock else lock
+        return web.json_response(OK)
+
+    def delete(self, method: str, body: str) -> web.Response:
+        document = json.loads(body)
+        self.written.append((method, document))
+        if self.keeps:
+            for number in document["passwordTypeList"]:
+                name = next(n for n, kind in PUBLIC_TYPES.items() if kind == number)
+                self.configured[name] = False
+                self.aliases.pop(name, None)
+                self.locks.pop(name, None)
+        return web.json_response(OK)
+
+
+@pytest.fixture
+async def guarded(serve, session) -> tuple[Station, Passwords, FakeIsapiDevice]:
+    device = FakeIsapiDevice("door_station")
+    passwords = Passwords()
+    passwords.attach(device)
+    return await opened(serve, session, device), passwords, device
+
+
+def test_the_numbers_of_the_public_passwords() -> None:
+    # As the door station's web page lists them: 8 is none of them
+    assert PUBLIC_TYPES["public1"] == 5
+    assert PUBLIC_TYPES["public2"] == 6
+    assert PUBLIC_TYPES["public3"] == 7
+    assert PUBLIC_TYPES["public4"] == 9
+    assert PUBLIC_TYPES["public16"] == 21
+    assert 8 not in PUBLIC_TYPES.values()
+
+
+async def test_a_door_password_set_and_removed(guarded) -> None:
+    door, passwords, device = guarded
+    await door.set_door_password("public15", "246810", lock=2, alias="Gate")
+    assert passwords.written[-1] == (
+        "PUT",
+        {
+            "PrivilegePasswordCfg": {
+                "passwordType": 20,
+                "newPassword": "246810",
+                "lockIDList": [0, 1],
+                "passwordAlias": "Gate",
+            }
+        },
+    )
+    by_name = {p.name: p for p in await door.read_door_passwords()}
+    assert by_name["public15"] == DoorPassword("public15", configured=True, alias="Gate", lock_ids=(2,))
+    await door.set_door_password("public1", "1357")
+    assert passwords.written[-1][1]["PrivilegePasswordCfg"]["lockIDList"] == [1, 0]
+    # Removed with the account's password, once each
+    await door.remove_door_passwords("public15", "public1", "public15")
+    assert passwords.written[-1] == ("POST", {"passwordTypeList": [20, 5], "password": device.password})
+    assert not any(p.configured for p in await door.read_door_passwords())
+
+
+@pytest.mark.parametrize(
+    ("name", "code", "lock", "alias", "message"),
+    [
+        ("engineering", "1234", 1, "", "only the public door passwords"),
+        ("public1", "12a4", 1, "", "4 to 6 digits"),
+        ("public1", "123", 1, "", "4 to 6 digits"),
+        ("public1", "1234567", 1, "", "4 to 6 digits"),
+        ("public1", "1234", 3, "", "lock 1 to 2"),
+        ("public1", "1234", 0, "", "lock 1 to 2"),
+        ("public1", "1234", 1, "x" * 65, "at most 64"),
+    ],
+)
+async def test_a_door_password_the_door_station_would_refuse(
+    guarded, name, code, lock, alias, message
+) -> None:
+    door, passwords, _ = guarded
+    with pytest.raises(ValueError, match=message) as caught:
+        await door.set_door_password(name, code, lock=lock, alias=alias)
+    # The code never shows in the error
+    assert code not in str(caught.value)
+    assert passwords.written == []
+
+
+async def test_a_door_password_set_already(guarded) -> None:
+    door, passwords, _ = guarded
+    passwords.configured["public3"] = True
+    with pytest.raises(ValueError, match="public3 is set: remove it first"):
+        await door.set_door_password("public3", "1234")
+    assert passwords.written == []
+
+
+async def test_a_door_password_that_does_not_stick(guarded) -> None:
+    door, passwords, _ = guarded
+    passwords.keeps = False
+    with pytest.raises(VerifyMismatch) as caught:
+        await door.set_door_password("public1", "1234")
+    assert caught.value.element == "configured"
+    passwords.keeps, passwords.drops_alias = True, True
+    with pytest.raises(VerifyMismatch) as caught:
+        await door.set_door_password("public2", "1234", alias="Gate")
+    assert caught.value.element == "passwordAlias"
+    passwords.drops_alias, passwords.moves_lock = False, True
+    with pytest.raises(VerifyMismatch) as caught:
+        await door.set_door_password("public3", "1234")
+    assert caught.value.element == "lockIDList"
+
+
+async def test_removing_door_passwords(guarded) -> None:
+    door, passwords, _ = guarded
+    with pytest.raises(ValueError, match="only the public door passwords"):
+        await door.remove_door_passwords("antiHijacking")
+    with pytest.raises(ValueError, match="name a door password"):
+        await door.remove_door_passwords()
+    assert passwords.written == []
+    passwords.configured["public4"] = True
+    passwords.keeps = False
+    with pytest.raises(VerifyMismatch, match="still set: public4"):
+        await door.remove_door_passwords("public4")

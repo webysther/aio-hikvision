@@ -420,6 +420,38 @@ Measured on 2026-12-07 on a DS-KD8003 (V3.7.3), the import with the maintainer's
   addresses with an id), but the page shows no button for it, only the switch that enables the
   tone. Not yet tried on the door.
 
+## Persons, cards and door passwords
+
+Written on 2026-12-11 with a test person, a test card and an unused public password, each
+removed afterwards; the door's real persons, cards and passwords read the same before and
+after.
+
+**Persons and cards** (`/ISAPI/AccessControl/...?format=json`):
+
+- **`PUT UserInfo/SetUp` adds a person or changes one.** It refuses a `roomNumber` or
+  `floorNumber` of 0, so a client leaves them out; the counted fields the search returns
+  (`numOfFace`, `numOfFP`, `numOfCard`, `dynamicCode`) are not written back.
+- **The person search returns `localPassword` in clear.** A client keeps it to write the
+  person back unchanged, and nowhere else.
+- **`POST CardInfo/Record` adds a card; `PUT CardInfo/Delete` removes cards** by
+  `EmployeeNoList` or by `CardNoList`: both work, though the capabilities list only the first.
+- **`PUT UserInfo/Delete`** (`UserInfoDelCond.EmployeeNoList`) removes a person.
+
+**Door passwords** (`/ISAPI/VideoIntercom/...`):
+
+- **The number of each public password** (`passwordType` of `PrivilegePasswordCfg`):
+  public1 5, public2 6, public3 7, then public4 to public16 are 9 to 21; 8 is none of them.
+  Measured (a write of 6 set public2) and the same as the table of the door's web page. The
+  Hikvision-Addons add-on sends public N as N + 5, so it writes the next one from public1 on.
+- **`lockIDList` is written as a flag per lock** (`[1, 0]` lock 1, `[0, 1]` lock 2) and read
+  back as the lock's number (`1`, `2`). `[2]` is refused (`badJsonContent`). A password not
+  set reads lock 1.
+- **A set password is not changed without its old code** (`oldPassword`), and an empty
+  `newPassword` does not remove it: refused, "The user's password already exists".
+- **`POST DeletePrivilegePasswordList?format=json` removes passwords:**
+  `{"passwordTypeList": [numbers], "password": "<the account's password>"}`, as the web page
+  sends it.
+
 ## Still open
 
 - **Calls to the door:** which change of the mirrored INVITE the door needs. This can be tested

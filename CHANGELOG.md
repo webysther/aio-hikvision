@@ -4,6 +4,24 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Added
+
+- `DoorStation.set_door_password(name, code, lock=, alias=)`: sets a public door password
+  (`public1` to `public16`, 4 to 6 digits, the lock it opens and a name), read back
+  (`VerifyMismatch` naming only the element that did not stick); the code is never logged nor
+  put in an error. One already set raises `ValueError`: remove it first, since changing it
+  wants its old code. `DoorStation.remove_door_passwords(*names)` removes them, signed with
+  the account's password as the door station's web page asks for it. Measured on a
+  DS-KD8003: public1 to public3 are the numbers 5 to 7 and public4 to public16 are 9 to 21, so
+  the Hikvision-Addons add-on's public N as N + 5 writes the next one from public1 on.
+
+### Fixed
+
+- `DoorPassword.lock_ids` holds the numbers of the locks a password opens, as the door station
+  reads them back (`1`, `2`); a 0 is no longer listed as a lock.
+
 ## [0.2.9] - 2026-12-11
 
 Thanks to Fabio Pergola (@pergolafabio), whose
@@ -672,7 +690,8 @@ DS-KD8003-IME1(B), firmware V3.7.1 and V3.7.3 ([findings](docs/DEVICE_FINDINGS.m
 - **`scripts/door_server.py`:** the library as the door's server, from a terminal. Its `facade`
   mode rings until the door gives up; its `hybrid` mode answers and talks in tone bursts.
 
-[0.2.9]: https://github.com/webysther/aio-hikvision/compare/v0.2.8...HEAD
+[Unreleased]: https://github.com/webysther/aio-hikvision/compare/v0.2.9...HEAD
+[0.2.9]: https://github.com/webysther/aio-hikvision/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/webysther/aio-hikvision/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/webysther/aio-hikvision/compare/v0.2.6...v0.2.7
 [0.2.0]: https://github.com/webysther/aio-hikvision/compare/v0.1.7...v0.2.0
