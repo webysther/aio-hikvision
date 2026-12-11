@@ -230,9 +230,10 @@ CI runs the same on Python 3.13 and 3.14, and installs the package without
 extras once (`lean`). Warnings are errors in pytest. The code inherited from
 Hikvision Bridge (`isapi/`, `auth/digest.py`, and the services that came from its
 model, listed in `pyproject.toml`) has some rules relaxed per file in
-`pyproject.toml`, to be tightened one at a time. The coverage floor is 95% of the
-total, while the library's own code stays at 100%; `coverage.yml` publishes the
-README's coverage badge from `main`.
+`pyproject.toml`, to be tightened one at a time. Coverage is 100% of every line and
+branch, inherited code included, and CI fails below it; `coverage.yml` publishes the
+README's coverage badge from `main`. A `# pragma: no cover` (or `no branch`) is only
+for code no input can reach, with a comment saying why.
 
 ## Tests
 

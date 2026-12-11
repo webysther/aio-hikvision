@@ -10,6 +10,7 @@ import pytest
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.services.privacy import Privacy, PrivacyState, interpret
+from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -74,4 +75,35 @@ async def test_switch_snaps_a_full_frame_mask_to_its_corners() -> None:
 async def test_switch_refuses_a_partial_mask() -> None:
     link = _Link(_mask([(0, 0), (176, 0), (176, 576), (0, 576)]))
     with pytest.raises(Unsupported, match="no mask covering the whole frame"):
+        await Privacy(cast("IsapiLink", link)).switch(on=True)
+
+
+def test_a_mask_without_its_screen_covers_nothing_known() -> None:
+    """Without the size of the screen it is drawn on, no region is known to cover the frame."""
+    document = _mask(FULL, enabled=True).replace("normalizedScreenSize>", "otherSize>")
+    assert interpret(parse(document)) == PrivacyState(True, False)
+
+
+async def test_switch_off_leaves_the_region_as_it_is() -> None:
+    link = _Link(_mask(FULL, enabled=True))
+    assert await Privacy(cast("IsapiLink", link)).switch(on=False) == PrivacyState(False, True)
+    assert "<PrivacyMaskRegion><enabled>false</enabled>" in link.text
+
+
+async def test_switch_refuses_a_mask_without_its_switch() -> None:
+    link = _Link(_mask(FULL).replace("<PrivacyMask><enabled>false</enabled>", "<PrivacyMask>"))
+    with pytest.raises(Unsupported, match="no element enabled"):
+        await Privacy(cast("IsapiLink", link)).switch(on=True)
+
+
+class _Stuck(_Link):
+    """A device that answers a write but keeps its document."""
+
+    async def write_xml(self, path: str, text: str) -> None:
+        assert path == "/ISAPI/System/Video/inputs/channels/1/privacyMask"
+
+
+async def test_switch_that_does_not_stick() -> None:
+    link = _Stuck(_mask(FULL))
+    with pytest.raises(VerifyMismatch, match="did not stick"):
         await Privacy(cast("IsapiLink", link)).switch(on=True)

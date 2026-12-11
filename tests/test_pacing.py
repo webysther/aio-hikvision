@@ -218,3 +218,66 @@ def test_the_profile_of_a_peer() -> None:
     assert SipPeerProfile().packet is PacketTime.MS_40
     assert SipPeerProfile.of(Behaviours(talk_packet=PacketTime.MS_40)).packet is PacketTime.MS_40
     assert SipPeerProfile.of(Behaviours()).packet is PacketTime.MS_20
+
+
+class Recorder(asyncio.DatagramTransport):
+    """A socket that keeps what is sent to it, so a burst is followed without a peer."""
+
+    def __init__(self) -> None:
+        """Start with nothing sent."""
+        super().__init__()
+        self.sent: list[bytes] = []
+
+    def sendto(self, data: bytes | bytearray | memoryview, addr: object = None) -> None:  # noqa: ARG002
+        """Keep the packet."""
+        self.sent.append(bytes(data))
+
+
+async def test_a_short_packet_waits_for_the_next_frame() -> None:
+    """A packet one frame short, while frames still come, waits for it instead of padding."""
+    sender = AudioSender(("127.0.0.1", 9))
+    recorder = Recorder()
+    sender._transport = recorder
+    sender.push(frame(1))
+    burst = asyncio.create_task(sender._burst())
+    await asyncio.sleep(0)  # the burst now waits for the frame that fills its packet
+    sender.push(frame(2))
+    await burst
+    assert [packet[12:] for packet in recorder.sent] == [frame(1) + frame(2)]
+
+
+async def test_a_closed_sender_sends_nothing() -> None:
+    """Frames left when the socket is gone are used up without a packet."""
+    sender = AudioSender(("127.0.0.1", 9))
+    sender.push(frame(1))
+    sender.push(frame(2))
+    await sender._burst()
+    assert sender.stats.packets == 0
+    assert not sender._frames
+
+
+async def test_a_wake_without_frames_starts_no_burst(collector: tuple[Collector, tuple[str, int]]) -> None:
+    """The sender wakes only for frames: a wake with none queued sends nothing."""
+    protocol, address = collector
+    sender = AudioSender(address, local=("127.0.0.1", 0))
+    await sender.start()
+    try:
+        sender._arrived.set()
+        await asyncio.sleep(0.1)  # more than a packet: a burst would have started by now
+        assert sender.stats.bursts == 0
+        sender.push(frame(1))
+        await asyncio.wait_for(protocol.arrived.wait(), 2)
+    finally:
+        await sender.close()
+    assert sender.stats.bursts == 1
+
+
+def test_no_silence_is_counted_between_packets_on_time() -> None:
+    """A burst that starts within a packet of the last one adds nothing to the timestamp."""
+    sender = AudioSender(("127.0.0.1", 9))
+    sender._last_packet_at = 10.0
+    start = sender._packetizer.timestamp
+    sender._resume_timestamp(10.02)
+    assert sender._packetizer.timestamp == start
+    sender._resume_timestamp(11.04)
+    assert (sender._packetizer.timestamp - start) & 0xFFFFFFFF == 8000

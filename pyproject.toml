@@ -178,7 +178,13 @@ relative_files = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-# The total measured once aiohikvision.isapi, which came from Hikvision Bridge with only part
-# of its tests, was covered (95.6%); the library's own code stays at 100%
-fail_under = 95
-exclude_also = ["if TYPE_CHECKING:", "\\.\\.\\.", "if __name__ == .__main__.:"]
+# Every line and branch, the code that came from Hikvision Bridge included
+fail_under = 100
+# A body of only "..." (stubs, protocols): anchored to the whole line, since a bare "..." also
+# matches "tuple[X, ...]" on a def line, and coverage then leaves the whole function out
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "^\\s*\\.\\.\\.\\s*$",
+  "^\\s*(async\\s+)?def\\s.*:\\s*\\.\\.\\.\\s*$",
+  "if __name__ == .__main__.:",
+]

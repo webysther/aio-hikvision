@@ -69,6 +69,7 @@ def test_times_on_the_clock_of_the_device() -> None:
     assert isapi_time(START, three) == "2026-11-27T12:00:00Z"
     assert read_time("2026-11-27T12:00:00Z", three) == START
     assert read_time("yesterday", three) is None
+    assert read_time("2026-11-27T12:00:00+03:00", timedelta(0)) == START  # a zone it states counts
     assert wall_offset("2026-11-27T12:07:00-03:00", START) == three  # rounded to the quarter hour
     assert wall_offset(None, START) == timedelta(0)
     assert wall_offset("garbage", START) == timedelta(0)
@@ -272,6 +273,10 @@ async def test_a_device_without_a_calendar(serve: Serve, status: int, days: tupl
     async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
         assert hik.camera is not None
         assert await hik.camera.recorded_days(2026, 11) == days
+        # Asked once: the next month is not asked for
+        asked = len(fake.requests)
+        assert await hik.camera.recorded_days(2026, 12) is None
+        assert len(fake.requests) == asked
 
 
 async def test_a_busy_device_raises(serve: Serve) -> None:
@@ -416,6 +421,71 @@ async def test_a_step_moves_then_stops(serve: Serve, monkeypatch: pytest.MonkeyP
         with pytest.raises(aiohikvision.HikvisionError):
             await ptz.move_for(60, tilt=10)
         assert fake.writes[-1][2] == "<PTZData><pan>0</pan><tilt>0</tilt><zoom>0</zoom></PTZData>"
+
+
+PTZ_CAPS = (
+    "<PTZChanelCap><ContinuousPanTiltSpace><XRange><Min>-100</Min><Max>100</Max></XRange>"
+    "</ContinuousPanTiltSpace><ContinuousZoomSpace><XRange><Min>-100</Min><Max>100</Max>"
+    "</XRange></ContinuousZoomSpace></PTZChanelCap>"
+)
+PTZ_PRESETS = (
+    "<PTZPresetList><PTZPreset><id>1</id><enabled>true</enabled><presetName>Gate</presetName></PTZPreset>"
+    "</PTZPresetList>"
+)
+
+
+def _ptz_settings(
+    pan: bool, tilt: bool, zoom: bool, protocol: str = "HIKVISION", *, enabled: bool = True
+) -> str:
+    return (
+        f"<PTZChannel><enabled>{str(enabled).lower()}</enabled><panSupport>{str(pan).lower()}</panSupport>"
+        f"<tiltSupport>{str(tilt).lower()}</tiltSupport><zoomSupport>{str(zoom).lower()}</zoomSupport>"
+        f"<controlProtocol>{protocol}</controlProtocol></PTZChannel>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("caps", "presets", "settings", "expected"),
+    [
+        (None, PTZ_PRESETS, None, None),
+        (PTZ_CAPS.replace("<PTZChanelCap>", "<PTZChanelCap><enabled>false</enabled>"), None, None, None),
+        (PTZ_CAPS, None, _ptz_settings(True, True, True, enabled=False), None),
+        (PTZ_CAPS, PTZ_PRESETS, None, PtzCapability(True, True, (Preset(1, "Gate"),))),
+        (PTZ_CAPS, None, _ptz_settings(True, True, True), PtzCapability(True, True)),
+        # A fixed lens on a serial PTZ head: only the zoom of the camera's own protocol
+        (PTZ_CAPS, None, _ptz_settings(False, False, True), PtzCapability(False, True)),
+        (PTZ_CAPS, None, _ptz_settings(False, False, True, "PELCO-D"), None),
+        (
+            PTZ_CAPS,
+            PTZ_PRESETS,
+            _ptz_settings(False, False, True, "PELCO-D"),
+            PtzCapability(presets=(Preset(1, "Gate"),)),
+        ),
+        (PTZ_CAPS, None, _ptz_settings(True, False, False), PtzCapability(True, False)),
+        ("<PTZChanelCap/>", None, None, None),
+    ],
+)
+def test_the_capabilities_of_a_ptz(
+    caps: str | None, presets: str | None, settings: str | None, expected: PtzCapability | None
+) -> None:
+    """Continuous movement as the capabilities offer it, less what the channel's head cannot do."""
+    found = media_service.parse_ptz_capabilities(
+        parse(caps) if caps else None,
+        parse(presets) if presets else None,
+        parse(settings) if settings else None,
+    )
+    assert found == expected
+
+
+async def test_a_ptz_channel_asked_its_capabilities(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    fake.documents["/ISAPI/PTZCtrl/channels/1/capabilities"] = PTZ_CAPS
+    fake.documents["/ISAPI/PTZCtrl/channels/1/presets"] = PTZ_PRESETS
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        ptz = media_service.Ptz(hik.device.link)
+        assert await ptz.capabilities() == PtzCapability(True, True, (Preset(1, "Gate"),))
+        assert await ptz.capabilities(2) is None
 
 
 def test_the_directions_of_a_ptz() -> None:

@@ -1,10 +1,14 @@
 """Namespace-free reading and raw in-place editing."""
 
+from xml.etree import ElementTree as ET
+
 import pytest
 
+from aiohikvision.isapi.wire import xmlview
 from aiohikvision.isapi.wire.xmlview import (
     RawDocument,
     XmlError,
+    XmlNode,
     parse,
 )
 from tests.fakes.isapi import FIXTURES
@@ -60,3 +64,51 @@ def test_raw_edit_nested_occurrence_and_self_closing() -> None:
     assert doc.set("s2", "<&>")
     assert "<s2 a='1'>&lt;&amp;&gt;</s2>" in doc.text
     assert not doc.set("missing", "1")
+
+
+def test_too_large_document(monkeypatch) -> None:
+    monkeypatch.setattr(xmlview, "MAX_DOCUMENT_BYTES", 16)
+    with pytest.raises(XmlError, match="too large"):
+        parse("<r>" + "x" * 32 + "</r>")
+
+
+def test_guarded_parser_without_defusedxml(monkeypatch) -> None:
+    monkeypatch.setattr(xmlview, "_defused_fromstring", None)
+    with pytest.raises(XmlError, match="document type"):
+        parse('<!DOCTYPE x [<!ENTITY a "b">]><x>&a;</x>')
+    assert parse("<r><n>1</n></r>").text("n") == "1"
+
+
+def test_comments_are_no_children() -> None:
+    element = ET.Element("r")
+    element.append(ET.Comment("written by hand"))
+    ET.SubElement(element, "n").text = "1"
+    assert [child.name for child in XmlNode(element).children()] == ["n"]
+
+
+def test_numbers_that_are_not() -> None:
+    doc = parse("<r><n>many</n><d>2.7</d></r>")
+    assert doc.numeric("n") is None
+    assert doc.numeric("n", 3) == 3
+    assert doc.numeric("d") == 2
+
+
+def test_unfinished_declaration() -> None:
+    with pytest.raises(XmlError):
+        parse('<?xml version="1.0"')
+
+
+def test_raw_document_with_unbalanced_tags() -> None:
+    # A stray closing tag, an element left open inside another, an element that closes itself
+    doc = RawDocument("</stray><r><a><b>1</a><c/></r>")
+    assert doc.get("a") == "<b>1"
+    assert doc.get("c") == ""
+    assert doc.has("c")
+    assert not doc.has("b")
+    assert not doc.has("stray")
+
+
+def test_raw_document_of_a_lone_empty_root() -> None:
+    doc = RawDocument("<r/>")
+    assert not doc.has("r")
+    assert doc.count("r") == 0

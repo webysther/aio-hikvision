@@ -183,3 +183,30 @@ async def test_over_udp() -> None:
     finally:
         door.close()
         await uas.stop()
+
+
+def test_a_contact_without_angle_brackets(registrar: Registrar) -> None:
+    """A bare Contact URI is kept without its parameters."""
+    data = register().replace(
+        f"Contact: <sip:100@{DOOR}:5060;line=REDACTED>".encode(), f"Contact: sip:100@{DOOR}:5060".encode()
+    )
+    response = registrar.answer(request(data), (DOOR, 5060))
+    assert response.status_code == 200
+    registration = registrar.registration(DOOR)
+    assert registration is not None
+    assert registration.contact == f"sip:100@{DOOR}:5060"
+
+
+def test_a_wildcard_contact_removes_the_line(
+    registrar: Registrar, changes: list[tuple[Registration, bool]]
+) -> None:
+    """``Contact: *`` with ``Expires: 0`` removes every binding of the line (RFC 3261 10.2.2)."""
+    registrar.answer(request(register()), (DOOR, 5060))
+    data = register(expires=0).replace(
+        f"Contact: <sip:100@{DOOR}:5060;line=REDACTED>".encode(), b"Contact: *"
+    )
+    response = registrar.answer(request(data), (DOOR, 5060))
+    assert response.status_code == 200
+    assert response.get_header("expires") == "0"
+    assert registrar.registration(DOOR) is None
+    assert [registered for _, registered in changes] == [True, False]

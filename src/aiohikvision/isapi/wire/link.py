@@ -489,7 +489,8 @@ class IsapiLink:
                 self.stats.failures += 1
                 self.stats.last_error = type(fault).__name__
                 raise fault
-        raise self._blocked or BadCredentials("rejected")
+        # _after_refusal returns a fault on the second attempt: the loop never runs out
+        raise self._blocked or BadCredentials("rejected")  # pragma: no cover
 
     def _signed_state(self) -> tuple[int, bool] | None:
         """Nonce generation and whether that nonce had worked, at signing time."""
@@ -755,7 +756,8 @@ class IsapiLink:
             finally:
                 response.close()
             return
-        raise self._blocked or BadCredentials("rejected")
+        # _after_refusal returns a fault on the second attempt: the loop never runs out
+        raise self._blocked or BadCredentials("rejected")  # pragma: no cover
 
     async def open_upload(self, path: str, *, content_type: str = "application/octet-stream") -> Upload:
         """Open a request whose body is sent for as long as it lasts (two-way audio).
@@ -797,7 +799,8 @@ class IsapiLink:
                     raise classify(status, decode(data)) or DeviceRejected(f"HTTP {status}", status)
                 self._mark_success(signed)
                 return upload
-        raise self._blocked or BadCredentials("rejected")
+        # _after_refusal returns a fault on the second attempt: the loop never runs out
+        raise self._blocked or BadCredentials("rejected")  # pragma: no cover
 
     async def _connect(self) -> Upload:
         """A socket to the device, with the link's TLS settings."""

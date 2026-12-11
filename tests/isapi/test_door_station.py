@@ -162,6 +162,15 @@ async def test_a_door_station_that_lists_no_outputs(serve, session) -> None:
     assert await door.read_outputs() == ()
 
 
+async def test_outputs_and_inputs_read_before_what_it_is(serve, session) -> None:
+    door = await station(serve, session, FakeIsapiDevice("door_station"))
+    assert door.info is None
+    assert await door.read_outputs()
+    assert await door.read_inputs()
+    # Nothing to keep them in yet: read_info reads them with the rest
+    assert door.info is None
+
+
 @pytest.mark.parametrize(
     ("door_doc", "intercom_doc", "locks", "doors"),
     [

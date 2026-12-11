@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from aiohikvision.isapi.wire.faults import DeviceRejected, NotIsapi, Unreachable, Unsupported
 from aiohikvision.services.intercom import Intercom
 from aiohikvision.services.intercom import access_log as acslog
 
@@ -315,3 +316,151 @@ async def test_what_the_log_tells_a_person() -> None:
     assert events[0].time.isoformat() == "2026-12-05T19:03:38+00:00"
     # Nothing new: nothing told
     assert await door.read_access_events() == ()
+
+
+# --- what a device writes oddly, and how a poll fails ---------------------------------------
+
+
+def test_codes_and_times_as_devices_write_them() -> None:
+    # Codes in strings, as some firmware writes them; a time with a Z
+    frame = acslog.frame_from_entry({"major": "5", "minor": " 37 ", "time": "2026-01-01T08:00:00Z"})
+    assert frame is not None
+    assert frame.raw_type == "doorbell"
+    assert frame.device_time is not None
+    assert frame.device_time.isoformat() == "2026-01-01T08:00:00+00:00"
+    # An entry without codes, or with codes that are no numbers, is no frame
+    assert acslog.frame_from_entry({"minor": 1}) is None
+    assert acslog.frame_from_entry({"major": True, "minor": 1}) is None
+    assert acslog.frame_from_entry({"major": 5, "minor": "x1"}) is None
+    # A time that is missing, empty or not a time is no time
+    for time in (None, "", "yesterday", 1767254400):
+        untimed = acslog.frame_from_entry({"major": 5, "minor": 1, "time": time})
+        assert untimed is not None
+        assert untimed.device_time is None
+
+
+class ZoneLink(FakeLink):
+    """A log whose firmware refuses a search period without a time zone (or every search)."""
+
+    def __init__(self, log: list[dict[str, Any]], *, refuse_all: bool = False) -> None:
+        super().__init__(log)
+        self.refuse_all = refuse_all
+        self.periods: list[str] = []  # the start of each search's period, as sent
+
+    async def call(self, method: str, path: str, *, body: str, content_type: str) -> Any:
+        start = json.loads(body)["AcsEventCond"]["startTime"]
+        self.periods.append(start)
+        if self.refuse_all or not start.endswith("+00:00"):
+            raise DeviceRejected("HTTP 400", 400, "badParameters")
+        return await super().call(method, path, body=body, content_type=content_type)
+
+
+async def test_a_period_refused_without_a_zone_is_sent_with_one() -> None:
+    log = [_entry(n) for n in range(1, 4)]
+    link = ZoneLink(log)
+    access = acslog.AccessLog(link)
+    assert await access.poll() == []
+    assert access.supported is True
+    assert link.periods == ["2000-01-01T00:00:00", "2000-01-01T00:00:00+00:00"]
+
+    log.append(_entry(4))
+    assert [f.extra["serial"] for f in await access.poll()] == [4]
+    assert link.periods[2:] == ["2000-01-01T00:00:00+00:00"]  # the zone is kept
+
+
+async def test_a_log_that_refuses_every_search() -> None:
+    link = ZoneLink([_entry(1)], refuse_all=True)
+    access = acslog.AccessLog(link)
+    # The first poll tries the zone once, then tells the device has no log it can read
+    with pytest.raises(Unsupported):
+        await access.poll()
+    assert access.supported is False
+    assert len(link.periods) == 2
+    # Later refusals are raised as they are, the zone not tried again
+    with pytest.raises(DeviceRejected):
+        await access.poll()
+    assert len(link.periods) == 3
+    assert (access.stats.polls, access.stats.failures, access.stats.last_error) == (2, 2, "DeviceRejected")
+
+
+class AnswerLink:
+    """A device that answers every search with the same text."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    async def call(self, method: str, path: str, *, body: str, content_type: str) -> Any:
+        return SimpleNamespace(text=self.text)
+
+
+@pytest.mark.parametrize("answer", ["<html>login</html>", "[]", '{"AcsEvent": []}', '{"ResponseStatus": {}}'])
+async def test_an_answer_that_is_not_the_log(answer: str) -> None:
+    with pytest.raises(NotIsapi):
+        await acslog.AccessLog(AnswerLink(answer)).latest(acslog.DoorEvent.OPENED)
+    # Polled, the device has no access event log
+    access = acslog.AccessLog(AnswerLink(answer))
+    with pytest.raises(Unsupported):
+        await access.poll()
+    assert access.stats.last_error == "NotIsapi"
+
+
+async def test_a_log_whose_entries_are_no_list() -> None:
+    access = acslog.AccessLog(AnswerLink('{"AcsEvent": {"totalMatches": 0, "InfoList": "none"}}'))
+    assert await access.poll() == []
+    assert access.supported is True
+    assert await access.latest(acslog.DoorEvent.OPENED) == {}
+
+
+class UnreachableLink:
+    """A device that went away."""
+
+    async def call(self, method: str, path: str, *, body: str, content_type: str) -> Any:
+        raise Unreachable("timeout")
+
+
+async def test_a_device_out_of_reach() -> None:
+    access = acslog.AccessLog(UnreachableLink())
+    with pytest.raises(Unreachable):
+        await access.poll()
+    # It says nothing of whether the device has the log
+    assert access.supported is None
+    assert (access.stats.failures, access.stats.last_error) == (1, "Unreachable")
+
+
+async def test_an_empty_log_then_its_first_entries() -> None:
+    log: list[dict[str, Any]] = []
+    link = FakeLink(log)
+    access = acslog.AccessLog(link)
+    assert await access.poll() == []
+    assert await access.poll() == []  # still empty: nothing new
+
+    log.extend(_entry(n) for n in range(1, 6))
+    assert [f.extra["serial"] for f in await access.poll()] == [1, 2, 3, 4, 5]
+    assert [search[2] for search in link.searches[2:]] == [0]  # one page holds them all
+
+
+async def test_a_poll_reads_no_more_than_its_pages() -> None:
+    log = [_entry(1)]
+    link = FakeLink(log)
+    access = acslog.AccessLog(link)
+    await access.poll()
+
+    log.extend(_entry(n) for n in range(2, 402))  # 400 entries since: more than a poll reads
+    frames = await access.poll()
+
+    limit = acslog.PAGE * acslog.MAX_PAGES
+    assert [f.extra["serial"] for f in frames] == list(range(402 - limit, 402))  # the newest ones
+    assert max(search[2] for search in link.searches) <= limit  # the oldest pages never read
+
+
+async def test_latest_reads_no_more_than_its_pages() -> None:
+    # Door 1 opened many times; door 2 never: the search stops before the oldest entries
+    log = [_at(n, acslog.DoorEvent.OPENED, 1) for n in range(400)]
+    link = FakeLink(log)
+
+    newest = await acslog.AccessLog(link).latest(acslog.DoorEvent.OPENED, doors=(1, 2))
+
+    assert newest.keys() == {1}
+    assert newest[1].device_time is not None
+    assert newest[1].device_time.strftime("%H:%M") == "06:39"
+    assert max(search[2] for search in link.searches) < len(log) - acslog.PAGE

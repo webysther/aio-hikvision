@@ -150,22 +150,21 @@ class TwoWayAudio:
                 with suppress(XmlError):
                     session = session_id(reply.xml())
             data_path = f"{path}/audioData" + (f"?sessionId={session}" if session else "")
-            self._upload = await self.link.open_upload(data_path)
+            self._upload = upload = await self.link.open_upload(data_path)
         except HikvisionError as err:
             _LOGGER.debug("Two-way audio did not open on %s: %r", self.link.endpoint.host, err)
             with suppress(HikvisionError):
                 await self.link.call("PUT", f"{path}/close")
             msg = "talk_failed"
             raise TalkError(msg) from err
-        self._watch = asyncio.get_running_loop().create_task(self._watch_device())
+        self._watch = asyncio.get_running_loop().create_task(self._watch_device(upload))
 
-    async def _watch_device(self) -> None:
+    async def _watch_device(self, upload: Upload) -> None:
         """End the talk (:attr:`TalkEnd.DEVICE`) when the device closes the upload itself."""
-        upload = self._upload
-        if upload is None:
-            return
         await upload.wait_closed_by_device()
-        if not self._ended:
+        # close() cancels this task as it ends the talk, so it never wakes to a talk already
+        # ended; the check stays in case another way of ending it comes along.
+        if not self._ended:  # pragma: no branch
             _LOGGER.debug("%s ended the two-way audio", self.link.endpoint.host)
             await self.close(TalkEnd.DEVICE)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -10,11 +11,15 @@ import pytest
 
 from aiohikvision.isapi.wire.faults import BadCredentials, Unreachable
 from aiohikvision.isapi.wire.link import UPLOAD_BACKLOG, Endpoint, IsapiLink
+from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.services.intercom import talk
 from aiohikvision.services.intercom.talk import PLAY_FRAME, TalkChannel, TalkEnd, TalkError, TwoWayAudio
-from tests.fakes import FakeTalkDevice
+from tests.fakes import FakeIsapiDevice, FakeTalkDevice
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Awaitable, Callable
+
+    from aiohttp.test_utils import TestServer
 
 NS = 'xmlns="http://www.hikvision.com/ver20/XMLSchema"'
 CHANNEL = TalkChannel("1", "G.711ulaw")
@@ -158,3 +163,59 @@ async def test_frames_beyond_the_backlog_are_dropped(device, link) -> None:
     assert session.dropped == len(FRAME)
     transport.get_write_buffer_size = real
     await session.close(TalkEnd.STOPPED)
+
+
+def _channels(*channels: tuple[str, str]) -> str:
+    """A list of two-way audio channels, each by its id and codec."""
+    listed = "".join(
+        f"<TwoWayAudioChannel><id>{channel_id}</id><enabled>false</enabled>"
+        f"<audioCompressionType>{codec}</audioCompressionType></TwoWayAudioChannel>"
+        for channel_id, codec in channels
+    )
+    return f"<TwoWayAudioChannelList {NS}>{listed}</TwoWayAudioChannelList>"
+
+
+def test_the_first_g711_channel_is_the_one_to_talk_through() -> None:
+    assert talk.parse_channels(parse(_channels(("1", "G.726"), ("2", "G.711alaw")))) == TalkChannel(
+        "2", "G.711alaw"
+    )
+    assert talk.parse_channels(parse(_channels(("1", "G.726"), ("2", "AAC")))) is None
+    assert talk.parse_channels(None) is None
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [((200, _channels(("1", "G.726"))), "[('1', 'G.726')]"), ((404, ""), "no answer")],
+)
+async def test_a_device_without_a_g711_channel_gets_no_microphone(
+    serve: Callable[[FakeIsapiDevice], Awaitable[TestServer]],
+    caplog: pytest.LogCaptureFixture,
+    answer: tuple[int, str],
+    said: str,
+) -> None:
+    device = FakeIsapiDevice("door_station", overrides={talk.PATH: answer})
+    server = await serve(device)
+    caplog.set_level(logging.DEBUG, logger=talk.__name__)
+    async with aiohttp.ClientSession() as session:
+        link = IsapiLink(session, Endpoint("127.0.0.1", server.port), device.username, device.password)
+        assert await talk.read(link) is None
+    # Why, in the debug log
+    assert f"has no G.711 two-way audio channel: {said}" in caplog.text
+
+
+async def test_a_firmware_that_says_nothing_on_open(device, link) -> None:
+    device.open_reply = ""
+    session = await started(link, [])
+    assert ("PUT", f"{CHANNEL.path}/audioData") in device.requests
+    await session.close(TalkEnd.STOPPED)
+
+
+async def test_a_talk_ended_before_it_opened(device, link) -> None:
+    ends: list[TalkEnd] = []
+    session = TwoWayAudio(link, CHANNEL, ends.append)
+    await session.close(TalkEnd.UNLOADED)
+    assert ends == [TalkEnd.UNLOADED]
+    assert session.ended
+    # The channel is freed all the same; nothing was opened
+    assert device.requests[-1] == ("PUT", f"{CHANNEL.path}/close")
+    assert not any(r[1].endswith(("/open", "/audioData")) for r in device.requests)

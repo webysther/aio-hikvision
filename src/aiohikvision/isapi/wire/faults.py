@@ -178,17 +178,16 @@ def read_status(body: str) -> DeviceStatus:
             data = json.loads(stripped)
         except ValueError:
             data = {}
-        if isinstance(data, dict):
-            return DeviceStatus(
-                status_code=_as_int(data.get("statusCode")),
-                status_string=data.get("statusString"),
-                sub_status=data.get("subStatusCode"),
-                error_message=data.get("errorMsg"),
-                lock_state=data.get("lockStatus"),
-                unlock_seconds=_as_int(next((data[k] for k in _UNLOCK_SECONDS if k in data), None)),
-                retries_left=_as_int(next((data[k] for k in _RETRIES_LEFT if k in data), None)),
-            )
-        return DeviceStatus()
+        # Valid JSON that starts with "{" is an object: data is a dict either way
+        return DeviceStatus(
+            status_code=_as_int(data.get("statusCode")),
+            status_string=data.get("statusString"),
+            sub_status=data.get("subStatusCode"),
+            error_message=data.get("errorMsg"),
+            lock_state=data.get("lockStatus"),
+            unlock_seconds=_as_int(next((data[k] for k in _UNLOCK_SECONDS if k in data), None)),
+            retries_left=_as_int(next((data[k] for k in _RETRIES_LEFT if k in data), None)),
+        )
     return DeviceStatus(
         status_code=_as_int(_xml_value(body, "statusCode")),
         status_string=_xml_value(body, "statusString"),
