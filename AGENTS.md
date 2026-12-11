@@ -296,6 +296,9 @@ side. Facts that are easy to get wrong:
   waits for the Tests workflow to pass on the pushed commit, and only then dates
   the section and creates the GitHub release; the release workflow tests, builds
   and publishes to PyPI (trusted publishing).
+  `./publish.sh list` shows the releases on GitHub and `./publish.sh next` the
+  next patch, minor and major version, marking the one in `__version__` or in a
+  `## [X.Y.Z] - Unreleased` section, and the next beta of it.
 
 ## Code style
 

@@ -3,12 +3,15 @@
 # section of CHANGELOG.md. Publishing it runs .github/workflows/release.yml,
 # which tests, builds and uploads the package to PyPI.
 #
-# Usage: ./publish.sh VERSION [--dry-run]
+# Usage: ./publish.sh VERSION [--dry-run] | list | next
 #
 #   ./publish.sh 0.2.0            publish v0.2.0
 #   ./publish.sh 0.2.0b1          publish v0.2.0b1 as a pre-release
 #   ./publish.sh 0.1.0            v0.1.0 exists: only update its notes
 #   ./publish.sh 0.2.0 --dry-run  show the notes and run the checks, change nothing
+#   ./publish.sh list             the releases on GitHub, from the newest
+#   ./publish.sh next             the next patch, minor and major version, and the
+#                                 next beta
 #
 # The notes come from CHANGELOG.md: the "## [VERSION]" section, or "## [Unreleased]"
 # when there is none. The release commit ("Release VERSION") sets __version__ in
@@ -24,6 +27,8 @@ readonly CHANGELOG=CHANGELOG.md
 readonly VERSION_FILE=src/aiohikvision/__init__.py
 readonly BRANCH=main
 readonly REQUIRED_WORKFLOWS=(Tests)
+# How many releases "list" shows
+readonly LIST_LIMIT=20
 # How often to ask GitHub about the running workflows, how long to wait for them, and
 # how long one may take to start after a push (seconds)
 readonly WORKFLOW_POLL=10
@@ -77,6 +82,66 @@ for arg in "$@"; do
 done
 [[ -n $version ]] || usage 2
 
+# The stable versions of the tags on GitHub, from the newest.
+published_versions() {
+  git ls-remote --tags --refs origin 'v*' |
+    awk '{ sub(/^refs\/tags\/v/, "", $2); print $2 }' |
+    { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } |
+    sort -t . -k1,1nr -k2,2nr -k3,3nr
+}
+
+# The number of the last beta of $1 on GitHub, 0 when it has none.
+last_beta() {
+  git ls-remote --tags --refs origin "v$1b*" |
+    awk -v prefix="refs/tags/v$1b" '
+      index($2, prefix) == 1 { n = substr($2, length(prefix) + 1); if (n ~ /^[0-9]+$/ && n + 0 > last) last = n + 0 }
+      END { print last + 0 }
+    '
+}
+
+# The next patch, minor and major version after the latest stable one on GitHub, the
+# one that __version__ or a "## [X.Y.Z] - Unreleased" section already holds marked,
+# and the next beta: of the marked version, else of the patch.
+next_versions() {
+  local latest major minor patch code_version pending kind next marks target=""
+  latest=$(published_versions | head -n 1)
+  IFS=. read -r major minor patch <<<"${latest:-0.0.0}"
+  code_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$VERSION_FILE")
+  pending=$(sed -n 's/^## \[\([0-9][0-9.]*\)\] - Unreleased$/\1/p' "$CHANGELOG" | head -n 1)
+  for kind in patch minor major; do
+    case $kind in
+      patch) next=$major.$minor.$((patch + 1)) ;;
+      minor) next=$major.$((minor + 1)).0 ;;
+      major) next=$((major + 1)).0.0 ;;
+    esac
+    marks=""
+    [[ $next == "$code_version" ]] && marks=$VERSION_FILE
+    [[ $next == "$pending" ]] && marks=${marks:+$marks, }$CHANGELOG
+    if [[ -n $marks ]]; then
+      [[ -n $target ]] || target=$next
+      printf '%s %s   (%s)\n' "$kind:" "$next" "$marks"
+    else
+      printf '%s %s\n' "$kind:" "$next"
+    fi
+  done
+  target=${target:-$major.$minor.$((patch + 1))}
+  printf 'beta:  %sb%s\n' "$target" "$(($(last_beta "$target") + 1))"
+}
+
+cd "$(dirname "$0")"
+command -v gh >/dev/null || die "the GitHub CLI (gh) is required"
+gh auth status >/dev/null 2>&1 || die "gh is not logged in: run 'gh auth login'"
+
+case $version in
+  list | next)
+    case $version in
+      list) gh release list --limit "$LIST_LIMIT" ;;
+      next) next_versions ;;
+    esac
+    exit 0
+    ;;
+esac
+
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(b[0-9]+)?$ ]] ||
   die "invalid version '$version', expected X.Y.Z or X.Y.ZbN (e.g. 0.2.0 or 0.2.0b1)"
 readonly tag="v$version"
@@ -85,10 +150,6 @@ beta=false
 release_version=${version%%b*}
 readonly heading="## [$release_version]"
 readonly unreleased="## [Unreleased]"
-
-cd "$(dirname "$0")"
-command -v gh >/dev/null || die "the GitHub CLI (gh) is required"
-gh auth status >/dev/null 2>&1 || die "gh is not logged in: run 'gh auth login'"
 
 # The section of the changelog whose heading starts with $1, without its heading.
 changelog_notes() {
