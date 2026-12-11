@@ -4,7 +4,7 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
-## [0.2.9] - Unreleased
+## [0.2.9] - 2026-12-11
 
 Thanks to Fabio Pergola (@pergolafabio), whose
 [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) add-on and years of
