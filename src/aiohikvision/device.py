@@ -22,6 +22,7 @@ from aiohikvision.behaviours.rules import KNOWN_RULES, Source, resolve
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.capabilities import Domain, Support
 from aiohikvision.report import COVERAGE, collect_report
+from aiohikvision.services.alarm_panel import AlarmPanel
 from aiohikvision.services.detections import Detections
 from aiohikvision.services.events import Events
 from aiohikvision.services.intercom import Intercom
@@ -71,6 +72,7 @@ class Device:
         self.privacy = Privacy(link)
         self.ptz = self._service(Domain.PTZ, Ptz)
         self.intercom = self._service(Domain.VIDEO_INTERCOM, Intercom)
+        self.alarm_panel = self._service(Domain.ALARM_PANEL, AlarmPanel)
 
     def _service[S](self, domain: Domain, service: Callable[[IsapiLink], S]) -> S | None:
         """Return the service of a domain, unless the capabilities say the device has none."""

@@ -8,8 +8,8 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
-- The README opens with how much aiohikvision covers of what pyHik (90%), hikvision_next
-  (89%), hikaxpro (29%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
+- The README opens with how much aiohikvision covers of what pyHik (93%), hikvision_next
+  (89%), hikaxpro (64%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
   (91%) and the Hikvision Doorbell add-on of Hikvision-Addons (74%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
@@ -29,6 +29,17 @@ All notable changes to aiohikvision. The format follows
   `attended_baggage`, `unattended_baggage` and `recording_failure`. A disk's bad blocks,
   failure, missing format, temperature and impact (`hdBadBlock`, `severeHDFailure`,
   `diskUnformat`, `highHDTemperature`, `lowHDTemperature`, `hdImpact`) are `storage`.
+- `hik.video_encryption()` and `Streaming.encryption()`: whether the device encrypts its
+  video (a player then needs the stream's key). Read in JSON, else as older firmware answers
+  it (`/ISAPI/Security/videoEncryption`); None for a device without the setting.
+- Alarm panels (AX PRO and other security control panels), read only: `hik.alarm_panel`, and
+  `Device.alarm_panel` at level 2, for a device whose capabilities show one
+  (`Domain.ALARM_PANEL`). `status()` reads the whole panel at once: its partitions (armed
+  away or stay, disarmed, in alarm), its zones (the detector's state, armed, bypassed,
+  tampered, battery, signal), its sirens, keypads, repeaters, outputs, card readers and
+  modules, its own batteries, mains power, networks and cloud. `partitions()`, `zones()`,
+  `peripherals()`, `batteries()` and `links()` read one part each. The panel is reached over
+  the device's usual link: a panel that only takes the web session login cannot be read yet.
 
 ## [0.2.11] - 2026-12-11
 

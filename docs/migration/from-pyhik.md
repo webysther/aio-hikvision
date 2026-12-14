@@ -36,6 +36,7 @@ and reads its capabilities.
 | Detection documents and switches | `await camera.detections()` and `await camera.switch(Detection.MOTION, on=True)`. |
 | Alarm inputs and relay outputs | `hik.ports`, `await hik.io_states()` and `await hik.set_output(port, on=True)`. Ports include a recorder's proxied camera ports. |
 | Storage and reboot | `await hik.disks()` and `await hik.reboot()`. |
+| `get_video_encryption()` | `await hik.video_encryption()`: True, False, or None when the device has no such setting. It asks `/ISAPI/Streaming/encryption` first, then pyHik's `/ISAPI/Security/videoEncryption`. |
 | Picture settings, privacy mask and PTZ | `await camera.image()`, `await camera.set_image(setting, value)`, `await camera.privacy_mask()`, `await camera.set_privacy_mask(on=True)`, `await camera.presets()`, `goto()`, `move()` and `stop()`. |
 | Recording search and download | `await camera.recorded_days(year, month)`, `await camera.recordings(start, end)`, and `camera.download(recording)`. |
 | pyHik errors, `None` returns and `auth_failed` | `HikvisionError` and typed faults such as `BadCredentials`, `LockedOut`, `Forbidden`, `Unreachable`, `Unsupported`, `DeviceRejected`, `InsecureAuth` and `NotIsapi`. |

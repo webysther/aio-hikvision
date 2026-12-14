@@ -11,6 +11,12 @@ if TYPE_CHECKING:
 
 STREAMING_CHANNELS = "/ISAPI/Streaming/channels"
 
+STREAM_ENCRYPTION: Final = "/ISAPI/Streaming/encryption?format=json"
+"""Whether the device encrypts its streams (``{"enable": true}``)."""
+
+VIDEO_ENCRYPTION: Final = "/ISAPI/Security/videoEncryption"
+"""The same, as older firmware answers it (XML, ``<enabled>``): what pyHik reads."""
+
 RTSP_PORT: Final = 554
 """The RTSP port of a device that does not say another (RFC 2326)."""
 
@@ -75,3 +81,18 @@ def parse_rtsp_port(accesses: XmlNode | None) -> int:
         if (node.text("protocol") or "").upper() == "RTSP" and node.flag("enabled", default=True):
             return node.numeric("portNo") or RTSP_PORT
     return RTSP_PORT
+
+
+def parse_stream_encryption(document: object) -> bool | None:
+    """Return whether the streams are encrypted, from :data:`STREAM_ENCRYPTION`; None when it does not say."""
+    if not isinstance(document, dict):
+        return None
+    value = document.get("enable")
+    return value if isinstance(value, bool) else None
+
+
+def parse_video_encryption(document: XmlNode | None) -> bool | None:
+    """Return whether the video is encrypted, from :data:`VIDEO_ENCRYPTION`; None when it does not say."""
+    if document is None:
+        return None
+    return document.flag("enabled")

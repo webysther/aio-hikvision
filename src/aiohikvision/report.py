@@ -163,6 +163,7 @@ COVERAGE: Final[dict[Domain, Coverage]] = {
     Domain.SMART: Coverage.NONE,
     Domain.PTZ: Coverage.NONE,
     Domain.HOLIDAYS: Coverage.NONE,
+    Domain.ALARM_PANEL: Coverage.SERVICE,
 }
 """How this library covers each domain today."""
 

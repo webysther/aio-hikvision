@@ -8,6 +8,7 @@ import aiohttp
 import pytest
 from aiohttp import web
 
+import aiohikvision
 from aiohikvision import Device
 from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
@@ -20,7 +21,13 @@ from aiohikvision.models.streaming import (
     VideoCodec,
     VideoFormat,
 )
-from aiohikvision.parsers.streaming import parse_rtsp_port, parse_streams
+from aiohikvision.parsers.streaming import (
+    STREAM_ENCRYPTION,
+    VIDEO_ENCRYPTION,
+    parse_rtsp_port,
+    parse_stream_encryption,
+    parse_streams,
+)
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -299,3 +306,52 @@ def test_a_stream_in_a_few_words() -> None:
 
     assert describe(Stream(StreamId(1, 3))) == "103 no sound"
     assert describe(Stream(StreamId(1, 1), video=VideoFormat(VideoCodec.MJPEG))) == "101 mjpeg no sound"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "encrypted"),
+    [
+        ({STREAM_ENCRYPTION: (200, '{"enable": true}')}, True),
+        ({STREAM_ENCRYPTION: (200, '{"enable": false}')}, False),
+        # Older firmware answers in XML only (what pyHik reads)
+        ({VIDEO_ENCRYPTION: (200, f"<VideoEncryption {NS}><enabled>true</enabled></VideoEncryption>")}, True),
+        # A JSON answer that says nothing falls back to the XML one
+        (
+            {
+                STREAM_ENCRYPTION: (200, "{}"),
+                VIDEO_ENCRYPTION: (200, f"<VideoEncryption {NS}><enabled>false</enabled></VideoEncryption>"),
+            },
+            False,
+        ),
+        # A DS-KD8003 answers neither: 404 notSupport
+        ({}, None),
+    ],
+)
+async def test_whether_the_video_is_encrypted(
+    serve: Serve,
+    session: aiohttp.ClientSession,
+    overrides: dict[str, tuple[int, str]],
+    encrypted: bool | None,
+) -> None:
+    streaming = await streaming_of(serve, session, FakeIsapiDevice("door_station", overrides=overrides))
+    assert await streaming.encryption() is encrypted
+
+
+def test_an_encryption_answer_that_is_not_a_flag() -> None:
+    assert parse_stream_encryption([True]) is None
+    assert parse_stream_encryption({"enable": "true"}) is None
+
+
+async def test_the_video_encryption_of_a_device(serve: Serve) -> None:
+    """Asked of the device as a whole; a device without streams says nothing."""
+    fake = FakeIsapiDevice("door_station", overrides={STREAM_ENCRYPTION: (200, '{"enable": true}')})
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert await hik.video_encryption() is True
+    blind = FakeIsapiDevice(
+        "door_station",
+        overrides={"/ISAPI/System/capabilities": (200, f"<DeviceCap {NS}><EventCap/></DeviceCap>")},
+    )
+    server = await serve(blind)
+    async with aiohikvision.connect("127.0.0.1", blind.username, blind.password, port=server.port) as hik:
+        assert await hik.video_encryption() is None

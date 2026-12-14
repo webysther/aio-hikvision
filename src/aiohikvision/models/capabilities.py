@@ -38,6 +38,7 @@ class Support(CodedEnum):
     SMART=7,
     PTZ=8,
     HOLIDAYS=9,
+    ALARM_PANEL=10,
 )
 class Domain(CodedEnum):
     """A part of ISAPI a device may offer."""
@@ -60,6 +61,8 @@ class Domain(CodedEnum):
     """Pan, tilt and zoom."""
     HOLIDAYS = "holidays"
     """Holidays of the schedules."""
+    ALARM_PANEL = "alarm_panel"
+    """An alarm panel's partitions, zones and peripherals (``/ISAPI/SecurityCP``)."""
 
 
 class Evidence(Enum):
@@ -85,6 +88,10 @@ DOMAIN_EVIDENCE: Final[Mapping[Domain, tuple[tuple[str, Evidence], ...]]] = {
     Domain.PTZ: (("PTZCtrlCap", Evidence.SECTION),),
     # Spelled so by the devices
     Domain.HOLIDAYS: (("isSupportHolidy", Evidence.FLAG),),
+    Domain.ALARM_PANEL: (
+        ("isSupportSecurityCP", Evidence.FLAG),
+        ("SecurityCPCapabilities", Evidence.SECTION),
+    ),
 }
 """The elements (by name, anywhere in the document) that show each domain, the first that does wins."""
 

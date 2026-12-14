@@ -1,0 +1,315 @@
+"""An alarm panel: its partitions, zones, peripherals, batteries and links, read only.
+
+No panel was measured: the answers below are made up, with every field an AX PRO may send,
+and with the loose types panels use (flags as text, numbers as text, keys with spaces).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Any
+
+import aiohttp
+import pytest
+
+import aiohikvision
+from aiohikvision import Device, Domain
+from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.models.alarm_panel import (
+    Arming,
+    Battery,
+    Connection,
+    Links,
+    PanelBattery,
+    Partition,
+    PeripheralKind,
+    Presence,
+)
+from aiohikvision.parsers import alarm_panel as parse
+from aiohikvision.report import COVERAGE, Coverage
+from tests.fakes import FakeIsapiDevice
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Awaitable, Callable
+
+    from aiohttp.test_utils import TestServer
+
+    from aiohikvision.services.alarm_panel import AlarmPanel
+
+type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
+
+CAPABILITIES = (
+    '<DeviceCap xmlns="http://www.hikvision.com/ver20/XMLSchema"><SysCap>'
+    "<isSupportSecurityCP>true</isSupportSecurityCP></SysCap></DeviceCap>"
+)
+PARTITIONS: dict[str, Any] = {
+    "SubSysList": [
+        {"SubSys": {"id": 1, "name": "REDACTED", "arming": "away", "alarm": False, "enabled": True}},
+        {"SubSys": {"id": 2, "arming": "disarm", "alarm": "true", "enabled": "false"}},
+        {"SubSys": {"id": 3, "arming": "nightMode"}},
+        {"SubSys": {"name": "no id"}},
+        "not an entry",
+    ]
+}
+ZONES: dict[str, Any] = {
+    "ZoneList": [
+        {
+            "Zone": {
+                "id": 1,
+                "name": "REDACTED",
+                "status": "online",
+                "tamperEvident": False,
+                "shielded": False,
+                "bypassed": "false",
+                "armed": True,
+                "alarm": False,
+                "charge": "normal",
+                "chargeValue": 87,
+                "signal": "142",
+                "temperature": 21,
+                "detectorType": "magneticContact",
+                "model": "DS-PDMC-EG2-WE",
+                "zoneType": "Delay",
+            }
+        },
+        {"Zone": {"id": 2, "status": "breakDown", "bypassed": True, "charge": "lowPower", "armed": "x"}},
+        {"Zone": {"id": "3", "status": "heartbeatAbnormal", "signal": 12.0}},
+    ]
+}
+PERIPHERALS: dict[str, Any] = {
+    "ExDevStatus": {
+        "SirenList": [
+            {
+                "Siren": {
+                    "id": 1,
+                    "seq": "REDACTED",
+                    "name": "REDACTED",
+                    "status": "off",
+                    "tamperEvident": False,
+                    "sirenAttrib": "wireless",
+                    "charge": "normal",
+                    "chargeValue": 100,
+                    "signal": 200,
+                    "model": "DS-PS1-E-WE",
+                }
+            }
+        ],
+        "KeypadList": [{"Keypad": {"id": 1, "seq": 1234, "status": "online", "keypadAttrib": "wired"}}],
+        "RepeaterList": [{"Repeater": {"id": 1, "status": "offline", "charge": "lowPower"}}],
+        "OutputList": [{"Output": {"id": 1, "status": "on", "linkage": "alarm"}}],
+        "OutputModList": [{"OutputMod": {"id": 1, "status": "notRelated"}}],
+        "CardReaderList": [{"CardReader": {"id": 1, "status": "online", "tamperEvident": "true"}}],
+        "ExtensionList": [
+            {"ExtensionModule": {"id": 1, "type": "wiredZone", "status": "online", "moduleAttrib": "fibre"}}
+        ],
+    }
+}
+BATTERIES: dict[str, Any] = {
+    "BatteryList": [
+        {"Battery": {"id": 1, "status": "normal", "percent": "95", "voltage": 12}},
+        {"Battery": {"id": 2, "status": "miss"}},
+    ]
+}
+LINKS: dict[str, Any] = {
+    "CommuniStatus": {
+        "wired": "ipConflict",
+        "wifi": "normal",
+        "wifiSignal": 3,
+        "mobile": "break",
+        "mobileSignal": "2",
+        "cloud": "normal",
+    }
+}
+# One answer with everything, as status/host gives it; a key with spaces as some panels write it
+HOST: dict[str, Any] = {
+    "AlarmHostStatus": {
+        **PARTITIONS,
+        **ZONES,
+        **PERIPHERALS,
+        **BATTERIES,
+        **LINKS,
+        "HostStatus": {" tamperEvident": "false", "temperature": "31.5", "mode": "normal"},
+        " ACPowerStatus ": {"connect": "normal"},
+    }
+}
+
+
+@pytest.fixture
+async def session() -> AsyncIterator[aiohttp.ClientSession]:
+    """Yield a session for the links of a test."""
+    async with aiohttp.ClientSession() as client:
+        yield client
+
+
+def panel_of(**answers: dict[str, Any] | tuple[int, str]) -> FakeIsapiDevice:
+    """Return a fake alarm panel that answers these status paths (by their last part)."""
+    paths = {
+        "host": parse.STATUS_PATH,
+        "partitions": parse.PARTITIONS_PATH,
+        "zones": parse.ZONES_PATH,
+        "peripherals": parse.PERIPHERALS_PATH,
+        "batteries": parse.BATTERIES_PATH,
+        "links": parse.LINKS_PATH,
+    }
+    overrides = {
+        paths[name]: answer if isinstance(answer, tuple) else (200, json.dumps(answer))
+        for name, answer in answers.items()
+    }
+    return FakeIsapiDevice(
+        "camera_noio", overrides={"/ISAPI/System/capabilities": (200, CAPABILITIES), **overrides}
+    )
+
+
+async def panel(serve: Serve, session: aiohttp.ClientSession, fake: FakeIsapiDevice) -> AlarmPanel:
+    """Return the alarm panel service of a fake device."""
+    server = await serve(fake)
+    device = await Device.from_link(
+        IsapiLink(session, Endpoint("127.0.0.1", server.port), fake.username, fake.password)
+    )
+    assert device.capabilities.support(Domain.ALARM_PANEL).value == "present"
+    assert device.alarm_panel is not None
+    return device.alarm_panel
+
+
+async def test_the_whole_state_in_one_read(serve: Serve, session: aiohttp.ClientSession) -> None:
+    fake = panel_of(host=HOST)
+    status = await (await panel(serve, session, fake)).status()
+    assert [request for request in fake.requests if "SecurityCP" in request[1]] == [
+        ("GET", parse.STATUS_PATH)
+    ]
+    assert status.partitions[:2] == (
+        Partition(1, "REDACTED", Arming.AWAY, alarm=False, enabled=True),
+        Partition(2, None, Arming.DISARMED, alarm=True, enabled=False),
+    )
+    assert status.partitions[2].arming is Arming.OTHER  # a mode this library does not know
+    assert len(status.partitions) == 3  # an entry without an id, and one that is no entry, left out
+    assert [zone.id for zone in status.zones] == [1, 2, 3]
+    assert len(status.peripherals) == 7
+    assert status.batteries == (PanelBattery(1, False, 95, 12), PanelBattery(2, True, None, None))
+    assert status.links == Links(
+        Connection.ADDRESS_CONFLICT, Connection.CONNECTED, 3, Connection.DISCONNECTED, 2, Connection.CONNECTED
+    )
+    assert (status.mains, status.tampered, status.temperature) == (True, False, 31.5)
+
+
+def test_a_zone_and_its_detector() -> None:
+    door, broken, silent = parse.parse_zones(ZONES)
+    assert door.name == "REDACTED"
+    assert door.presence is Presence.ONLINE
+    assert (door.armed, door.alarm, door.tampered, door.bypassed, door.shielded) == (
+        True,
+        False,
+        False,
+        False,
+        False,
+    )
+    assert door.battery == Battery(low=False, percent=87)
+    assert (door.signal, door.temperature) == (142, 21)
+    assert (door.detector, door.model, door.zone_type) == ("magneticContact", "DS-PDMC-EG2-WE", "Delay")
+    assert broken.presence is Presence.FAULT
+    assert (broken.bypassed, broken.armed) == (True, None)  # "x" is no flag
+    assert broken.battery == Battery(low=True, percent=None)
+    assert silent.presence is Presence.HEARTBEAT_LOST
+    assert (silent.id, silent.signal, silent.battery, silent.name) == (3, 12, None, None)
+
+
+def test_each_kind_of_peripheral() -> None:
+    peripherals = parse.parse_peripherals(PERIPHERALS)
+    kinds = [peripheral.kind for peripheral in peripherals]
+    assert kinds == list(PeripheralKind)
+    siren, keypad, repeater, output, module, reader, extension = peripherals
+    assert (siren.presence, siren.wireless, siren.serial, siren.model) == (
+        Presence.OFF,
+        True,
+        "REDACTED",
+        "DS-PS1-E-WE",
+    )
+    assert siren.battery == Battery(low=False, percent=100)
+    assert (keypad.wireless, keypad.serial, keypad.battery) == (False, "1234", None)
+    assert (repeater.presence, repeater.wireless, repeater.battery) == (
+        Presence.OFFLINE,
+        None,
+        Battery(True, None),
+    )
+    assert output.presence is Presence.ON
+    assert module.presence is Presence.NOT_LINKED
+    assert reader.tampered is True
+    assert extension.wireless is None  # neither wired nor wireless
+    status = parse.parse_status(HOST)
+    assert status.peripherals_of(PeripheralKind.SIREN) == (siren,)
+
+
+@pytest.mark.parametrize(
+    "document",
+    [None, [], "text", {"AlarmHostStatus": "x"}, {"AlarmHostStatus": {"ZoneList": "x", "HostStatus": []}}],
+)
+def test_an_answer_of_another_shape_says_nothing(document: object) -> None:
+    status = parse.parse_status(document)
+    assert status == parse.parse_status({})
+    assert (status.zones, status.links, status.mains, status.tampered) == ((), None, None, None)
+    assert parse.parse_links(document) is None
+
+
+def test_values_of_another_type_say_nothing() -> None:
+    (zone,) = parse.parse_zones(
+        {
+            "ZoneList": [
+                {"Zone": {"id": True, "name": "  "}},
+                {"Zone": {"id": 4, "name": 5, "model": True, "signal": "strong"}},
+            ]
+        }
+    )
+    assert (zone.id, zone.name, zone.model, zone.signal) == (4, "5", None, None)
+    links = parse.parse_links({"CommuniStatus": {"wired": "fibre", "wifiSignal": [1]}})
+    assert links == Links(wired=Connection.OTHER)
+    status = parse.parse_status(
+        {"AlarmHostStatus": {"HostStatus": {"temperature": True}, "ACPowerStatus": {"connect": "unknown"}}}
+    )
+    assert (status.temperature, status.mains) == (None, None)
+    assert parse.parse_status({"AlarmHostStatus": {"HostStatus": {"temperature": 30}}}).temperature == 30.0
+    assert parse.parse_status({"AlarmHostStatus": {"HostStatus": {"temperature": "hot"}}}).temperature is None
+    assert parse.parse_zones({"ZoneList": [{"Zone": {"id": 1.5}}, {"Zone": {"id": {}}}]}) == ()
+
+
+async def test_each_part_on_its_own(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A panel without status/host still gives the parts it answers, each its own request."""
+    fake = panel_of(
+        host=(404, ""),
+        partitions=PARTITIONS,
+        zones=ZONES,
+        peripherals=PERIPHERALS,
+        batteries=BATTERIES,
+        links=LINKS,
+    )
+    alarm_panel = await panel(serve, session, fake)
+    status = await alarm_panel.status()
+    assert status == parse.parse_status(
+        {"AlarmHostStatus": {**PARTITIONS, **ZONES, **PERIPHERALS, **BATTERIES, **LINKS}}
+    )
+    assert await alarm_panel.zones() == status.zones
+
+
+async def test_a_panel_that_answers_nothing(serve: Serve, session: aiohttp.ClientSession) -> None:
+    alarm_panel = await panel(serve, session, panel_of())
+    status = await alarm_panel.status()
+    assert (status.partitions, status.zones, status.peripherals, status.batteries, status.links) == (
+        (),
+        (),
+        (),
+        (),
+        None,
+    )
+
+
+async def test_only_an_alarm_panel_has_one(serve: Serve) -> None:
+    """A door station has no alarm panel; a panel shows it at level 3."""
+    door = FakeIsapiDevice("door_station")
+    server = await serve(door)
+    async with aiohikvision.connect("127.0.0.1", door.username, door.password, port=server.port) as hik:
+        assert hik.alarm_panel is None
+    fake = panel_of(host=HOST)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.alarm_panel is not None
+        assert (await hik.alarm_panel.status()).mains is True
+    assert COVERAGE[Domain.ALARM_PANEL] is Coverage.SERVICE

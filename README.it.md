@@ -34,9 +34,9 @@ con ciò che manca ancora (in inglese).
 
 | Progetto | Che cos'è | Coperto |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | La libreria dell'integrazione `hikvision` del core di Home Assistant | 90% |
+| [pyHik](https://github.com/mezz64/pyHik) | La libreria dell'integrazione `hikvision` del core di Home Assistant | 93% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Telecamere e videoregistratori in Home Assistant | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'allarme AX PRO | 29% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'allarme AX PRO | 64% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Il rilevamento del movimento di una telecamera | 90% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Il flusso degli allarmi in Home Assistant | 91% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Citofoni e postazioni interne: l'add-on Hikvision Doorbell | 74% |

@@ -8,6 +8,7 @@ from aiohikvision import AlertStream, CallStatusRead, Domain, PacketTime, Suppor
 from aiohikvision.behaviours import SearchClock
 from aiohikvision.behaviours.rules import Source
 from aiohikvision.models._coded import CodedEnum, coded
+from aiohikvision.models.alarm_panel import Arming, Connection, PeripheralKind, Presence
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.io import PortKind
 from aiohikvision.models.settings import SettingKind
@@ -17,6 +18,28 @@ from aiohikvision.services.intercom import CallStatus
 from aiohikvision.services.intercom.access_log import DoorEvent, DoorMode
 
 RELEASED = {
+    Arming: {"DISARMED": 1, "STAY": 2, "AWAY": 3, "ARMING": 4, "OTHER": 5},
+    Presence: {
+        "NOT_LINKED": 1,
+        "ONLINE": 2,
+        "OFFLINE": 3,
+        "ON": 4,
+        "OFF": 5,
+        "TRIGGERED": 6,
+        "FAULT": 7,
+        "HEARTBEAT_LOST": 8,
+        "OTHER": 9,
+    },
+    PeripheralKind: {
+        "SIREN": 1,
+        "KEYPAD": 2,
+        "REPEATER": 3,
+        "OUTPUT": 4,
+        "OUTPUT_MODULE": 5,
+        "CARD_READER": 6,
+        "EXTENSION_MODULE": 7,
+    },
+    Connection: {"CONNECTED": 1, "DISCONNECTED": 2, "ADDRESS_CONFLICT": 3, "OTHER": 4},
     Support: {"PRESENT": 1, "ABSENT": 2, "UNKNOWN": 3},
     Domain: {
         "STREAMING": 1,
@@ -28,6 +51,7 @@ RELEASED = {
         "SMART": 7,
         "PTZ": 8,
         "HOLIDAYS": 9,
+        "ALARM_PANEL": 10,
     },
     PacketTime: {"MS_20": 1, "MS_40": 2},
     AlertStream: {"MULTIPART": 1, "NONE": 2},

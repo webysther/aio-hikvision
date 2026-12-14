@@ -356,6 +356,8 @@ class Hikvision:
         """Its alarm inputs and relay outputs, a recorder's cameras' too."""
         self.door_station = door_station
         """Its doors, settings and speaker, when it is a door station; None otherwise."""
+        self.alarm_panel = device.alarm_panel
+        """Its partitions, zones and peripherals, read now, when it is an alarm panel; None otherwise."""
         self._client = client
         identity = device.identity
         self.id = identity.stable_id
@@ -408,6 +410,13 @@ class Hikvision:
     async def disks(self) -> tuple[Disk, ...]:
         """Return the disks the device records on, read now."""
         return await self.device.storage.disks()
+
+    async def video_encryption(self) -> bool | None:
+        """Return whether the device encrypts its video, read now; None when it does not say.
+
+        A player needs the stream's key to show an encrypted stream.
+        """
+        return None if self.device.streaming is None else await self.device.streaming.encryption()
 
     async def reboot(self) -> None:
         """Restart the device: it is unreachable for a minute or two."""

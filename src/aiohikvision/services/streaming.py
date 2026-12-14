@@ -10,7 +10,15 @@ from yarl import URL
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported, read_status
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.streaming import Stream, StreamId
-from aiohikvision.parsers.streaming import STREAMING_CHANNELS, parse_rtsp_port, parse_streams
+from aiohikvision.parsers.streaming import (
+    STREAM_ENCRYPTION,
+    STREAMING_CHANNELS,
+    VIDEO_ENCRYPTION,
+    parse_rtsp_port,
+    parse_stream_encryption,
+    parse_streams,
+    parse_video_encryption,
+)
 from aiohikvision.services.health import read_session_count
 
 if TYPE_CHECKING:
@@ -151,6 +159,17 @@ class Streaming:
         replaced (``link.replace_credentials``).
         """
         self.link.refuse_credentials(f"RTSP refused the account: {error}")
+
+    async def encryption(self) -> bool | None:
+        """Return whether the device encrypts its streams; None when it does not say.
+
+        An encrypted stream needs its key to be played. Asked in JSON first, then as older
+        firmware answers it (XML); a device that answers neither has no such setting.
+        """
+        encrypted = parse_stream_encryption(await self.link.read_json(STREAM_ENCRYPTION, optional=True))
+        if encrypted is None:
+            encrypted = parse_video_encryption(await self.link.read_xml(VIDEO_ENCRYPTION, optional=True))
+        return encrypted
 
     async def sessions(self) -> int | None:
         """Return how many clients stream from the device now; None when it does not say.

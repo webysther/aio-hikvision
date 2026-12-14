@@ -54,7 +54,7 @@ as half, each ❌ as 0, divided by the number of its features.
 | Snapshot relayed by the recorder, and a retry when the device is busy | | ● | | | | | ✅ in `camera.snapshot()` |
 | RTSP address on the port the device reports | | ● | | | | | ✅ `camera.stream_url()`, `credentials=False` to log it |
 | RTSP port given by hand | ● | ● | | | | | ❌ |
-| Whether video encryption is on | ● | | | | | | ❌ (encrypted recordings are decrypted: `ProgramStream`, `[scrambling]`) |
+| Whether video encryption is on | ● | | | | | | ✅ `hik.video_encryption()`; encrypted recordings are decrypted (`ProgramStream`, `[scrambling]`) |
 | **Events** | | | | | | | |
 | The alert stream | ● | | | | ● | | ✅ `hik.events.watch()`, `run()` |
 | JSON alerts | ● | | | | | | ✅ |
@@ -111,9 +111,9 @@ as half, each ❌ as 0, divided by the number of its features.
 | Register as an extension of an indoor station's SIP server (its Asterisk guide) | | | | | | ● | ❌ |
 | **Alarm panel (AX PRO)** | | | | | | | |
 | Arm away, arm home, disarm, per subsystem and with a code | | | ● | | | | ❌ |
-| Subsystem and area status | | | ● | | | | ❌ |
-| Zones: status, bypass, end a bypass | | | ● | | | | ❌ |
-| Panel, sirens, keypads, repeaters, outputs, batteries | | | ● | | | | ❌ |
+| Subsystem and area status | | | ● | | | | ✅ `hik.alarm_panel.partitions()`, or all at once in `status()` |
+| Zones: status, bypass, end a bypass | | | ● | | | | 🟡 the status (`hik.alarm_panel.zones()`); not yet the bypass |
+| Panel, sirens, keypads, repeaters, outputs, batteries | | | ● | | | | ✅ `hik.alarm_panel.status()`: the peripherals, the panel's batteries, mains power, networks and cloud |
 
 hikvision_next writes its overlay text through its raw ISAPI action, in a blueprint, so it
 counts as partial. corvis also says in its README that it monitors CPU, memory and disks, but
@@ -124,10 +124,9 @@ them without it, over SIP and ISAPI, so those rows count what the add-on does, n
 
 Most needed first:
 
-1. **The AX PRO alarm panel**, which only hikaxpro covers. It needs the web session login and
-   the `/ISAPI/SecurityCP/` resources (arm, disarm, subsystems, zones and their bypass,
-   peripherals). It is a product family of its own, so it would come as a new service, with
-   its level-3 answers.
+1. **The AX PRO alarm panel**, which only hikaxpro covers: its web session login, arming and
+   disarming, and the bypass of a zone. Its state is read (`hik.alarm_panel`), over the
+   device's link; a panel that takes only the web session login needs that login first.
 2. **Indoor stations** (Hikvision-Addons): ring one, send it a notice, set its scene, switch
    its alarm and its relays, and answer, reject or hang up its calls (`callSignal`).
 3. **The intercom alarms** (Hikvision-Addons): hijacking, SOS, smart lock, fire input… The
@@ -141,11 +140,9 @@ Most needed first:
 6. **Thermometry on and off** (hikvision_next), as a `Detection`.
 7. **An RTSP port given by hand** (pyHik, hikvision_next), for a device behind port
    forwarding that reports its own port.
-8. **Whether video encryption is on** (pyHik).
-9. **Custom text over the video** (hikvision_next's blueprint), as a camera verb.
-10. **When an event turns off**, as an option of the event monitor (corvis).
-11. **The five event types that arrive as `other`**, as kinds of their own.
-12. **Registering with an indoor station's SIP server** as one of its extensions
+8. **Custom text over the video** (hikvision_next's blueprint), as a camera verb.
+9. **When an event turns off**, as an option of the event monitor (corvis).
+10. **Registering with an indoor station's SIP server** as one of its extensions
     (Hikvision-Addons' Asterisk guide).
 
 These stay out on purpose:

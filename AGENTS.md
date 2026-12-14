@@ -83,7 +83,8 @@ src/aiohikvision/
                  one module per source: image, audio, doors, access, speaker,
                  signals, park), intercom/ Intercom and CallStatus (with the
                  door station's capabilities, inputs, outputs, two-way audio
-                 and access log), health.py, linkage.py, crypto.py), I/O
+                 and access log), alarm_panel.py AlarmPanel (an alarm panel's
+                 state, read only), health.py, linkage.py, crypto.py), I/O
                  only; _switch.py flips a document's enabled and writes the rest
                  back untouched; write.py patches and reads back
                  (VerifyMismatch); events.py also holds EventStates, the pure
@@ -96,7 +97,8 @@ src/aiohikvision/
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
                  Detection, system.py Protocol, Holiday, AlarmServer, Disk,
-                 media.py Recording, ImageSetting, Preset,
+                 media.py Recording, ImageSetting, Preset, alarm_panel.py
+                 PanelStatus, Partition, Zone, Peripheral,
                  capabilities.py Capabilities (Domain, Support), _coded.py
                  CodedEnum (every value has a numeric code that never changes)
   behaviours/    how devices differ: Behaviours (one named enum per quirk);

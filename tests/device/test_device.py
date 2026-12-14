@@ -130,3 +130,10 @@ async def test_the_report_is_anonymous(hik: aiohikvision.Hikvision, account: Acc
     report = (await hik.report()).to_json()
     assert account.host not in report
     assert account.password not in report
+
+
+async def test_whether_its_video_is_encrypted(hik: aiohikvision.Hikvision) -> None:
+    """Read in JSON, else in XML; a device that answers neither says nothing."""
+    encrypted = await hik.video_encryption()
+    print(f"\nvideo encryption: {encrypted}")
+    assert encrypted in (None, True, False)
