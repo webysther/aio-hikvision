@@ -10,50 +10,72 @@
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![License](https://img.shields.io/pypi/l/aiohikvision)](https://github.com/webysther/aio-hikvision/blob/main/LICENSE)
 [![Downloads](https://static.pepy.tech/badge/aiohikvision/month)](https://pepy.tech/project/aiohikvision)
 
 </div>
 
-Bibliothèque asyncio pour les appareils Hikvision : caméras, enregistreurs et portiers
-vidéo via ISAPI, et les appels SIP des portiers vidéo. Elle est entièrement typée, ne
-dépend pas de Home Assistant et n'installe que les parties que vous utilisez. Elle vise
-à être la seule bibliothèque dont les projets Hikvision de Home Assistant ont besoin ;
-sa première utilisatrice est
-[Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station).
-
-Chaque appareil qu'elle a rencontré fonctionne parce que quelqu'un a envoyé son
-rapport. Le vôtre peut être le suivant : les étapes ci-dessous prennent cinq minutes.
-
-## Votre appareil, étape par étape
-
-### 1. Installer
+Dialoguez avec les caméras, enregistreurs et portiers vidéo Hikvision depuis asyncio. Typée, et seulement les parties que vous installez.
 
 ```sh
 pip install "aiohikvision[isapi]"
 ```
 
-Python 3.13 ou plus récent. Chaque partie de la bibliothèque est un extra, et
-l'installation par défaut n'a aucune dépendance :
+Python 3.13 ou plus récent.
 
-| Extra | Installe | Pour |
-|---|---|---|
-| (aucun) | rien | les modèles, ce qui distingue les appareils (`behaviours`), les erreurs |
-| `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `DoorStation` : l'API HTTP des appareils |
-| `rtp` | audioop-lts | RTP et G.711 : le son des appels, dans les deux sens |
-| `rtsp` | av (PyAV) | la vidéo en direct (`camera.live()`, `LiveHub`) ; la vidéo d'un appel, lue avec PyAV (`VideoSource.PYAV`) |
-| `sip` | `[rtp]`, aiosipua | les appels SIP des portiers vidéo |
-| `crypto` | `[isapi]`, cryptography | les flux de programme chiffrés des enregistrements |
-| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le lecteur RTP d'aiortc (`RtpParser.AIORTC`) |
-| `all` | tout | |
+| Construits dessus                                                                                    | Dans Home Assistant                                              |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Caméras, enregistreurs et portiers vidéo                         |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant comme moniteur intérieur d'un portier vidéo       |
+| [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) add-on                        | Portiers vidéo et moniteurs intérieurs ; en cours de migration   |
 
-Une partie utilisée sans son extra lève `MissingExtra`, qui indique quoi installer.
+Vous venez d'un autre projet Hikvision ? Le tableau indique quelle part de ce qu'il fait
+aiohikvision couvre ; [la page de couverture](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) la détaille fonction par fonction,
+avec ce qui manque encore (en anglais).
 
-### 2. Faire connaissance avec votre appareil
+| Projet | Ce que c'est | Couvert |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | La bibliothèque de l'intégration `hikvision` du cœur de Home Assistant | 88 % |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Caméras et enregistreurs dans Home Assistant | 89 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'alarme AX PRO | 29 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | La détection de mouvement d'une caméra | 90 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 82 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 72 % |
 
-`aiohikvision.connect(...)` lit, une seule fois et uniquement en GET, qui
-est l'appareil, ce qu'il sait faire et comment il se comporte. Rien ne change sur
-l'appareil.
+[Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
+utilisez à aiohikvision, avec le code avant et après.
+
+## Premiers pas
+
+Connectez-vous, et demandez à l'appareil ce qu'il est :
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.name, "·", hik.model, hik.firmware)
+
+
+asyncio.run(main())
+```
+
+```text
+Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
+```
+
+`connect` lit l'appareil une seule fois, en GET uniquement : rien ne change sur lui. Tout ce
+qui suit part de `hik` ; chaque fonction est listée dans
+[Tout ce qu'elle fait](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#tout-ce-quelle-fait).
+
+## Une image et un flux
+
+Chaque caméra de l'appareil prend une image et donne son adresse RTSP :
 
 ```python
 import asyncio
@@ -65,78 +87,200 @@ import aiohikvision
 
 async def main() -> None:
     async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"],
-        os.environ["DEVICE_USERNAME"],
-        os.environ["DEVICE_PASSWORD"],
-        port=int(os.environ.get("DEVICE_PORT", "80")),
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
     ) as hik:
-        print(hik.name, "·", hik.model, hik.firmware, "·", hik.kind)
-        print(hik.supports)
-        print(hik.camera, await hik.camera.stream_url(credentials=False))
-        Path("picture.jpg").write_bytes(await hik.camera.snapshot())
+        camera = hik.camera
+        Path("picture.jpg").write_bytes(await camera.snapshot())
+        print(await camera.stream_url(credentials=False))
 
 
 asyncio.run(main())
 ```
 
-Sur un portier vidéo DS-KD8003, il affiche :
-
 ```text
-Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915 · door_station
-Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two_way_audio=True, intercom=True, doors=True, holidays=False, inputs=4, outputs=2)
-<Camera 1: 101, 102> rtsp://192.0.2.10:554/Streaming/Channels/101
+rtsp://192.0.2.10:554/Streaming/Channels/101
 ```
 
-Donnez-lui la session `aiohttp` de votre application avec `aiohikvision.connect(..., session=session)`.
-`hik.camera` liste ses flux (`camera.streams`), prend une photo
-(`snapshot()`) et donne l'adresse RTSP de chacun (`stream_url()`).
+Les deux prennent le flux principal ; `camera.snapshot(StreamKind.SUB)` prend le flux
+secondaire, une image plus petite. Une caméra ou un portier vidéo a une seule caméra, `hik.camera` ;
+un enregistreur en a une par canal, `hik.cameras`. `await hik.channels()` dit d'où vient
+chacune : la caméra qu'un enregistreur atteint (`channel.name`, et `channel.online` à présent),
+ou celle de l'appareil lui-même (`channel.local`).
 
-## Événements et commandes
+## Ce qu'elle prend en charge
 
-`hik.events` indique les événements signalés par l'appareil et suit leur état. Un événement qui n'est plus envoyé est désactivé après cinq secondes ; sur un appareil sans événements, `hik.events` vaut `None`. Les caméras permettent de consulter et de commuter les détections avec `detections()` et `switch()`. `hik.ports` énumère les entrées et sorties ; `io_states()` lit leur état et `set_output()` commande une sortie. Les disques, le redémarrage, les enregistrements, les réglages d'image, le masque de confidentialité et PTZ sont également disponibles.
+`hik.kind` dit ce qu'est l'appareil, et `hik.supports` ce qu'il sait faire :
 
-### 3. Générer son rapport
+```python
+import asyncio
+import os
 
-Le rapport, c'est tout ce que la bibliothèque lit de l'appareil et ce qu'elle en
-déduit : ses documents, **anonymisés** (ni compte, ni adresse, ni numéro de série, ni
-MAC, ni les noms que vous lui avez donnés), les domaines qu'il présente et la façon
-dont la bibliothèque couvre chacun, les comportements qu'elle utilise et pourquoi, et
-ce qu'elle n'a pas reconnu. Depuis un terminal :
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.kind, hik.supports)
+        for camera in hik.cameras:
+            print(camera)
+
+
+asyncio.run(main())
+```
+
+```text
+door_station Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two_way_audio=True, intercom=True, doors=True, holidays=False, inputs=4, outputs=2)
+<Camera 1: 101, 102>
+```
+
+`None` dans `Supports` signifie que l'appareil ne l'a pas dit.
+
+## Ses événements
+
+`hik.events` dit quels événements l'appareil notifie, et les suit quand ils s'activent et
+se désactivent :
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(", ".join(map(str, hik.events.sources)))
+        async for source, state in hik.events.watch():
+            print(source, "on" if state.active else "off")
+
+
+asyncio.run(main())
+```
+
+```text
+io 1, vmd 1, tamperdetection 1, diskfull 1, diskerror 1, nicbroken 1, ipconflict 1, …
+vmd 1 on
+vmd 1 off
+```
+
+Un événement que l'appareil cesse de publier se désactive après 5 secondes : beaucoup ne disent
+jamais quand ils se terminent. Une intégration exécute `hik.events.run()` comme une tâche à part
+et abonne chaque entité, `hik.events.subscribe(entity.update, source)`, qui lit ensuite
+`hik.events.state(source)`. Un appareil sans événements a `hik.events` à None.
+
+Le flux d'alertes ne sert qu'un client à la fois sur certains appareils (un portier vidéo dont
+un enregistreur tient le flux refuse les autres). Un tel appareil peut aussi publier ses événements vers un hôte
+de notification : `hik.device.events.set_alarm_server(AlarmServer(id, host, port, path))` pointe
+l'un de ses emplacements vers un serveur et le relit, et le serveur transmet chaque publication à
+`hik.events.push(body, content_type)`, qui change les mêmes états et prévient les mêmes
+abonnés, avec ou sans le flux.
+
+## Ce qu'elle commute
+
+Une caméra dit quelles détections elle exécute, et les commute ; l'appareil liste ses entrées
+d'alarme et ses sorties relais :
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import Detection
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        detections = await hik.camera.detections()
+        print(", ".join(f"{detection} {'on' if on else 'off'}" for detection, on in detections.items()))
+        print(", ".join(map(str, hik.ports)))
+        # await hik.camera.switch(Detection.MOTION, on=False)
+        # await hik.set_output(hik.ports[-1], on=True)
+
+
+asyncio.run(main())
+```
+
+```text
+motion on, line_crossing off, intrusion off, region_entrance on, region_exiting off
+input 1, output 1
+```
+
+`await hik.io_states()` dit quelles entrées sont en alarme et quelles sorties actives,
+`await hik.disks()` sur quoi l'appareil enregistre, et `await hik.reboot()` le redémarre.
+Une caméra a aussi ses enregistrements (`recorded_days()`, `recordings(start, end)`,
+`download()`), les réglages de son image tels que ses capacités les décrivent
+(`image()`, `set_image()`), son masque de confidentialité, et le PTZ (`presets()`, `goto()`, `move()`,
+`stop()`, et `step()` pour le pousser d'un cran).
+
+## Vidéo en direct
+
+`camera.live()` lit un flux en RTSP (avec [PyAV](https://pyav.basswood-io.com/), le
+FFmpeg que Home Assistant fournit déjà) et le transmet, non décodé, comme les décodeurs
+[WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API) d'un navigateur le prennent :
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import DecoderConfig, VideoChunk
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik, hik.camera.live() as view:
+        async for item in view:
+            match item:
+                case DecoderConfig():
+                    print("decode", item.codec)
+                case VideoChunk(keyframe=True):
+                    print("key picture,", len(item.data), "bytes")
+                    break
+
+
+asyncio.run(main())
+```
+
+```text
+decode avc1.42c00a
+key picture, 639 bytes
+```
+
+Passez-les au navigateur au fur et à mesure : un `DecoderConfig` devient `decoder.configure({codec})`,
+et chaque `VideoChunk` un `EncodedVideoChunk` (`type` image clé ou delta, `timestamp` en
+microsecondes, `data` en Annex B). Tout codec qu'une caméra propose et qu'un navigateur décode est lu :
+H.264, H.265 (là où le navigateur le décode : demandez à `VideoDecoder.isConfigSupported`), et MJPEG,
+dont les chunks sont des images JPEG (codec `jpeg`). `live(audio=True)` ajoute le son : un
+`AudioConfig`, puis des `AudioChunk` pour un `AudioDecoder` (G.711, AAC ou Opus).
+
+Les spectateurs d'un flux partagent une session RTSP, qui prend fin 10 secondes après le départ du
+dernier : un appareil n'en sert que quelques-unes. Un nouveau spectateur démarre aussitôt, à partir de la dernière image
+clé.
+`python -m aiohikvision live <address>` lit un flux pendant 10 secondes depuis un terminal, et
+dit comment il est arrivé : son codec, le temps qu'a pris la première image, les images par seconde.
+
+## Quand quelque chose ne marche pas
+
+Faites le rapport de votre appareil, et envoyez-le-nous :
 
 ```sh
-export AIOHIKVISION_PASSWORD='the password'   # or leave it out to be asked
 python -m aiohikvision report 192.0.2.10 --username admin
 ```
 
-```text
-DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)
-Domains: streaming (service), events (door_station), io (door_station), video_intercom (door_station), access_control (door_station), two_way_audio (door_station)
-  talk_packet: 40ms (rule)
-  alert_stream: multipart (default)
-  call_status: advertised (default)
-  triggers: event_triggers (default)
-Report written to aiohikvision-report-DS-KD8003-IME1-B.json: read it, then attach it to https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml
-```
+Il demande le mot de passe, affiche ce que la bibliothèque comprend de l'appareil, et écrit un
+fichier. Le fichier contient les réponses de l'appareil, **anonymisées** (ni compte, ni adresse, ni numéro de série
+ni noms), et les lignes marquées `!` sont ce qui manque à la bibliothèque pour lui. Lisez-le,
+puis [ouvrez un rapport d'appareil](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
+et joignez-le : il devient un test, et la prise en charge de votre modèle.
 
-Les lignes avec `!` indiquent ce qui manque à la bibliothèque pour votre appareil : des
-valeurs qu'elle ne reconnaît pas, des documents en échec, ou l'absence de règle pour
-votre modèle et votre firmware. Dans votre propre code, `await hik.report()` renvoie
-le même rapport (`report.to_json()`).
-
-### 4. L'envoyer
-
-Lisez d'abord le fichier : il ne devrait rien contenir de votre domicile, et vous
-pouvez retirer tout ce que vous préférez ne pas partager. Ensuite,
-[ouvrez un rapport d'appareil](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml),
-joignez-y le fichier et dites ce qui fonctionne et ce qui ne fonctionne pas. Un rapport
-devient une fixture des tests, une règle pour votre modèle et votre firmware, et les
-services dont votre appareil a besoin : la bibliothèque s'améliore de la même façon
-pour tous les appareils.
-
-### 5. Quand quelque chose ne va pas
-
-Le journal de débogage de la bibliothèque est court et dit ce qui compte, une seule
-fois :
+Pour le journal de débogage, activez le logger `aiohikvision` :
 
 ```python
 import logging
@@ -145,27 +289,385 @@ logging.basicConfig()
 logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 ```
 
-- comment l'appareil a été reconnu : son modèle et son firmware, les domaines qu'il
-  présente et la façon dont chacun est couvert, les comportements qui ne sont pas ceux
-  par défaut et la règle qui les a fixés ;
-- ses flux, quand ils sont lus pour la première fois et quand ils changent ;
-- chaque requête qui échoue, la première fois, puis quand elle répond de nouveau ;
-  aucune ligne pour les requêtes qui fonctionnent.
+Il dit une fois comment l'appareil a été reconnu, ses flux, et chaque requête qui échoue,
+et rien pour les requêtes qui fonctionnent.
 
-Joignez ce journal à l'issue, avec le rapport. Dans Home Assistant, choisissez
-**Activer la journalisation de débogage** dans l'intégration : le journal de la
-bibliothèque est inclus.
+## Aller plus loin
 
-## Pour aller plus loin
+### Trois niveaux
 
-La bibliothèque comporte trois niveaux : `connect()` et `Hikvision` répondent aux questions courantes d'une intégration ; `Device` et ses services offrent des capacités typées par domaine ; `IsapiLink` et les analyseurs donnent accès à chaque document ISAPI complet. Descendez d'un niveau lorsque le précédent ne fournit pas assez de contrôle. Chaque niveau supérieur utilise uniquement le niveau inférieur immédiat.
+La bibliothèque est construite en trois niveaux, comme les constructs du
+[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html). Chaque niveau est fait de
+celui du dessous, répond à plus avec moins de code, et est moins flexible ; quand l'un ne
+suffit pas, descendez :
 
-Les modèles et les versions de firmware peuvent se comporter différemment. `Behaviours` décrit ces différences et `KNOWN_RULES` applique les règles observées pour chaque appareil. Vous pouvez transmettre vos règles à `connect(..., rules=...)` ; `overrides=BehaviourPatch(...)` l'emporte sur toutes les règles. Le code consulte le comportement résolu, et non le modèle directement.
+| Niveau | Quoi | Pour descendre |
+|---|---|---|
+| 3 | `aiohikvision.connect()` → `Hikvision`, `Camera`, `Supports` : les questions que pose une intégration | `hik.device` |
+| 2 | `Device` : identité, capacités, les règles de chaque modèle et firmware, un service par domaine (`device.streaming`) | `device.link` |
+| 1 | `IsapiLink` et les parseurs : un document ISAPI à la fois, en entier | |
 
-`hik.door_station` expose les portes, entrées, sorties, réglages et le haut-parleur. `CallServer` reçoit les appels SIP afin que l'application puisse répondre, refuser ou raccrocher. Pendant l'appel, `call.push(frame)` envoie l'audio G.711 et `CallServer(on_audio=...)` reçoit le son du portier. Il faut des paquets RTP de 40 ms et G.711 comme seul codec SIP. Consultez les décisions sur les [appels hybrides](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), le [son du portier par SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) et les [résultats mesurés](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+```python
+import asyncio
+import os
 
-La bibliothèque couvre l'identité et les capacités des appareils, les caméras et flux, les événements, les détections et les E/S, les enregistrements, les réglages d'image, PTZ, les enregistreurs et les appels SIP des portiers vidéo. La vidéo en direct est également incluse : le RTSP est lu avec PyAV et transmis en fragments prêts pour WebCodecs dans le navigateur (`camera.live()`, `LiveHub` ; voir le [README en anglais](https://github.com/webysther/aio-hikvision/blob/main/README.md#live-video)). Guides de migration : [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md) et [projets d'interphone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+import aiohikvision
+from aiohikvision import Domain
 
-Développement : `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` et `uv run ruff format --check .`. Les tests utilisent les appareils simulés de `tests/fakes` et ne contactent jamais d'appareil réel.
 
-Licence MIT, sauf les parties dérivées de [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), qui conservent la [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE) : la couche ISAPI, l'authentification digest, ainsi que leurs tests et simulations. Hikvision est une marque de son propriétaire ; ce projet n'y est pas affilié. Pour plus de détails, consultez le [README en anglais](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.supports.ptz)  # level 3: the answer
+        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
+        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
+
+
+asyncio.run(main())
+```
+
+### Comment les appareils diffèrent
+
+Les appareils diffèrent par le modèle, et par le firmware d'un même modèle : un DS-KD8003 joue le son
+d'un appel lentement sauf si chaque paquet RTP porte 40 ms. Chaque différence est un comportement,
+fixé par des règles de modèle et de firmware (`KNOWN_RULES`, chacune avec l'endroit où elle a été vue). Pour un
+appareil que la bibliothèque ne connaît pas encore, donnez vos propres règles :
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
+
+RULES = [
+    Rule(
+        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
+        BehaviourPatch(talk_packet=PacketTime.MS_40),
+    )
+]
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
+    ) as hik:
+        decision = hik.device.resolved.decisions["talk_packet"]
+        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
+
+
+asyncio.run(main())
+```
+
+```text
+40ms decided by rule
+```
+
+`overrides=BehaviourPatch(...)` l'emporte sur toutes les règles.
+
+## Portiers vidéo
+
+### Portes et haut-parleur
+
+Un portier vidéo a `hik.door_station` : il ouvre les portes, dit ce que le portier
+possède, et joue du son par son haut-parleur hors appel :
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        door = hik.door_station
+        print("Doors:", door.info.doors, "Speaker:", door.info.talk)
+        print("VoIP line:", await door.read_voip_line())  # the server it registers with
+        # await door.open_door(1)  # opens the lock of door 1
+
+
+asyncio.run(main())
+```
+
+`await door.read_overview()` lit ce que montre la page d'accueil de sa page web : ses personnes,
+cartes, empreintes et entrées du journal d'accès, chacune en `Capacity(used, total)` ; si son réseau
+filaire est connecté et s'il est en ligne sur Hik-Connect ; et les portiers vidéo et moniteurs
+intérieurs qui lui sont liés, `LinkedDevices(online, offline)`. Ce à quoi il ne répond pas vaut None.
+
+`door.people` contient les personnes qu'il laisse entrer et leurs cartes : lisez-les, ajoutez ou modifiez une personne
+(ses portes, et quand elle peut les ouvrir), donnez ou retirez une carte. Les noms, numéros de carte et
+mots de passe sont des données personnelles : la bibliothèque ne les journalise jamais, et ne rend aucun mot de passe.
+`set_door_password()` définit l'un de ses 16 mots de passe de porte publics, qui ouvrent une serrure depuis son
+clavier ; un mot de passe déjà défini est d'abord supprimé avec `remove_door_passwords()`, que le portier
+n'accepte qu'avec le mot de passe du compte, comme le demande sa page web.
+
+### Ses appels, via SIP
+
+Un portier vidéo appelle via SIP (`pip install "aiohikvision[sip]"`) : la bibliothèque est le
+serveur de sa ligne VoIP et répond à ses appels, les refuse ou les raccroche
+([pourquoi SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)) :
+
+```python
+import asyncio
+import os
+
+from aiohikvision import Call, CallServer, CallState, PacketTime, Registrar, SipPeerProfile, Transport
+
+
+async def main() -> None:
+    door_ip = os.environ["DOOR_IP"]  # the address its SIP packets come from
+    transport = Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={door_ip})
+    tasks: set[asyncio.Task[object]] = set()
+
+    def changed(call: Call) -> None:
+        print(call.state.value, call.callee, call.end_reason)
+        if call.state is CallState.RINGING:
+            # Refuse it: the door shows "busy". calls.answer(call.id) would answer
+            task = asyncio.get_running_loop().create_task(calls.reject(call.id))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+
+    calls = CallServer(
+        transport,
+        advertise=os.environ["MY_IP"],  # this machine's address, as the door reaches it
+        on_change=changed,
+        registrar=Registrar(),
+        # A DS-KD8003 plays 20 ms packets slowly: SipPeerProfile.of(hik.device.behaviours) says so
+        profiles={door_ip: SipPeerProfile(PacketTime.MS_40)},
+    )
+    await calls.start()
+    try:
+        await asyncio.sleep(600)
+    finally:
+        await calls.stop()
+
+
+asyncio.run(main())
+```
+
+Pendant un appel décroché, `call.push(frame)` envoie votre microphone au portier (G.711,
+dans les paquets de son profil), et `CallServer(on_audio=...)` transmet le son du portier
+([pourquoi](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+`rtp_parser` choisit ce qui lit son RTP : `RtpParser.STDLIB` (par défaut, la bibliothèque
+standard) ou `RtpParser.AIORTC` (le parseur d'aiortc, avec l'extra `video`). Leurs valeurs sont des
+chaînes, une application peut donc proposer le choix comme option.
+Pour recevoir l'image H.264 du portier par cet appel plutôt que par RTSP, définissez
+`video=VideoAnswer.RECEIVE` (chaque appel) ou répondez avec `answer(call_id,
+video=VideoAnswer.RECEIVE)` (cet appel), et choisissez ce qui la reçoit :
+`video_source=VideoSource.AIORTC` (par défaut, l'extra `video`) ou `VideoSource.PYAV`
+(PyAV seul, l'extra `rtsp`). Lisez-la avec `async with call.watch() as view`, comme spectateur d'un
+`LiveHub` (`DecoderConfig`, puis des `VideoChunk` à partir de la dernière image clé, jusqu'à la fin de
+l'appel), ou prenez chaque élément avec `on_video(call, item)`. Une vidéo qui ne peut pas démarrer laisse
+l'appel décroché sans elle (`call.receives_video`).
+`scripts/door_server.py` exécute la bibliothèque comme serveur d'un vrai portier vidéo, depuis
+un terminal. Ce que fait le portier vidéo, mesuré, est dans
+[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md) :
+pointez sa ligne VoIP vers votre serveur, et réglez son audio SIP sur G.711 uniquement.
+
+## Tout ce qu'elle fait
+
+Chaque fonction, selon ce à quoi elle appartient. Celles marquées *write* modifient l'appareil, et
+relisent ce qu'elles ont écrit.
+
+### L'appareil : `hik`
+
+| | Ce qu'elle fait |
+|---|---|
+| `async with aiohikvision.connect(host, username, password) as hik` | Se connecte et lit l'appareil une fois, en GET uniquement ; quitter le bloc le ferme. Options : `session=` (une session aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `rules=`, `overrides=` |
+| `hik.id`, `name`, `model`, `serial`, `firmware` | Qui il est ; `id` est stable, pour les identifiants uniques |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` ou `OTHER` |
+| `hik.supports` | Ce qu'il sait faire : snapshot, streaming, events, smart, PTZ, two-way audio, intercom, doors, holidays, inputs, outputs (None là où il ne le dit pas) |
+| `hik.cameras`, `hik.camera` | Ses caméras, une par canal ; `camera` est la première |
+| `await hik.channels()` | D'où vient chaque caméra : celle d'un enregistreur (`name`, `online` à présent) ou la sienne (`local`) |
+| `hik.events` | Ses événements (ci-dessous) ; None quand il n'en a pas |
+| `hik.ports` | Ses entrées d'alarme et sorties relais, y compris celles des caméras d'un enregistreur |
+| `await hik.io_states()` | Si chaque entrée est en alarme et chaque sortie active |
+| `await hik.set_output(port, on=)` | Active ou désactive une sortie relais (*write*) |
+| `await hik.disks()` | Les disques ou le NAS sur lesquels il enregistre : état, capacité, espace libre |
+| `await hik.reboot()` | Le redémarre (*write*) : injoignable une minute ou deux |
+| `hik.door_station` | Ses portes, réglages et haut-parleur (ci-dessous), quand c'est un portier vidéo |
+| `await hik.report()` | Ce qu'il est et ce qu'il répond, anonymisé, pour un rapport d'appareil |
+| `await hik.check()` | Demande qui il est : lève l'erreur d'un appareil éteint ou qui refuse le compte |
+| `hik.device` | Niveau 2 (ci-dessous) |
+
+### Une caméra : `hik.camera`
+
+| | Ce qu'elle fait |
+|---|---|
+| `await camera.snapshot(stream)` | Un JPEG à l'instant, du flux principal sauf `StreamKind.SUB` ou un identifiant de flux |
+| `await camera.stream_url(stream, credentials=)` | Son adresse RTSP, sur le port que l'appareil indique ; `credentials=False` pour la journaliser |
+| `camera.main`, `camera.sub` | Ses flux, quand l'appareil les liste |
+| `camera.live(stream, audio=)` | Un spectateur du flux en direct pour WebCodecs (`[rtsp]`), partagé avec les autres spectateurs |
+| `await camera.detections()` | Chaque détection qu'elle exécute (`Detection.MOTION`, `LINE_CROSSING`, `INTRUSION`, `FACE`, `PIR`…), et si elle est active |
+| `await camera.switch(detection, on=)` | Active ou désactive une détection, en gardant ses réglages (*write*) |
+| `await camera.recorded_days(year, month)` | Les jours d'un mois qui ont des enregistrements |
+| `await camera.recordings(start, end)` | Les enregistrements qui recouvrent une période, du plus ancien au plus récent |
+| `camera.download(recording)` | Un fichier enregistré, un morceau à la fois (`async for`) |
+| `await camera.image()` | Chaque réglage de son image, avec sa plage ou ses choix et sa valeur |
+| `await camera.set_image(setting, value)` | Change un réglage de l'image (*write*) |
+| `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Si son masque de confidentialité est actif ; l'active ou le désactive (*write*) |
+| `await camera.presets()`, `goto(preset)` | Ses préréglages PTZ ; tourne vers l'un d'eux |
+| `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Se déplace jusqu'à `stop()`, chaque vitesse de -100 à 100 |
+| `await camera.step(direction)` | La pousse d'un cran : `pan_left`, `tilt_up`, `zoom_in`… |
+
+### Événements : `hik.events`
+
+| | Ce qu'elle fait |
+|---|---|
+| `events.sources` | Les événements qu'il notifie : `EventSource(type, channel)`, et `source.kind` (`motion` pour `vmd`) |
+| `async for source, state in events.watch()` | Chaque événement qui s'active ou se désactive, en exécutant le flux d'alertes entre-temps |
+| `await events.run()` | Garde le flux d'alertes ouvert jusqu'à l'annulation, pour les abonnés |
+| `events.subscribe(callback, source)` | Rappelle quand une source (n'importe laquelle, si None) change ; renvoie le désabonnement |
+| `events.state(source)` | Où il en est : `active`, `changed`, `count` ; un événement qu'il cesse de publier se désactive après 5 s |
+| `events.push(body, content_type)` | Prend une notification que l'appareil a publiée vers un hôte de notification, comme le ferait le flux |
+
+### Un portier vidéo : `hik.door_station`
+
+| | Ce qu'il fait |
+|---|---|
+| `door.info` | Ce qu'il a : `doors`, `locks`, `door_name(door)`, `inputs`, `outputs`, `call_buttons`, `sub_modules`, `talk` |
+| `await door.open_door(door)` | Ouvre une porte : impulsion sur sa serrure (*write*) ; `NotALock` quand sa sortie n'en commande aucune |
+| `await door.hold_door_open(door, held=)` | Maintient une porte ouverte, ou la remet à la normale (*write*) |
+| `await door.read_door_modes()` | Si chaque porte suit sa serrure ou est maintenue |
+| `await door.call_status()` | Au repos, en sonnerie ou en appel |
+| `await door.talk(on_end)` | Ouvre son haut-parleur hors appel (audio bidirectionnel ISAPI) : `send()`, `play()`, `close()` |
+| `await door.read_settings()`, `read_setting_values(settings)` | Les réglages qu'il propose (volumes, durée d'ouverture et nom de la porte, image, message vocal, flux, écran…) et leurs valeurs |
+| `await door.write_setting(setting, value)` | En change un (*write*) |
+| `await door.read_inputs()`, `read_outputs()` | Ce que lisent ses entrées et ce que commandent ses sorties |
+| `await door.read_access_events()` | Ce que dit son journal d'accès depuis la dernière lecture : comment les portes se sont ouvertes, ses alarmes |
+| `await door.read_overview()` | L'accueil de sa page web : personnes, cartes, empreintes, entrées du journal (`Capacity`), réseau, appareils liés |
+| `door.people` | Les personnes qu'il laisse entrer et leurs cartes : `persons()`, `person(no)`, `cards()`, `card(no)` |
+| `door.people.set_person(no, name, doors=, validity=)`, `remove_person(no)` | Ajoute ou modifie une personne, en supprime une avec ses cartes (*write*) |
+| `door.people.add_card(no, card)`, `remove_card(card)`, `remove_cards(no)` | Les cartes d'une personne (*write*) |
+| `await door.read_door_passwords()` | Lesquels de ses mots de passe de porte sont définis (jamais lesquels ils sont) |
+| `await door.set_door_password(name, code, lock=, alias=)`, `remove_door_passwords(*names)` | Définit un mot de passe de porte public pas encore défini, en supprime (*write*) |
+| `await door.read_caller()` | L'appareil de l'appel : bâtiment, unité, étage, zone, numéro, type |
+| `await door.read_clock()` | L'heure qu'il garde |
+| `await door.read_health()` | Son CPU, et combien de clients reçoivent un flux de lui |
+| `await door.read_voip_line(line)`, `point_voip_line(server, port)` | Le serveur SIP auprès duquel sa ligne VoIP s'enregistre ; le pointe vers le vôtre (*write*) |
+| `await door.read_voip_first()`, `ring_voip_first()` | Si la ligne VoIP sonne en premier ; fait en sorte qu'elle le fasse (*write*) |
+| `await door.read_p2p()` | Si ses lignes VoIP appellent en P2P au lieu de s'enregistrer |
+| `await door.read_ringback()`, `read_ringback_limits()` | La tonalité qu'entend un visiteur pendant la sonnerie, et ce qu'elle peut être |
+| `await door.set_ringback(name, wav)`, `remove_ringback()` | Importe un WAV comme cette tonalité, ou la supprime (*write*) |
+| `door.screen` | Son écran tactile : `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+
+### Appels via SIP : `[sip]`
+
+| | Ce qu'elle fait |
+|---|---|
+| `Transport(local_addr, allowed_hosts=, on_dropped=)` | Le port UDP, n'écoutant que les portiers vidéo qu'il connaît ; `on_dropped` reçoit l'adresse de tout autre datagramme (un portier derrière le NAT d'un routeur) |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | Le serveur de la ligne VoIP du portier vidéo : sonne, et décroche, refuse et raccroche sur commande |
+| `await calls.start()`, `stop()` | Écoute ; raccroche et refuse tout, puis s'arrête |
+| `await calls.answer(call_id, video=)` | Décroche un appel en sonnerie (200 OK) |
+| `await calls.reject(call_id, code)` | Le refuse ; avec 486 le portier affiche « occupé » |
+| `await calls.hangup(call_id)` | Raccroche un appel décroché (BYE) |
+| `calls.current(door)` | L'appel d'un portier vidéo qui n'est pas terminé |
+| `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED` ; pourquoi il s'est terminé (`EndReason`) |
+| `call.push(frame)` | Envoie une trame G.711 de 20 ms du microphone au portier (`[rtp]`) |
+| `call.watch()` | Un spectateur de la vidéo du portier pendant l'appel, comme celui de `camera.live()` |
+| `Registrar()` | Accepte les REGISTER des portiers vidéo : `registration(host)` |
+| `SipPeerProfile.of(behaviours)` | Comment un portier vidéo veut son audio (paquets de 40 ms sur un DS-KD8003) |
+
+### Vidéo en direct : `[rtsp]`
+
+| | Ce qu'elle fait |
+|---|---|
+| `async with camera.live() as view` | Rejoint la session du flux ; `async for` donne `DecoderConfig`, puis des `VideoChunk` à partir de la dernière image clé |
+| `live(audio=True)` | Ajoute `AudioConfig` et `AudioChunk` (G.711, AAC, Opus) |
+| `hik.hub`, `LiveHub` | Les sessions d'un appareil, une session RTSP par flux, terminée 10 s après leur dernier spectateur |
+
+### Niveau 2 : `hik.device`
+
+| | Ce qu'il fait |
+|---|---|
+| `device.identity`, `capabilities`, `behaviours` | Qui il est en détail ; ce qu'il dit savoir faire (`support(Domain.PTZ)`) ; comment il se comporte là où les appareils diffèrent |
+| `device.system` | `clock()`, `holidays()`, `set_holiday()`, `protocols()`, `proxy_channels()`, `reboot()` |
+| `device.streaming` | `streams()`, `snapshot(stream, width=, height=)`, `rtsp_url()`, `sessions()` |
+| `device.events` | `sources()`, `alarm_servers()`, `set_alarm_server(AlarmServer(...))` |
+| `device.io` | `ports()`, `states()`, `switch()`, `armed()`, `arm()` |
+| `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | Un service par domaine ; None là où l'appareil n'en a pas |
+| `device.link` | Niveau 1 : `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
+| `device.report()`, `summary()` | Le rapport anonymisé ; comment il a été reconnu, pour un journal |
+
+### Erreurs
+
+Toute erreur est une `HikvisionError` :
+
+| | Quand |
+|---|---|
+| `BadCredentials` | L'appareil a refusé le compte, après un nouveau défi |
+| `LockedOut` | Il a verrouillé le compte ou notre adresse ; la bibliothèque s'arrête avant d'en arriver là |
+| `Forbidden` | Le compte n'a pas un privilège |
+| `Unreachable` | Pas de connexion, ou pas de réponse à temps |
+| `Unsupported` | Pas sur cet appareil ou ce firmware |
+| `DeviceRejected` | Il a compris et refusé (valeur invalide, occupé) ; `VerifyMismatch` quand il relit une autre valeur, `PictureRefused` pour une image d'écran |
+| `InsecureAuth` | Il demande une authentification qui exposerait le mot de passe (Basic sur HTTP en clair) |
+| `NotIsapi`, `NotADoorStation`, `NotALock` | Pas un appareil ISAPI ; pas un portier vidéo ; une porte dont la sortie ne commande aucune serrure |
+| `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Le flux n'a pas pu être ouvert ; le compte a été refusé ; plus de session vidéo disponible ; aucun codec qu'un navigateur décode |
+| `MissingExtra` | Une partie utilisée sans son extra (aussi une `ImportError`) |
+
+`CallError` (une commande pour un appel qui n'existe pas, ou pas dans cet état) et
+`TalkError` (le haut-parleur n'a pas pu s'ouvrir) viennent des appels et du talk.
+
+`python -m aiohikvision report <address>` et `live <address>` font de même depuis un terminal.
+
+## Migrer vers la bibliothèque
+
+aiohikvision vise à être la seule bibliothèque dont les projets Hikvision de Home Assistant ont besoin.
+Ces guides associent ce que chacun utilise à aiohikvision, avec le code avant et après :
+
+- [depuis pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), l'intégration `hikvision` du cœur de Home Assistant ;
+- [depuis le client ISAPI de hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md) ;
+- [pour les projets d'interphone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) de Home Assistant.
+
+## Extras
+
+Chaque partie est un extra ; l'installation par défaut n'a aucune dépendance, et une partie utilisée sans
+son extra lève `MissingExtra`, qui indique quoi installer.
+
+| Extra | Installe | Pour |
+|---|---|---|
+| `isapi` | aiohttp, yarl, defusedxml | les appareils via ISAPI : tout ce qui précède sauf les appels |
+| `rtsp` | av (PyAV) | la vidéo en direct (`camera.live()`, `LiveHub`) ; la vidéo d'un appel lue avec PyAV (`VideoSource.PYAV`) |
+| `sip` | aiosipua | les appels des portiers vidéo |
+| `rtp` | audioop-lts | RTP et G.711 : le son des appels |
+| `crypto` | cryptography | les flux de programme chiffrés des enregistrements |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
+| `all` | tout | |
+
+## Développement
+
+```sh
+uv sync
+uv run pytest --cov
+uv run mypy
+uv run ruff check . && uv run ruff format --check .
+```
+
+Les tests n'atteignent jamais un appareil : ils s'exécutent contre des doubles de ceux qui ont été mesurés
+(`tests/fakes`), avec des réponses anonymisées. Pour essayer un vrai appareil, copiez `.env.example` vers `.env`
+(git l'ignore), renseignez son adresse et son compte, et lancez `uv run pytest -m device -s` :
+ces tests ne font que lire (toute requête qui pourrait changer l'appareil échoue avant de partir), et
+affichent ce qu'ils ont mesuré. Les exemples ci-dessus lisent les mêmes variables : `set -a; . ./.env; set +a`
+les exporte vers votre shell.
+
+## Licence
+
+MIT, sauf les parties dérivées de
+[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), par yannik2480 et ses
+contributeurs, qui conservent sa
+[licence Apache 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
+et ont été modifiées pour cette bibliothèque : la couche ISAPI (`aiohikvision.isapi.wire`), l'authentification digest (`aiohikvision.auth.digest`), ce qui vient de son modèle d'appareil
+(`aiohikvision.services.settings` avec `aiohikvision.models.settings`, les parties de
+`aiohikvision.services.intercom` qui lisent les capacités et le journal d'accès,
+`aiohikvision.services` `.write`, `.health`, `.linkage`, `.crypto`, `.privacy`, les
+régions de mouvement de `.detections` et l'horloge des enregistrements de `.media`, les mouvements PTZ de
+`aiohikvision.models.media`, `aiohikvision.parsers.ids` et `.vocabulary`,
+`aiohikvision.media.program_stream`), et, dans les tests, le faux appareil ISAPI
+avec ses réponses (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) et les tests de
+`aiohikvision.isapi` et de ces services. Hikvision est une marque de son propriétaire ; ce projet n'est pas
+affilié à celui-ci.

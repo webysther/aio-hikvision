@@ -10,7 +10,6 @@
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![License](https://img.shields.io/pypi/l/aiohikvision)](https://github.com/webysther/aio-hikvision/blob/main/LICENSE)
 [![Downloads](https://static.pepy.tech/badge/aiohikvision/month)](https://pepy.tech/project/aiohikvision)
 
 </div>
@@ -27,9 +26,16 @@ Python 3.13 or newer.
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Cameras, recorders and door stations                   |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant as the indoor station of a door station |
-| [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) add-on                        | Door and indoor stations; moving onto it               |
 
-Coming from pyHik, hikvision_next or an intercom project?
+| Project | What it is | Covered |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` | 88% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant | 89% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 29% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 90% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 82% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 72% |
+
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
 

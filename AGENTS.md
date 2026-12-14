@@ -264,9 +264,10 @@ for code no input can reach, with a comment saying why.
   one before, level 3 first, down to the lower levels and the door stations. Say a
   thing once, briefly; details go to `docs/`.
 - `README.<language>.md` (zh-CN, es, pt-BR, fr, ar, ru, de, it, chosen by where
-  Hikvision sells and where Home Assistant is used) are synced with the English README
-  only when the maintainer asks; until then they may lag behind it. The line of
-  languages on top links them all.
+  Hikvision sells and where Home Assistant is used) change with the English README, in
+  the same step, section by section: a change to one is a change to all nine. Code
+  blocks, commands, links and badges stay identical to the English; `ar` sits inside
+  `<div dir="rtl">`. The line of languages on top links them all.
 - The debug log is lean: a record says something once (how a device was recognised,
   the streams when they change, a request when it starts failing and when it answers
   again); a request that works logs nothing. Keep it so: whoever sends a log should

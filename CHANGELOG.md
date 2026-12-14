@@ -4,6 +4,16 @@ All notable changes to aiohikvision. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the API.
 
+## [Unreleased]
+
+### Added
+
+- The README opens with how much aiohikvision covers of what pyHik (88%), hikvision_next
+  (89%), hikaxpro (29%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
+  (82%) and the Hikvision Doorbell add-on of Hikvision-Addons (72%) do, in every language.
+  `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
+  it still lacks, most needed first.
+
 ## [0.2.11] - 2026-12-11
 
 ### Fixed

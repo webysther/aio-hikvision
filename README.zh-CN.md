@@ -10,41 +10,68 @@
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![License](https://img.shields.io/pypi/l/aiohikvision)](https://github.com/webysther/aio-hikvision/blob/main/LICENSE)
 [![Downloads](https://static.pepy.tech/badge/aiohikvision/month)](https://pepy.tech/project/aiohikvision)
 
 </div>
 
-面向海康威视（Hikvision）设备的 asyncio 库：通过 ISAPI 访问摄像机、录像机和门口机，并处理可视对讲门口机的 SIP 通话。它有完整的类型标注，不依赖 Home Assistant，只安装你用到的部分。它的目标是成为 Home Assistant 上各个海康威视项目所需的唯一一个库；它的第一个用户是 [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station)。
-
-它接触过的每一台设备之所以能正常工作，都是因为有人发来了那台设备的报告。下一台可以是你的：下面的步骤只需五分钟。
-
-## 你的设备，一步一步来
-
-### 1. 安装
+在 asyncio 中与海康威视（Hikvision）的摄像机、录像机和门口机通信。带完整类型标注，只安装你用到的部分。
 
 ```sh
 pip install "aiohikvision[isapi]"
 ```
 
-需要 Python 3.13 或更高版本。库的每个部分都是一个 extra（可选依赖），默认安装不带任何依赖：
+需要 Python 3.13 或更高版本。
 
-| Extra | 安装内容 | 用途 |
-|---|---|---|
-| （无） | 无 | 数据模型、设备之间的差异（`behaviours`）、错误类型 |
-| `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`、`Device`、`DoorStation`：设备的 HTTP API |
-| `rtp` | audioop-lts | RTP 和 G.711：通话的双向声音 |
-| `rtsp` | av (PyAV) | 实时视频（`camera.live()`、`LiveHub`）；用 PyAV 读取的通话视频（`VideoSource.PYAV`） |
-| `sip` | `[rtp]`, aiosipua | 门口机的 SIP 通话 |
-| `crypto` | `[isapi]`, cryptography | 录像的加密节目流（program stream） |
-| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`） |
-| `all` | 全部 | |
+| 基于它的项目                                                                                         | 在 Home Assistant 中                                   |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | 摄像机、录像机和门口机                                 |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 让 Home Assistant 成为门口机的室内机                   |
+| [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) 加载项                        | 门口机和室内机；正在迁移到它                           |
 
-在没有安装对应 extra 的情况下使用某个部分，会抛出 `MissingExtra`，它会告诉你需要安装什么。
+从其他 Hikvision 项目转过来？下表给出 aiohikvision 覆盖了它多少功能；[覆盖页面](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)逐项列出，并说明还缺什么（英文）。
 
-### 2. 认识你的设备
+| 项目 | 是什么 | 覆盖率 |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 88% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机 | 89% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 29% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 90% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 82% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 72% |
 
-`aiohikvision.connect(...)` 只读取一次，而且只用 GET 请求，了解设备是谁、能做什么、行为如何。设备上的任何东西都不会被改动。
+[迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
+
+## 第一步
+
+连接设备，问问它是什么：
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.name, "·", hik.model, hik.firmware)
+
+
+asyncio.run(main())
+```
+
+```text
+Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
+```
+
+`connect` 只读取一次设备，且只用 GET：设备上不会有任何改动。之后的一切都从 `hik` 开始；所有函数都列在
+[它能做的一切](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#它能做的一切)中。
+
+## 图片和视频流
+
+设备的每个摄像头都能抓拍图片，并给出它的 RTSP 地址：
 
 ```python
 import asyncio
@@ -56,62 +83,167 @@ import aiohikvision
 
 async def main() -> None:
     async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"],
-        os.environ["DEVICE_USERNAME"],
-        os.environ["DEVICE_PASSWORD"],
-        port=int(os.environ.get("DEVICE_PORT", "80")),
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
     ) as hik:
-        print(hik.name, "·", hik.model, hik.firmware, "·", hik.kind)
-        print(hik.supports)
-        print(hik.camera, await hik.camera.stream_url(credentials=False))
-        Path("picture.jpg").write_bytes(await hik.camera.snapshot())
+        camera = hik.camera
+        Path("picture.jpg").write_bytes(await camera.snapshot())
+        print(await camera.stream_url(credentials=False))
 
 
 asyncio.run(main())
 ```
 
-在一台 DS-KD8003 门口机上，它会输出：
-
 ```text
-Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915 · door_station
-Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two_way_audio=True, intercom=True, doors=True, holidays=False, inputs=4, outputs=2)
-<Camera 1: 101, 102> rtsp://192.0.2.10:554/Streaming/Channels/101
+rtsp://192.0.2.10:554/Streaming/Channels/101
 ```
 
-用 `aiohikvision.connect(..., session=session)` 把你应用的 `aiohttp` 会话交给它。`hik.camera` 会列出设备的码流（`camera.streams`），抓拍一张图片（`snapshot()`），并给出每路码流的 RTSP 地址（`stream_url()`）。
+两者默认取主码流；`camera.snapshot(StreamKind.SUB)` 取子码流，图片更小。摄像机或门口机只有一个摄像头，即 `hik.camera`；录像机每个通道一个，即 `hik.cameras`。`await hik.channels()` 会说明每个摄像头的来源：录像机接入的摄像机（`channel.name`，以及当前的 `channel.online`），或设备自带的摄像头（`channel.local`）。
 
-## 事件与控制
+## 它支持什么
 
-`hik.events` 列出设备通知的事件并跟踪其状态。设备停止发送事件后，事件会在五秒后关闭；不支持事件的设备其 `hik.events` 为 `None`。摄像机可通过 `detections()` 查询侦测，并用 `switch()` 切换。`hik.ports` 列出报警输入和继电器输出；`io_states()` 读取状态，`set_output()` 控制输出。还可查询磁盘、重启设备、搜索和下载录像、设置图像、配置隐私遮挡及 PTZ。
+`hik.kind` 说明设备是什么，`hik.supports` 说明它能做什么：
 
-### 3. 生成设备报告
+```python
+import asyncio
+import os
 
-报告包含库从设备读取的全部内容，以及库从中得出的结论：设备的各项文档（已**匿名化**：不含账号、地址、序列号、MAC，也不含你起的名称）、设备展示的功能域（domains）以及库对每个功能域的支持方式、库采用的行为（behaviours）及其原因，还有库没能识别的内容。在终端中运行：
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.kind, hik.supports)
+        for camera in hik.cameras:
+            print(camera)
+
+
+asyncio.run(main())
+```
+
+```text
+door_station Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two_way_audio=True, intercom=True, doors=True, holidays=False, inputs=4, outputs=2)
+<Camera 1: 101, 102>
+```
+
+`Supports` 中的 `None` 表示设备没有说明。
+
+## 它的事件
+
+`hik.events` 说明设备会通知哪些事件，并在事件开启和关闭时跟踪它们：
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(", ".join(map(str, hik.events.sources)))
+        async for source, state in hik.events.watch():
+            print(source, "on" if state.active else "off")
+
+
+asyncio.run(main())
+```
+
+```text
+io 1, vmd 1, tamperdetection 1, diskfull 1, diskerror 1, nicbroken 1, ipconflict 1, …
+vmd 1 on
+vmd 1 off
+```
+
+设备停止推送的事件会在 5 秒后关闭：许多事件从不说明何时结束。集成可以把 `hik.events.run()` 作为独立任务运行，并为每个实体订阅 `hik.events.subscribe(entity.update, source)`，实体随后读取 `hik.events.state(source)`。没有事件的设备，其 `hik.events` 为 None。
+
+在某些设备上，告警流一次只服务一个客户端（流已被录像机占用的门口机会拒绝其他客户端）。这类设备也可以把事件推送到通知主机：`hik.device.events.set_alarm_server(AlarmServer(id, host, port, path))` 把它的一个槽位指向某个服务器并读回设置，服务器再把收到的每次推送交给 `hik.events.push(body, content_type)`，它会改变相同的状态并通知相同的订阅者，无论有没有告警流。
+
+## 它能切换什么
+
+摄像机会说明它运行哪些检测，并能切换它们；设备会列出它的报警输入和继电器输出：
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import Detection
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        detections = await hik.camera.detections()
+        print(", ".join(f"{detection} {'on' if on else 'off'}" for detection, on in detections.items()))
+        print(", ".join(map(str, hik.ports)))
+        # await hik.camera.switch(Detection.MOTION, on=False)
+        # await hik.set_output(hik.ports[-1], on=True)
+
+
+asyncio.run(main())
+```
+
+```text
+motion on, line_crossing off, intrusion off, region_entrance on, region_exiting off
+input 1, output 1
+```
+
+`await hik.io_states()` 说明哪些输入处于报警、哪些输出已开启，`await hik.disks()` 说明设备录像存放在哪里，`await hik.reboot()` 重启设备。摄像机还有它的录像（`recorded_days()`、`recordings(start, end)`、`download()`）、按其能力描述提供的画面设置（`image()`、`set_image()`）、隐私遮蔽，以及云台 PTZ（`presets()`、`goto()`、`move()`、`stop()`，以及微调用的 `step()`）。
+
+## 实时视频
+
+`camera.live()` 通过 RTSP 播放视频流（使用 [PyAV](https://pyav.basswood-io.com/)，即 Home Assistant 已自带的 FFmpeg），并以浏览器 [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API) 解码器接受的方式，不经解码直接交出：
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import DecoderConfig, VideoChunk
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik, hik.camera.live() as view:
+        async for item in view:
+            match item:
+                case DecoderConfig():
+                    print("decode", item.codec)
+                case VideoChunk(keyframe=True):
+                    print("key picture,", len(item.data), "bytes")
+                    break
+
+
+asyncio.run(main())
+```
+
+```text
+decode avc1.42c00a
+key picture, 639 bytes
+```
+
+把它们按到达顺序交给浏览器：`DecoderConfig` 对应 `decoder.configure({codec})`，每个 `VideoChunk` 对应一个 `EncodedVideoChunk`（`type` 为关键帧或差分帧，`timestamp` 以微秒计，`data` 为 Annex B 格式）。摄像机提供、且浏览器能解码的每种编码都能播放：H.264、H.265（在浏览器能解码的情况下：用 `VideoDecoder.isConfigSupported` 查询），以及 MJPEG，其数据块是 JPEG 图片（编码 `jpeg`）。`live(audio=True)` 加上声音：先是一个 `AudioConfig`，然后是给 `AudioDecoder` 的 `AudioChunk`（G.711、AAC 或 Opus）。
+
+同一个流的各个观看者共享一个 RTSP 会话，最后一个观看者离开 10 秒后会话结束：一台设备只能同时提供少量会话。新的观看者立即开始，从最近的关键帧画面起。
+`python -m aiohikvision live <address>` 在终端中播放一个流 10 秒，并说明它的情况：编码、第一张画面花了多久、每秒多少帧。
+
+## 出了问题怎么办
+
+生成你设备的报告，并发给我们：
 
 ```sh
-export AIOHIKVISION_PASSWORD='the password'   # or leave it out to be asked
 python -m aiohikvision report 192.0.2.10 --username admin
 ```
 
-```text
-DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)
-Domains: streaming (service), events (door_station), io (door_station), video_intercom (door_station), access_control (door_station), two_way_audio (door_station)
-  talk_packet: 40ms (rule)
-  alert_stream: multipart (default)
-  call_status: advertised (default)
-  triggers: event_triggers (default)
-Report written to aiohikvision-report-DS-KD8003-IME1-B.json: read it, then attach it to https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml
-```
+它会询问密码，打印库对该设备的理解，并写出一个文件。文件包含设备的各项回答，已**匿名化**（不含账号、地址、序列号或名称），以 `!` 标记的行是库对该设备还缺少的部分。读一读它，然后[提交设备报告](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)并附上文件：它会变成一个测试，也就是对你这个型号的支持。
 
-带 `!` 的行就是库对你的设备还缺少的东西：无法识别的值、读取失败的文档，或者还没有适用于你的型号和固件的规则。在你自己的代码中，`await hik.report()` 会返回同样的报告（`report.to_json()`）。
-
-### 4. 发送报告
-
-请先读一遍这个文件：其中不应包含任何关于你家的信息，你也可以删掉任何不想分享的内容。然后[提交一份设备报告](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)，附上该文件，并说明哪些功能正常、哪些不正常。一份报告会变成测试的 fixture、适用于你的型号和固件的规则，以及你的设备所需的服务：库对每一台设备都以同样的方式不断改进。
-
-### 5. 出现问题时
-
-库的调试日志很简短，只说重要的事，而且只说一次：
+要查看调试日志，请打开 `aiohikvision` 日志记录器：
 
 ```python
 import logging
@@ -120,22 +252,339 @@ logging.basicConfig()
 logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 ```
 
-- 设备是如何被识别的：型号和固件、设备展示的功能域及每个功能域的支持方式、非默认的行为以及设定这些行为的规则；
-- 设备的码流：首次读取时，以及发生变化时；
-- 每个失败的请求：第一次失败时，以及设备重新响应时；成功的请求不会产生任何日志。
+它会说明一次设备是如何被识别的、它的各个流，以及每个失败的请求，成功的请求则不记录。
 
-把这份日志和报告一起附到 issue 中。在 Home Assistant 中，为该集成打开**启用调试日志**（Enable debug logging）：库的日志也会随之记录。
+## 进阶
 
-## 更深入的内容
+### 三个层级
 
-库分为三个层级：`connect()` 和 `Hikvision` 回答集成最常见的问题；`Device` 及其服务提供带类型的设备能力；`IsapiLink` 和解析器则可完整访问每份 ISAPI 文档。需要更多控制时再向下使用一层。每个更高层只依赖紧邻的下一层。
+库分为三个层级，就像 [AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html) 的构造（construct）。每一层由下一层构成，用更少的代码回答更多的问题，也更不灵活；一层不够用时，就往下一层：
 
-不同型号及固件可能有不同表现。`Behaviours` 描述这些差异，`KNOWN_RULES` 为已测量的设备应用相应规则。可以将自己的规则传给 `connect(..., rules=...)`；`overrides=BehaviourPatch(...)` 的优先级高于所有规则。代码读取解析后的行为，而不是直接判断型号。
+| 层级 | 内容                                                                                                      | 向下的入口      |
+| ---- | --------------------------------------------------------------------------------------------------------- | --------------- |
+| 3    | `aiohikvision.connect()` → `Hikvision`、`Camera`、`Supports`：集成会问的那些问题                          | `hik.device`    |
+| 2    | `Device`：身份、能力、每个型号和固件的规则、每个领域一个服务（`device.streaming`）                        | `device.link`   |
+| 1    | `IsapiLink` 和解析器：一次一份完整的 ISAPI 文档                                                           |                 |
 
-门口机的 `hik.door_station` 提供门、输入、输出、设置和扬声器。SIP 通话由 `CallServer` 接收，应用可以应答、拒绝或挂断；通话中，`call.push(frame)` 发送 G.711 音频，`CallServer(on_audio=...)` 接收门口机的音频。门口机需要 40 ms 的 RTP 音频包，SIP 只应启用 G.711。详见[混合通话设计](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)、[SIP 通话音频设计](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)和[实测结果](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md)。
+```python
+import asyncio
+import os
 
-库支持设备识别、摄像机和码流、事件、侦测与 I/O、录像、图像设置、PTZ、录像机及门口机 SIP 通话，也支持实时视频：用 PyAV 读取 RTSP，并以浏览器 WebCodecs 可直接解码的数据块交付（`camera.live()`、`LiveHub`，详见[英文 README](https://github.com/webysther/aio-hikvision/blob/main/README.md#live-video)）。迁移指南：[pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)、[hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)和[对讲项目](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
+import aiohikvision
+from aiohikvision import Domain
 
-开发检查：`uv sync`、`uv run pytest --cov`、`uv run mypy`、`uv run ruff check .` 和 `uv run ruff format --check .`。测试使用 `tests/fakes` 中的设备模拟，不会连接真实设备。
 
-许可证为 MIT；从 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) 派生的 ISAPI 层、digest 认证及相关测试和模拟设备保留 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)。Hikvision 是其所有者的商标，本项目与其无关联。其他细节请参阅[英文 README](https://github.com/webysther/aio-hikvision/blob/main/README.md)。
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.supports.ptz)  # level 3: the answer
+        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
+        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
+
+
+asyncio.run(main())
+```
+
+### 设备的差异
+
+设备因型号而异，同一型号也因固件而异：DS-KD8003 除非每个 RTP 包都带 40 ms，否则播放通话声音会变慢。每个差异都是一种行为（behaviour），由型号和固件的规则（`KNOWN_RULES`，每条都注明了在哪里见到）设定。对于库还不认识的设备，可以给出你自己的规则：
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
+
+RULES = [
+    Rule(
+        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
+        BehaviourPatch(talk_packet=PacketTime.MS_40),
+    )
+]
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
+    ) as hik:
+        decision = hik.device.resolved.decisions["talk_packet"]
+        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
+
+
+asyncio.run(main())
+```
+
+```text
+40ms decided by rule
+```
+
+`overrides=BehaviourPatch(...)` 的优先级高于所有规则。
+
+## 门口机
+
+### 门和扬声器
+
+门口机有 `hik.door_station`：它能开门，说明门口机有什么，并在通话之外通过它的扬声器播放声音：
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        door = hik.door_station
+        print("Doors:", door.info.doors, "Speaker:", door.info.talk)
+        print("VoIP line:", await door.read_voip_line())  # the server it registers with
+        # await door.open_door(1)  # opens the lock of door 1
+
+
+asyncio.run(main())
+```
+
+`await door.read_overview()` 读取它网页首页显示的内容：人员、卡片、指纹和门禁日志条目，各为 `Capacity(used, total)`；有线网络是否已连接、是否已在线接入 Hik-Connect；以及与它关联的门口机和室内机，`LinkedDevices(online, offline)`。它没有回答的项为 None。
+
+`door.people` 保存它放行的人员及其卡片：可以读取、添加或修改人员（他们的门，以及何时可以开门），发放或收回卡片。姓名、卡号和密码属于个人数据：库从不记录它们，也不返回密码。`set_door_password()` 设置它 16 个公共门密码之一，这些密码可在其键盘上开锁；已设置的密码要先用 `remove_door_passwords()` 删除，门口机只在提供账号密码时才接受该操作，和它的网页的要求一样。
+
+### 它的通话，经由 SIP
+
+门口机通过 SIP 通话（`pip install "aiohikvision[sip]"`）：库是它 VoIP 线路的服务器，并应答、拒绝或挂断它的通话
+（[为什么用 SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)）：
+
+```python
+import asyncio
+import os
+
+from aiohikvision import Call, CallServer, CallState, PacketTime, Registrar, SipPeerProfile, Transport
+
+
+async def main() -> None:
+    door_ip = os.environ["DOOR_IP"]  # the address its SIP packets come from
+    transport = Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={door_ip})
+    tasks: set[asyncio.Task[object]] = set()
+
+    def changed(call: Call) -> None:
+        print(call.state.value, call.callee, call.end_reason)
+        if call.state is CallState.RINGING:
+            # Refuse it: the door shows "busy". calls.answer(call.id) would answer
+            task = asyncio.get_running_loop().create_task(calls.reject(call.id))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+
+    calls = CallServer(
+        transport,
+        advertise=os.environ["MY_IP"],  # this machine's address, as the door reaches it
+        on_change=changed,
+        registrar=Registrar(),
+        # A DS-KD8003 plays 20 ms packets slowly: SipPeerProfile.of(hik.device.behaviours) says so
+        profiles={door_ip: SipPeerProfile(PacketTime.MS_40)},
+    )
+    await calls.start()
+    try:
+        await asyncio.sleep(600)
+    finally:
+        await calls.stop()
+
+
+asyncio.run(main())
+```
+
+通话接通后，`call.push(frame)` 把你的麦克风声音发给门口机（G.711，按其配置文件规定的包长），`CallServer(on_audio=...)` 把门口机的声音交出来
+（[原因](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)）。
+`rtp_parser` 选择由谁读取它的 RTP：`RtpParser.STDLIB`（默认，标准库）或 `RtpParser.AIORTC`（aiortc 的解析器，需要 `video` extra）。它们的值是字符串，所以应用可以把这个选择作为选项提供出来。
+若要通过该通话而不是 RTSP 接收门口机的 H.264 画面，请设置 `video=VideoAnswer.RECEIVE`（每次通话），或用 `answer(call_id,
+video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接收：`video_source=VideoSource.AIORTC`（默认，`video` extra）或 `VideoSource.PYAV`（只需 PyAV，`rtsp` extra）。用 `async with call.watch() as view` 读取，它是 `LiveHub` 的一个观看者（先是 `DecoderConfig`，然后是从最近关键帧起的 `VideoChunk`，随通话结束而结束），或者用 `on_video(call, item)` 接收每一项。无法启动的视频会让通话在没有视频的情况下被应答（`call.receives_video`）。
+`scripts/door_server.py` 在终端中把库作为真实门口机的服务器运行。门口机的行为及其实测结果见
+[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md)：
+把它的 VoIP 线路指向你的服务器，并把它的 SIP 音频设为只用 G.711。
+
+## 它能做的一切
+
+每个函数，按所属对象分类。标有 *write* 的会改变设备，并读回写入的内容。
+
+### 设备：`hik`
+
+|                                                                  | 作用                                                                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `async with aiohikvision.connect(host, username, password) as hik` | 连接并读取设备一次，只用 GET；离开该代码块即关闭连接。选项：`session=`（aiohttp 会话）、`port=`、`https=`、`ssl_context=`、`trusted=`、`rules=`、`overrides=` |
+| `hik.id`, `name`, `model`, `serial`, `firmware`                  | 它是谁；`id` 稳定，可用作唯一 ID                                                                                                                             |
+| `hik.kind`                                                       | `Kind.CAMERA`、`RECORDER`、`DOOR_STATION` 或 `OTHER`                                                                                                         |
+| `hik.supports`                                                   | 它能做什么：抓拍、串流、事件、智能、PTZ、双向语音、对讲、门、节假日、输入、输出（设备没有说明的为 None）                                                      |
+| `hik.cameras`, `hik.camera`                                      | 它的摄像头，每个通道一个；`camera` 是第一个                                                                                                                  |
+| `await hik.channels()`                                           | 每个摄像头的来源：录像机接入的（`name`，当前的 `online`），或设备自带的（`local`）                                                                           |
+| `hik.events`                                                     | 它的事件（见下文）；没有事件时为 None                                                                                                                        |
+| `hik.ports`                                                      | 它的报警输入和继电器输出，也包括录像机所接摄像机的                                                                                                           |
+| `await hik.io_states()`                                          | 每个输入是否处于报警、每个输出是否开启                                                                                                                       |
+| `await hik.set_output(port, on=)`                                | 打开或关闭一个继电器输出（*write*）                                                                                                                          |
+| `await hik.disks()`                                              | 它录像所用的磁盘或 NAS：状态、容量、剩余空间                                                                                                                 |
+| `await hik.reboot()`                                             | 重启设备（*write*）：一两分钟内无法访问                                                                                                                      |
+| `hik.door_station`                                               | 当它是门口机时，它的门、设置和扬声器（见下文）                                                                                                               |
+| `await hik.report()`                                             | 它是什么、它的回答，已匿名化，用于设备报告                                                                                                                   |
+| `await hik.check()`                                              | 询问它是谁：设备宕机或拒绝该账号时抛出相应错误                                                                                                               |
+| `hik.device`                                                     | 第 2 层（见下文）                                                                                                                                            |
+
+### 摄像机：`hik.camera`
+
+|                                                          | 作用                                                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `await camera.snapshot(stream)`                          | 当前的 JPEG 图片，默认取主码流，除非指定 `StreamKind.SUB` 或某个流 id                         |
+| `await camera.stream_url(stream, credentials=)`          | 它的 RTSP 地址，使用设备报告的端口；`credentials=False` 用于写入日志                          |
+| `camera.main`, `camera.sub`                              | 它的码流，当设备列出它们时                                                                    |
+| `camera.live(stream, audio=)`                            | 给 WebCodecs 用的实时流观看者（`[rtsp]`），与其他观看者共享                                   |
+| `await camera.detections()`                              | 它运行的每种检测（`Detection.MOTION`、`LINE_CROSSING`、`INTRUSION`、`FACE`、`PIR`……），及其是否开启 |
+| `await camera.switch(detection, on=)`                    | 开启或关闭一种检测，保留它的设置（*write*）                                                   |
+| `await camera.recorded_days(year, month)`                | 某个月中有录像的日子                                                                          |
+| `await camera.recordings(start, end)`                    | 与某个时间段重叠的录像，最早的在前                                                            |
+| `camera.download(recording)`                             | 一个录像文件，一次一块（`async for`）                                                         |
+| `await camera.image()`                                   | 它画面的每项设置，含范围或可选项及当前值                                                      |
+| `await camera.set_image(setting, value)`                 | 修改画面的一项设置（*write*）                                                                 |
+| `await camera.privacy_mask()`, `set_privacy_mask(on=)`   | 它的隐私遮蔽是否开启；开启或关闭它（*write*）                                                 |
+| `await camera.presets()`, `goto(preset)`                 | 它的 PTZ 预置位；转到其中一个                                                                 |
+| `await camera.move(pan=, tilt=, zoom=)`, `stop()`        | 持续移动，直到 `stop()`，各项速度从 -100 到 100                                               |
+| `await camera.step(direction)`                           | 微调一步：`pan_left`、`tilt_up`、`zoom_in`……                                                  |
+
+### 事件：`hik.events`
+
+|                                              | 作用                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `events.sources`                             | 它通知的事件：`EventSource(type, channel)`，以及 `source.kind`（`vmd` 对应 `motion`） |
+| `async for source, state in events.watch()`  | 每个开启或关闭的事件，期间保持告警流运行                                          |
+| `await events.run()`                         | 为订阅者保持告警流打开，直到被取消                                                |
+| `events.subscribe(callback, source)`         | 某个来源（为 None 则任意来源）变化时回调；返回取消订阅的函数                      |
+| `events.state(source)`                       | 当前状态：`active`、`changed`、`count`；停止推送的事件在 5 秒后关闭               |
+| `events.push(body, content_type)`            | 接收设备推送到通知主机的通知，效果与告警流相同                                    |
+
+### 门口机：`hik.door_station`
+
+|                                                                                  | 作用                                                                                                           |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `door.info`                                                                      | 它有什么：`doors`、`locks`、`door_name(door)`、`inputs`、`outputs`、`call_buttons`、`sub_modules`、`talk`      |
+| `await door.open_door(door)`                                                     | 开门：给门锁一个脉冲（*write*）；它的输出不驱动任何锁时抛出 `NotALock`                                         |
+| `await door.hold_door_open(door, held=)`                                         | 让门保持常开，或恢复正常（*write*）                                                                            |
+| `await door.read_door_modes()`                                                   | 每个门是跟随其锁还是处于常开                                                                                   |
+| `await door.call_status()`                                                       | 空闲、振铃或通话中                                                                                             |
+| `await door.talk(on_end)`                                                        | 在通话之外打开它的扬声器（ISAPI 双向语音）：`send()`、`play()`、`close()`                                      |
+| `await door.read_settings()`, `read_setting_values(settings)`                    | 它提供的设置（音量、开门时间和名称、画面、语音提示、码流、屏幕……）及其值                                       |
+| `await door.write_setting(setting, value)`                                       | 修改其中一项（*write*）                                                                                        |
+| `await door.read_inputs()`, `read_outputs()`                                     | 它的输入读到什么，以及它的输出驱动什么                                                                         |
+| `await door.read_access_events()`                                                | 自上次读取以来它的门禁日志所记录的：门是怎么打开的、它的报警                                                   |
+| `await door.read_overview()`                                                     | 它网页的首页：人员、卡片、指纹、日志条目（`Capacity`）、网络、关联设备                                         |
+| `door.people`                                                                    | 它放行的人员及其卡片：`persons()`、`person(no)`、`cards()`、`card(no)`                                         |
+| `door.people.set_person(no, name, doors=, validity=)`, `remove_person(no)`       | 添加或修改人员，删除人员及其卡片（*write*）                                                                    |
+| `door.people.add_card(no, card)`, `remove_card(card)`, `remove_cards(no)`        | 一个人员的卡片（*write*）                                                                                      |
+| `await door.read_door_passwords()`                                               | 它的哪些门密码已设置（绝不返回密码内容）                                                                       |
+| `await door.set_door_password(name, code, lock=, alias=)`, `remove_door_passwords(*names)` | 设置一个尚未设置的公共门密码，删除若干密码（*write*）                                                |
+| `await door.read_caller()`                                                       | 通话的设备：楼栋、单元、楼层、区域、编号、类型                                                                 |
+| `await door.read_clock()`                                                        | 它所保持的时间                                                                                                 |
+| `await door.read_health()`                                                       | 它的 CPU，以及有多少客户端正在从它取流                                                                         |
+| `await door.read_voip_line(line)`, `point_voip_line(server, port)`               | 它的 VoIP 线路注册到的 SIP 服务器；把它指向你的服务器（*write*）                                               |
+| `await door.read_voip_first()`, `ring_voip_first()`                              | VoIP 线路是否最先振铃；让它最先振铃（*write*）                                                                 |
+| `await door.read_p2p()`                                                          | 它的 VoIP 线路是用 P2P 呼叫而不是注册                                                                          |
+| `await door.read_ringback()`, `read_ringback_limits()`                           | 访客在振铃期间听到的提示音，以及它可以是什么                                                                   |
+| `await door.set_ringback(name, wav)`, `remove_ringback()`                        | 导入一个 WAV 作为该提示音，或删除它（*write*）                                                                 |
+| `door.screen`                                                                    | 它的触摸屏：`pictures()`、`add_picture()`、`remove_picture()`、`program()`、`show()`、`text()`、`set_text()`、`limits()` |
+
+### 经由 SIP 的通话：`[sip]`
+
+|                                                                    | 作用                                                                                                              |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `Transport(local_addr, allowed_hosts=, on_dropped=)`               | UDP 端口，只接收它认识的门口机；`on_dropped` 得到其他每个数据报的地址（位于路由器 NAT 之后的门口机）               |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | 门口机 VoIP 线路的服务器：振铃，并按命令应答、拒绝和挂断                                                   |
+| `await calls.start()`, `stop()`                                    | 开始监听；挂断并拒绝一切，然后停止                                                                                |
+| `await calls.answer(call_id, video=)`                              | 应答一个正在振铃的通话（200 OK）                                                                                  |
+| `await calls.reject(call_id, code)`                                | 拒绝它；用 486 时门口机显示“忙线”                                                                                 |
+| `await calls.hangup(call_id)`                                      | 挂断一个已应答的通话（BYE）                                                                                       |
+| `calls.current(door)`                                              | 某个门口机尚未结束的通话                                                                                          |
+| `call.state`, `end_reason`                                         | `CallState.RINGING`、`ANSWERED`、`ENDED`；结束的原因（`EndReason`）                                               |
+| `call.push(frame)`                                                 | 把麦克风的一帧 20 ms G.711 发给门口机（`[rtp]`）                                                                  |
+| `call.watch()`                                                     | 通话中门口机视频的观看者，与 `camera.live()` 的一样                                                               |
+| `Registrar()`                                                      | 接受门口机的 REGISTER：`registration(host)`                                                                       |
+| `SipPeerProfile.of(behaviours)`                                    | 门口机想要的音频方式（DS-KD8003 上为 40 ms 包）                                                                   |
+
+### 实时视频：`[rtsp]`
+
+|                                       | 作用                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| `async with camera.live() as view`    | 加入该流的会话；`async for` 先给出 `DecoderConfig`，再给出从最近关键帧起的 `VideoChunk` |
+| `live(audio=True)`                    | 加上 `AudioConfig` 和 `AudioChunk`（G.711、AAC、Opus）                            |
+| `hik.hub`, `LiveHub`                  | 设备的各个会话，每个流一个 RTSP 会话，在最后一个观看者离开 10 秒后结束            |
+
+### 第 2 层：`hik.device`
+
+|                                                                              | 作用                                                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `device.identity`, `capabilities`, `behaviours`                              | 完整的身份；它自称能做什么（`support(Domain.PTZ)`）；在设备各异之处它的行为              |
+| `device.system`                                                              | `clock()`、`holidays()`、`set_holiday()`、`protocols()`、`proxy_channels()`、`reboot()`  |
+| `device.streaming`                                                           | `streams()`、`snapshot(stream, width=, height=)`、`rtsp_url()`、`sessions()`             |
+| `device.events`                                                              | `sources()`、`alarm_servers()`、`set_alarm_server(AlarmServer(...))`                     |
+| `device.io`                                                                  | `ports()`、`states()`、`switch()`、`armed()`、`arm()`                                    |
+| `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | 每个领域一个服务；设备没有的为 None                                               |
+| `device.link`                                                                | 第 1 层：`read_xml()`、`read_json()`、`read_text()`、`read_bytes()`、`write_xml()`、`call()` |
+| `device.report()`, `summary()`                                               | 匿名化的报告；它是如何被识别的，用于日志                                                 |
+
+### 错误
+
+每个错误都是 `HikvisionError`：
+
+|                                                                           | 何时                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `BadCredentials`                                                          | 设备在重新质询后仍拒绝该账号                                                               |
+| `LockedOut`                                                               | 它锁定了账号或我们的地址；库会在到达那一步之前停下                                         |
+| `Forbidden`                                                               | 账号缺少某项权限                                                                           |
+| `Unreachable`                                                             | 无法连接，或在规定时间内没有应答                                                           |
+| `Unsupported`                                                             | 此设备或固件上没有                                                                         |
+| `DeviceRejected`                                                          | 它理解了但拒绝（值错误、设备忙）；读回的是另一个值时为 `VerifyMismatch`，屏幕图片被拒绝时为 `PictureRefused` |
+| `InsecureAuth`                                                            | 它要求一种会暴露密码的认证（明文 HTTP 上的 Basic）                                         |
+| `NotIsapi`, `NotADoorStation`, `NotALock`                                 | 不是 ISAPI 设备；不是门口机；输出不驱动任何锁的门                                          |
+| `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec`    | 无法打开流；账号被拒绝；没有剩余的视频会话；没有浏览器能解码的编码                         |
+| `MissingExtra`                                                            | 使用了某个部分却没有安装它的 extra（同时也是 `ImportError`）                               |
+
+`CallError`（对不存在或状态不符的通话发出的命令）和 `TalkError`（扬声器无法打开）来自通话和对讲。
+
+`python -m aiohikvision report <address>` 和 `live <address>` 在终端中做同样的事。
+
+## 迁移到它
+
+aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需的唯一一个库。
+这些指南把每个项目所用的功能对应到 aiohikvision，并给出前后的代码：
+
+- [从 pyHik 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)，即 Home Assistant 核心的 `hikvision` 集成；
+- [从 hikvision_next 的 ISAPI 客户端迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)；
+- Home Assistant 的[对讲项目指南](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
+
+## Extras
+
+每个部分都是一个 extra；默认安装不带任何依赖，在没有安装对应 extra 的情况下使用某个部分会抛出 `MissingExtra`，它会告诉你需要安装什么。
+
+| Extra    | 安装内容                    | 用途                                                                                                                                      |
+| -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `isapi`  | aiohttp, yarl, defusedxml   | 通过 ISAPI 访问设备：除通话之外的上述一切                                                                                                 |
+| `rtsp`   | av (PyAV)                   | 实时视频（`camera.live()`、`LiveHub`）；用 PyAV 读取的通话视频（`VideoSource.PYAV`）                                                      |
+| `sip`    | aiosipua                    | 门口机的通话                                                                                                                              |
+| `rtp`    | audioop-lts                 | RTP 和 G.711：通话的声音                                                                                                                  |
+| `crypto` | cryptography                | 录像的加密节目流                                                                                                                          |
+| `video`  | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
+| `all`    | 全部                        |                                                                                                                                           |
+
+## 开发
+
+```sh
+uv sync
+uv run pytest --cov
+uv run mypy
+uv run ruff check . && uv run ruff format --check .
+```
+
+测试从不接触真实设备：它们针对实测设备的替身（`tests/fakes`）运行，回答均已匿名化。要试用真实设备，把 `.env.example` 复制为 `.env`（git 会忽略它），填入设备的地址和账号，然后运行 `uv run pytest -m device -s`：这些测试只读取（任何可能改变设备的请求都会在发出之前失败），并打印它们测得的结果。上面的示例读取相同的变量：`set -a; . ./.env; set +a` 会把它们导出到你的 shell。
+
+## 许可证
+
+MIT，但源自
+[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)（作者 yannik2480 及其贡献者）的部分除外，这些部分保留其
+[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)，并为本库做了修改：ISAPI 层（`aiohikvision.isapi.wire`）、摘要认证（`aiohikvision.auth.digest`）、来自它设备模型的内容（`aiohikvision.services.settings` 及 `aiohikvision.models.settings`，`aiohikvision.services.intercom` 中读取能力和门禁日志的部分，`aiohikvision.services` 的 `.write`、`.health`、`.linkage`、`.crypto`、`.privacy`，`.detections` 的移动侦测区域和 `.media` 的录像时钟，`aiohikvision.models.media` 的 PTZ 移动，`aiohikvision.parsers.ids` 和 `.vocabulary`，`aiohikvision.media.program_stream`），以及在测试中，伪造的 ISAPI 设备及其回答（`tests/fakes/isapi.py`、`tests/fakes/fixtures`）和 `aiohikvision.isapi` 及这些服务的测试。Hikvision 是其所有者的商标；本项目与其没有关联。

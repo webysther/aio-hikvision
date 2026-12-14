@@ -10,50 +10,72 @@
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![License](https://img.shields.io/pypi/l/aiohikvision)](https://github.com/webysther/aio-hikvision/blob/main/LICENSE)
 [![Downloads](https://static.pepy.tech/badge/aiohikvision/month)](https://pepy.tech/project/aiohikvision)
 
 </div>
 
-Asyncio-библиотека для устройств Hikvision: камер, видеорегистраторов и вызывных
-панелей через ISAPI, а также SIP-вызовов вызывных панелей видеодомофонов. Она
-полностью типизирована, не зависит от Home Assistant и устанавливает только те части,
-которыми вы пользуетесь. Её цель — стать единственной библиотекой, которая нужна
-проектам Hikvision для Home Assistant; её первый пользователь —
-[Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station).
-
-Каждое устройство, с которым она уже встречалась, работает благодаря тому, что кто-то
-прислал его отчёт. Следующим может стать ваше: шаги ниже займут пять минут.
-
-## Ваше устройство, шаг за шагом
-
-### 1. Установка
+Работа с камерами, регистраторами и вызывными панелями Hikvision из asyncio. С типизацией и только теми частями, которые вы устанавливаете.
 
 ```sh
 pip install "aiohikvision[isapi]"
 ```
 
-Нужен Python 3.13 или новее. Каждая часть библиотеки — это extra (необязательная
-зависимость), а установка по умолчанию не тянет никаких зависимостей:
+Python 3.13 или новее.
 
-| Extra | Устанавливает | Для чего |
-|---|---|---|
-| (нет) | ничего | модели данных, различия между устройствами (`behaviours`), ошибки |
-| `isapi` | aiohttp, yarl, defusedxml | `HikvisionClient`, `Device`, `DoorStation`: HTTP API устройств |
-| `rtp` | audioop-lts | RTP и G.711: звук вызовов в обе стороны |
-| `rtsp` | av (PyAV) | видео в реальном времени (`camera.live()`, `LiveHub`); видео вызова, читаемое через PyAV (`VideoSource.PYAV`) |
-| `sip` | `[rtp]`, aiosipua | SIP-вызовы вызывных панелей |
-| `crypto` | `[isapi]`, cryptography | зашифрованные программные потоки (program stream) записей |
-| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
-| `all` | всё | |
+| Что на ней построено                                                                                 | В Home Assistant                                              |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Камеры, регистраторы и вызывные панели                        |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant как абонентская панель вызывной панели         |
+| Дополнение [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons)                    | Вызывные и абонентские панели; переходит на неё               |
 
-Часть, используемая без своего extra, выбрасывает `MissingExtra`, где сказано, что
-нужно установить.
+Переходите с другого проекта для Hikvision? Таблица показывает, какую долю его
+возможностей покрывает aiohikvision; [страница покрытия](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) расписывает это по
+функциям и называет, чего ещё нет (на английском).
 
-### 2. Знакомство с устройством
+| Проект | Что это | Покрыто |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции `hikvision` из ядра Home Assistant | 88 % |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant | 89 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 29 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 90 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 82 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 72 % |
 
-`aiohikvision.connect(...)` один раз и только GET-запросами считывает, что
-это за устройство, что оно умеет и как себя ведёт. На устройстве ничего не меняется.
+[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
+что вы используете, с aiohikvision, с кодом до и после.
+
+## Первые шаги
+
+Подключитесь и спросите устройство, что оно такое:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.name, "·", hik.model, hik.firmware)
+
+
+asyncio.run(main())
+```
+
+```text
+Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
+```
+
+`connect` один раз читает устройство, только запросами GET: на нём ничего не меняется.
+Всё дальнейшее начинается с `hik`; каждая функция перечислена в
+[Everything it does](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#всё-что-оно-умеет).
+
+## Снимок и поток
+
+Каждая камера устройства делает снимок и выдаёт свой RTSP-адрес:
 
 ```python
 import asyncio
@@ -65,77 +87,205 @@ import aiohikvision
 
 async def main() -> None:
     async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"],
-        os.environ["DEVICE_USERNAME"],
-        os.environ["DEVICE_PASSWORD"],
-        port=int(os.environ.get("DEVICE_PORT", "80")),
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
     ) as hik:
-        print(hik.name, "·", hik.model, hik.firmware, "·", hik.kind)
-        print(hik.supports)
-        print(hik.camera, await hik.camera.stream_url(credentials=False))
-        Path("picture.jpg").write_bytes(await hik.camera.snapshot())
+        camera = hik.camera
+        Path("picture.jpg").write_bytes(await camera.snapshot())
+        print(await camera.stream_url(credentials=False))
 
 
 asyncio.run(main())
 ```
 
-На вызывной панели DS-KD8003 скрипт выводит:
-
 ```text
-Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915 · door_station
-Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two_way_audio=True, intercom=True, doors=True, holidays=False, inputs=4, outputs=2)
-<Camera 1: 101, 102> rtsp://192.0.2.10:554/Streaming/Channels/101
+rtsp://192.0.2.10:554/Streaming/Channels/101
 ```
 
-Чтобы использовать `aiohttp`-сессию вашего приложения, передайте её в
-`aiohikvision.connect(..., session=session)`. `hik.camera` перечисляет потоки устройства
-(`camera.streams`), делает снимок (`snapshot()`) и выдаёт RTSP-адрес
-каждого потока (`stream_url()`).
+Оба берут основной поток; `camera.snapshot(StreamKind.SUB)` берёт дополнительный поток,
+снимок меньшего размера. У камеры или вызывной панели одна камера, `hik.camera`; у
+регистратора по одной на канал, `hik.cameras`. `await hik.channels()` говорит, откуда
+берётся каждая: камера, до которой дотягивается регистратор (`channel.name`, а
+`channel.online` сейчас), или собственная камера устройства (`channel.local`).
 
-## События и управление
+## Что оно поддерживает
 
-`hik.events` показывает события устройства и отслеживает их состояния. Если событие перестаёт поступать, оно выключается через пять секунд; если устройство не поддерживает события, `hik.events` равен `None`. Для камеры можно просматривать и переключать детекторы через `detections()` и `switch()`. `hik.ports` перечисляет входы и выходы; `io_states()` читает их состояния, а `set_output()` управляет выходом. Также доступны диски, перезагрузка, записи, настройки изображения, маска приватности и PTZ.
+`hik.kind` говорит, чем является устройство, а `hik.supports` что оно умеет:
 
-### 3. Создание отчёта
+```python
+import asyncio
+import os
 
-Отчёт — это всё, что библиотека считывает с устройства, и выводы, которые она из этого
-делает: его документы в **анонимизированном** виде (без учётной записи, адресов,
-серийного номера, MAC и заданных вами имён), домены, которые оно показывает, и то, как
-библиотека покрывает каждый из них, особенности поведения (behaviours), которые она
-применяет, и почему, а также то, что она не распознала. Из терминала:
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.kind, hik.supports)
+        for camera in hik.cameras:
+            print(camera)
+
+
+asyncio.run(main())
+```
+
+```text
+door_station Supports(snapshot=True, streaming=True, events=True, smart=False, ptz=False, two_way_audio=True, intercom=True, doors=True, holidays=False, inputs=4, outputs=2)
+<Camera 1: 101, 102>
+```
+
+`None` в `Supports` означает, что устройство этого не сообщило.
+
+## Его события
+
+`hik.events` говорит, о каких событиях уведомляет устройство, и следит за ними, пока они
+включаются и выключаются:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(", ".join(map(str, hik.events.sources)))
+        async for source, state in hik.events.watch():
+            print(source, "on" if state.active else "off")
+
+
+asyncio.run(main())
+```
+
+```text
+io 1, vmd 1, tamperdetection 1, diskfull 1, diskerror 1, nicbroken 1, ipconflict 1, …
+vmd 1 on
+vmd 1 off
+```
+
+Событие, которое устройство перестаёт присылать, выключается через 5 секунд: многие
+вообще не сообщают, когда заканчиваются. Интеграция запускает `hik.events.run()` отдельной
+задачей и подписывает каждую сущность, `hik.events.subscribe(entity.update, source)`,
+которая затем читает `hik.events.state(source)`. У устройства без событий `hik.events`
+равно None.
+
+На некоторых устройствах поток тревог обслуживает одного клиента за раз (вызывная панель,
+поток которой занят регистратором, отказывает остальным). Такое устройство может также
+отправлять свои события на хост уведомлений:
+`hik.device.events.set_alarm_server(AlarmServer(id, host, port, path))` направляет один из
+его слотов на сервер и считывает его обратно, а сервер передаёт каждое сообщение в
+`hik.events.push(body, content_type)`, который меняет те же состояния и уведомляет тех же
+подписчиков, с потоком или без него.
+
+## Что оно переключает
+
+Камера сообщает, какие детекции она выполняет, и переключает их; устройство перечисляет
+свои тревожные входы и релейные выходы:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import Detection
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        detections = await hik.camera.detections()
+        print(", ".join(f"{detection} {'on' if on else 'off'}" for detection, on in detections.items()))
+        print(", ".join(map(str, hik.ports)))
+        # await hik.camera.switch(Detection.MOTION, on=False)
+        # await hik.set_output(hik.ports[-1], on=True)
+
+
+asyncio.run(main())
+```
+
+```text
+motion on, line_crossing off, intrusion off, region_entrance on, region_exiting off
+input 1, output 1
+```
+
+`await hik.io_states()` говорит, какие входы в тревоге и какие выходы включены,
+`await hik.disks()` на что устройство записывает, а `await hik.reboot()` перезапускает его.
+У камеры есть также записи (`recorded_days()`, `recordings(start, end)`,
+`download()`), настройки изображения в том виде, как их описывают её возможности
+(`image()`, `set_image()`), маска приватности и PTZ (`presets()`, `goto()`, `move()`,
+`stop()`, а `step()` чтобы слегка подвинуть).
+
+## Видео в реальном времени
+
+`camera.live()` воспроизводит поток по RTSP (с помощью [PyAV](https://pyav.basswood-io.com/),
+того FFmpeg, который Home Assistant уже поставляет) и передаёт его дальше недекодированным,
+в том виде, в каком его принимают декодеры
+[WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API) браузера:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import DecoderConfig, VideoChunk
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik, hik.camera.live() as view:
+        async for item in view:
+            match item:
+                case DecoderConfig():
+                    print("decode", item.codec)
+                case VideoChunk(keyframe=True):
+                    print("key picture,", len(item.data), "bytes")
+                    break
+
+
+asyncio.run(main())
+```
+
+```text
+decode avc1.42c00a
+key picture, 639 bytes
+```
+
+Передавайте их браузеру по мере поступления: `DecoderConfig` это
+`decoder.configure({codec})`, а каждый `VideoChunk` это `EncodedVideoChunk` (`type`
+ключевой или разностный, `timestamp` в микросекундах, `data` в Annex B). Воспроизводится
+любой кодек камеры, который декодирует браузер: H.264, H.265 (там, где браузер его
+декодирует: спросите `VideoDecoder.isConfigSupported`) и MJPEG, чьи фрагменты это
+JPEG-картинки (кодек `jpeg`). `live(audio=True)` добавляет звук: `AudioConfig`, затем
+`AudioChunk` для `AudioDecoder` (G.711, AAC или Opus).
+
+Зрители потока делят одну RTSP-сессию, которая заканчивается через 10 секунд после ухода
+последнего: устройство обслуживает лишь несколько. Новый зритель начинает сразу, с
+последней ключевой картинки.
+`python -m aiohikvision live <address>` воспроизводит поток 10 секунд из терминала и
+сообщает, как он пришёл: его кодек, сколько ждали первую картинку, число картинок в секунду.
+
+## Когда что-то не работает
+
+Составьте отчёт о вашем устройстве и пришлите его нам:
 
 ```sh
-export AIOHIKVISION_PASSWORD='the password'   # or leave it out to be asked
 python -m aiohikvision report 192.0.2.10 --username admin
 ```
 
-```text
-DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)
-Domains: streaming (service), events (door_station), io (door_station), video_intercom (door_station), access_control (door_station), two_way_audio (door_station)
-  talk_packet: 40ms (rule)
-  alert_stream: multipart (default)
-  call_status: advertised (default)
-  triggers: event_triggers (default)
-Report written to aiohikvision-report-DS-KD8003-IME1-B.json: read it, then attach it to https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml
-```
+Он спрашивает пароль, выводит, что библиотека понимает про устройство, и записывает
+файл. В файле ответы устройства, **анонимизированные** (без учётной записи, адреса,
+серийного номера и имён), а строки, помеченные `!`, это то, чего библиотеке для него не
+хватает. Прочитайте его,
+затем [откройте отчёт об устройстве](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
+и приложите файл: он станет тестом и поддержкой вашей модели.
 
-Строки с `!` — это то, чего библиотеке не хватает для вашего устройства: значения,
-которые она не распознаёт, документы, которые не удалось получить, или отсутствие
-правила для вашей модели и прошивки. В вашем собственном коде `await hik.report()`
-возвращает тот же отчёт (`report.to_json()`).
-
-### 4. Отправка
-
-Сначала прочитайте файл: в нём не должно быть ничего о вашем доме, и вы можете удалить
-всё, чем предпочли бы не делиться. Затем
-[создайте отчёт об устройстве](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml),
-прикрепите к нему файл и напишите, что работает, а что нет. Отчёт превращается в
-фикстуру для тестов, в правило для вашей модели и прошивки и в сервисы, которые нужны
-вашему устройству: так библиотека одинаково улучшается для каждого устройства.
-
-### 5. Если что-то пошло не так
-
-Отладочный журнал библиотеки краток и сообщает только важное, причём один раз:
+Чтобы получить журнал отладки, включите логгер `aiohikvision`:
 
 ```python
 import logging
@@ -144,27 +294,392 @@ logging.basicConfig()
 logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 ```
 
-- как было распознано устройство: его модель и прошивка, домены, которые оно
-  показывает, и то, как покрыт каждый из них, особенности поведения, отличные от
-  значений по умолчанию, и правило, которое их задало;
-- его потоки — при первом чтении и при изменении;
-- каждый неудачный запрос — в первый раз и когда устройство снова начинает отвечать;
-  для успешных запросов строк нет.
+Он один раз сообщает, как устройство было распознано, его потоки и каждый запрос,
+который не удался, и ничего о запросах, которые прошли.
 
-Приложите этот журнал к issue вместе с отчётом. В Home Assistant выберите для
-интеграции **Начать отладку** (Enable debug logging): журнал библиотеки включится
-вместе с ней.
+## Углубляемся
 
-## Подробнее
+### Три уровня
 
-У библиотеки три уровня: `connect()` и `Hikvision` отвечают на обычные вопросы интеграции; `Device` и его сервисы предоставляют типизированные возможности по доменам; `IsapiLink` и парсеры дают полный доступ к каждому документу ISAPI. Переходите на уровень ниже, когда требуется больше контроля. Каждый верхний уровень использует только непосредственно нижний.
+Библиотека построена на трёх уровнях, как конструкции
+[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html). Каждый уровень состоит
+из нижнего, отвечает на больше вопросов меньшим кодом и менее гибок; когда одного
+уровня не хватает, спускайтесь вниз:
 
-Модели и версии прошивки могут вести себя по-разному. `Behaviours` описывает различия, а `KNOWN_RULES` применяет правила, измеренные для устройств. Собственные правила передаются через `connect(..., rules=...)`; `overrides=BehaviourPatch(...)` имеет приоритет над всеми правилами. Код использует итоговое поведение, а не проверяет модель напрямую.
+| Уровень | Что | Путь вниз |
+|---|---|---|
+| 3 | `aiohikvision.connect()` → `Hikvision`, `Camera`, `Supports`: вопросы, которые задаёт интеграция | `hik.device` |
+| 2 | `Device`: идентичность, возможности, правила каждой модели и прошивки, по одному сервису на домен (`device.streaming`) | `device.link` |
+| 1 | `IsapiLink` и парсеры: по одному документу ISAPI, целиком | |
 
-`hik.door_station` предоставляет двери, входы, выходы, настройки и динамик. `CallServer` принимает SIP-вызовы, чтобы приложение могло ответить, отклонить или завершить вызов. Во время звонка `call.push(frame)` отправляет звук G.711, а `CallServer(on_audio=...)` получает звук вызывной панели. Нужны RTP-пакеты длительностью 40 мс и только кодек G.711 для SIP. Подробнее: решения о [гибридном вызове](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md), [звуке панели через SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md) и [результаты измерений](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md).
+```python
+import asyncio
+import os
 
-Библиотека поддерживает идентификацию устройства и его возможности, камеры и потоки, события, детекторы и ввод-вывод, записи, настройки изображения, PTZ, видеорегистраторы и SIP-вызовы вызывных панелей. Видео в реальном времени тоже поддерживается: RTSP читается через PyAV и передаётся фрагментами, готовыми для WebCodecs в браузере (`camera.live()`, `LiveHub`; подробнее — в [README на английском](https://github.com/webysther/aio-hikvision/blob/main/README.md#live-video)). Руководства по миграции: [pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), [hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md) и [проекты домофонов](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md).
+import aiohikvision
+from aiohikvision import Domain
 
-Разработка: `uv sync`, `uv run pytest --cov`, `uv run mypy`, `uv run ruff check .` и `uv run ruff format --check .`. Тесты используют копии устройств из `tests/fakes` и не обращаются к реальным устройствам.
 
-Лицензия MIT, кроме частей, производных от [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), которые сохраняют [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE): слой ISAPI, digest-аутентификация, связанные тесты и симуляторы. Hikvision — торговая марка её владельца; проект не связан с ним. Подробнее — в [README на английском](https://github.com/webysther/aio-hikvision/blob/main/README.md).
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.supports.ptz)  # level 3: the answer
+        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
+        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
+
+
+asyncio.run(main())
+```
+
+### Чем различаются устройства
+
+Устройства различаются по модели и по прошивке одной и той же модели: DS-KD8003
+воспроизводит звук вызова замедленно, если каждый RTP-пакет не несёт 40 мс. Каждое
+различие это поведение, заданное правилами модели и прошивки (`KNOWN_RULES`, у каждого
+указано, где оно встретилось). Для устройства, которого библиотека ещё не знает,
+задайте свои правила:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
+
+RULES = [
+    Rule(
+        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
+        BehaviourPatch(talk_packet=PacketTime.MS_40),
+    )
+]
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
+    ) as hik:
+        decision = hik.device.resolved.decisions["talk_packet"]
+        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
+
+
+asyncio.run(main())
+```
+
+```text
+40ms decided by rule
+```
+
+`overrides=BehaviourPatch(...)` главнее любого правила.
+
+## Вызывные панели
+
+### Двери и динамик
+
+У вызывной панели есть `hik.door_station`: он открывает двери, сообщает, что есть у
+панели, и воспроизводит звук через её динамик вне вызова:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        door = hik.door_station
+        print("Doors:", door.info.doors, "Speaker:", door.info.talk)
+        print("VoIP line:", await door.read_voip_line())  # the server it registers with
+        # await door.open_door(1)  # opens the lock of door 1
+
+
+asyncio.run(main())
+```
+
+`await door.read_overview()` читает то, что показывает главная страница её веб-интерфейса:
+её персон, карты, отпечатки пальцев и записи журнала доступа, каждое как
+`Capacity(used, total)`; подключена ли её проводная сеть и в сети ли она в Hik-Connect; а
+также связанные с ней вызывные и абонентские панели, `LinkedDevices(online, offline)`.
+То, на что она не отвечает, равно None.
+
+`door.people` хранит персон, которых она пропускает, и их карты: читайте их, добавляйте
+или меняйте персону (её двери и когда она может их открывать), выдавайте или забирайте
+карту. Имена, номера карт и пароли это персональные данные: библиотека никогда не
+записывает их в журнал и не возвращает пароль. `set_door_password()` задаёт один из её 16
+общих паролей дверей, которые открывают замок с её клавиатуры; уже заданный пароль
+сначала удаляется через `remove_door_passwords()`, которую вызывная панель принимает
+только с паролем учётной записи, как этого требует её веб-страница.
+
+### Её вызовы по SIP
+
+Вызывная панель звонит по SIP (`pip install "aiohikvision[sip]"`): библиотека это
+сервер её VoIP-линии и отвечает на вызовы, отклоняет их или завершает
+([почему SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)):
+
+```python
+import asyncio
+import os
+
+from aiohikvision import Call, CallServer, CallState, PacketTime, Registrar, SipPeerProfile, Transport
+
+
+async def main() -> None:
+    door_ip = os.environ["DOOR_IP"]  # the address its SIP packets come from
+    transport = Transport(local_addr=("0.0.0.0", 5060), allowed_hosts={door_ip})
+    tasks: set[asyncio.Task[object]] = set()
+
+    def changed(call: Call) -> None:
+        print(call.state.value, call.callee, call.end_reason)
+        if call.state is CallState.RINGING:
+            # Refuse it: the door shows "busy". calls.answer(call.id) would answer
+            task = asyncio.get_running_loop().create_task(calls.reject(call.id))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+
+    calls = CallServer(
+        transport,
+        advertise=os.environ["MY_IP"],  # this machine's address, as the door reaches it
+        on_change=changed,
+        registrar=Registrar(),
+        # A DS-KD8003 plays 20 ms packets slowly: SipPeerProfile.of(hik.device.behaviours) says so
+        profiles={door_ip: SipPeerProfile(PacketTime.MS_40)},
+    )
+    await calls.start()
+    try:
+        await asyncio.sleep(600)
+    finally:
+        await calls.stop()
+
+
+asyncio.run(main())
+```
+
+Во время отвеченного вызова `call.push(frame)` отправляет ваш микрофон на панель (G.711, в
+пакетах её профиля), а `CallServer(on_audio=...)` передаёт дальше звук панели
+([почему](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+`rtp_parser` выбирает, чем читать её RTP: `RtpParser.STDLIB` (по умолчанию, стандартная
+библиотека) или `RtpParser.AIORTC` (парсер aiortc, с extra `video`). Их значения это
+строки, так что приложение может предложить выбор как опцию.
+Чтобы получать H.264-картинку панели по этому вызову вместо RTSP, задайте
+`video=VideoAnswer.RECEIVE` (каждый вызов) или отвечайте через `answer(call_id,
+video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем её принимать:
+`video_source=VideoSource.AIORTC` (по умолчанию, extra `video`) или `VideoSource.PYAV`
+(только PyAV, extra `rtsp`). Читайте её через `async with call.watch() as view`, как
+зритель `LiveHub` (`DecoderConfig`, затем `VideoChunk` с последней ключевой картинки, с
+завершением вместе с вызовом), или забирайте каждый элемент через `on_video(call, item)`.
+Видео, которое не удалось запустить, оставляет вызов отвеченным без него
+(`call.receives_video`).
+`scripts/door_server.py` запускает библиотеку как сервер настоящей вызывной панели, из
+терминала. Что делает вызывная панель, по измерениям, описано в
+[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
+направьте её VoIP-линию на ваш сервер и задайте для её SIP-звука только G.711.
+
+## Всё, что оно умеет
+
+Каждая функция, по тому, к чему она относится. Помеченные *write* меняют устройство и
+считывают записанное обратно.
+
+### Устройство: `hik`
+
+| | Что делает |
+|---|---|
+| `async with aiohikvision.connect(host, username, password) as hik` | Подключается и один раз читает устройство, только GET; выход из блока закрывает его. Параметры: `session=` (сессия aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `rules=`, `overrides=` |
+| `hik.id`, `name`, `model`, `serial`, `firmware` | Кто это; `id` стабилен, для уникальных ID |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` или `OTHER` |
+| `hik.supports` | Что оно умеет: снимок, потоковая передача, события, умные функции, PTZ, двусторонний звук, домофон, двери, праздники, входы, выходы (None там, где оно не сообщает) |
+| `hik.cameras`, `hik.camera` | Его камеры, по одной на канал; `camera` первая |
+| `await hik.channels()` | Откуда берётся каждая камера: у регистратора (`name`, `online` сейчас) или собственная (`local`) |
+| `hik.events` | Его события (ниже); None, если их нет |
+| `hik.ports` | Его тревожные входы и релейные выходы, а также камер регистратора |
+| `await hik.io_states()` | Находится ли каждый вход в тревоге и включён ли каждый выход |
+| `await hik.set_output(port, on=)` | Включает или выключает релейный выход (*write*) |
+| `await hik.disks()` | Диски или NAS, на которые оно записывает: состояние, ёмкость, свободное место |
+| `await hik.reboot()` | Перезапускает его (*write*): недоступно минуту-две |
+| `hik.door_station` | Его двери, настройки и динамик (ниже), если это вызывная панель |
+| `await hik.report()` | Что это и что оно отвечает, анонимизированно, для отчёта об устройстве |
+| `await hik.check()` | Спрашивает, кто это: выбрасывает ошибку устройства, которое не работает или отвергает учётную запись |
+| `hik.device` | Уровень 2 (ниже) |
+
+### Камера: `hik.camera`
+
+| | Что делает |
+|---|---|
+| `await camera.snapshot(stream)` | JPEG сейчас, основного потока, если не `StreamKind.SUB` или id потока |
+| `await camera.stream_url(stream, credentials=)` | Её RTSP-адрес, на порту, который сообщает устройство; `credentials=False`, чтобы записать его в журнал |
+| `camera.main`, `camera.sub` | Её потоки, если устройство их перечисляет |
+| `camera.live(stream, audio=)` | Зритель живого потока для WebCodecs (`[rtsp]`), общий с другими зрителями |
+| `await camera.detections()` | Каждая детекция, которую она выполняет (`Detection.MOTION`, `LINE_CROSSING`, `INTRUSION`, `FACE`, `PIR`…), и включена ли она |
+| `await camera.switch(detection, on=)` | Включает или выключает детекцию, сохраняя её настройки (*write*) |
+| `await camera.recorded_days(year, month)` | Дни месяца с записями |
+| `await camera.recordings(start, end)` | Записи, пересекающиеся с периодом, самые старые первыми |
+| `camera.download(recording)` | Записанный файл, по частям (`async for`) |
+| `await camera.image()` | Каждая настройка её изображения, с диапазоном или вариантами и значением |
+| `await camera.set_image(setting, value)` | Меняет одну настройку изображения (*write*) |
+| `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Включена ли её маска приватности; включает или выключает её (*write*) |
+| `await camera.presets()`, `goto(preset)` | Её пресеты PTZ; поворачивает к одному из них |
+| `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Движется до `stop()`, каждая скорость от -100 до 100 |
+| `await camera.step(direction)` | Сдвигает на один шаг: `pan_left`, `tilt_up`, `zoom_in`… |
+
+### События: `hik.events`
+
+| | Что делает |
+|---|---|
+| `events.sources` | События, о которых оно уведомляет: `EventSource(type, channel)` и `source.kind` (`motion` для `vmd`) |
+| `async for source, state in events.watch()` | Каждое событие, которое включается или выключается, пока работает поток тревог |
+| `await events.run()` | Держит поток тревог открытым до отмены, для подписчиков |
+| `events.subscribe(callback, source)` | Вызывает, когда меняется источник (любой, если None); возвращает отписку |
+| `events.state(source)` | Как обстоят дела: `active`, `changed`, `count`; событие, которое оно перестаёт присылать, выключается через 5 с |
+| `events.push(body, content_type)` | Принимает уведомление, которое устройство отправило на хост уведомлений, как это сделал бы поток |
+
+### Вызывная панель: `hik.door_station`
+
+| | Что делает |
+|---|---|
+| `door.info` | Что у неё есть: `doors`, `locks`, `door_name(door)`, `inputs`, `outputs`, `call_buttons`, `sub_modules`, `talk` |
+| `await door.open_door(door)` | Открывает дверь: импульс на её замок (*write*); `NotALock`, если её выход ничего не приводит в действие |
+| `await door.hold_door_open(door, held=)` | Удерживает дверь открытой или возвращает её в обычный режим (*write*) |
+| `await door.read_door_modes()` | Следует ли каждая дверь за своим замком или удерживается |
+| `await door.call_status()` | Свободна, звонит или в вызове |
+| `await door.talk(on_end)` | Открывает её динамик вне вызова (двусторонний звук ISAPI): `send()`, `play()`, `close()` |
+| `await door.read_settings()`, `read_setting_values(settings)` | Настройки, которые она предлагает (громкость, время открытия двери и имя, изображение, голосовая подсказка, потоки, экран…), и их значения |
+| `await door.write_setting(setting, value)` | Меняет одну из них (*write*) |
+| `await door.read_inputs()`, `read_outputs()` | Что считывают её входы и что приводят в действие её выходы |
+| `await door.read_access_events()` | Что рассказывает её журнал доступа с последнего чтения: как открывались двери, её тревоги |
+| `await door.read_overview()` | Главная страница её веб-интерфейса: персоны, карты, отпечатки пальцев, записи журнала (`Capacity`), сеть, связанные устройства |
+| `door.people` | Персоны, которых она пропускает, и их карты: `persons()`, `person(no)`, `cards()`, `card(no)` |
+| `door.people.set_person(no, name, doors=, validity=)`, `remove_person(no)` | Добавляет или меняет персону, удаляет одну вместе с её картами (*write*) |
+| `door.people.add_card(no, card)`, `remove_card(card)`, `remove_cards(no)` | Карты персоны (*write*) |
+| `await door.read_door_passwords()` | Какие из её паролей дверей заданы (но не каковы они) |
+| `await door.set_door_password(name, code, lock=, alias=)`, `remove_door_passwords(*names)` | Задаёт ещё не заданный общий пароль двери, удаляет некоторые (*write*) |
+| `await door.read_caller()` | Устройство вызова: здание, блок, этаж, зона, номер, тип |
+| `await door.read_clock()` | Время, которое оно хранит |
+| `await door.read_health()` | Её CPU и сколько клиентов получают от неё поток |
+| `await door.read_voip_line(line)`, `point_voip_line(server, port)` | SIP-сервер, на котором регистрируется её VoIP-линия; направляет её на ваш (*write*) |
+| `await door.read_voip_first()`, `ring_voip_first()` | Звонит ли VoIP-линия первой; делает так, чтобы звонила (*write*) |
+| `await door.read_p2p()` | Звонят ли её VoIP-линии по P2P вместо регистрации |
+| `await door.read_ringback()`, `read_ringback_limits()` | Тон, который слышит посетитель, пока идёт вызов, и каким он может быть |
+| `await door.set_ringback(name, wav)`, `remove_ringback()` | Импортирует WAV как этот тон или удаляет его (*write*) |
+| `door.screen` | Её сенсорный экран: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+
+### Вызовы по SIP: `[sip]`
+
+| | Что делает |
+|---|---|
+| `Transport(local_addr, allowed_hosts=, on_dropped=)` | UDP-порт, слышащий только известные ему вызывные панели; `on_dropped` получает адрес каждой другой датаграммы (панель за NAT роутера) |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | Сервер VoIP-линии вызывной панели: принимает звонки, отвечает, отклоняет и завершает по команде |
+| `await calls.start()`, `stop()` | Слушает; завершает и отклоняет всё и останавливается |
+| `await calls.answer(call_id, video=)` | Отвечает на звонящий вызов (200 OK) |
+| `await calls.reject(call_id, code)` | Отклоняет его; с 486 панель показывает «занято» |
+| `await calls.hangup(call_id)` | Завершает отвеченный вызов (BYE) |
+| `calls.current(door)` | Незавершённый вызов вызывной панели |
+| `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; почему он завершился (`EndReason`) |
+| `call.push(frame)` | Отправляет на панель 20-мс кадр G.711 с микрофона (`[rtp]`) |
+| `call.watch()` | Зритель видео панели по вызову, как у `camera.live()` |
+| `Registrar()` | Принимает REGISTER вызывных панелей: `registration(host)` |
+| `SipPeerProfile.of(behaviours)` | Как вызывной панели нужен её звук (40-мс пакеты на DS-KD8003) |
+
+### Видео в реальном времени: `[rtsp]`
+
+| | Что делает |
+|---|---|
+| `async with camera.live() as view` | Присоединяется к сессии потока; `async for` выдаёт `DecoderConfig`, затем `VideoChunk` с последней ключевой картинки |
+| `live(audio=True)` | Добавляет `AudioConfig` и `AudioChunk` (G.711, AAC, Opus) |
+| `hik.hub`, `LiveHub` | Сессии устройства, одна RTSP-сессия на поток, заканчивается через 10 с после последнего зрителя |
+
+### Уровень 2: `hik.device`
+
+| | Что делает |
+|---|---|
+| `device.identity`, `capabilities`, `behaviours` | Кто это полностью; что оно говорит, что умеет (`support(Domain.PTZ)`); как оно ведёт себя там, где устройства различаются |
+| `device.system` | `clock()`, `holidays()`, `set_holiday()`, `protocols()`, `proxy_channels()`, `reboot()` |
+| `device.streaming` | `streams()`, `snapshot(stream, width=, height=)`, `rtsp_url()`, `sessions()` |
+| `device.events` | `sources()`, `alarm_servers()`, `set_alarm_server(AlarmServer(...))` |
+| `device.io` | `ports()`, `states()`, `switch()`, `armed()`, `arm()` |
+| `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | По одному сервису на домен; None там, где у устройства его нет |
+| `device.link` | Уровень 1: `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
+| `device.report()`, `summary()` | Анонимизированный отчёт; как оно было распознано, для журнала |
+
+### Ошибки
+
+Каждая ошибка это `HikvisionError`:
+
+| | Когда |
+|---|---|
+| `BadCredentials` | Устройство отвергло учётную запись после нового запроса аутентификации |
+| `LockedOut` | Оно заблокировало учётную запись или наш адрес; библиотека останавливается, не доходя до этого |
+| `Forbidden` | У учётной записи нет привилегии |
+| `Unreachable` | Нет соединения или нет ответа вовремя |
+| `Unsupported` | Нет на этом устройстве или прошивке |
+| `DeviceRejected` | Оно поняло и отказало (неверное значение, занято); `VerifyMismatch`, когда при чтении обратно значение другое, `PictureRefused` для картинки экрана |
+| `InsecureAuth` | Оно требует аутентификацию, которая раскрыла бы пароль (Basic по обычному HTTP) |
+| `NotIsapi`, `NotADoorStation`, `NotALock` | Не устройство ISAPI; не вызывная панель; дверь, выход которой не приводит в действие замок |
+| `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Поток не удалось открыть; учётная запись отвергнута; не осталось видеосессий; нет кодека, который декодирует браузер |
+| `MissingExtra` | Часть используется без своего extra (также `ImportError`) |
+
+`CallError` (команда для вызова, которого нет или который не в том состоянии) и
+`TalkError` (динамик не удалось открыть) приходят от вызовов и разговора.
+
+`python -m aiohikvision report <address>` и `live <address>` делают то же из терминала.
+
+## Переход на неё
+
+aiohikvision стремится стать единственной библиотекой, которая нужна проектам Hikvision
+для Home Assistant. Эти руководства сопоставляют то, что использует каждый из них, с
+aiohikvision, с кодом до и после:
+
+- [с pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), интеграции `hikvision` ядра Home Assistant;
+- [с ISAPI-клиента hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md);
+- [для проектов домофонов](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) Home Assistant.
+
+## Extras
+
+Каждая часть это extra; установка по умолчанию не имеет зависимостей, а часть, используемая
+без своего extra, выбрасывает `MissingExtra`, где сказано, что установить.
+
+| Extra | Устанавливает | Для чего |
+|---|---|---|
+| `isapi` | aiohttp, yarl, defusedxml | устройства по ISAPI: всё выше, кроме вызовов |
+| `rtsp` | av (PyAV) | видео в реальном времени (`camera.live()`, `LiveHub`); видео вызова, читаемое через PyAV (`VideoSource.PYAV`) |
+| `sip` | aiosipua | вызовы вызывных панелей |
+| `rtp` | audioop-lts | RTP и G.711: звук вызовов |
+| `crypto` | cryptography | зашифрованные программные потоки записей |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
+| `all` | всё | |
+
+## Разработка
+
+```sh
+uv sync
+uv run pytest --cov
+uv run mypy
+uv run ruff check . && uv run ruff format --check .
+```
+
+Тесты никогда не обращаются к устройству: они работают с двойниками измеренных
+устройств (`tests/fakes`), с анонимизированными ответами. Чтобы попробовать настоящее,
+скопируйте `.env.example` в `.env` (git его игнорирует), укажите его адрес и учётную
+запись и выполните `uv run pytest -m device -s`: эти тесты только читают (любой запрос,
+который мог бы изменить устройство, завершается ошибкой до отправки) и выводят то, что
+измерили. Примеры выше читают те же переменные: `set -a; . ./.env; set +a`
+экспортирует их в вашу оболочку.
+
+## Лицензия
+
+MIT, кроме частей, производных от
+[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), авторов yannik2480 и
+его участников, которые сохраняют его
+[лицензию Apache 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
+и были изменены для этой библиотеки: слой ISAPI (`aiohikvision.isapi.wire`),
+дайджест-аутентификация (`aiohikvision.auth.digest`), то, что пришло из его модели
+устройства (`aiohikvision.services.settings` с `aiohikvision.models.settings`, части
+`aiohikvision.services.intercom`, читающие возможности и журнал доступа,
+`aiohikvision.services` `.write`, `.health`, `.linkage`, `.crypto`, `.privacy`, области
+движения из `.detections` и часы записей из `.media`, движения PTZ из
+`aiohikvision.models.media`, `aiohikvision.parsers.ids` и `.vocabulary`,
+`aiohikvision.media.program_stream`), а в тестах фиктивное устройство ISAPI
+с его ответами (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) и тесты
+`aiohikvision.isapi` и этих сервисов. Hikvision является товарным знаком своего владельца; этот проект
+не связан с ним.
