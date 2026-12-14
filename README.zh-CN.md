@@ -32,12 +32,12 @@ pip install "aiohikvision[isapi]"
 
 | 项目 | 是什么 | 覆盖率 |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 88% |
+| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 90% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机 | 89% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 29% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 90% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 82% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 72% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 91% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 74% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
 

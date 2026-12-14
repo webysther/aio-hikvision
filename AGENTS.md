@@ -89,7 +89,9 @@ src/aiohikvision/
                  (VerifyMismatch); events.py also holds EventStates, the pure
                  state of each event                                           [isapi]
   parsers/       the documents of a domain as models, without I/O; ids.py (ids
-                 safe in a path), vocabulary.py (event types)                  [isapi]
+                 safe in a path), vocabulary.py (event types), acs_codes.py (the
+                 access log's codes, an IntEnum per major type; generated, never
+                 edited by hand)                                               [isapi]
   models/        frozen models: identity.py Identity, firmware.py Firmware,
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
@@ -126,7 +128,8 @@ src/aiohikvision/
                  webcodecs.py DecoderConfig, AudioConfig, VideoChunk,
                  AudioChunk, the codec strings of H.264 and H.265 (pure)
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
-                 link, faults, the event feed, XML)
+                 link, faults, the event feed, XML; codes.py, the error codes of
+                 a ResponseStatus, generated)
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the

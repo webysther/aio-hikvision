@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 
 from aiohikvision.errors import HikvisionError
+from aiohikvision.isapi.wire.codes import sub_status_of
 
 
 class Unreachable(HikvisionError):
@@ -89,20 +90,31 @@ class Unsupported(HikvisionError):
 class DeviceRejected(HikvisionError):
     """The device understood the request but refused it (bad parameters, busy, conflict).
 
-    ``status`` is the HTTP status; ``status_code`` and ``sub_status`` are what the device's
-    ``ResponseStatus`` said (``statusCode`` 3 is "Device Error", ``subStatusCode`` its detail),
-    when it said.
+    ``status`` is the HTTP status; ``status_code``, ``sub_status`` and ``error_code`` are what
+    the device's ``ResponseStatus`` said (``statusCode`` 3 is "Device Error", ``subStatusCode``
+    its detail, ``errorCode`` the number of that detail), when it said. ``retryable`` is True
+    when the device said it is busy (``deviceBusy``, ``upgrading``, ``noMemory``): the same
+    request may work later.
     """
 
     translation_key = "device_rejected"
 
     def __init__(
-        self, message: str, status: int, sub_status: str | None = None, *, status_code: int | None = None
+        self,
+        message: str,
+        status: int,
+        sub_status: str | None = None,
+        *,
+        status_code: int | None = None,
+        error_code: int | None = None,
     ) -> None:
         super().__init__(message)
         self.status = status
         self.sub_status = sub_status
         self.status_code = status_code
+        self.error_code = error_code
+        detail = sub_status or sub_status_of(error_code) or ""
+        self.retryable = detail.lower() in _BUSY_SUB
 
 
 def detail(err: BaseException) -> str:
@@ -131,13 +143,16 @@ class DeviceStatus:
     """Seconds until a lock lifts (``unlockTime`` or ``resLockTime``)."""
     retries_left: int | None = None
     """Failed logins the device still allows before it locks the account (``retryLoginTime`` or ``retryTimes``)."""
+    error_code: int | None = None
+    """``errorCode``, the number of the sub status (``0x40000001`` is ``notSupport``,
+    :data:`aiohikvision.isapi.wire.codes.ERROR_CODES`); firmwares write it in decimal or hex."""
 
 
-# The statusCode of a ResponseStatus that mean success: 0 and 1 are OK (the ISAPI guide
-# lists both), and 7 ("Reboot Required") says the change was applied and takes effect
+# The statusCode of a ResponseStatus that mean success: 0 and 1 are OK (devices answer
+# both), and 7 ("Reboot Required") says the change was applied and takes effect
 # after a reboot.
 _SUCCESS_CODES = frozenset({0, 1, 7})
-# Each lock field under its names: the login check (userCheck) and the ISAPI guide's
+# Each lock field under its names: the login check (userCheck) and a
 # ResponseStatus name them differently.
 _RETRIES_LEFT = ("retryLoginTime", "retryTimes")
 _UNLOCK_SECONDS = ("unlockTime", "resLockTime")
@@ -145,6 +160,9 @@ _TAG = r"<(?:\w+:)?{name}\b[^>]*>([^<]*)<"
 _UNSUPPORTED_SUB = {"notsupport", "invalidoperation", "notsupported", "methodnotallowed"}
 _PRIVILEGE_SUB = {"lowprivilege", "nopermission", "privilegeerror", "permissiondenied"}
 _LOCK_SUB = {"userlocked", "iplocked", "userlock", "locked"}
+# The sub statuses that say the device is busy, not that the request is wrong (statusCode 2,
+# "Device Busy", and noMemory).
+_BUSY_SUB = {"devicebusy", "upgrading", "nomemory"}
 
 
 def _xml_value(text: str, name: str) -> str | None:
@@ -170,6 +188,16 @@ def _as_int(value: str | int | None) -> int | None:
         return None
 
 
+def _as_code(value: str | int | None) -> int | None:
+    """An ``errorCode``: a number, or its text in decimal or hex (``0x40000001``)."""
+    if isinstance(value, str):
+        try:
+            return int(value.strip(), 0)
+        except ValueError:
+            return None
+    return _as_int(value)
+
+
 def read_status(body: str) -> DeviceStatus:
     """Extract the device status block from an XML or JSON body (tolerant, never raises)."""
     stripped = body.lstrip()
@@ -187,6 +215,7 @@ def read_status(body: str) -> DeviceStatus:
             lock_state=data.get("lockStatus"),
             unlock_seconds=_as_int(next((data[k] for k in _UNLOCK_SECONDS if k in data), None)),
             retries_left=_as_int(next((data[k] for k in _RETRIES_LEFT if k in data), None)),
+            error_code=_as_code(data.get("errorCode")),
         )
     return DeviceStatus(
         status_code=_as_int(_xml_value(body, "statusCode")),
@@ -196,6 +225,7 @@ def read_status(body: str) -> DeviceStatus:
         lock_state=_xml_value(body, "lockStatus"),
         unlock_seconds=_as_int(_first_xml(body, _UNLOCK_SECONDS)),
         retries_left=_as_int(_first_xml(body, _RETRIES_LEFT)),
+        error_code=_as_code(_xml_value(body, "errorCode")),
     )
 
 
@@ -241,4 +271,6 @@ def _from_sub_status(http_status: int, status: DeviceStatus) -> HikvisionError:
         # "Not implemented" with nothing more: the firmware has no such resource
         return Unsupported("HTTP 501")
     message = status.error_message or status.status_string or f"HTTP {http_status}"
-    return DeviceRejected(message, http_status, status.sub_status, status_code=status.status_code)
+    return DeviceRejected(
+        message, http_status, status.sub_status, status_code=status.status_code, error_code=status.error_code
+    )

@@ -8,11 +8,27 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
-- The README opens with how much aiohikvision covers of what pyHik (88%), hikvision_next
+- The README opens with how much aiohikvision covers of what pyHik (90%), hikvision_next
   (89%), hikaxpro (29%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
-  (82%) and the Hikvision Doorbell add-on of Hikvision-Addons (72%) do, in every language.
+  (91%) and the Hikvision Doorbell add-on of Hikvision-Addons (74%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
+- Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`
+  holds an `IntEnum` per major type (`AcsAlarm`, `AcsException`, `AcsOperation`, `AcsEvent`)
+  and `acs_code(major, minor)`. A frame of the access log carries its code's name in
+  `extra["minor_name"]` (`face_verify_pass`), None for a code without one; its `raw_type` does
+  not change, so an entry without a name of its own is still `acs_5_75`.
+- The access log tells face and fingerprint passes: `AccessKind.FACE` and
+  `AccessKind.FINGERPRINT`, from `access_event_of()`.
+- `DeviceRejected.error_code` and `DeviceStatus.error_code`: the `errorCode` of the device's
+  answer, read from XML and JSON, in decimal or hex. `aiohikvision.isapi.wire.codes` names
+  each known error code (`ERROR_CODES`, `sub_status_of()`).
+- `DeviceRejected.retryable`: True when the device said it is busy (`deviceBusy`, `upgrading`,
+  `noMemory`), so the same request may work later.
+- Five event kinds that arrived as `other`: `video_mismatch`, `bad_video`,
+  `attended_baggage`, `unattended_baggage` and `recording_failure`. A disk's bad blocks,
+  failure, missing format, temperature and impact (`hdBadBlock`, `severeHDFailure`,
+  `diskUnformat`, `highHDTemperature`, `lowHDTemperature`, `hdImpact`) are `storage`.
 
 ## [0.2.11] - 2026-12-11
 

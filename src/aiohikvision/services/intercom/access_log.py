@@ -26,6 +26,7 @@ from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, NotIsapi, 
 from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.models._coded import CodedEnum, coded
+from aiohikvision.parsers.acs_codes import AcsCode, AcsEvent, acs_code
 
 SEARCH_PATH = "/ISAPI/AccessControl/AcsEvent?format=json"
 PAGE = 30
@@ -332,7 +333,12 @@ _KNOWN: dict[tuple[int, int], tuple[str, str]] = {
 
 
 def frame_from_entry(info: dict[str, Any]) -> FeedFrame | None:
-    """One log entry as a frame; unnamed codes keep their numbers (``acs_5_75``)."""
+    """One log entry as a frame; unnamed codes keep their numbers (``acs_5_75``).
+
+    ``extra["minor_name"]`` names the code (``face_verify_pass``,
+    :mod:`aiohikvision.parsers.acs_codes`), whatever its raw type; None for a code without a
+    name there. The raw type of a code without one stays its numbers, which consumers match on.
+    """
     major, minor = _to_int(info.get("major")), _to_int(info.get("minor"))
     if major is None or minor is None:
         return None
@@ -348,8 +354,14 @@ def frame_from_entry(info: dict[str, Any]) -> FeedFrame | None:
             "minor": minor,
             "serial": _to_int(info.get("serialNo")),
             "door": _door_of(info),
+            "minor_name": _minor_name(acs_code(major, minor)),
         },
     )
+
+
+def _minor_name(code: AcsCode | None) -> str | None:
+    """Return a code's name in lower case (``face_verify_pass``); None for an unnamed one."""
+    return code.name.lower() if code is not None else None
 
 
 class AccessKind(StrEnum):
@@ -375,10 +387,32 @@ class AccessKind(StrEnum):
     """It, or its lock, open past its time."""
     TAMPER = "tamper"
     """The device opened or taken off the wall."""
+    FACE = "face"
+    """Let through by a face (with an employee number or not)."""
+    FINGERPRINT = "fingerprint"
+    """Let through by a fingerprint, alone or with a card, an employee number or a password."""
 
 
 # A valid card (major 5, minor 0x01): an access, not a door's event (who it was stays out).
-VALID_CARD: Final = (EVENT, 0x01)
+VALID_CARD: Final = (EVENT, AcsEvent.LEGAL_CARD_PASS.value)
+# The passes of a face or a fingerprint, each its kind (who it was stays out).
+_KIND_OF_PASS: Final[dict[tuple[int, int], AccessKind]] = {
+    **{
+        (EVENT, code.value): AccessKind.FACE
+        for code in (AcsEvent.FACE_VERIFY_PASS, AcsEvent.EMPLOYEENO_AND_FACE_VERIFY_PASS)
+    },
+    **{
+        (EVENT, code.value): AccessKind.FINGERPRINT
+        for code in (
+            AcsEvent.FINGERPRINT_COMPARE_PASS,
+            AcsEvent.CARD_FINGERPRINT_VERIFY_PASS,
+            AcsEvent.CARD_FINGERPRINT_PASSWD_VERIFY_PASS,
+            AcsEvent.FINGERPRINT_PASSWD_VERIFY_PASS,
+            AcsEvent.EMPLOYEENO_AND_FP_VERIFY_PASS,
+            AcsEvent.EMPLOYEENO_AND_FP_AND_PW_VERIFY_PASS,
+        )
+    },
+}
 _KIND_OF_DOOR_EVENT: Final[dict[DoorEvent, AccessKind]] = {
     DoorEvent.PASSWORD_OPEN: AccessKind.PASSWORD,
     DoorEvent.EXIT_BUTTON_PRESSED: AccessKind.EXIT_BUTTON,
@@ -418,6 +452,8 @@ def access_event_of(frame: FeedFrame) -> AccessEvent | None:
     kind: AccessKind | None
     if (major, minor) == VALID_CARD:
         kind = AccessKind.CARD
+    elif major is not None and minor is not None and (major, minor) in _KIND_OF_PASS:
+        kind = _KIND_OF_PASS[(major, minor)]
     elif frame.raw_type == "tamper" and frame.state == "active":
         kind = AccessKind.TAMPER
     else:

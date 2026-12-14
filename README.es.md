@@ -34,12 +34,12 @@ que aún falta (en inglés).
 
 | Proyecto | Qué es | Cubierto |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | La biblioteca de `hikvision` del núcleo de Home Assistant | 88% |
+| [pyHik](https://github.com/mezz64/pyHik) | La biblioteca de `hikvision` del núcleo de Home Assistant | 90% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cámaras y grabadores en Home Assistant | 89% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La central de alarma AX PRO | 29% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La detección de movimiento de una cámara | 90% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 82% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 72% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 91% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 74% |
 
 [Migrar a ella](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#migrar-a-ella) relaciona lo que
 usas con aiohikvision, con el código antes y después.

@@ -62,8 +62,8 @@ as half, each ❌ as 0, divided by the number of its features.
 | Read the notification host | ● | ● | | | | | ✅ L2 `device.events.alarm_servers()` |
 | Set the notification host | | ● | | | | | ✅ L2 `device.events.set_alarm_server()` |
 | Which events the device notifies | ● | ● | | | | | ✅ `events.sources` |
-| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | ● | ● | | | ● | | ✅ 19 kinds (`source.kind`) |
-| Event types: video mismatch, bad video, attended or unattended baggage, recording failure | ● | | | | ● | | ❌ they arrive with kind `other`, their own type kept |
+| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | ● | ● | | | ● | | ✅ 24 kinds (`source.kind`) |
+| Event types: video mismatch, bad video, attended or unattended baggage, recording failure | ● | | | | ● | | ✅ kinds `video_mismatch`, `bad_video`, `attended_baggage`, `unattended_baggage`, `recording_failure` |
 | Duration alerts, read as the event they carry | | ● | | | | | ✅ |
 | Detection target, target type, region | | ● | | | | | ✅ `state.target`; the region in L2's frames (`device.events.feed()`) |
 | An event turns off when the device stops posting it | ● | | | | ● | | 🟡 after 5 s, fixed; corvis lets each alert type choose its time |
@@ -99,7 +99,7 @@ as half, each ❌ as 0, divided by the number of its features.
 | Call button backlight | | | | | | ● | ✅ the `button_backlight` setting |
 | Talk through the door's speaker, and play a sound on it | | | | | | ● | ✅ `door.talk()`: `send()`, `play()` (G.711) |
 | Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | ✅ `door.read_access_events()` |
-| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | ❌ |
+| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | 🟡 the passes (`AccessKind.FACE`, `FINGERPRINT`), and every access log code named (`extra["minor_name"]`, `parsers.acs_codes`); not yet the intercom alarms |
 | Persons and their cards: read, add, change, remove | | | | | | ● | ✅ `door.people` |
 | Door passwords: which are set, set one, remove | | | | | | ● | ✅ `door.read_door_passwords()`, `set_door_password()`, `remove_door_passwords()` |
 | Whether the device answers | | | | | | ● | ✅ `hik.check()`, `Unreachable` |
@@ -130,8 +130,8 @@ Most needed first:
    its level-3 answers.
 2. **Indoor stations** (Hikvision-Addons): ring one, send it a notice, set its scene, switch
    its alarm and its relays, and answer, reject or hang up its calls (`callSignal`).
-3. **The rest of the access log** (Hikvision-Addons): face and fingerprint passes, and the
-   intercom alarms (hijacking, SOS, smart lock, fire input…).
+3. **The intercom alarms** (Hikvision-Addons): hijacking, SOS, smart lock, fire input… The
+   face and fingerprint passes are there.
 4. **Image settings that conflict** (pyHik): switch off what blocks the new value (HLC
    against WDR and defog), report what changed with it, write a select and its `enabled` flag
    together, and fall back to a feature's own resource when the device refuses the whole

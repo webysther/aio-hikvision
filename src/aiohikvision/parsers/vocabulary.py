@@ -42,6 +42,16 @@ class Kind(StrEnum):
     """The picture out of focus."""
     DOORBELL = "doorbell"
     """A call button pressed (``doorbell``, ``ring``…)."""
+    VIDEO_MISMATCH = "video_mismatch"
+    """A video input whose standard (PAL or NTSC) differs from the device's."""
+    BAD_VIDEO = "bad_video"
+    """A video signal the device cannot use."""
+    ATTENDED_BAGGAGE = "attended_baggage"
+    """An object taken from a region (``attendedBaggage``)."""
+    UNATTENDED_BAGGAGE = "unattended_baggage"
+    """An object left behind in a region (``unattendedBaggage``)."""
+    RECORDING_FAILURE = "recording_failure"
+    """A recording that could not be written."""
     OTHER = "other"
     """A type this library does not know, or none given."""
 
@@ -57,7 +67,20 @@ _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.REGION_EXITING: ("regionexiting",),
     Kind.PIR: ("pir", "pira"),
     Kind.IO: ("io", "alarminput"),
-    Kind.STORAGE: ("diskfull", "diskerror", "storagedetection", "hdfull", "hderror"),
+    Kind.STORAGE: (
+        "diskfull",
+        "diskerror",
+        "storagedetection",
+        "hdfull",
+        "hderror",
+        # A disk's faults, by name
+        "hdbadblock",
+        "severehdfailure",
+        "diskunformat",
+        "highhdtemperature",
+        "lowhdtemperature",
+        "hdimpact",
+    ),
     Kind.NETWORK: ("nicbroken", "ipconflict"),
     Kind.ILLEGAL_ACCESS: ("illaccess", "illegalaccess"),
     Kind.FACE: ("facedetection", "facesnap", "facecapture", "facecontrast"),
@@ -66,6 +89,11 @@ _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.THERMOMETRY: ("thermometry", "temperaturedetection"),
     Kind.DEFOCUS: ("defocus", "defocusdetection"),
     Kind.DOORBELL: ("doorbell", "ring", "ringcall", "bell"),
+    Kind.VIDEO_MISMATCH: ("videomismatch",),
+    Kind.BAD_VIDEO: ("badvideo",),
+    Kind.ATTENDED_BAGGAGE: ("attendedbaggage",),
+    Kind.UNATTENDED_BAGGAGE: ("unattendedbaggage",),
+    Kind.RECORDING_FAILURE: ("recordingfailure",),
 }
 
 _LOOKUP: dict[str, Kind] = {
