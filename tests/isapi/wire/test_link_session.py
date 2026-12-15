@@ -225,6 +225,14 @@ async def test_basic_over_http_gives_way_to_a_web_session(rig) -> None:
     assert not any(auth.startswith("Basic") for _, _, auth, _ in device.seen)
 
 
+async def test_a_web_session_comes_before_allowed_basic_over_http(rig) -> None:
+    device = WebSessionDevice('Basic realm="r"')
+    link = await rig(device, allow_basic_over_http=True)
+    await link.read_xml("/ISAPI/System/deviceInfo")
+    assert link.auth_scheme == "session"
+    assert not any(auth.startswith("Basic") for _, _, auth, _ in device.seen)
+
+
 async def test_basic_over_http_is_still_refused_without_a_web_session(rig) -> None:
     device = WebSessionDevice('Basic realm="r"')
     device.has_session_login = False

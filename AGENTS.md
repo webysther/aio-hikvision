@@ -66,7 +66,10 @@ From the simplest to the rawest, in three levels like the constructs of the AWS 
 src/aiohikvision/
   patterns/      level 3: connect() → Hikvision (who it is, Supports, its cameras,
                  its events), Camera (a channel: snapshot(), stream_url()),
-                 EventMonitor (sources, state(), subscribe(), run(), watch()),
+                 EventMonitor (sources, state(), subscribe(), run(), watch(),
+                 off_after by event),
+                 indoor_station.py IndoorStation (hik.indoor_station: scene, alarm,
+                 relays, calls, on the Indoor service),
                  door_station.py DoorStation (hik.door_station: doors, inputs,
                  outputs, settings, speaker, on the Intercom service); the
                  questions an integration asks, answered by attributes read once
@@ -81,10 +84,13 @@ src/aiohikvision/
                  storage.py Storage, media.py Recordings, Image, Ptz,
                  settings/ Settings and Setting (typed: bool, int or an option;
                  one module per source: image, audio, doors, access, speaker,
+                 image.change() makes room for a change and returns what else
+                 changed (ImageConflict);
                  signals, park), intercom/ Intercom and CallStatus (with the
                  door station's capabilities, inputs, outputs, two-way audio
-                 and access log), alarm_panel.py AlarmPanel (an alarm panel's
-                 state, read only), health.py, linkage.py, crypto.py), I/O
+                 and access log; indoor.py Indoor, an indoor station: Scene, alarm,
+                 Relay; call_signal.py CallCommand, callSignal), alarm_panel.py AlarmPanel (an alarm panel's
+                 state; arming, disarming, clearing alarms, zone bypass), health.py, linkage.py, crypto.py), I/O
                  only; _switch.py flips a document's enabled and writes the rest
                  back untouched; write.py patches and reads back
                  (VerifyMismatch); events.py also holds EventStates, the pure
@@ -92,18 +98,20 @@ src/aiohikvision/
   parsers/       the documents of a domain as models, without I/O; ids.py (ids
                  safe in a path), vocabulary.py (event types), acs_codes.py (the
                  access log's codes, an IntEnum per major type; generated, never
-                 edited by hand)                                               [isapi]
+                 edited by hand), image_conflicts.py (the image features that
+                 exclude each other: Feature, CONFLICTS, the choices written with
+                 their switch; pure)                                           [isapi]
   models/        frozen models: identity.py Identity, firmware.py Firmware,
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
                  Detection, system.py Protocol, Holiday, AlarmServer, Disk,
-                 media.py Recording, ImageSetting, Preset, alarm_panel.py
+                 media.py Recording, ImageSetting, Preset, TextOverlay, alarm_panel.py
                  PanelStatus, Partition, Zone, Peripheral,
                  capabilities.py Capabilities (Domain, Support), _coded.py
                  CodedEnum (every value has a numeric code that never changes)
   behaviours/    how devices differ: Behaviours (one named enum per quirk);
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
-  auth/          digest.py: HTTP digest, for ISAPI and RTSP (from Hikvision Bridge);
+  auth/          digest.py: HTTP digest, for ISAPI (from Hikvision Bridge);
                  session.py: the web session login (SessionSigner, the hashed answer)
   errors.py      HikvisionError, MissingExtra; _extras.py require()
   sip/           transport.py Transport (only the configured doors; drops
@@ -137,9 +145,15 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
                  two-way audio endpoint, an RTSP server and files of synthetic video
-                 encoded with PyAV: video.py)
+                 encoded with PyAV: video.py); tests/fixtures/upstream holds the
+                 answers other projects publish (MIT, a folder each with its
+                 LICENSE and a README of its commit and changes), fed to the
+                 parsers and services by tests/upstream (hikvision_next's,
+                 unlicensed, read from a clone at $PARITY_SOURCES, /code by
+                 default, and skipped without one)
 scripts/         door_server.py (the library as a door's SIP server, from a
-                 terminal) and sip_probe.py (the measuring tool of the findings)
+                 terminal), sip_probe.py (the measuring tool of the findings) and
+                 parity_report.py (each project's percentage, from the parity tests)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
@@ -216,7 +230,17 @@ uv sync
 uv run ruff format --check . && uv run ruff check .  # every rule ("ALL")
 uv run mypy                                          # strict, src and tests
 uv run pytest --cov
+uv sync --group parity && uv run pytest -m parity   # the other projects, against the fakes
 ```
+
+The parity tests (`tests/parity`, deselected by default) run the clients of pyHik,
+hikvision (2.0.4 and 0.4), homeassistant_hikvision and hikaxpro against
+`FakeIsapiDevice` on a socket, one test per row of `docs/coverage.md` (the `row`
+marker; an xfail says "by design" or "gap"), and compare what each reads and writes
+with the library. They import the projects from clones in `PARITY_SOURCES` (`/code` by
+default; hikvision 0.4 as `hikvision-0.4`, the tag `0.4` of the same repository) and
+skip a project whose clone or dependency is missing. `scripts/parity_report.py` gives
+each project's percentage from their results; `parity.yml` runs them in CI.
 
 When a change is meant to fix a failing project command, run that exact command
 before editing to capture all existing failures, then run it again after the
@@ -252,7 +276,9 @@ for code no input can reach, with a comment saying why.
   filled `.env`, and never prints the account.
 - `tests/fakes/fixtures` holds answers of real devices, anonymized and otherwise
   unmodified: they guard the formats. Never edit them by hand; add a new profile from
-  a new capture, anonymized as the ground rules say.
+  a new capture, anonymized as the ground rules say. Other projects' answers go in
+  `tests/fixtures/upstream`, never there; a project without a license is read from its
+  clone at test time and never copied.
 - Never depend on the clock or on timing luck: wait for a condition with a timeout
   (`until()`), and inject clocks where a module takes one (`Registrar(clock=)`).
 

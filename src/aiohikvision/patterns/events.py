@@ -5,6 +5,11 @@
     async for source, state in hik.events.watch():
         print(source, "on" if state.active else "off")
 
+An event the device stopped posting turns off after 5 seconds; :attr:`EventMonitor.off_after`
+changes it, for every event or by event::
+
+    hik.events.off_after = {"motion": timedelta(seconds=30), EventSource("io", 2): timedelta(minutes=1)}
+
 An integration runs :meth:`EventMonitor.run` as a task of its own and subscribes its entities:
 each reads :meth:`EventMonitor.state` and :attr:`EventMonitor.connected` when called. A device
 that also posts its events to a notification host (``httpHosts``, pointed with
@@ -17,7 +22,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from aiohikvision.services.events import OFF_AFTER, EventStates, posted_frames
@@ -27,7 +32,7 @@ if TYPE_CHECKING:
 
     from aiohikvision.errors import HikvisionError
     from aiohikvision.models.events import EventSource, EventState
-    from aiohikvision.services.events import Events, Frame
+    from aiohikvision.services.events import Events, Frame, OffAfter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,9 +41,12 @@ class EventMonitor:
     """The events of a device: its sources, how each stands, and who to tell when one changes."""
 
     def __init__(
-        self, events: Events, sources: tuple[EventSource, ...], *, off_after: timedelta = OFF_AFTER
+        self, events: Events, sources: tuple[EventSource, ...], *, off_after: OffAfter = OFF_AFTER
     ) -> None:
-        """Watch the events of a device (level 2); an event turns off ``off_after`` after its last post."""
+        """Watch the events of a device (level 2); an event turns off ``off_after`` after its last post.
+
+        ``off_after`` is one time for every event, or a time by event: see :attr:`off_after`.
+        """
         self.events = events
         self.sources = sources
         """The events the device notifies, read when it connected."""
@@ -53,6 +61,24 @@ class EventMonitor:
         """When the device last posted a notification that held an event (:meth:`push`)."""
         self._timer: asyncio.TimerHandle | None = None
         self._running = False
+
+    @property
+    def off_after(self) -> OffAfter:
+        """When an event the device stopped posting turns off (5 seconds unless changed).
+
+        Many devices post "active" while an event lasts and never "inactive". Set a
+        ``timedelta`` for every event, or a mapping for some: its keys an ``EventSource`` (one
+        event on one channel), an event type (``vmd``) or a kind (``motion``), the most precise
+        winning; the events no key matches keep 5 seconds. An event on now turns off by the
+        new time.
+        """
+        return self._states.off_after
+
+    @off_after.setter
+    def off_after(self, off_after: OffAfter) -> None:
+        self._states.off_after = off_after
+        if self._timer is not None:
+            self._arm()
 
     def state(self, source: EventSource) -> EventState:
         """Return how an event stands; off when it never happened."""
@@ -166,7 +192,7 @@ class EventMonitor:
             self._timer = asyncio.get_running_loop().call_later(max(delay, 0), self._expire)
 
     def _expire(self) -> None:
-        """Turn off the events whose last post is ``off_after`` old, and wait for the next."""
+        """Turn off the events whose last post is as old as their ``off_after``, and wait for the next."""
         self._timer = None
         for source in self._states.expire(datetime.now(UTC)):
             self._changed(source)

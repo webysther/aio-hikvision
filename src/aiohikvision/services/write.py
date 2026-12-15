@@ -85,7 +85,17 @@ async def patch_and_verify(
         target = fallback_path
         document = await _edit(link, target, edits)
 
-    check = RawDocument((await link.call("GET", target)).text)
+    await read_back(link, target, edits)
+    return document
+
+
+async def read_back(link: IsapiLink, path: str, edits: dict[str, str]) -> None:
+    """Read the XML document at ``path`` again and check that it holds ``edits`` (element path -> text).
+
+    An element the document no longer has is not checked. A value that did not stick raises
+    :class:`VerifyMismatch`.
+    """
+    check = RawDocument((await link.call("GET", path)).text)
     for element, value in edits.items():
         # The document holds the text escaped (a door named "Gate &amp; garden")
         raw = check.get(element)
@@ -101,7 +111,6 @@ async def patch_and_verify(
                 element=element,
                 actual=shown,
             )
-    return document
 
 
 async def patch_json_and_verify(
@@ -164,4 +173,4 @@ async def _edit(link: IsapiLink, path: str, edits: dict[str, str]) -> RawDocumen
     return document
 
 
-__all__ = ["SHOWN_ON_MISMATCH", "VerifyMismatch", "patch_and_verify", "patch_json_and_verify"]
+__all__ = ["SHOWN_ON_MISMATCH", "VerifyMismatch", "patch_and_verify", "patch_json_and_verify", "read_back"]

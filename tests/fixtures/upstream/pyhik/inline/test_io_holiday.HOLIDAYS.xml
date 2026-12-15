@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HolidayList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<holiday>
+<id>1</id>
+<enabled>false</enabled>
+<holidayName>Holiday1</holidayName>
+<holidayMode>date</holidayMode>
+<holidayDate><startDate>2026-12-24</startDate><endDate>2026-12-26</endDate></holidayDate>
+</holiday>
+<holiday>
+<id>2</id>
+<enabled>true</enabled>
+<holidayName>Holiday2</holidayName>
+</holiday>
+</HolidayList>

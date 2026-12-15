@@ -177,6 +177,23 @@ async def test_the_rtsp_address(serve: Serve, session: aiohttp.ClientSession) ->
     assert await streaming.rtsp_url("102", credentials=False) == "rtsp://127.0.0.1:554/Streaming/Channels/102"
 
 
+async def test_an_rtsp_port_given_by_hand(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A port given by hand replaces the one the device reports, which is never asked for."""
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    device = await Device.from_link(
+        IsapiLink(session, Endpoint("127.0.0.1", server.port), fake.username, fake.password),
+        rtsp_port=10554,
+    )
+    assert device.streaming is not None
+    assert await device.streaming.rtsp_port() == 10554
+    assert (
+        await device.streaming.rtsp_url("102", credentials=False)
+        == "rtsp://127.0.0.1:10554/Streaming/Channels/102"
+    )
+    assert ("GET", "/ISAPI/Security/adminAccesses") not in fake.requests
+
+
 async def test_an_account_rtsp_refused(serve: Serve, session: aiohttp.ClientSession) -> None:
     """RTSP refusing the account stops the link: no address with it, no request, until it is replaced."""
     fake = FakeIsapiDevice("door_station")

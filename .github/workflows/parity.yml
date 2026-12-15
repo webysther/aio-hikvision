@@ -1,0 +1,63 @@
+name: Parity
+
+# Other projects' clients against the library's fake device, each compared with the library
+# feature by feature (tests/parity, pytest -m parity); the percentages of the README come from
+# its report. Apart from Tests: it clones four projects and installs their dependencies.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PARITY_SOURCES: ${{ github.workspace }}/../parity-sources
+
+jobs:
+  parity:
+    name: Parity with the other projects
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install the package, the development tools and the projects' dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . --group parity
+
+      # The commits docs/coverage.md was read at; hikvision 0.4 (Home Assistant core's pin) is
+      # the tag 0.4 of the same repository
+      - name: Clone the projects at their pinned commits
+        run: |
+          set -euo pipefail
+          mkdir -p "$PARITY_SOURCES"
+          clone() {
+            git clone --quiet --filter=blob:none "https://github.com/$1.git" "$PARITY_SOURCES/$2"
+            git -C "$PARITY_SOURCES/$2" checkout --quiet "$3"
+          }
+          clone mezz64/pyHik pyHik f6f93c3
+          clone fbradyirl/hikvision hikvision be8f72b
+          clone corvis/homeassistant_hikvision homeassistant_hikvision 380cd2a
+          clone petrleocompel/hikaxpro hikaxpro 074914e
+          mkdir -p "$PARITY_SOURCES/hikvision-0.4"
+          git -C "$PARITY_SOURCES/hikvision" archive 0.4 | tar -x -C "$PARITY_SOURCES/hikvision-0.4"
+
+      - name: Compare (pytest -m parity) and report the rows per project
+        run: python scripts/parity_report.py --verbose --json parity.json -rxs
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity
+          path: parity.json
+          if-no-files-found: ignore

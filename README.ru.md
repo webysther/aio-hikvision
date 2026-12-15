@@ -34,12 +34,12 @@ Python 3.13 или новее.
 
 | Проект | Что это | Покрыто |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции `hikvision` из ядра Home Assistant | 93 % |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant | 89 % |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 79 % |
-| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 90 % |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 91 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 74 % |
+| [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции `hikvision` из ядра Home Assistant | 100 % |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant | 97 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 100 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 83 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 85 % |
 
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
 что вы используете, с aiohikvision, с кодом до и после.
@@ -486,7 +486,7 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 
 | | Что делает |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | Подключается и один раз читает устройство, только GET; выход из блока закрывает его. Параметры: `session=` (сессия aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `rules=`, `overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | Подключается и один раз читает устройство, только GET; выход из блока закрывает его. Параметры: `session=` (сессия aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Кто это; `id` стабилен, для уникальных ID |
 | `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` или `OTHER` |
 | `hik.supports` | Что оно умеет: снимок, потоковая передача, события, умные функции, PTZ, двусторонний звук, домофон, двери, праздники, входы, выходы (None там, где оно не сообщает) |
@@ -519,6 +519,7 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `await camera.image()` | Каждая настройка её изображения, с диапазоном или вариантами и значением |
 | `await camera.set_image(setting, value)` | Меняет одну настройку изображения (*write*) |
 | `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Включена ли её маска приватности; включает или выключает её (*write*) |
+| `await camera.text_overlays()`, `set_text_overlay(overlay, text=, enabled=)` | Тексты, которые она пишет поверх изображения; меняет один, записывая только то, что изменилось (*write*) |
 | `await camera.presets()`, `goto(preset)` | Её пресеты PTZ; поворачивает к одному из них |
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Движется до `stop()`, каждая скорость от -100 до 100 |
 | `await camera.step(direction)` | Сдвигает на один шаг: `pan_left`, `tilt_up`, `zoom_in`… |
@@ -684,3 +685,5 @@ MIT, кроме частей, производных от
 с его ответами (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) и тесты
 `aiohikvision.isapi` и этих сервисов. Hikvision является товарным знаком своего владельца; этот проект
 не связан с ним.
+
+Ответы, которые публикуют другие проекты, скопированные для тестов в `tests/fixtures/upstream`, сохраняют свои лицензии MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola и его участники) и [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); в каждой папке лежит её лицензия.

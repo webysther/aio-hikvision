@@ -78,6 +78,17 @@ dev = [
   "ruff==0.14.4",
   "types-defusedxml>=0.7",
 ]
+# The parity tests (pytest -m parity, .github/workflows/parity.yml): the dependencies of the
+# projects compared. Their code comes from their clones at pinned commits (PARITY_SOURCES), not
+# from PyPI: hikvision 2.0.4 and 0.4 share one import name, pyHik's commit is past its 0.5.1,
+# and homeassistant_hikvision is not on PyPI
+parity = [
+  { include-group = "dev" },
+  # pyHik, hikvision (2.0.4 and 0.4) and hikaxpro
+  "requests==2.34.2",
+  # pyHik and homeassistant_hikvision (which also uses aiohttp, of dev)
+  "xmltodict==1.0.2",
+]
 
 [tool.hatch.version]
 path = "src/aiohikvision/__init__.py"
@@ -115,6 +126,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/sip_probe.py" = ["ALL"]
 "scripts/assets/**" = ["ALL"]
 "scripts/door_server.py" = ["INP001"] # a script, not a package
+"scripts/parity_report.py" = ["INP001"]
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
 # Inherited from Hikvision Bridge (aiohikvision.isapi, the services that came from its device
 # model, and its fake device): checked by mypy
@@ -135,6 +147,9 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
   "S324", "SLF001", "TRY003", "TRY301",
 ]
 "tests/device/**" = ["T201"] # they print what they measured on the device (pytest -m device -s)
+# The projects compared are untyped: their modules and objects are Any; the call to a project is
+# written as the project documents it (positional flags)
+"tests/parity/**" = ["ANN401", "FBT003"]
 "tests/**" = [
   "FBT001",  # the flags of parametrized tests
   "PLR2004", # magic values in assertions
@@ -145,7 +160,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "tests", "scripts/door_server.py", "hatch_build.py"]
+files = ["src", "tests", "scripts/door_server.py", "scripts/parity_report.py", "hatch_build.py"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
@@ -165,8 +180,12 @@ follow_untyped_imports = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-addopts = "--strict-markers --strict-config -m 'not device'"
-markers = ["device: against the real device of .env, read-only (pytest -m device)"]
+addopts = "--strict-markers --strict-config -m 'not device and not parity'"
+markers = [
+  "device: against the real device of .env, read-only (pytest -m device)",
+  "parity: other projects' clients against the fake device, compared with the library (pytest -m parity)",
+  "row(feature, project): the row of docs/coverage.md a parity test measures",
+]
 filterwarnings = ["error"]
 
 [tool.coverage.run]

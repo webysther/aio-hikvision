@@ -34,12 +34,12 @@ avec ce qui manque encore (en anglais).
 
 | Projet | Ce que c'est | Couvert |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | La bibliothèque de l'intégration `hikvision` du cœur de Home Assistant | 93 % |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Caméras et enregistreurs dans Home Assistant | 89 % |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'alarme AX PRO | 79 % |
-| [hikvision](https://github.com/fbradyirl/hikvision) | La détection de mouvement d'une caméra | 90 % |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 91 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 74 % |
+| [pyHik](https://github.com/mezz64/pyHik) | La bibliothèque de l'intégration `hikvision` du cœur de Home Assistant | 100 % |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Caméras et enregistreurs dans Home Assistant | 97 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'alarme AX PRO | 100 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | La détection de mouvement d'une caméra | 83 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 100 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 85 % |
 
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
 utilisez à aiohikvision, avec le code avant et après.
@@ -477,7 +477,7 @@ relisent ce qu'elles ont écrit.
 
 | | Ce qu'elle fait |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | Se connecte et lit l'appareil une fois, en GET uniquement ; quitter le bloc le ferme. Options : `session=` (une session aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `rules=`, `overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | Se connecte et lit l'appareil une fois, en GET uniquement ; quitter le bloc le ferme. Options : `session=` (une session aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Qui il est ; `id` est stable, pour les identifiants uniques |
 | `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` ou `OTHER` |
 | `hik.supports` | Ce qu'il sait faire : snapshot, streaming, events, smart, PTZ, two-way audio, intercom, doors, holidays, inputs, outputs (None là où il ne le dit pas) |
@@ -510,6 +510,7 @@ relisent ce qu'elles ont écrit.
 | `await camera.image()` | Chaque réglage de son image, avec sa plage ou ses choix et sa valeur |
 | `await camera.set_image(setting, value)` | Change un réglage de l'image (*write*) |
 | `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Si son masque de confidentialité est actif ; l'active ou le désactive (*write*) |
+| `await camera.text_overlays()`, `set_text_overlay(overlay, text=, enabled=)` | Les textes qu'elle écrit sur son image ; en change un, en n'écrivant que ce qui change (*write*) |
 | `await camera.presets()`, `goto(preset)` | Ses préréglages PTZ ; tourne vers l'un d'eux |
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Se déplace jusqu'à `stop()`, chaque vitesse de -100 à 100 |
 | `await camera.step(direction)` | La pousse d'un cran : `pan_left`, `tilt_up`, `zoom_in`… |
@@ -672,3 +673,5 @@ régions de mouvement de `.detections` et l'horloge des enregistrements de `.med
 avec ses réponses (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) et les tests de
 `aiohikvision.isapi` et de ces services. Hikvision est une marque de son propriétaire ; ce projet n'est pas
 affilié à celui-ci.
+
+Les réponses publiées par d'autres projets, copiées pour les tests dans `tests/fixtures/upstream`, gardent leurs licences MIT : [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola et ses contributeurs) et [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha) ; chaque dossier contient sa licence.

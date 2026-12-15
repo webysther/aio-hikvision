@@ -80,10 +80,9 @@ else, and only over HTTPS. A device that offers only Basic over plain HTTP
 is logged in, from the release after 0.2.11, as its own web page logs in (a hashed answer to a challenge, then
 a session cookie) when it can be, and otherwise raises `InsecureAuth` and is
 sent no password: Basic would send it readable to anyone on the path. A link
-that has used digest never falls back to anything else either. Basic over
-plain HTTP stays out on purpose; there is no switch to allow it.
+that has used digest never falls back to anything else either.
 
-A camera that raises `InsecureAuth` has two ways out:
+A camera that raises `InsecureAuth` has three ways out:
 
 - Set its web authentication to digest (or "digest/basic") in its own web
   page, under the security settings. Recent firmware has digest by default.
@@ -92,6 +91,10 @@ A camera that raises `InsecureAuth` has two ways out:
   it, or, in Home Assistant, `session=async_get_clientsession(hass,
   verify_ssl=False)` for a user who chose not to check it. An untrusted
   certificate raises `TlsUntrusted`.
+- After 0.2.11, `connect(..., allow_basic_over_http=True)`: Basic is sent over
+  plain HTTP, as hikvision 0.4 does, and a warning says once per connection that
+  the password travels readable. Keep it for a camera whose firmware has no
+  digest; it is off by default.
 
 `trusted=True` says the credentials are stored ones that already worked
 (a config entry being reloaded), not a new login: the link then tells a passing
@@ -124,7 +127,7 @@ the class is not: import one or the other, not both under that name.
 | Another status logged | `DeviceRejected`, with the HTTP `status` and the device's `sub_status`. |
 | A write the device answers with 200 but does not keep | `VerifyMismatch`, a `DeviceRejected`: the switch reads the document back. |
 | A page that is not the device's API | `NotIsapi`. |
-| Basic over plain HTTP, with a warning (2.0) or silently (0.4) | After 0.2.11, the web session login when the camera has one; else `InsecureAuth`, and no password sent. |
+| Basic over plain HTTP, with a warning (2.0) or silently (0.4) | After 0.2.11, the web session login when the camera has one; else `InsecureAuth`, and no password sent, unless `allow_basic_over_http=True`. |
 
 In Home Assistant, `BadCredentials`, `LockedOut`, `InsecureAuth` and `NotIsapi`
 need the user; `Unreachable` is worth trying again (`PlatformNotReady`,
@@ -400,13 +403,14 @@ The following hikvision behaviours have no equivalent in 0.2.11:
 
 - The paths without `/ISAPI` (`/System/deviceInfo`, `/MotionDetection/1/`)
   that 0.4 always uses and 2.0.4 uses with `strict_isapi=False`. A camera that
-  serves only those raises `NotIsapi`.
+  serves only those raises `Unsupported`.
 - Sending a motion detection document built by the caller
   (`put_motion_detection_xml()`).
 - Raising a sensitivity of 0 as a side effect of switching (2.0's
   `sensitivity_level`). Set the sensitivity explicitly with `Settings`.
 - `deviceInfo` elements other than those of `Identity` as attributes.
-- Basic authentication over plain HTTP, which stays out on purpose.
+- Basic authentication over plain HTTP without asking: after 0.2.11 it takes
+  `allow_basic_over_http=True`.
 
 These are **Not in 0.2.11**, rather than compatibility shims. Keep any
 required consumer-specific behaviour local and do not rebuild hikvision's XML

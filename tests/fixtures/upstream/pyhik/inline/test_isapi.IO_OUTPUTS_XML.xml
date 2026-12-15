@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IOOutputPortList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <IOOutputPort version="2.0">
+        <id>1</id>
+        <outputName>Alarm Output 1</outputName>
+    </IOOutputPort>
+</IOOutputPortList>

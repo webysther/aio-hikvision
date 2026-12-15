@@ -26,6 +26,7 @@ from aiohikvision.services.alarm_panel import AlarmPanel
 from aiohikvision.services.detections import Detections
 from aiohikvision.services.events import Events
 from aiohikvision.services.intercom import Intercom
+from aiohikvision.services.intercom.indoor import Indoor
 from aiohikvision.services.io import IO
 from aiohikvision.services.media import Image, Ptz, Recordings
 from aiohikvision.services.privacy import Privacy
@@ -55,17 +56,22 @@ class Device:
         identity: Identity,
         capabilities: Capabilities,
         resolved: Resolved,
+        *,
+        rtsp_port: int | None = None,
     ) -> None:
-        """Make a device of what was read from it; :meth:`from_link` reads it."""
+        """Make a device of what was read from it; :meth:`from_link` reads it.
+
+        ``rtsp_port`` replaces the RTSP port the device reports (:class:`Streaming`).
+        """
         self.link = link
         self.identity = identity
         self.capabilities = capabilities
         self.resolved = resolved
         self.system = System(link)
-        self.streaming = self._service(Domain.STREAMING, Streaming)
+        self.streaming = self._service(Domain.STREAMING, lambda link: Streaming(link, rtsp_port=rtsp_port))
         self.events = self._service(Domain.EVENTS, lambda link: Events(link, resolved.behaviours))
         self.io = self._service(Domain.IO, IO)
-        self.detections = Detections(link)
+        self.detections = Detections(link, capabilities)
         self.storage = Storage(link)
         self.recordings = Recordings(link, resolved.behaviours)
         self.image = Image(link)
@@ -73,6 +79,7 @@ class Device:
         self.ptz = self._service(Domain.PTZ, Ptz)
         self.intercom = self._service(Domain.VIDEO_INTERCOM, Intercom)
         self.alarm_panel = self._service(Domain.ALARM_PANEL, AlarmPanel)
+        self.indoor = self._service(Domain.INDOOR_STATION, Indoor)
 
     def _service[S](self, domain: Domain, service: Callable[[IsapiLink], S]) -> S | None:
         """Return the service of a domain, unless the capabilities say the device has none."""
@@ -85,16 +92,19 @@ class Device:
         *,
         rules: Iterable[Rule] = (),
         overrides: BehaviourPatch | None = None,
+        rtsp_port: int | None = None,
     ) -> Device:
         """Read who the device is and what it can do, and resolve how it behaves.
 
         ``rules`` are added after :data:`~aiohikvision.behaviours.rules.KNOWN_RULES` (as specific,
-        they win); ``overrides`` win over every rule.
+        they win); ``overrides`` win over every rule. ``rtsp_port`` replaces the RTSP port the
+        device reports.
         """
         system = System(link)
         identity = await system.identity()
         capabilities = await system.capabilities()
-        device = cls(link, identity, capabilities, resolve(identity, (*KNOWN_RULES, *rules), overrides))
+        resolved = resolve(identity, (*KNOWN_RULES, *rules), overrides)
+        device = cls(link, identity, capabilities, resolved, rtsp_port=rtsp_port)
         _LOGGER.debug("%s", "\n  ".join(device.summary()))
         return device
 
@@ -113,8 +123,12 @@ class Device:
             lines.append("Domains: unknown, the device sent no capabilities: each service asks it")
         else:
             present = ", ".join(f"{domain} ({COVERAGE[domain]})" for domain in self.capabilities.domains)
-            absent = ", ".join(domain for domain in Domain if domain not in self.capabilities.domains)
-            lines.append(f"Domains: {present or 'none'}; absent: {absent or 'none'}")
+            absent = ", ".join(
+                domain for domain in Domain if self.capabilities.support(domain) is Support.ABSENT
+            )
+            implied = ", ".join(domain for domain in Domain if self.capabilities.implied(domain))
+            asked = f"; implied, asked: {implied}" if implied else ""
+            lines.append(f"Domains: {present or 'none'}; absent: {absent or 'none'}{asked}")
         decided = [
             _decision_line(name, getattr(self.behaviours, name), decision.source, decision.rule)
             for name, decision in self.resolved.decisions.items()

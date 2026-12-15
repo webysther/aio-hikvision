@@ -289,12 +289,13 @@ class Intercom:
         value: bool | int | str,  # noqa: FBT001  # the value of a switch
         *,
         current: SettingValue | None = None,
-    ) -> None:
+    ) -> tuple[str, ...]:
         """Change a setting to a typed value and read it back (``Settings.write``).
 
-        ``current`` is its value as read: its element is the one written.
+        ``current`` is its value as read: its element is the one written. Returns the keys of
+        the other settings the change made with it, to read again.
         """
-        await self.settings.write(setting, value, current=current)
+        return await self.settings.write(setting, value, current=current)
 
     async def open_door(self, door: int = 1) -> None:
         """Pulse the lock relay of a door; a door whose output drives no lock raises NotALock."""

@@ -62,6 +62,24 @@ class ImageSetting:
 
 
 @dataclass(frozen=True, slots=True)
+class TextOverlay:
+    """A text a camera writes over its picture and its snapshots (``TextOverlay``).
+
+    A channel holds a few, each with an id: their text and whether each shows can be changed.
+    """
+
+    id: str
+    """Its id on the channel (``1``, ``2``…): what a change names."""
+    enabled: bool
+    """Whether it shows."""
+    text: str
+    """What it writes; empty when it has no text."""
+    position: tuple[int, int] | None = None
+    """Where it is written, x and y, in the normalized size of the picture the overlays share
+    (their ``normalizedScreenSize``, such as 704 by 480); None when the device does not say."""
+
+
+@dataclass(frozen=True, slots=True)
 class Preset:
     """A position a PTZ camera goes to."""
 

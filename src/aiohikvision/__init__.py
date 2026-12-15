@@ -42,7 +42,7 @@ from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
 from aiohikvision.models.io import Port, PortKind
-from aiohikvision.models.media import ImageSetting, Preset, Recording
+from aiohikvision.models.media import ImageSetting, Preset, Recording, TextOverlay
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
 from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protocol, ProxyChannel
@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from aiohikvision.patterns.door_station import DoorStation
     from aiohikvision.patterns.events import EventMonitor
     from aiohikvision.patterns.hikvision import Camera, Channel, Hikvision, Kind, Supports, connect
+    from aiohikvision.patterns.indoor_station import IndoorStation
     from aiohikvision.rtp.pacing import AudioSender, AudioSenderStats, Packetizer
     from aiohikvision.rtp.packets import RtpPacket, RtpParser
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
@@ -78,6 +79,8 @@ if TYPE_CHECKING:
         NotALock,
     )
     from aiohikvision.services.intercom.access_log import AccessEvent, AccessKind, DoorMode
+    from aiohikvision.services.intercom.call_signal import CallCommand
+    from aiohikvision.services.intercom.indoor import Indoor, IndoorStationInfo, Relay, Scene
     from aiohikvision.services.intercom.inputs import Input, InputUse
     from aiohikvision.services.intercom.outputs import Output, OutputUse
     from aiohikvision.services.intercom.overview import Capacity, LinkedDevices, Overview
@@ -94,6 +97,7 @@ if TYPE_CHECKING:
     from aiohikvision.services.intercom.talk import TalkEnd, TalkError, TwoWayAudio
     from aiohikvision.services.intercom.voip import VoipLine
     from aiohikvision.services.settings import Setting, Settings
+    from aiohikvision.services.settings.image import ImageConflict
     from aiohikvision.services.streaming import Streaming
     from aiohikvision.services.write import VerifyMismatch, patch_and_verify, patch_json_and_verify
     from aiohikvision.sip.calls import Call, CallError, CallServer, CallState, EndReason
@@ -142,7 +146,13 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("DoorStation",),
         ("aiohikvision.patterns.door_station", "isapi"),
     ),
+    **dict.fromkeys(("IndoorStation",), ("aiohikvision.patterns.indoor_station", "isapi")),
+    **dict.fromkeys(("CallCommand",), ("aiohikvision.services.intercom.call_signal", "isapi")),
+    **dict.fromkeys(
+        ("Indoor", "IndoorStationInfo", "Relay", "Scene"), ("aiohikvision.services.intercom.indoor", "isapi")
+    ),
     **dict.fromkeys(("Setting", "Settings"), ("aiohikvision.services.settings", "isapi")),
+    "ImageConflict": ("aiohikvision.services.settings.image", "isapi"),
     **dict.fromkeys(
         ("VerifyMismatch", "patch_and_verify", "patch_json_and_verify"),
         ("aiohikvision.services.write", "isapi"),
@@ -222,6 +232,7 @@ __all__ = [
     "BehaviourPatch",
     "Behaviours",
     "Call",
+    "CallCommand",
     "CallError",
     "CallServer",
     "CallState",
@@ -255,7 +266,11 @@ __all__ = [
     "HikvisionError",
     "Holiday",
     "Identity",
+    "ImageConflict",
     "ImageSetting",
+    "Indoor",
+    "IndoorStation",
+    "IndoorStationInfo",
     "Input",
     "InputUse",
     "InsecureAuth",
@@ -286,6 +301,7 @@ __all__ = [
     "Recording",
     "Registrar",
     "Registration",
+    "Relay",
     "Resolved",
     "RingbackLimits",
     "RingbackTone",
@@ -295,6 +311,7 @@ __all__ = [
     "RtspAuthFailed",
     "RtspError",
     "Rule",
+    "Scene",
     "Screen",
     "ScreenLimits",
     "ScreenPicture",
@@ -319,6 +336,7 @@ __all__ = [
     "Supports",
     "TalkEnd",
     "TalkError",
+    "TextOverlay",
     "Transport",
     "Trigger",
     "TriggerSource",

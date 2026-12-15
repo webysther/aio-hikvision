@@ -1,4 +1,4 @@
-"""Recordings (search, days, download), image settings, and PTZ, as ISAPI writes them."""
+"""Recordings (search, days, download), image settings, text overlays and PTZ, as ISAPI writes them."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import parse_qsl, urlsplit
 from xml.sax.saxutils import escape
 
-from aiohikvision.models.media import ImageSetting, Preset, Recording
+from aiohikvision.models.media import ImageSetting, Preset, Recording, TextOverlay
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
@@ -23,6 +23,9 @@ RELAYED_IMAGE: Final = "/ISAPI/ContentMgmt/ImageProxy/channels/{channel}"
 """The picture of a camera a recorder relays."""
 PRIVACY_MASK: Final = "/ISAPI/System/Video/inputs/channels/{channel}/privacyMask"
 PTZ: Final = "/ISAPI/PTZCtrl/channels/{channel}"
+TEXT_OVERLAYS: Final = "/ISAPI/System/Video/inputs/channels/{channel}/overlays/text"
+"""The texts a camera writes over its picture (``TextOverlayList``); one of them is at
+``<TEXT_OVERLAYS>/<id>`` (``TextOverlay``)."""
 
 PAGE: Final = 50
 """Recordings asked for in one page of a search."""
@@ -193,6 +196,31 @@ def image_resource(section: str) -> str:
     if section in KEPT_NAMES or section.isupper():
         return section
     return section[0].lower() + section[1:]
+
+
+def parse_text_overlays(document: XmlNode | None) -> tuple[TextOverlay, ...]:
+    """Return the text overlays of a ``TextOverlayList``, or the one of a ``TextOverlay``.
+
+    An overlay without an id cannot be changed, nor told from the others: left out.
+    """
+    if document is None:
+        return ()
+    nodes = [document] if document.name == "TextOverlay" else list(document.walk("TextOverlay"))
+    overlays = []
+    for node in nodes:
+        overlay_id = node.text("id")
+        if overlay_id is None:
+            continue
+        x, y = node.numeric("positionX"), node.numeric("positionY")
+        overlays.append(
+            TextOverlay(
+                overlay_id,
+                enabled=node.flag("enabled", default=False) is True,
+                text=node.text("displayText") or "",
+                position=(x, y) if x is not None and y is not None else None,
+            )
+        )
+    return tuple(overlays)
 
 
 def parse_presets(document: XmlNode | None) -> tuple[Preset, ...]:

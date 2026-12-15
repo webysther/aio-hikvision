@@ -288,3 +288,16 @@ class RawDocument:
     def has(self, path: str) -> bool:
         """Tell whether the document has an element at the path."""
         return self._find(path, 0) is not None
+
+    def insert_after(self, path: str, name: str, value: str) -> bool:
+        """Add ``<name>value</name>`` right after the element at ``path``, in its parent.
+
+        For an element a device leaves out while another is off (a mode beside its ``enabled``).
+        Returns False when the element at ``path`` is missing.
+        """
+        span = self._find(path, 0)
+        if span is None:
+            return False
+        element = f"<{name}>{escape(value)}</{name}>"
+        self.text = self.text[: span.close_end] + element + self.text[span.close_end :]
+        return True

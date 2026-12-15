@@ -81,6 +81,8 @@ class HikvisionClient:
         ssl_context: ssl.SSLContext | None = None,
         trusted: bool = False,
         session_login: bool = False,
+        allow_basic_over_http: bool = False,
+        rtsp_port: int | None = None,
     ) -> Device:
         """Connect to a device and read who it is, what it can do and how it behaves.
 
@@ -89,6 +91,10 @@ class HikvisionClient:
         session's TLS settings for an HTTPS device. ``session_login``: log in as the device's
         web page does even when it offers digest (an alarm panel that refuses digest); without
         it, only a device that offers no HTTP authentication usable safely is logged in so.
+        ``allow_basic_over_http``: send basic authentication over plain HTTP to a device that
+        offers nothing better, password readable on the network (a warning says so), instead
+        of refusing it. ``rtsp_port``: the RTSP port to use instead of the one the device
+        reports, for a device reached through port forwarding or a proxy.
         """
         link = IsapiLink(
             self.session,
@@ -98,8 +104,9 @@ class HikvisionClient:
             trusted=trusted,
             ssl_context=ssl_context,
             session_login=session_login,
+            allow_basic_over_http=allow_basic_over_http,
         )
-        return await Device.from_link(link, rules=self.rules, overrides=self.overrides)
+        return await Device.from_link(link, rules=self.rules, overrides=self.overrides, rtsp_port=rtsp_port)
 
     async def close(self) -> None:
         """Close the session the client opened; a session it was given stays open."""

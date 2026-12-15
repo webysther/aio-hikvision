@@ -18,6 +18,8 @@ FOLDERS: Final = {PortKind.INPUT: "inputs", PortKind.OUTPUT: "outputs"}
 ACTIVE_STATES: Final = frozenset({"active", "high"})
 INACTIVE_STATES: Final = frozenset({"inactive", "low"})
 PROXY_CHANNEL_DIVISOR: Final = 100
+STATUS_ID_BY_KIND: Final = {PortKind.INPUT: "inputIOPortID", PortKind.OUTPUT: "outputIOPortID"}
+"""Where an ``IOPortStatus`` without ``ioPortID`` (the element devices write) names its port."""
 
 
 def parse_ports(document: XmlNode | None, kind: PortKind, *, proxy: bool = False) -> tuple[Port, ...]:
@@ -52,7 +54,7 @@ def parse_states(document: XmlNode | None) -> dict[tuple[PortKind, int], bool]:
     states = {}
     for node in document.all("IOPortStatus"):
         kind = PortKind.OUTPUT if (node.text("ioPortType") or "").lower() == "output" else PortKind.INPUT
-        number = node.numeric("outputIOPortID" if kind is PortKind.OUTPUT else "inputIOPortID")
+        number = node.numeric("ioPortID") or node.numeric(STATUS_ID_BY_KIND[kind])
         active = _active(node.text("ioState"))
         if number and active is not None:
             states[kind, number] = active

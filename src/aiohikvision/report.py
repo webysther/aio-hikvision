@@ -118,6 +118,10 @@ REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/VideoIntercom/capabilities", Domain.VIDEO_INTERCOM),
     ("/ISAPI/VideoIntercom/callStatus?format=json", Domain.VIDEO_INTERCOM),
     ("/ISAPI/VideoIntercom/operationTime", Domain.VIDEO_INTERCOM),
+    ("/ISAPI/VideoIntercom/callSignal/capabilities?format=json", Domain.VIDEO_INTERCOM),
+    ("/ISAPI/VideoIntercom/scene/nowMode/capabilities", Domain.INDOOR_STATION),
+    ("/ISAPI/VideoIntercom/scene/nowMode", Domain.INDOOR_STATION),
+    ("/ISAPI/SecurityCP/AlarmControlByPhone", Domain.INDOOR_STATION),
     ("/ISAPI/AccessControl/capabilities", Domain.ACCESS_CONTROL),
     ("/ISAPI/AccessControl/RemoteControl/door/capabilities", Domain.ACCESS_CONTROL),
     ("/ISAPI/AccessControl/AcsCfg/capabilities", Domain.ACCESS_CONTROL),
@@ -141,7 +145,7 @@ class Outcome(CodedEnum):
     """Another error: worth a look."""
 
 
-@coded(SERVICE=1, DOOR_STATION=2, NONE=3)
+@coded(SERVICE=1, DOOR_STATION=2, NONE=3, INDOOR_STATION=4)
 class Coverage(CodedEnum):
     """How this library covers a domain."""
 
@@ -151,6 +155,8 @@ class Coverage(CodedEnum):
     """``DoorStation`` and the services of ``Device``."""
     NONE = "none"
     """Not yet: a report of such a device shows what to build."""
+    INDOOR_STATION = "indoor_station"
+    """``IndoorStation`` and the services of ``Device``."""
 
 
 COVERAGE: Final[dict[Domain, Coverage]] = {
@@ -164,6 +170,7 @@ COVERAGE: Final[dict[Domain, Coverage]] = {
     Domain.PTZ: Coverage.NONE,
     Domain.HOLIDAYS: Coverage.NONE,
     Domain.ALARM_PANEL: Coverage.SERVICE,
+    Domain.INDOOR_STATION: Coverage.INDOOR_STATION,
 }
 """How this library covers each domain today."""
 

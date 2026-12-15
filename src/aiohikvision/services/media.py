@@ -1,4 +1,4 @@
-"""What a camera recorded, how its picture is set, and its PTZ."""
+"""What a camera recorded, how its picture is set, what it writes over it, and its PTZ."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Final
 from aiohikvision.behaviours import SearchClock
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
-from aiohikvision.isapi.wire.xmlview import RawDocument
 from aiohikvision.models.media import PTZ_DIRECTIONS, PtzCapability, Recording
+from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.media import (
     DAYS,
     DOWNLOAD,
@@ -23,20 +23,23 @@ from aiohikvision.parsers.media import (
     PTZ,
     RELAYED_IMAGE,
     SEARCH,
+    TEXT_OVERLAYS,
     TIME,
     days_document,
     download_document,
-    image_resource,
     isapi_time,
     move_document,
     parse_days,
     parse_image,
     parse_presets,
     parse_search,
+    parse_text_overlays,
     search_document,
     wall_offset,
 )
 from aiohikvision.services._switch import switch
+from aiohikvision.services.settings.image import change
+from aiohikvision.services.write import patch_and_verify
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
@@ -44,7 +47,7 @@ if TYPE_CHECKING:
     from aiohikvision.behaviours import Behaviours
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.isapi.wire.xmlview import XmlNode
-    from aiohikvision.models.media import ImageSetting, Preset
+    from aiohikvision.models.media import ImageSetting, Preset, TextOverlay
 
     Searcher = Callable[[str, datetime, datetime], Awaitable[tuple[Recording, ...]]]
 
@@ -395,7 +398,7 @@ class Recordings:
 
 
 class Image:
-    """The picture of a camera: its settings, and its privacy mask."""
+    """The picture of a camera: its settings, its privacy mask, and the texts written over it."""
 
     def __init__(self, link: IsapiLink) -> None:
         """Talk to the device through its link."""
@@ -410,18 +413,19 @@ class Image:
                 return parse_image(capabilities, await self.link.read_xml(path, optional=True))
         return ()
 
-    async def set(self, setting: ImageSetting, value: str | int, channel: int = 1) -> None:
-        """Change one setting; the rest of its section is written back as the device has it."""
-        for root in (IMAGE, RELAYED_IMAGE):
-            path = f"{root.format(channel=channel)}/{image_resource(setting.section)}"
-            text = await self.link.read_text(path, optional=True)
-            if text is not None:
-                document = RawDocument(text)
-                document.set(setting.name, str(value))
-                await self.link.write_xml(path, document.text)
-                return
-        msg = f"channel {channel} has no {setting.section} to set"
-        raise Unsupported(msg)
+    async def set(self, setting: ImageSetting, value: str | int, channel: int = 1) -> dict[str, str]:
+        """Change one setting, making room for it; return the other settings it changed.
+
+        The rest of its section is written back as the device has it: to the section's own
+        resource, else in the whole image document. A feature in the way (WDR, HLC, BLC, defog)
+        is switched off first, and a choice that is one control with its section's switch is
+        written with it (``services.settings.image.change``). The others come back as
+        ``Section/element`` -> value as written (``{"HLC/enabled": "false"}``). Raises
+        ``Unsupported`` when the channel has no such setting, ``ImageConflict`` when switching
+        off did not make room.
+        """
+        roots = (IMAGE.format(channel=channel), RELAYED_IMAGE.format(channel=channel))
+        return await change(self.link, roots, str(setting), str(value))
 
     async def privacy_mask(self, channel: int = 1) -> bool | None:
         """Return whether the privacy mask hides parts of the picture; None without one."""
@@ -431,6 +435,41 @@ class Image:
     async def set_privacy_mask(self, channel: int = 1, *, on: bool) -> None:
         """Turn the privacy mask on or off; its regions stay as they are."""
         await switch(self.link, PRIVACY_MASK.format(channel=channel), on=on)
+
+    async def text_overlays(self, channel: int = 1) -> tuple[TextOverlay, ...]:
+        """Return the texts a channel can write over its picture; none when it has no such list."""
+        return parse_text_overlays(
+            await self.link.read_xml(TEXT_OVERLAYS.format(channel=channel), optional=True)
+        )
+
+    async def set_text_overlay(
+        self,
+        overlay_id: str,
+        channel: int = 1,
+        *,
+        text: str | None = None,
+        enabled: bool | None = None,
+    ) -> None:
+        """Change what a text overlay writes, or whether it shows, and read it back.
+
+        Only what is given and differs from the device's is written: the rest of the overlay
+        (its id, its position) is sent back as the device has it, and nothing is written when
+        nothing changes, so that a text refreshed on a timer does not rewrite the device's
+        settings each time. Raises the device's fault when the channel has no such overlay,
+        ``Unsupported`` when its document has no element to change, and ``VerifyMismatch``
+        when the device kept its old value.
+        """
+        if text is None and enabled is None:
+            return
+        path = f"{TEXT_OVERLAYS.format(channel=channel)}/{seg(overlay_id)}"
+        current = parse_text_overlays(await self.link.read_xml(path))
+        edits: dict[str, str] = {}
+        if text is not None and (not current or current[0].text != text):
+            edits["displayText"] = text
+        if enabled is not None and (not current or current[0].enabled is not enabled):
+            edits["enabled"] = "true" if enabled else "false"
+        if edits:
+            await patch_and_verify(self.link, path, edits)
 
 
 def parse_ptz_capabilities(

@@ -1,0 +1,9 @@
+<SessionLoginCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+                            <sessionID>116c191b1981ca41fd110a4140e63c522c0d168a460fed22bc0b4ca84e18fe0e</sessionID>
+                            <challenge>f0a902b12718652487db2b0cd9e83c4a</challenge><iterations>100</iterations>
+                            <isSupportRTSPWithSession>true</isSupportRTSPWithSession>
+                            <isIrreversible>true</isIrreversible>
+                            <sessionIDVersion>2.1</sessionIDVersion>
+                            <salt>22CF57B6ADE75214A4C87042B3272630C55EF5D782AB3BE4C9EC4DA1CD95AF3B</salt>
+                            <salt2>7BEB8CA39D05B89CABC4003FDCBA5AE73556CB8008BCEE3CBCA48CABC3AC201B</salt2>
+                        </SessionLoginCap>

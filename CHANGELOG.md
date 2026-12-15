@@ -8,9 +8,9 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
-- The README opens with how much aiohikvision covers of what pyHik (93%), hikvision_next
-  (89%), hikaxpro (79%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
-  (91%) and the Hikvision Doorbell add-on of Hikvision-Addons (74%) do, in every language.
+- The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
+  (97%), hikaxpro (100%: the AX PRO alarm panel), hikvision (83%), homeassistant_hikvision
+  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (85%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
 - Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`
@@ -32,7 +32,7 @@ All notable changes to aiohikvision. The format follows
 - `hik.video_encryption()` and `Streaming.encryption()`: whether the device encrypts its
   video (a player then needs the stream's key). Read in JSON, else as older firmware answers
   it (`/ISAPI/Security/videoEncryption`); None for a device without the setting.
-- Alarm panels (AX PRO and other security control panels), read only: `hik.alarm_panel`, and
+- Alarm panels (AX PRO and other security control panels): `hik.alarm_panel`, and
   `Device.alarm_panel` at level 2, for a device whose capabilities show one
   (`Domain.ALARM_PANEL`). `status()` reads the whole panel at once: its partitions (armed
   away or stay, disarmed, in alarm), its zones (the detector's state, armed, bypassed,
@@ -51,6 +51,77 @@ All notable changes to aiohikvision. The format follows
   Assistant core's `hikvisioncam` integration, in both its pinned 0.4 and its latest 2.0.4:
   each call and argument, its errors, the device information and the motion document, and a
   motion detection switch before and after. Every README links it in its language.
+- An alarm panel can be armed, disarmed and bypassed: `hik.alarm_panel.arm_away()`,
+  `arm_stay()` (home) and `disarm()`, for one partition (its id or the `Partition`) or all of
+  them (no argument), with the keypad's operation code when the panel asks for one (`code=`,
+  never logged); `clear_alarm()` clears a partition's alarms; `bypass()` leaves a zone (its
+  id or the `Zone`) out of arming and `end_bypass()` watches it again. A refusal raises the
+  panel's fault (`DeviceRejected`, `Forbidden`, `Unsupported`). No panel was tried yet.
+- `aiohikvision.connect(allow_basic_over_http=True)` (also `HikvisionClient.connect()` and
+  `IsapiLink`): a device that offers only basic authentication over plain HTTP, and no web
+  session login, is sent it instead of being refused with `InsecureAuth`. It is off by
+  default: the password then travels readable on the network, and a warning says so once
+  per connection. Digest and the web session login still come first. RTSP is not affected:
+  FFmpeg answers whatever challenge the device's RTSP makes.
+- `aiohikvision.connect(rtsp_port=)` (also `HikvisionClient.connect()`,
+  `Device.from_link()` and `Streaming(link, rtsp_port=)`): the RTSP port to use instead of
+  the one the device reports, for a device behind port forwarding or a proxy.
+  `camera.stream_url()`, `camera.live()` and every RTSP address use it, and the device's own
+  port is no longer asked for.
+- The custom text a camera writes over its picture: `camera.text_overlays()` lists them
+  (`TextOverlay`: id, whether it shows, its text, its position), and
+  `camera.set_text_overlay(overlay, text=, enabled=)` changes one, writing only what changes
+  and reading it back (nothing is written when nothing changes). On level 2:
+  `device.image.text_overlays()` and `set_text_overlay()`.
+- Thermometry on and off: `Detection.THERMOMETRY` works with `camera.detections()` and
+  `camera.switch()`, asked only of devices whose capabilities say they measure temperature.
+- `camera.set_image()` and `Settings.write()` make room for a change: when a camera refuses
+  it because another feature is on (WDR against BLC and HLC, HLC against WDR and defog), they
+  switch off what the camera names and try again, and return what else they changed
+  (`{"HLC/enabled": "false"}`, or the setting keys `("hlc",)`). `ImageConflict` is raised
+  when that is not enough. Choosing a BLC or HLC mode, or an image-flip direction, switches
+  that feature on or off with it when the camera shows them as one control.
+- `hik.events.off_after` sets when an event the device stopped posting turns off, for every
+  event or per event: a mapping keyed by `EventSource`, event type (`vmd`) or kind
+  (`motion`). Other events keep 5 seconds.
+- Indoor stations: `hik.indoor_station` (`IndoorStation`; on level 2 `device.indoor`,
+  `Indoor`) reads and sets the scene (`Scene`: at home, out, asleep, custom), arms and
+  disarms the alarm and reads whether it is armed, reads and switches the relays (`Relay`,
+  numbered from 0), and answers, rejects and hangs up its calls. A device is an indoor
+  station when its capabilities show scenes or an alarm armed from afar
+  (`Domain.INDOOR_STATION`, `Kind.INDOOR_STATION`). Not tried on an indoor station yet.
+- `CallCommand` and `aiohikvision.services.intercom.call_signal`: the commands a device's
+  calls take, and sending one (`callSignal`).
+- The intercom alarms of the access log have their own `AccessKind`: `DURESS` (hijacking),
+  `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER` and `CARD_FAILURES`.
+  `access_event_of()` also reads the alert stream's access controller events, whose frames
+  carry `extra["major"]`, `["minor"]` and `["door"]`.
+
+### Changed
+
+- Once digest has worked on a connection, it is never left for a weaker scheme, even when
+  another scheme worked before it.
+- An image setting whose section has no resource of its own, or whose section resource is
+  refused, is written in the channel's whole image document instead of raising
+  `Unsupported`.
+- `Camera.set_image()`, `Image.set()`, `Settings.write()` and `Intercom.write_setting()`
+  return what else changed (they returned `None`).
+- An indoor station is no longer read as a door station: `hik.kind` is `indoor_station`, and
+  `hik.door_station` is None for it.
+
+### Fixed
+
+- A door station whose capabilities show neither `isSupportSnapshot` nor `VideoCap` now has
+  its streaming service (`device.streaming`) and its camera (`hik.camera`, with the streams
+  `/ISAPI/Streaming/channels` lists): its calls imply streaming, so the domain is unknown
+  rather than absent, and the device is asked. A door station that lists no streams has no
+  camera; other devices are unchanged.
+- The states of the alarm inputs and relay outputs are read from the device's list in one
+  request: the list names each port in `ioPortID`, which was not read, so every port was
+  asked for one by one.
+- The alert stream keeps reading after a part whose `Content-Length` was counted too long
+  (a VDM10's access events): it resynchronises at the next boundary instead of stalling,
+  and the event's JSON is read without the bytes it took.
 
 ## [0.2.11] - 2026-12-11
 

@@ -39,6 +39,7 @@ SENSITIVE_NAMES: frozenset[str] = frozenset(
         "casip",
         "rfsessionid",
         "refreshsessionid",
+        "moduleoperatecode",
     }
 )
 

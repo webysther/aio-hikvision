@@ -16,6 +16,8 @@ from aiohikvision.models.streaming import AudioCodec, StreamKind, VideoCodec
 from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.services.intercom import CallStatus
 from aiohikvision.services.intercom.access_log import DoorEvent, DoorMode
+from aiohikvision.services.intercom.call_signal import CallCommand
+from aiohikvision.services.intercom.indoor import Scene
 
 RELEASED = {
     Arming: {"DISARMED": 1, "STAY": 2, "AWAY": 3, "ARMING": 4, "OTHER": 5},
@@ -52,6 +54,7 @@ RELEASED = {
         "PTZ": 8,
         "HOLIDAYS": 9,
         "ALARM_PANEL": 10,
+        "INDOOR_STATION": 11,
     },
     PacketTime: {"MS_20": 1, "MS_40": 2},
     AlertStream: {"MULTIPART": 1, "NONE": 2},
@@ -60,11 +63,21 @@ RELEASED = {
     SearchClock: {"WALL_CLOCK": 1, "UTC": 2},
     Source: {"DEFAULT": 1, "RULE": 2, "OVERRIDE": 3},
     StreamKind: {"MAIN": 1, "SUB": 2, "THIRD": 3, "OTHER": 4},
-    Kind: {"CAMERA": 1, "RECORDER": 2, "DOOR_STATION": 3, "OTHER": 4},
+    Kind: {"CAMERA": 1, "RECORDER": 2, "DOOR_STATION": 3, "OTHER": 4, "INDOOR_STATION": 5},
     VideoCodec: {"H264": 1, "H265": 2, "MJPEG": 3, "OTHER": 4},
     PortKind: {"INPUT": 1, "OUTPUT": 2},
     SettingKind: {"SELECT": 1, "NUMBER": 2, "SWITCH": 3, "TEXT": 4},
     CallStatus: {"IDLE": 1, "RINGING": 2, "ON_CALL": 3},
+    CallCommand: {
+        "REQUEST": 1,
+        "CANCEL": 2,
+        "ANSWER": 3,
+        "REJECT": 4,
+        "BELL_TIMEOUT": 5,
+        "HANG_UP": 6,
+        "DEVICE_ON_CALL": 7,
+    },
+    Scene: {"AT_HOME": 1, "OUT": 2, "ASLEEP": 3, "CUSTOM": 4},
     DoorEvent: {
         "UNLOCKED": 1,
         "LOCKED": 2,
@@ -113,6 +126,7 @@ RELEASED = {
         "FACE": 8,
         "PIR": 9,
         "VIDEO_LOSS": 10,
+        "THERMOMETRY": 11,
     },
     AudioCodec: {
         "G711_ULAW": 1,

@@ -53,10 +53,14 @@ ADMIN_ACCESSES: Final = "/ISAPI/Security/adminAccesses"
 class Streaming:
     """The streams of a device."""
 
-    def __init__(self, link: IsapiLink) -> None:
-        """Talk to the device through its link."""
+    def __init__(self, link: IsapiLink, *, rtsp_port: int | None = None) -> None:
+        """Talk to the device through its link.
+
+        ``rtsp_port``: the RTSP port to use instead of the one the device reports, which is
+        wrong from outside when it is reached through port forwarding or a proxy.
+        """
         self.link = link
-        self._rtsp_port: int | None = None
+        self._rtsp_port = rtsp_port
         self._described: tuple[Stream, ...] | None = None
 
     async def streams(self) -> tuple[Stream, ...]:
@@ -124,7 +128,7 @@ class Streaming:
         return await self.link.read_bytes(path)
 
     async def rtsp_port(self) -> int:
-        """Return the RTSP port of the device (554 unless it says another), read once."""
+        """Return the RTSP port: the one given by hand, else the device's (554 unless it says), read once."""
         if self._rtsp_port is None:
             self._rtsp_port = parse_rtsp_port(await self.link.read_xml(ADMIN_ACCESSES, optional=True))
         return self._rtsp_port

@@ -12,6 +12,7 @@ from aiohikvision import BehaviourPatch, Device, PacketTime
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from tests.fakes import FakeIsapiDevice
+from tests.fakes.isapi import FIXTURES
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -52,13 +53,31 @@ async def test_how_a_door_station_was_recognised(
     )
     assert summary[1] == (
         "Domains: streaming (service), events (door_station), io (door_station), video_intercom (door_station), "
-        "access_control (door_station), two_way_audio (door_station); absent: smart, ptz, holidays, alarm_panel"
+        "access_control (door_station), two_way_audio (door_station); absent: smart, ptz, holidays, alarm_panel, "
+        "indoor_station"
     )
     assert summary[2].startswith(
         "Behaviour talk_packet=40ms: rule DS-KD8003*, seen on DS-KD8003-IME1(B) V3.7.3"
     )
     records = [record.getMessage() for record in caplog.records if record.name == "aiohikvision.device"]
     assert records == ["\n  ".join(summary)]
+
+
+async def test_a_door_station_that_shows_no_video(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """Streaming implied by the calls is said apart: neither present nor absent, asked."""
+    document = (
+        (FIXTURES / "door_station" / "ISAPI_System_capabilities.xml")
+        .read_text()
+        .replace("<VideoCap>\n</VideoCap>\n", "")
+        .replace("<isSupportSnapshot>true</isSupportSnapshot>\n", "")
+    )
+    fake = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/capabilities": (200, document)})
+    device = await Device.from_link(await link_of(serve, session, fake))
+    assert device.summary()[1] == (
+        "Domains: events (door_station), io (door_station), video_intercom (door_station), "
+        "access_control (door_station), two_way_audio (door_station); absent: smart, ptz, holidays, "
+        "alarm_panel, indoor_station; implied, asked: streaming"
+    )
 
 
 async def test_a_device_no_rule_knows(serve: Serve, session: aiohttp.ClientSession) -> None:
@@ -77,7 +96,7 @@ async def test_a_device_no_rule_knows(serve: Serve, session: aiohttp.ClientSessi
     bare = await Device.from_link(await link_of(serve, session, none))
     assert bare.summary()[1] == (
         "Domains: none; absent: streaming, events, io, video_intercom, access_control, two_way_audio, "
-        "smart, ptz, holidays, alarm_panel"
+        "smart, ptz, holidays, alarm_panel, indoor_station"
     )
 
 

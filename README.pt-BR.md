@@ -34,12 +34,12 @@ que ainda falta (em inglês).
 
 | Projeto | O que é | Coberto |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | A biblioteca do `hikvision` do núcleo do Home Assistant | 93% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Câmeras e gravadores no Home Assistant | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 79% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 90% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 91% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 74% |
+| [pyHik](https://github.com/mezz64/pyHik) | A biblioteca do `hikvision` do núcleo do Home Assistant | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Câmeras e gravadores no Home Assistant | 97% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 83% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 85% |
 
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
 que você usa em termos de aiohikvision, com o código antes e depois.
@@ -476,7 +476,7 @@ leem de volta o que escreveram.
 
 | | O que faz |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | Conecta e lê o dispositivo uma vez, só GET; sair do bloco o fecha. Opções: `session=` (uma sessão aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `rules=`, `overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | Conecta e lê o dispositivo uma vez, só GET; sair do bloco o fecha. Opções: `session=` (uma sessão aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Quem ele é; `id` é estável, para IDs únicos |
 | `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` ou `OTHER` |
 | `hik.supports` | O que ele sabe fazer: snapshot, streaming, eventos, smart, PTZ, áudio bidirecional, interfone, portas, feriados, entradas, saídas (None onde não informa) |
@@ -509,6 +509,7 @@ leem de volta o que escreveram.
 | `await camera.image()` | Cada ajuste da imagem, com sua faixa ou opções e seu valor |
 | `await camera.set_image(setting, value)` | Altera um ajuste da imagem (*write*) |
 | `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Se a máscara de privacidade está ligada; liga ou desliga (*write*) |
+| `await camera.text_overlays()`, `set_text_overlay(overlay, text=, enabled=)` | Os textos que ela escreve sobre a imagem; muda um, escrevendo só o que muda (*write*) |
 | `await camera.presets()`, `goto(preset)` | Suas predefinições PTZ; gira até uma |
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Move até `stop()`, cada velocidade de -100 a 100 |
 | `await camera.step(direction)` | Dá um empurrãozinho de um passo: `pan_left`, `tilt_up`, `zoom_in`… |
@@ -672,3 +673,5 @@ regiões de movimento de `.detections` e o relógio das gravações de `.media`,
 com suas respostas (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) e os testes de
 `aiohikvision.isapi` e desses serviços. Hikvision é uma marca registrada de seu titular; este projeto não é
 afiliado a ele.
+
+As respostas que outros projetos publicam, copiadas para os testes em `tests/fixtures/upstream`, mantêm suas licenças MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola e seus colaboradores) e [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); cada pasta traz sua licença.

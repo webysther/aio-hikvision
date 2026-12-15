@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DeviceInfo version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<deviceName>Front door</deviceName>
+<deviceID>48443031-3a5d-11b5-8001-00005e0053d4</deviceID>
+<model>DS-2CD2385G1-I</model>
+<serialNumber>DS-2CD2385G1-I20200101AAWRD12345678</serialNumber>
+<macAddress>00:00:5E:00:53:D4</macAddress>
+<firmwareVersion>V5.6.3</firmwareVersion>
+<firmwareReleasedDate>build 200101</firmwareReleasedDate>
+<deviceType>IPCamera</deviceType>
+</DeviceInfo>

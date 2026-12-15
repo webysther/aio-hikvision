@@ -26,6 +26,22 @@ if TYPE_CHECKING:
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 PATTERNS = Path(__file__).parents[2] / "src/aiohikvision/patterns"
+DOOR_STATION_CAPABILITIES = (
+    Path(__file__).parents[1] / "fakes/fixtures/door_station/ISAPI_System_capabilities.xml"
+)
+
+
+def door_station_without_video(**overrides: tuple[int, str]) -> FakeIsapiDevice:
+    """Return the door station, its capabilities showing neither isSupportSnapshot nor VideoCap."""
+    document = (
+        DOOR_STATION_CAPABILITIES.read_text()
+        .replace("<VideoCap>\n</VideoCap>\n", "")
+        .replace("<isSupportSnapshot>true</isSupportSnapshot>\n", "")
+    )
+    assert "VideoCap" not in document
+    return FakeIsapiDevice(
+        "door_station", overrides={"/ISAPI/System/capabilities": (200, document), **overrides}
+    )
 
 
 async def test_a_door_station_in_a_few_lines(serve: Serve) -> None:
@@ -144,6 +160,28 @@ async def test_a_camera_live(serve: Serve) -> None:
         await rtsp.stop()
 
 
+async def test_a_camera_live_on_an_rtsp_port_given_by_hand(serve: Serve) -> None:
+    """``rtsp_port`` replaces the port the device reports (554 here): its stream address and live use it."""
+    rtsp = FakeRtspServer()
+    await rtsp.start()
+    fake = FakeIsapiDevice("door_station")
+    rtsp.username, rtsp.password = fake.username, fake.password
+    server = await serve(fake)
+    try:
+        async with aiohikvision.connect(
+            "127.0.0.1", fake.username, fake.password, port=server.port, rtsp_port=rtsp.port
+        ) as hik:
+            camera = hik.camera
+            assert camera is not None
+            assert await camera.stream_url(credentials=False) == rtsp.url(account=False)
+            async with camera.live() as view:
+                assert view.stream == rtsp.url(account=False)
+                await until(lambda: rtsp.playing)
+            assert ("GET", "/ISAPI/Security/adminAccesses") not in fake.requests
+    finally:
+        await rtsp.stop()
+
+
 async def test_a_camera_live_refused(serve: Serve) -> None:
     """RTSP refusing the account stops the device's link: no viewer nor request logs in again."""
     rtsp = FakeRtspServer()
@@ -205,6 +243,34 @@ async def test_a_device_without_video(serve: Serve) -> None:
         assert hik.supports.streaming is False
 
 
+async def test_a_door_station_whose_capabilities_show_no_video(serve: Serve) -> None:
+    """Its calls imply a camera: the one /ISAPI/Streaming/channels lists, with its streams."""
+    fake = door_station_without_video()
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.kind is Kind.DOOR_STATION
+        assert hik.device.streaming is not None
+        assert (hik.supports.streaming, hik.supports.snapshot) == (None, False)
+        camera = hik.camera
+        assert camera is not None
+        assert camera.streaming is hik.device.streaming
+        assert [stream.id.isapi for stream in camera.streams] == ["101", "102"]
+        assert (await camera.snapshot()).startswith(b"\xff\xd8")
+        assert hik.door_station is not None
+
+
+@pytest.mark.parametrize("status", [403, 404, 500])
+async def test_a_door_station_without_video_nor_streams(serve: Serve, status: int) -> None:
+    """Showing no video, a door station whose /ISAPI/Streaming/channels fails has no camera."""
+    fake = door_station_without_video(**{"/ISAPI/Streaming/channels": (status, "")})
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.streaming is not None
+        assert hik.cameras == ()
+        assert hik.camera is None
+        assert hik.door_station is not None
+
+
 async def test_a_refused_account_closes_what_it_opened(serve: Serve) -> None:
     """A device that refuses the account raises, and the session opened for it is closed."""
     fake = FakeIsapiDevice("door_station")
@@ -225,6 +291,19 @@ async def test_a_web_session_login_reaches_the_link(serve: Serve) -> None:
     )
     with pytest.raises(NotIsapi, match="no web session login"):
         await connecting
+
+
+async def test_basic_over_http_allowed_reaches_the_link(serve: Serve) -> None:
+    """``allow_basic_over_http`` is the link's: off unless asked for."""
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.link._allow_basic_over_http is False
+    async with aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port, allow_basic_over_http=True
+    ) as hik:
+        assert hik.device.link._allow_basic_over_http is True
+        assert hik.device.link.auth_scheme == "digest"
 
 
 @pytest.mark.parametrize(

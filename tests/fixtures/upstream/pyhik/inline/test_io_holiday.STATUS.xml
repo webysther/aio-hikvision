@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IOPortStatusList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<IOPortStatus><ioPortID>1</ioPortID><ioPortType>input</ioPortType><ioState>active</ioState></IOPortStatus>
+<IOPortStatus><ioPortID>1</ioPortID><ioPortType>output</ioPortType><ioState>inactive</ioState></IOPortStatus>
+<IOPortStatus><ioPortType>output</ioPortType><ioState>active</ioState></IOPortStatus>
+</IOPortStatusList>

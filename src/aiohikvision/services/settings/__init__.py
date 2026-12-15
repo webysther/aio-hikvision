@@ -57,9 +57,10 @@ class Source:
     read_values: Callable[[IsapiLink, str, set[str] | None], Awaitable[dict[str, SettingValue] | None]]
     """Read the values of a channel's settings now, of the keys given (None: every one); None
     when the device does not answer the resource."""
-    write: Callable[[IsapiLink, str, str, str, str], Awaitable[None]]
+    write: Callable[[IsapiLink, str, str, str, str], Awaitable[tuple[str, ...] | None]]
     """Write one value (channel, key, element, value as the device writes it) and read it back:
-    ``VerifyMismatch`` when the device does not keep it."""
+    ``VerifyMismatch`` when the device does not keep it. A source whose settings exclude each
+    other (the image's) returns the keys of the others the write changed with it."""
 
 
 SOURCES: dict[str, Source] = {
@@ -123,14 +124,15 @@ def source_of(name: str) -> Source:
     return _ALL_SOURCES[name]
 
 
-async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
+async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> tuple[str, ...]:
     """Write a setting's value through the source that serves its key, and read it back.
 
     ``field`` is the element the value goes to (one of its ``SettingSpec.fields``) and
     ``value`` is as the device writes it (``Setting.written``). A value the device does not
-    keep raises ``VerifyMismatch``.
+    keep raises ``VerifyMismatch``. Returns the keys of the other settings of the channel the
+    write changed with it (an image feature switched off to make room); empty for most.
     """
-    await _ALL_SOURCES[BY_KEY[key].source].write(link, channel_id, key, field, value)
+    return await _ALL_SOURCES[BY_KEY[key].source].write(link, channel_id, key, field, value) or ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,12 +241,16 @@ class Settings:
 
     async def write(
         self, setting: Setting, value: bool | int | str, *, current: SettingValue | None = None
-    ) -> None:
+    ) -> tuple[str, ...]:
         """Change a setting and read it back; a value the device does not keep raises ``VerifyMismatch``.
 
         The value is typed (``Setting.written`` checks it before anything is sent). ``current``
         is its value as read, whose element is written (settings move between elements with the
         mode of the device); without it, the first element of the setting.
+
+        Returns the keys of the other settings of its channel the change made with it, to read
+        again: turning WDR on may switch HLC off (``hlc``), choosing a BLC area may switch BLC on
+        (``blc``). Empty for most settings.
         """
         field = current.field if current is not None else setting.spec.fields[0]
-        await write(self.link, setting.channel, setting.key, field, setting.written(value))
+        return await write(self.link, setting.channel, setting.key, field, setting.written(value))

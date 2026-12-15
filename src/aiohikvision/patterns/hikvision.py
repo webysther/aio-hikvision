@@ -22,10 +22,12 @@ from typing import TYPE_CHECKING, Any, Self
 from aiohikvision.client import HikvisionClient
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
+from aiohikvision.models.media import TextOverlay
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
 from aiohikvision.models.system import ProxyChannel
 from aiohikvision.patterns.door_station import DoorStation
 from aiohikvision.patterns.events import EventMonitor
+from aiohikvision.patterns.indoor_station import IndoorStation
 from aiohikvision.services.media import Ptz
 
 if TYPE_CHECKING:
@@ -51,7 +53,7 @@ _RECORDER_TYPES = ("nvr", "dvr", "hvr", "dvs", "recorder")
 """Words of the ``deviceType`` of recorders (NVR, DVR, HybirdNVR as some write it…)."""
 
 
-@coded(CAMERA=1, RECORDER=2, DOOR_STATION=3, OTHER=4)
+@coded(CAMERA=1, RECORDER=2, DOOR_STATION=3, OTHER=4, INDOOR_STATION=5)
 class Kind(CodedEnum):
     """What a device is."""
 
@@ -63,11 +65,16 @@ class Kind(CodedEnum):
     """A video intercom (``deviceType`` ``VIS``, or the calls among its domains)."""
     OTHER = "other"
     """Anything else, or a device that says too little to tell."""
+    INDOOR_STATION = "indoor_station"
+    """An indoor station: its capabilities show its scenes or its alarm armed from afar
+    (:attr:`Domain.INDOOR_STATION`), whatever its ``deviceType`` (``VIS``, as a door station's)."""
 
     @classmethod
     def of(cls, device_type: str | None, capabilities: Capabilities) -> Kind:
         """Return what a device is, from its ``deviceType`` and, when it says little, its domains."""
         written = (device_type or "").lower()
+        if capabilities.support(Domain.INDOOR_STATION) is Support.PRESENT:
+            return cls.INDOOR_STATION
         if written == "vis" or capabilities.support(Domain.VIDEO_INTERCOM) is Support.PRESENT:
             return cls.DOOR_STATION
         if any(word in written for word in _RECORDER_TYPES):
@@ -93,7 +100,8 @@ class Supports:
     snapshot: bool | None
     """Whether the device takes JPEG pictures of its cameras (``isSupportSnapshot``)."""
     streaming: bool | None
-    """Whether it has video channels and streams (:attr:`Domain.STREAMING`)."""
+    """Whether it has video channels and streams (:attr:`Domain.STREAMING`); None for a door station
+    whose capabilities show no video: its camera is the one it lists, if any."""
     events: bool | None
     """Whether it raises alarms and streams its events (:attr:`Domain.EVENTS`)."""
     smart: bool | None
@@ -261,9 +269,15 @@ class Camera:
         """Return each setting of the camera's picture, with its range or choices and its value."""
         return await self.device.image.settings(self.channel)
 
-    async def set_image(self, setting: ImageSetting, value: str | int) -> None:
-        """Change one setting of the picture."""
-        await self.device.image.set(setting, value, self.channel)
+    async def set_image(self, setting: ImageSetting, value: str | int) -> dict[str, str]:
+        """Change one setting of the picture; return the other settings it changed with it.
+
+        A feature in the way is switched off first: turning WDR on while HLC is on returns
+        ``{"HLC/enabled": "false"}``. A choice that is one control with its section's switch
+        (BLC's area) switches it too. Keys are ``str(ImageSetting)``; read :meth:`image` again
+        to show them.
+        """
+        return await self.device.image.set(setting, value, self.channel)
 
     async def privacy_mask(self) -> bool | None:
         """Return whether the privacy mask is on; None for a camera without one."""
@@ -272,6 +286,27 @@ class Camera:
     async def set_privacy_mask(self, *, on: bool) -> None:
         """Turn the privacy mask on or off."""
         await self.device.image.set_privacy_mask(self.channel, on=on)
+
+    async def text_overlays(self) -> tuple[TextOverlay, ...]:
+        """Return the texts the camera can write over its picture, and whether each shows.
+
+        Empty for a camera without them (a door station writes only its name and the date).
+        """
+        return await self.device.image.text_overlays(self.channel)
+
+    async def set_text_overlay(
+        self,
+        overlay: TextOverlay | str | int = 1,
+        *,
+        text: str | None = None,
+        enabled: bool | None = None,
+    ) -> None:
+        """Change what a text over the picture writes, or whether it shows; overlay 1 unless told another.
+
+        Nothing is written when nothing changes: refreshing a text on a timer is cheap.
+        """
+        overlay_id = overlay.id if isinstance(overlay, TextOverlay) else str(overlay)
+        await self.device.image.set_text_overlay(overlay_id, self.channel, text=text, enabled=enabled)
 
     async def presets(self) -> tuple[Preset, ...]:
         """Return the PTZ presets of the camera; none for a camera without PTZ."""
@@ -345,6 +380,7 @@ class Hikvision:
         client: HikvisionClient | None = None,
         ports: tuple[Port, ...] = (),
         door_station: DoorStation | None = None,
+        indoor_station: IndoorStation | None = None,
     ) -> None:
         """Make the device of what was read from it; :func:`connect` reads it."""
         self.device = device
@@ -356,8 +392,11 @@ class Hikvision:
         """Its alarm inputs and relay outputs, a recorder's cameras' too."""
         self.door_station = door_station
         """Its doors, settings and speaker, when it is a door station; None otherwise."""
+        self.indoor_station = indoor_station
+        """Its scene, alarm, relays and calls, when it is an indoor station; None otherwise."""
         self.alarm_panel = device.alarm_panel
-        """Its partitions, zones and peripherals, read now, when it is an alarm panel; None otherwise."""
+        """Its partitions, zones and peripherals, read now, armed, disarmed and bypassed, when it is
+        an alarm panel; None otherwise."""
         self._client = client
         identity = device.identity
         self.id = identity.stable_id
@@ -373,10 +412,10 @@ class Hikvision:
         """Read the cameras (its streams, by channel) and the events of a device (level 2)."""
         events = None if device.events is None else EventMonitor(device.events, await device.events.sources())
         ports = () if device.io is None else await device.io.ports()
-        door_station = None
-        if Kind.of(device.identity.device_type, device.capabilities) is Kind.DOOR_STATION:
-            door_station = await DoorStation.from_device(device)
-        return cls(device, await _cameras(device), events, client, ports, door_station)
+        kind = Kind.of(device.identity.device_type, device.capabilities)
+        door_station = await DoorStation.from_device(device) if kind is Kind.DOOR_STATION else None
+        indoor_station = await IndoorStation.from_device(device) if kind is Kind.INDOOR_STATION else None
+        return cls(device, await _cameras(device), events, client, ports, door_station, indoor_station)
 
     @property
     def camera(self) -> Camera | None:
@@ -460,12 +499,17 @@ class Hikvision:
 
 
 async def _cameras(device: Device) -> tuple[Camera, ...]:
-    """Make a camera per channel the streams name, sharing one :class:`Live`; channel 1 when none does."""
+    """Make a camera per channel the streams name, sharing one :class:`Live`; channel 1 when none does.
+
+    A device whose capabilities show no video, only a domain that implies it (a door station's
+    calls), has the cameras of the streams it lists: none when it lists none.
+    """
     streaming = device.streaming
     if streaming is None:
         return ()
     streams = await streaming.streams()
-    channels = sorted({stream.id.channel for stream in streams}) or [1]
+    assumed = [] if device.capabilities.implied(Domain.STREAMING) else [1]
+    channels = sorted({stream.id.channel for stream in streams}) or assumed
     live = Live()
     return tuple(
         Camera(
@@ -536,6 +580,8 @@ def connect(
     ssl_context: ssl.SSLContext | None = None,
     trusted: bool = False,
     session_login: bool = False,
+    allow_basic_over_http: bool = False,
+    rtsp_port: int | None = None,
     rules: Iterable[Rule] = (),
     overrides: BehaviourPatch | None = None,
 ) -> Connecting:
@@ -545,6 +591,11 @@ def connect(
     Give it your application's ``session``; without one it opens its own, closed with the
     device. ``rules`` and ``overrides`` change how devices behave (``aiohikvision.behaviours``).
     ``session_login`` logs in as the device's web page does even when it offers digest.
+    ``allow_basic_over_http`` sends basic authentication over plain HTTP to a device that offers
+    nothing better (the password travels readable: a warning says so) instead of refusing it;
+    it is about ISAPI only, as FFmpeg answers whatever challenge the device's RTSP makes.
+    ``rtsp_port`` replaces the RTSP port the device reports, for one behind port forwarding or a
+    proxy: every stream address and live session uses it.
     """
     client = HikvisionClient(session, rules=rules, overrides=overrides)
     options = {
@@ -553,5 +604,7 @@ def connect(
         "ssl_context": ssl_context,
         "trusted": trusted,
         "session_login": session_login,
+        "allow_basic_over_http": allow_basic_over_http,
+        "rtsp_port": rtsp_port,
     }
     return Connecting(client, host, username, password, options)

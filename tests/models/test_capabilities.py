@@ -9,7 +9,7 @@ import pytest
 from aiohikvision import Capabilities, Domain, Support
 from aiohikvision.isapi.wire.faults import NotIsapi
 from aiohikvision.isapi.wire.xmlview import parse
-from aiohikvision.models.capabilities import DOMAIN_EVIDENCE
+from aiohikvision.models.capabilities import DOMAIN_EVIDENCE, DOMAIN_IMPLIED_BY
 from aiohikvision.parsers.capabilities import parse_capabilities
 from aiohikvision.parsers.identity import parse_identity
 
@@ -76,6 +76,43 @@ def test_an_element_named_twice_keeps_the_first() -> None:
     document = parse("<DeviceCap><a>1</a><a>2</a><b><c>x</c></b></DeviceCap>")
     tree = parse_capabilities(document).tree
     assert tree.values == {"a": "1", "b": "", "b/c": "x"}
+
+
+def without_video(document: str) -> str:
+    """Return a capabilities document without isSupportSnapshot nor VideoCap, as some door stations send."""
+    variant = document.replace("<VideoCap>\n</VideoCap>\n", "").replace(
+        "<isSupportSnapshot>true</isSupportSnapshot>\n", ""
+    )
+    assert "VideoCap" not in variant
+    assert "isSupportSnapshot" not in variant
+    return variant
+
+
+def test_a_door_station_that_shows_no_video() -> None:
+    """Its calls imply its streaming: unknown, asked, not absent; the other domains are as shown."""
+    document = (FIXTURES / "door_station" / "ISAPI_System_capabilities.xml").read_text()
+    capabilities = parse_capabilities(parse(without_video(document)))
+    assert capabilities.support(Domain.STREAMING) is Support.UNKNOWN
+    assert capabilities.implied(Domain.STREAMING)
+    assert Domain.STREAMING not in capabilities.domains
+    assert set(capabilities_of("door_station").domains) - set(capabilities.domains) == {Domain.STREAMING}
+    # Shown, a domain is not implied
+    assert not capabilities_of("door_station").implied(Domain.STREAMING)
+    assert not capabilities.implied(Domain.VIDEO_INTERCOM)
+
+
+def test_a_device_without_calls_nor_video() -> None:
+    """Without the calls, a document that shows no video says the device has none."""
+    capabilities = parse_capabilities(parse("<DeviceCap><EventCap/></DeviceCap>"))
+    assert capabilities.support(Domain.STREAMING) is Support.ABSENT
+    assert not capabilities.implied(Domain.STREAMING)
+    # Without a document nothing is implied: everything is unknown
+    assert not Capabilities().implied(Domain.STREAMING)
+
+
+def test_an_implication_never_chains() -> None:
+    """A domain that implies another is not itself implied: each is judged by its own evidence."""
+    assert not set(DOMAIN_IMPLIED_BY) & {other for others in DOMAIN_IMPLIED_BY.values() for other in others}
 
 
 def test_every_domain_has_evidence() -> None:

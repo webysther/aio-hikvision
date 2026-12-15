@@ -26,7 +26,7 @@ from aiohikvision.isapi.wire import faults
 from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.events import parse_triggers, parse_triggers_cap
-from aiohikvision.services.events import EventStates, describe, source_of
+from aiohikvision.services.events import OFF_AFTER, EventStates, describe, off_after_of, source_of
 from tests.fakes import FakeIsapiDevice
 from tests.fakes.isapi import event_xml, xml_part
 
@@ -118,6 +118,32 @@ def test_event_states_turn_on_off_and_expire() -> None:
     assert states.next_expiry() is None
     assert states.apply(FeedFrame("videoloss", "inactive")) is None
     assert states[EventSource("io", 4)] == EventState()
+
+
+def test_each_event_may_turn_off_after_its_own_time() -> None:
+    line = EventSource("linedetection", 2)
+    by_event = {
+        EventSource("vmd", 2): timedelta(seconds=1),
+        "vmd": timedelta(seconds=2),
+        "line_crossing": timedelta(seconds=3),
+    }
+    assert off_after_of(EventSource("vmd", 2), by_event) == timedelta(seconds=1)  # its own key
+    assert off_after_of(VMD, by_event) == timedelta(seconds=2)  # its type
+    assert off_after_of(line, by_event) == timedelta(seconds=3)  # its kind
+    assert off_after_of(EventSource("io"), by_event) == OFF_AFTER  # the rest
+    assert off_after_of(EventSource("io"), timedelta(seconds=9)) == timedelta(seconds=9)
+
+    states = EventStates([VMD, line], by_event)
+    assert states.off_after is by_event
+    states.apply(_frame())
+    states.apply(FeedFrame("linedetection", "active", channel_id="2", received=T0))
+    assert states.next_expiry() == T0 + timedelta(seconds=2)
+    assert states.expire(T0 + timedelta(seconds=2)) == [VMD]
+    assert states.next_expiry() == T0 + timedelta(seconds=3)
+    states.off_after = timedelta(seconds=10)  # changed while the line crossing is on
+    assert states.delay(line) == timedelta(seconds=10)
+    assert states.expire(T0 + timedelta(seconds=3)) == []
+    assert states.expire(T0 + timedelta(seconds=10)) == [line]
 
 
 def test_events_in_a_few_words() -> None:
@@ -225,6 +251,23 @@ async def test_events_turn_on_tell_their_subscribers_and_turn_off(serve: Serve) 
             await runner
         assert seen[-1] == (False, False)
         assert not events.connected
+
+
+async def test_the_monitor_turns_events_off_after_the_time_set_for_them(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        events = hik.events
+        assert events is not None
+        assert events.off_after == OFF_AFTER  # the default, as before
+        events.off_after = {"motion": timedelta(minutes=10)}  # nothing on: no timer to move
+        off = asyncio.Event()
+        events.subscribe(lambda: off.set() if not events.state(VMD).active else None, VMD)
+        events.push(xml_part(event_xml("VMD", when=_now())), "multipart/mixed; boundary=boundary")
+        assert events.state(VMD).active
+        events.off_after = {"motion": timedelta(milliseconds=50)}  # moves the timer of the motion on
+        async with asyncio.timeout(5):
+            await off.wait()
 
 
 async def test_watch_runs_the_stream_and_yields_each_change(serve: Serve) -> None:

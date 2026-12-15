@@ -26,7 +26,7 @@ from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, NotIsapi, 
 from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.models._coded import CodedEnum, coded
-from aiohikvision.parsers.acs_codes import AcsCode, AcsEvent, acs_code
+from aiohikvision.parsers.acs_codes import AcsAlarm, AcsCode, AcsEvent, acs_code
 
 SEARCH_PATH = "/ISAPI/AccessControl/AcsEvent?format=json"
 PAGE = 30
@@ -34,7 +34,8 @@ MAX_PAGES = 10  # most entries read per poll: 300
 # The whole log: devices refuse a search without a period.
 _START, _END = "2000-01-01T00:00:00", "2037-12-31T23:59:59"
 
-# The major codes of the access control event list: what was done to the device, and events.
+# The major codes of the access control event list: alarms, what was done to the device, and events.
+ALARM: Final = 1
 OPERATION: Final = 3
 EVENT: Final = 5
 
@@ -391,6 +392,18 @@ class AccessKind(StrEnum):
     """Let through by a face (with an employee number or not)."""
     FINGERPRINT = "fingerprint"
     """Let through by a fingerprint, alone or with a card, an employee number or a password."""
+    DURESS = "duress"
+    """Opened under duress, a hijacking: with a duress card, code or finger."""
+    PANIC_BUTTON = "panic_button"
+    """Its panic (emergency) button pressed."""
+    FIRE_INPUT = "fire_input"
+    """Its fire input triggered: the wire of the fire alarm shorted or cut."""
+    FIRE_BUTTON = "fire_button"
+    """Its fire button pressed."""
+    MODULE_TAMPER = "module_tamper"
+    """Its secure door control unit opened or taken off."""
+    CARD_FAILURES = "card_failures"
+    """Too many failed card attempts in a row."""
 
 
 # A valid card (major 5, minor 0x01): an access, not a door's event (who it was stays out).
@@ -412,6 +425,24 @@ _KIND_OF_PASS: Final[dict[tuple[int, int], AccessKind]] = {
             AcsEvent.EMPLOYEENO_AND_FP_AND_PW_VERIFY_PASS,
         )
     },
+}
+# The alarms of the device, each its kind: the starts only, their ends tell nothing new.
+_KIND_OF_ALARM: Final[dict[tuple[int, int], AccessKind]] = {
+    **{
+        (ALARM, code.value): AccessKind.TAMPER
+        for code in (
+            AcsAlarm.HOST_DESMANTLE_ALARM,
+            AcsAlarm.CARD_READER_DESMANTLE_ALARM,
+            AcsAlarm.CASE_SENSOR_ALARM,
+        )
+    },
+    (ALARM, AcsAlarm.STRESS_ALARM.value): AccessKind.DURESS,
+    (ALARM, AcsAlarm.EMERGENCY_BUTTON_TRIGGER.value): AccessKind.PANIC_BUTTON,
+    (ALARM, AcsAlarm.FIRE_IMPORT_SHORT_CIRCUIT.value): AccessKind.FIRE_INPUT,
+    (ALARM, AcsAlarm.FIRE_IMPORT_BROKEN_CIRCUIT.value): AccessKind.FIRE_INPUT,
+    (ALARM, AcsAlarm.FIRE_BUTTON_TRIGGER.value): AccessKind.FIRE_BUTTON,
+    (ALARM, AcsAlarm.SECURITY_MODULE_DESMANTLE_ALARM.value): AccessKind.MODULE_TAMPER,
+    (ALARM, AcsAlarm.CARD_MAX_AUTHENTICATE_FAIL.value): AccessKind.CARD_FAILURES,
 }
 _KIND_OF_DOOR_EVENT: Final[dict[DoorEvent, AccessKind]] = {
     DoorEvent.PASSWORD_OPEN: AccessKind.PASSWORD,
@@ -442,20 +473,24 @@ class AccessEvent:
 
 
 def access_event_of(frame: FeedFrame) -> AccessEvent | None:
-    """Return what a frame of the access log tells a person; None for the rest.
+    """Return what a frame of the access log, or of the alert stream, tells a person; None for the rest.
 
     The rest is what is done to the device (its status read), the lock's own opening and
-    closing (each way of opening logs them too), and the alarms of its inputs' wiring.
+    closing (each way of opening logs them too), the alarms of its inputs' wiring, and the
+    ends of its alarms. The alert stream's access controller events carry the same codes
+    (``extra["major"]`` and ``extra["minor"]``).
     """
     major, minor = _to_int(frame.extra.get("major")), _to_int(frame.extra.get("minor"))
     door = _to_int(frame.extra.get("door"))
     kind: AccessKind | None
-    if (major, minor) == VALID_CARD:
+    if major is None or minor is None:
+        kind = None
+    elif (major, minor) == VALID_CARD:
         kind = AccessKind.CARD
-    elif major is not None and minor is not None and (major, minor) in _KIND_OF_PASS:
+    elif (major, minor) in _KIND_OF_PASS:
         kind = _KIND_OF_PASS[(major, minor)]
-    elif frame.raw_type == "tamper" and frame.state == "active":
-        kind = AccessKind.TAMPER
+    elif (major, minor) in _KIND_OF_ALARM:
+        kind = _KIND_OF_ALARM[(major, minor)]
     else:
         event = DoorEvent.of(major, minor)
         kind = _KIND_OF_DOOR_EVENT.get(event) if event is not None else None

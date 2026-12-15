@@ -7,21 +7,29 @@ from typing import TYPE_CHECKING
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
+from aiohikvision.models.capabilities import Support
 from aiohikvision.models.detections import Detection, DetectionState
-from aiohikvision.parsers.detections import paths
+from aiohikvision.parsers.detections import REQUIRED_CAPABILITY, paths
 from aiohikvision.services._switch import switch
 from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.models.capabilities import Capabilities
 
 
 class Detections:
     """The detections of the channels of a device."""
 
-    def __init__(self, link: IsapiLink) -> None:
-        """Talk to the device through its link."""
+    def __init__(self, link: IsapiLink, capabilities: Capabilities | None = None) -> None:
+        """Talk to the device through its link.
+
+        With the device's ``capabilities``, a detection that needs a capability they lack
+        (:data:`~aiohikvision.parsers.detections.REQUIRED_CAPABILITY`) is never asked for;
+        without them, every detection is.
+        """
         self.link = link
+        self.capabilities = capabilities
 
     async def states(self, channel: int = 1) -> dict[Detection, bool]:
         """Return each detection the channel has, and whether it is on."""
@@ -34,6 +42,8 @@ class Detections:
 
     async def read(self, detection: Detection, channel: int = 1) -> DetectionState | None:
         """Read whether a detection is enabled and whether its region is configured."""
+        if not self._may_have(detection):
+            return None
         for path in paths(detection, channel):
             document = await self.link.read_xml(path, optional=True)
             if document is not None and (enabled := document.flag("enabled")) is not None:
@@ -51,8 +61,17 @@ class Detections:
         else:
             await switch(self.link, found[0], on=on)
 
+    def _may_have(self, detection: Detection) -> bool:
+        """Tell whether the device may have a detection: False when its capabilities rule it out."""
+        needed = REQUIRED_CAPABILITY.get(detection)
+        if needed is None or self.capabilities is None:
+            return True
+        return self.capabilities.tree.flag(needed) is not Support.ABSENT
+
     async def _find(self, detection: Detection, channel: int) -> tuple[str, bool] | None:
         """Return where a detection of a channel is, and whether it is on; None when it has none."""
+        if not self._may_have(detection):
+            return None
         for path in paths(detection, channel):
             document = await self.link.read_xml(path, optional=True)
             if document is not None and (on := document.flag("enabled")) is not None:

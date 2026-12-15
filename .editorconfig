@@ -18,3 +18,8 @@ max_line_length = 110
 [tests/fakes/fixtures/**]
 insert_final_newline = unset
 trim_trailing_whitespace = unset
+
+# Answers other projects published, copied as they wrote them: never reformatted either
+[tests/fixtures/upstream/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset

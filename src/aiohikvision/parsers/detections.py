@@ -20,6 +20,7 @@ PATHS: Final = {
     Detection.FACE: "/ISAPI/Smart/FaceDetect/{channel}",
     Detection.PIR: "/ISAPI/WLAlarm/PIR",
     Detection.VIDEO_LOSS: f"{_CHANNEL}/videoLoss",
+    Detection.THERMOMETRY: "/ISAPI/Thermal/channels/{channel}/thermometry/basicParam",
 }
 """The document of each detection of a channel; its ``enabled`` switches it."""
 
@@ -28,6 +29,13 @@ RELAYED_PATHS: Final = {
     Detection.TAMPER: f"{_RELAYED}/tamperDetection",
 }
 """Where a recorder switches the detections a camera of its own runs, when the channel has none."""
+
+REQUIRED_CAPABILITY: Final = {
+    Detection.THERMOMETRY: "ThermalCap/isSupportThermometry",
+}
+"""The flag of the device's capabilities a detection needs: a device whose capabilities lack it, or
+say ``false``, is not asked for the detection. Thermal cameras, and the recorders that relay them,
+say ``true`` in their ``ThermalCap``."""
 
 
 def paths(detection: Detection, channel: int) -> tuple[str, ...]:

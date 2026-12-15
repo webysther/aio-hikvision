@@ -35,12 +35,12 @@ pip install "aiohikvision[isapi]"
 
 | المشروع | ما هو | التغطية |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | مكتبة تكامل `hikvision` في نواة Home Assistant | 93% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 79% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 90% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 91% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 74% |
+| [pyHik](https://github.com/mezz64/pyHik) | مكتبة تكامل `hikvision` في نواة Home Assistant | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant | 97% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 83% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 85% |
 
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
 بما يقابله في aiohikvision، مع الشيفرة قبل الترحيل وبعده.
@@ -477,7 +477,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 
 | | ما تفعله |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | يتصل ويقرأ الجهاز مرة واحدة، بطلبات GET فقط؛ والخروج من الكتلة يغلقه. الخيارات: `session=` (جلسة aiohttp)، و`port=`، و`https=`، و`ssl_context=`، و`trusted=`، و`session_login=`، و`rules=`، و`overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | يتصل ويقرأ الجهاز مرة واحدة، بطلبات GET فقط؛ والخروج من الكتلة يغلقه. الخيارات: `session=` (جلسة aiohttp)، و`port=`، و`https=`، و`ssl_context=`، و`trusted=`، و`session_login=`، و`allow_basic_over_http=`، و`rtsp_port=`، و`rules=`، و`overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | من هو؛ و`id` ثابت، للمعرّفات الفريدة |
 | `hik.kind` | `Kind.CAMERA` أو `RECORDER` أو `DOOR_STATION` أو `OTHER` |
 | `hik.supports` | ما يستطيع فعله: لقطة، وتدفق، وأحداث، وذكاء، وPTZ، وصوت في الاتجاهين، وإنترفون، وأبواب، وعطلات، ومدخلات، ومخرجات (None حيث لا يقول) |
@@ -510,6 +510,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `await camera.image()` | كل إعداد من إعدادات صورتها، مع مداه أو خياراته وقيمته |
 | `await camera.set_image(setting, value)` | يغيّر إعدادًا واحدًا من إعدادات الصورة (*write*) |
 | `await camera.privacy_mask()`, `set_privacy_mask(on=)` | هل قناع الخصوصية مفعّل؛ ويشغّله أو يطفئه (*write*) |
+| `await camera.text_overlays()`, `set_text_overlay(overlay, text=, enabled=)` | النصوص التي تكتبها فوق صورتها؛ ويغيّر أحدها، ولا يكتب إلا ما تغيّر (*write*) |
 | `await camera.presets()`, `goto(preset)` | الإعدادات المسبقة لـ PTZ؛ ويتجه إلى أحدها |
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()` | يتحرك حتى `stop()`، وكل سرعة من -100 إلى 100 |
 | `await camera.step(direction)` | يحرّكها خطوة واحدة: `pan_left` و`tilt_up` و`zoom_in`… |
@@ -673,5 +674,7 @@ MIT، باستثناء الأجزاء المشتقة من
 مع إجاباته (`tests/fakes/isapi.py` و`tests/fakes/fixtures`) واختبارات
 `aiohikvision.isapi` وتلك الخدمات. Hikvision علامة تجارية لمالكها؛ وهذا المشروع غير
 تابع له.
+
+الإجابات التي تنشرها مشاريع أخرى، والمنسوخة للاختبارات في `tests/fixtures/upstream`، تحتفظ بتراخيص MIT الخاصة بها: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic)، و[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola والمساهمون فيه)، و[hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha)؛ ويحتوي كل مجلد على ترخيصه.
 
 </div>

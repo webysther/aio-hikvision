@@ -1,12 +1,17 @@
 """A small simulated ISAPI device for tests, serving the fixtures.
 
 It enforces digest authentication (MD5, qop=auth), can expire nonces, counts failed
-logins and locks like a real device, records writes, and streams alert parts.
+logins and locks like a real device, records writes, and streams alert parts. It can also
+take Basic authentication (``basic``), alone (``digest=False``) as old firmware does, answer
+a path under another one (``aliases``), as devices that serve the paths without ``/ISAPI``
+do, find a path whatever its case (``ignore_case``), as other projects spell some paths, and
+log in as its web page does (``session_login``: a hashed answer to a challenge, then a cookie).
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import inspect
 import json
@@ -18,7 +23,14 @@ from pathlib import Path
 
 from aiohttp import web
 
+from aiohikvision.auth.session import SessionChallenge, session_password
+
 FIXTURES = Path(__file__).parent / "fixtures"
+SESSION_LOGIN = "/ISAPI/Security/sessionLogin"
+SESSION_ID = "1d2c3b4a"
+SESSION_CHALLENGE = "c0ffee"
+SESSION_SALT = "5a17"
+SESSION_ITERATIONS = 100
 _PARAM = re.compile(r'(\w+)=(?:"([^"]*)"|([^\s,]+))')
 
 
@@ -34,6 +46,17 @@ class FakeIsapiDevice:
     realm: str = "IP Camera(TEST1)"
     lock_after: int = 5
     require_auth: bool = True
+    # Take Basic authentication too; with digest False, offer and take only Basic.
+    basic: bool = False
+    digest: bool = True
+    # A path answered as another one: "/System/deviceInfo" served as "/ISAPI/System/deviceInfo".
+    aliases: dict[str, str] = field(default_factory=dict)
+    # Find a path the device has in another case: /ISAPI/Smart/RegionEntrance/1 as regionEntrance.
+    ignore_case: bool = False
+    # Log in as the web page does (sessionLogin), an irreversible account of sessionIDVersion 2; a
+    # request with the cookie it hands out needs no other authentication.
+    session_login: bool = False
+    sessions: set[str] = field(default_factory=set)
     overrides: dict[str, tuple[int, str]] = field(default_factory=dict)
     # Parts of the alert stream; callables are made when the stream is opened (events stamped
     # then: ones from before the connection are dropped as backlog).
@@ -88,6 +111,10 @@ class FakeIsapiDevice:
             body = "<userCheck><statusValue>401</statusValue><lockStatus>lock</lockStatus><unlockTime>1800</unlockTime><retryLoginTime>0</retryLoginTime></userCheck>"
             return web.Response(status=401, text=body, content_type="application/xml")
         header = request.headers.get("Authorization", "")
+        if self.basic and header.startswith("Basic "):
+            return self._check_basic(header)
+        if not self.digest:
+            return web.Response(status=401, headers={"WWW-Authenticate": f'Basic realm="{self.realm}"'})
         if not header.startswith("Digest "):
             return web.Response(status=401, headers={"WWW-Authenticate": self._challenge()})
         params = {m[0]: m[1] if m[1] else m[2] for m in _PARAM.findall(header[7:])}
@@ -128,14 +155,28 @@ class FakeIsapiDevice:
             return web.Response(status=400, text="uri mismatch")
         return None
 
+    def _check_basic(self, header: str) -> web.Response | None:
+        try:
+            username, _, password = base64.b64decode(header[6:]).decode().partition(":")
+        except ValueError:
+            username = password = ""
+        if (username, password) == (self.username, self.password):
+            return None
+        self.failed_logins += 1
+        challenge = self._challenge() if self.digest else f'Basic realm="{self.realm}"'
+        return web.Response(status=401, headers={"WWW-Authenticate": challenge})
+
     # ------------------------------------------------------------ handlers
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
         self.requests.append((request.method, request.path_qs))
-        denied = self._check(request)
+        if self.session_login and request.path.startswith(SESSION_LOGIN):
+            return await self._log_in(request)
+        signed_in = self.session_login and request.cookies.get("WebSession") in self.sessions
+        denied = None if signed_in else self._check(request)
         if denied is not None:
             return denied
-        path = request.path_qs
+        path = self._resolve(self.aliases.get(request.path_qs, request.path_qs))
         if request.path == "/ISAPI/Event/notification/alertStream" and path not in self.overrides:
             return await self._stream(request)
         if request.path in self.responders:
@@ -150,6 +191,8 @@ class FakeIsapiDevice:
             body = raw.decode("utf-8", "replace")  # a file sent raw is not text
             self.writes.append((request.method, path, body))
             self.documents[path] = body
+            if request.query.get("format") == "json":  # answered as asked, as devices do
+                return web.json_response({"statusCode": 1, "statusString": "OK", "subStatusCode": "ok"})
             return web.Response(
                 text="<ResponseStatus><statusCode>1</statusCode><statusString>OK</statusString><subStatusCode>ok</subStatusCode></ResponseStatus>",
                 content_type="application/xml",
@@ -174,6 +217,40 @@ class FakeIsapiDevice:
             content_type="application/xml",
         )
 
+    async def _log_in(self, request: web.Request) -> web.Response:
+        """Hand out the session challenge, or check its answer and hand out a cookie."""
+        challenge = SessionChallenge(
+            SESSION_ID,
+            SESSION_CHALLENGE,
+            SESSION_ITERATIONS,
+            irreversible=True,
+            salt=SESSION_SALT,
+            version="2",
+        )
+        if request.path == f"{SESSION_LOGIN}/capabilities":
+            return web.Response(
+                text=(
+                    f'<SessionLoginCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">'
+                    f"<sessionID>{SESSION_ID}</sessionID><challenge>{SESSION_CHALLENGE}</challenge>"
+                    f"<iterations>{SESSION_ITERATIONS}</iterations><isIrreversible>true</isIrreversible>"
+                    f"<salt>{SESSION_SALT}</salt><sessionIDVersion>2</sessionIDVersion></SessionLoginCap>"
+                ),
+                content_type="application/xml",
+            )
+        body = await request.text()
+        answer = dict(re.findall(r"<(userName|password)>([^<]*)</\1>", body))
+        if answer != {
+            "userName": self.username,
+            "password": session_password(self.username, self.password, challenge),
+        }:
+            self.failed_logins += 1
+            return web.Response(status=401)
+        cookie = secrets.token_hex(8)
+        self.sessions.add(cookie)
+        response = web.Response(text="<SessionUserCheck><statusValue>200</statusValue></SessionUserCheck>")
+        response.set_cookie("WebSession", cookie)
+        return response
+
     async def _stream(self, request: web.Request) -> web.StreamResponse:
         response = web.StreamResponse(headers={"Content-Type": "multipart/mixed; boundary=boundary"})
         await response.prepare(request)
@@ -183,6 +260,14 @@ class FakeIsapiDevice:
         if self.stream_hold:
             await asyncio.sleep(self.stream_hold)
         return response
+
+    def _resolve(self, path: str) -> str:
+        """Return the path the device has, in its case when ``ignore_case``."""
+        known = (self.overrides, self.documents, self._index)
+        if not self.ignore_case or any(path in paths for paths in known):
+            return path
+        wanted = path.lower()
+        return next((key for paths in known for key in paths if key.lower() == wanted), path)
 
     def _single_trigger(self, path: str) -> str | None:
         """Serve /ISAPI/Event/triggers/<id> from the trigger list, as real devices do."""

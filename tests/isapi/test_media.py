@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from aiohttp import web
@@ -19,6 +20,7 @@ from aiohikvision import (
     Recording,
     Rule,
     SearchClock,
+    TextOverlay,
 )
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.media import PtzCapability
@@ -28,6 +30,7 @@ from aiohikvision.parsers.media import (
     parse_days,
     parse_image,
     parse_search,
+    parse_text_overlays,
     read_time,
     wall_offset,
 )
@@ -38,6 +41,9 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from aiohttp.test_utils import TestServer
+
+    from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.isapi.wire.xmlview import XmlNode
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 
@@ -336,8 +342,13 @@ async def test_the_picture_of_a_door_station(serve: Serve) -> None:
         await camera.set_image(settings["Color/brightnessLevel"], 80)
         assert fake.writes[-1][1] == "/ISAPI/Image/channels/1/color"
         assert "<brightnessLevel>80</brightnessLevel><contrastLevel>50</contrastLevel>" in fake.writes[-1][2]
-        with pytest.raises(aiohikvision.Unsupported):
-            await camera.set_image(settings["WDR/mode"], "close")
+        # The door station serves no resource of WDR's own: the whole image document is written.
+        assert await camera.set_image(settings["WDR/mode"], "close") == {}
+        assert fake.writes[-1][1] == "/ISAPI/Image/channels/1"
+        assert "<mode>close</mode>" in fake.writes[-1][2]
+        assert "<brightnessLevel>50</brightnessLevel>" in fake.writes[-1][2]  # the rest as it was
+        with pytest.raises(aiohikvision.Unsupported):  # a setting it has nowhere
+            await camera.set_image(ImageSetting("Gain", "GainLevel", "50", 0, 100), 60)
 
 
 async def test_a_recorder_sets_the_picture_of_a_camera_it_relays(serve: Serve) -> None:
@@ -377,6 +388,98 @@ async def test_privacy_mask_and_ptz(serve: Serve) -> None:
         assert "<pan>0</pan>" in fake.writes[-1][2]
         await camera.goto(2)
         assert hik.device.ptz is None or hik.device.ptz is camera._ptz()  # the same service
+
+
+TEXT_OVERLAYS = "/ISAPI/System/Video/inputs/channels/1/overlays/text"
+
+
+def _text_overlay(overlay_id: str, enabled: str, text: str, position: str = "") -> str:
+    return (
+        f"<TextOverlay><id>{overlay_id}</id><enabled>{enabled}</enabled>{position}"
+        f"<displayText>{text}</displayText></TextOverlay>"
+    )
+
+
+def test_text_overlays_as_a_camera_writes_them() -> None:
+    """A list, or one overlay; one without an id is left out, a position needs both coordinates."""
+    listing = parse(
+        '<TextOverlayList size="3" xmlns="http://www.isapi.org/ver20/XMLSchema">'
+        + _text_overlay("1", "true", "Gate", "<positionX>0</positionX><positionY>576</positionY>")
+        + _text_overlay("2", "false", "", "<positionX>16</positionX>")
+        + "<TextOverlay><enabled>true</enabled><displayText>lost</displayText></TextOverlay>"
+        + "</TextOverlayList>"
+    )
+    assert parse_text_overlays(listing) == (
+        TextOverlay("1", enabled=True, text="Gate", position=(0, 576)),
+        TextOverlay("2", enabled=False, text=""),
+    )
+    assert parse_text_overlays(parse(_text_overlay("3", "true", "Hall"))) == (TextOverlay("3", True, "Hall"),)
+    assert parse_text_overlays(parse("<TextOverlayList/>")) == ()
+    assert parse_text_overlays(None) == ()
+
+
+async def test_the_text_over_the_picture(serve: Serve) -> None:
+    """Read the overlays, change one: only what changes is written, and nothing when nothing does."""
+    fake = FakeIsapiDevice("camera_g3")
+    first = _text_overlay("1", "false", "Gate", "<positionX>0</positionX><positionY>576</positionY>")
+    fake.documents[TEXT_OVERLAYS] = (
+        f"<TextOverlayList>{first}{_text_overlay('2', 'true', 'Yard')}</TextOverlayList>"
+    )
+    fake.documents[f"{TEXT_OVERLAYS}/1"] = first
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        overlays = await camera.text_overlays()
+        assert overlays == (
+            TextOverlay("1", enabled=False, text="Gate", position=(0, 576)),
+            TextOverlay("2", enabled=True, text="Yard"),
+        )
+        await camera.set_text_overlay(text="Door & 21 °C", enabled=True)
+        method, path, body = fake.writes[-1]
+        assert (method, path) == ("PUT", f"{TEXT_OVERLAYS}/1")
+        assert body == _text_overlay(
+            "1", "true", "Door &amp; 21 °C", "<positionX>0</positionX><positionY>576</positionY>"
+        )
+        written = len(fake.writes)
+        await camera.set_text_overlay(overlays[0], text="Door & 21 °C", enabled=True)
+        await camera.set_text_overlay()
+        assert len(fake.writes) == written  # nothing changed, nothing written
+        await camera.set_text_overlay(1, enabled=False)
+        assert "<enabled>false</enabled><positionX>" in fake.writes[-1][2]
+        with pytest.raises(aiohikvision.HikvisionError):
+            await camera.set_text_overlay(3, text="Hall")  # the channel has no overlay 3
+
+
+async def test_a_camera_without_text_overlays(serve: Serve) -> None:
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        assert await camera.text_overlays() == ()
+
+
+async def test_an_overlay_without_its_id_is_still_written() -> None:
+    """An overlay whose document lacks its id is written what it is given, and read back."""
+    documents = {
+        f"{TEXT_OVERLAYS}/1": "<TextOverlay><enabled>true</enabled><displayText>a</displayText></TextOverlay>"
+    }
+
+    class _Link:
+        async def read_xml(self, path: str) -> XmlNode | None:
+            return parse(documents[path])
+
+        async def call(self, method: str, path: str) -> SimpleNamespace:
+            assert method == "GET"
+            return SimpleNamespace(text=documents[path])
+
+        async def write_xml(self, path: str, text: str) -> None:
+            documents[path] = text
+
+    image = media_service.Image(cast("IsapiLink", _Link()))
+    await image.set_text_overlay("1", text="a", enabled=True)
+    assert "<enabled>true</enabled><displayText>a</displayText>" in documents[f"{TEXT_OVERLAYS}/1"]
 
 
 OK = (

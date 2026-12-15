@@ -18,6 +18,7 @@ from aiohikvision.models._coded import CodedEnum, coded
     FACE=8,
     PIR=9,
     VIDEO_LOSS=10,
+    THERMOMETRY=11,
 )
 class Detection(CodedEnum):
     """A detection of a camera; each raises the event of the same name."""
@@ -42,6 +43,9 @@ class Detection(CodedEnum):
     """The passive infrared sensor of a wireless-alarm camera: one per device, not per channel."""
     VIDEO_LOSS = "video_loss"
     """Whether a recorder input has a video signal."""
+    THERMOMETRY = "thermometry"
+    """The temperature measurement of a thermal camera (``ThermometryBasicParam``), on its thermal
+    channel; only on a device whose capabilities say it measures temperature."""
 
 
 @dataclass(frozen=True, slots=True)

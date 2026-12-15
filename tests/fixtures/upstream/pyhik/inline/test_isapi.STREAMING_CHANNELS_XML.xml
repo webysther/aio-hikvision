@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StreamingChannelList version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <StreamingChannel version="2.0">
+        <id>101</id>
+        <channelName>Camera 01</channelName>
+        <enabled>true</enabled>
+    </StreamingChannel>
+    <StreamingChannel version="2.0">
+        <id>102</id>
+        <channelName>Camera 01</channelName>
+        <enabled>true</enabled>
+    </StreamingChannel>
+    <StreamingChannel version="2.0">
+        <id>201</id>
+        <channelName>Camera 02</channelName>
+        <enabled>true</enabled>
+    </StreamingChannel>
+</StreamingChannelList>

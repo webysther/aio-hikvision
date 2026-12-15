@@ -10,7 +10,9 @@ import pytest
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.models.detections import Detection, DetectionState
+from aiohikvision.parsers.capabilities import parse_capabilities
 from aiohikvision.services.detections import Detections
 from aiohikvision.services.write import VerifyMismatch
 
@@ -185,3 +187,61 @@ async def test_a_motion_switch_keeps_what_is_no_polygon_in_a_grid(document: str)
     device = _Device({MOTION: document, f"{MOTION}/capabilities": CAPABILITIES})
     await Detections(cast("IsapiLink", device)).switch(Detection.MOTION, on=False)
     assert device.documents[MOTION] == document.replace("<enabled>true</enabled>", "<enabled>false</enabled>")
+
+
+THERMOMETRY = "/ISAPI/Thermal/channels/2/thermometry/basicParam"
+THERMOMETRY_DOCUMENT = "<ThermometryBasicParam><id>2</id><enabled>false</enabled></ThermometryBasicParam>"
+
+
+class _CountingDevice(_TextDevice):
+    """Also counts the paths it is asked for."""
+
+    def __init__(self, documents: dict[str, str]) -> None:
+        super().__init__(documents)
+        self.asked: list[str] = []
+
+    async def read_xml(self, path: str, *, optional: bool) -> XmlNode | None:
+        self.asked.append(path)
+        return await super().read_xml(path, optional=optional)
+
+
+def _capabilities(thermal: str) -> Capabilities:
+    return parse_capabilities(
+        parse(f"<DeviceCap><SysCap><isSupportSnapshot>true</isSupportSnapshot></SysCap>{thermal}</DeviceCap>")
+    )
+
+
+@pytest.mark.parametrize(
+    "capabilities",
+    [
+        None,
+        Capabilities(),
+        _capabilities("<ThermalCap><isSupportThermometry>true</isSupportThermometry></ThermalCap>"),
+    ],
+    ids=["none_given", "none_sent", "thermal"],
+)
+async def test_thermometry_where_the_capabilities_allow_it(capabilities: Capabilities | None) -> None:
+    """Without capabilities to tell, or with a thermal camera's, the thermometry is asked for and switched."""
+    device = _CountingDevice({THERMOMETRY: THERMOMETRY_DOCUMENT})
+    detections = Detections(cast("IsapiLink", device), capabilities)
+    assert await detections.states(2) == {Detection.THERMOMETRY: False}
+    assert await detections.read(Detection.THERMOMETRY, 2) == DetectionState(False, None, ())
+    await detections.switch(Detection.THERMOMETRY, 2, on=True)
+    assert device.documents[THERMOMETRY] == THERMOMETRY_DOCUMENT.replace("false", "true")
+
+
+@pytest.mark.parametrize(
+    "thermal",
+    ["", "<ThermalCap><isSupportThermometry>false</isSupportThermometry></ThermalCap>", "<ThermalCap/>"],
+    ids=["no_thermal", "says_false", "thermal_without_thermometry"],
+)
+async def test_no_thermometry_where_the_capabilities_rule_it_out(thermal: str) -> None:
+    """A device whose capabilities do not say it measures temperature is never asked for it."""
+    device = _CountingDevice({THERMOMETRY: THERMOMETRY_DOCUMENT})
+    detections = Detections(cast("IsapiLink", device), _capabilities(thermal))
+    assert Detection.THERMOMETRY not in await detections.states(2)
+    assert await detections.read(Detection.THERMOMETRY, 2) is None
+    with pytest.raises(Unsupported, match="no thermometry detection"):
+        await detections.switch(Detection.THERMOMETRY, 2, on=True)
+    assert THERMOMETRY not in device.asked
+    assert device.writes == []

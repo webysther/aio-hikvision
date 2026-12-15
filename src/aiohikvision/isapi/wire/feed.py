@@ -20,6 +20,7 @@ from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
 
 _LOGGER = scrubbed_logger(__name__)
+_JSON = json.JSONDecoder()
 
 STREAM_PATH = "/ISAPI/Event/notification/alertStream"
 MAX_PART_BYTES = 2 * 1024 * 1024
@@ -120,7 +121,15 @@ class MultipartSplitter:
             del buf[: 2 if buf[:2] == b"\r\n" else 1]
         if not buf.startswith(b"--"):
             # Some firmwares omit the boundary before the first headers.
-            return 0 if re.match(rb"[A-Za-z-]+:", bytes(buf[:40])) else None
+            if re.match(rb"[A-Za-z-]+:", bytes(buf[:40])):
+                return 0
+            # Neither a boundary nor headers: what is left of a boundary a part's length reached
+            # into (a VDM10 counts its access events four bytes too long). Resynchronise at the
+            # next boundary.
+            nxt = buf.find(self._boundary) if self._boundary else -1
+            if nxt < 0:
+                return None
+            del buf[:nxt]
         line_end = buf.find(b"\n")
         if line_end == -1:
             return None
@@ -294,7 +303,9 @@ class FeedFrame:
     """What a plate camera read; None for other events."""
     extra: dict[str, Any] = field(default_factory=dict)
     """Further details: ``active_count`` (``activePostCount``, how often an active event was
-    posted, XML only) and ``via`` (``duration`` when a duration alert carried the event)."""
+    posted, XML only), ``via`` (``duration`` when a duration alert carried the event), and for
+    an access controller event its codes as the access log keeps them: ``major``, ``minor`` and
+    ``door`` (None when it names none)."""
 
     def add_picture(self, data: bytes, name: str | None) -> None:
         """Attach a picture part that followed the event; ``name`` is the part's file name."""
@@ -374,6 +385,18 @@ def _access_event(raw_type: str, major: Any, minor: Any) -> str:
     return ACCESS_EVENT_TYPES.get((major, minor), raw_type)
 
 
+def _access_codes(raw_type: str, major: Any, minor: Any, door: Any) -> dict[str, int | None]:
+    """The codes of an access controller event, as the access log keeps them; empty for another event.
+
+    ``major`` and ``minor`` are its ``majorEventType`` and ``subEventType``, ``door`` its
+    ``doorNo`` (None when it names none): what ``access_event_of`` reads.
+    """
+    major, minor = _whole(major), _whole(minor)
+    if raw_type.lower() != ACCESS_EVENT or major is None or minor is None:
+        return {}
+    return {"major": major, "minor": minor, "door": _whole(door) or None}
+
+
 def frame_from_xml(node: XmlNode) -> FeedFrame | None:
     """Read an XML ``EventNotificationAlert``; None when it names no event type."""
     raw_type = node.text("eventType")
@@ -384,12 +407,14 @@ def frame_from_xml(node: XmlNode) -> FeedFrame | None:
             raw_type = "doorbell"
     if not raw_type:
         return None
-    raw_type = _access_event(
-        raw_type,
-        next((n.value for n in node.walk("majorEventType")), None),
-        next((n.value for n in node.walk("subEventType")), None),
-    )
-    extra: dict[str, Any] = {"active_count": node.numeric("activePostCount")}
+    major_type = next((n.value for n in node.walk("majorEventType")), None)
+    minor_type = next((n.value for n in node.walk("subEventType")), None)
+    door = next((n.value for n in node.walk("doorNo")), None)
+    extra: dict[str, Any] = {
+        "active_count": node.numeric("activePostCount"),
+        **_access_codes(raw_type, major_type, minor_type, door),
+    }
+    raw_type = _access_event(raw_type, major_type, minor_type)
     if _is_duration(raw_type):
         related = next((n.value for n in node.walk("relationEvent") if n.value), None)
         if related:
@@ -485,10 +510,9 @@ def frame_from_json(data: Any) -> FeedFrame | None:
             raw_type = "doorbell"
     if not raw_type:
         return None
-    raw_type = _access_event(
-        str(raw_type), _json_find(data, "majorEventType"), _json_find(data, "subEventType")
-    )
-    extra: dict[str, Any] = {}
+    major, minor = _json_find(data, "majorEventType"), _json_find(data, "subEventType")
+    extra: dict[str, Any] = _access_codes(str(raw_type), major, minor, _json_find(data, "doorNo"))
+    raw_type = _access_event(str(raw_type), major, minor)
     if _is_duration(str(raw_type)) and (related := _json_find(data, "relationEvent")):
         raw_type, extra["via"] = related, str(raw_type)
     channel = _json_find(data, "channelID") or _json_find(data, "dynChannelID")
@@ -523,7 +547,9 @@ def frame_from_part(part: Part) -> FeedFrame | bytes | None:
         return None
     if "json" in ctype or text.startswith("{"):
         try:
-            return frame_from_json(json.loads(text))
+            # The first value only: what follows it is the start of a boundary that a length
+            # counted too long took with the part (a VDM10's access events).
+            return frame_from_json(_JSON.raw_decode(text)[0])
         except ValueError:
             return None
     try:

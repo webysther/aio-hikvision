@@ -1,14 +1,17 @@
-"""An alarm panel (an AX PRO, a security control panel): the state of its partitions, zones and peripherals.
+"""An alarm panel (an AX PRO, a security control panel): its partitions, zones and peripherals.
 
-Only reads. Each method asks the panel at once; :meth:`AlarmPanel.status` gets everything in
-one request, the others one part each.
+Reads and writes. Each method asks the panel at once; :meth:`AlarmPanel.status` gets
+everything in one request, the others one part each. The writes arm and disarm partitions,
+clear their alarms, and bypass zones; each raises the panel's fault when it refuses.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Final
 
-from aiohikvision.models.alarm_panel import PanelStatus
+from aiohikvision.isapi.wire.faults import Unsupported
+from aiohikvision.models.alarm_panel import PanelStatus, Partition, Zone
 from aiohikvision.parsers.alarm_panel import (
     BATTERIES_PATH,
     LINKS_PATH,
@@ -26,11 +29,37 @@ from aiohikvision.parsers.alarm_panel import (
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
-    from aiohikvision.models.alarm_panel import Links, PanelBattery, Partition, Peripheral, Zone
+    from aiohikvision.models.alarm_panel import Links, PanelBattery, Peripheral
+
+ALL_PARTITIONS: Final = "0xffffffff"
+"""The partition number that stands for every partition of the panel in a control path."""
+ARM_PATH: Final = "/ISAPI/SecurityCP/control/arm/{partition}?ways={way}&format=json"
+"""Arm a partition; ``way`` is ``away`` or ``stay``, the only two the panels offer."""
+DISARM_PATH: Final = "/ISAPI/SecurityCP/control/disarm/{partition}?format=json"
+CLEAR_ALARM_PATH: Final = "/ISAPI/SecurityCP/control/clearAlarm/{partition}?format=json"
+BYPASS_PATH: Final = "/ISAPI/SecurityCP/control/bypass/{zone}?format=json"
+END_BYPASS_PATH: Final = "/ISAPI/SecurityCP/control/bypassRecover/{zone}?format=json"
+END_BYPASS_OTHER_PATH: Final = "/ISAPI/SecurityCP/control/Recoverbypass/{zone}?format=json"
+"""How hikaxpro spells the end of a bypass; tried when a panel does not know ``bypassRecover``."""
+
+_AWAY: Final = "away"
+_STAY: Final = "stay"
+
+
+def _partition(partition: int | Partition | None) -> str:
+    """Return the number of a partition in a control path: its id, or every partition for None."""
+    if partition is None:
+        return ALL_PARTITIONS
+    return str(partition.id if isinstance(partition, Partition) else partition)
+
+
+def _zone(zone: int | Zone) -> str:
+    """Return the number of a zone in a control path."""
+    return str(zone.id if isinstance(zone, Zone) else zone)
 
 
 class AlarmPanel:
-    """The state of an alarm panel, read over its link."""
+    """The state of an alarm panel, read over its link, and its arming and bypasses."""
 
     def __init__(self, link: IsapiLink) -> None:
         """Talk to the panel through its link."""
@@ -72,3 +101,60 @@ class AlarmPanel:
     async def links(self) -> Links | None:
         """Return how the panel reaches the outside; None when it does not say."""
         return parse_links(await self.link.read_json(LINKS_PATH, optional=True))
+
+    # ------------------------------------------------------------- control
+
+    async def arm_away(self, partition: int | Partition | None = None, *, code: str | None = None) -> None:
+        """Arm a partition with nobody inside: every zone watched.
+
+        ``partition`` is a partition or its id (from 1); None arms every partition. ``code`` is
+        the operation code of a panel that asks for one (see :meth:`disarm`).
+        """
+        await self._control(ARM_PATH.format(partition=_partition(partition), way=_AWAY), code)
+
+    async def arm_stay(self, partition: int | Partition | None = None, *, code: str | None = None) -> None:
+        """Arm a partition with people inside (home): the perimeter only.
+
+        ``partition`` and ``code`` as in :meth:`arm_away`.
+        """
+        await self._control(ARM_PATH.format(partition=_partition(partition), way=_STAY), code)
+
+    async def disarm(self, partition: int | Partition | None = None, *, code: str | None = None) -> None:
+        """Disarm a partition, or every partition with None.
+
+        Without ``code`` the request has no body. With one, it is sent as
+        ``{"Operate": {"moduleOperateCode": code}}``, as hikaxpro sends it. The code never
+        reaches the logs: the link does not log what it sends, and the scrubber masks
+        ``moduleOperateCode`` in any text it cleans.
+        """
+        await self._control(DISARM_PATH.format(partition=_partition(partition)), code)
+
+    async def clear_alarm(self, partition: int | Partition | None = None) -> None:
+        """Clear the alarms of a partition, or of every partition with None."""
+        await self._control(CLEAR_ALARM_PATH.format(partition=_partition(partition)), None)
+
+    async def bypass(self, zone: int | Zone) -> None:
+        """Leave a zone out of arming until :meth:`end_bypass`; ``zone`` is a zone or its id."""
+        await self._control(BYPASS_PATH.format(zone=_zone(zone)), None)
+
+    async def end_bypass(self, zone: int | Zone) -> None:
+        """Watch a bypassed zone again when its partition is armed.
+
+        The path is ``bypassRecover``; a panel that says it does not know it is asked again at
+        ``Recoverbypass``, the path hikaxpro uses.
+        """
+        try:
+            await self._control(END_BYPASS_PATH.format(zone=_zone(zone)), None)
+        except Unsupported:
+            await self._control(END_BYPASS_OTHER_PATH.format(zone=_zone(zone)), None)
+
+    async def _control(self, path: str, code: str | None) -> None:
+        """PUT a control request, with the operation code when one is given.
+
+        The link raises the panel's fault when it refuses (``classify``).
+        """
+        if code is None:
+            await self.link.call("PUT", path)
+            return
+        body = json.dumps({"Operate": {"moduleOperateCode": code}})
+        await self.link.call("PUT", path, body=body, content_type="application/json")

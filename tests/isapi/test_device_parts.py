@@ -131,6 +131,33 @@ async def test_the_detections_of_a_camera(serve: Serve) -> None:
         assert body.count("<enabled>true</enabled>") == 1  # only the detection's own switch
         with pytest.raises(aiohikvision.Unsupported):
             await camera.switch(Detection.PIR, on=True)
+        # Its capabilities have no thermometry: the camera is never asked for it
+        assert not any("/ISAPI/Thermal/" in path for _, path in fake.requests)
+
+
+THERMOMETRY = "/ISAPI/Thermal/channels/2/thermometry/basicParam"
+
+
+async def test_the_thermometry_of_a_thermal_camera(serve: Serve) -> None:
+    """A device whose capabilities say it measures temperature switches it where a channel has it.
+
+    The recorder's capabilities say so (``ThermalCap``); its second channel answers.
+    """
+    fake = FakeIsapiDevice("nvr")
+    fake.documents[THERMOMETRY] = (
+        "<ThermometryBasicParam><id>2</id><enabled>true</enabled><streamOverlay>true</streamOverlay>"
+        "<temperatureUnit>degreeCentigrade</temperatureUnit></ThermometryBasicParam>"
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        thermal = hik.cameras[1]
+        assert thermal.channel == 2
+        assert (await thermal.detections())[Detection.THERMOMETRY] is True
+        await thermal.switch(Detection.THERMOMETRY, on=False)
+        method, path, body = fake.writes[-1]
+        assert (method, path) == ("PUT", THERMOMETRY)
+        assert "<enabled>false</enabled><streamOverlay>true</streamOverlay>" in body
+        assert Detection.THERMOMETRY not in await hik.cameras[0].detections()
 
 
 async def test_a_recorder_switches_the_motion_of_a_camera_it_relays(

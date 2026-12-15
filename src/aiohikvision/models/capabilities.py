@@ -3,7 +3,8 @@
 The capabilities are read once, when a :class:`~aiohikvision.Device` is made. A domain (the
 door station's calls, the inputs and outputs, two-way audio…) is PRESENT when the document
 shows evidence of it, ABSENT when the document has none, and UNKNOWN when the device sent no
-document: then the services of the domain ask the device instead of trusting a flag.
+document, or when the document shows a domain that implies it (:data:`DOMAIN_IMPLIED_BY`):
+then the services of the domain ask the device instead of trusting a flag.
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ class Support(CodedEnum):
     PTZ=8,
     HOLIDAYS=9,
     ALARM_PANEL=10,
+    INDOOR_STATION=11,
 )
 class Domain(CodedEnum):
     """A part of ISAPI a device may offer."""
@@ -63,6 +65,8 @@ class Domain(CodedEnum):
     """Holidays of the schedules."""
     ALARM_PANEL = "alarm_panel"
     """An alarm panel's partitions, zones and peripherals (``/ISAPI/SecurityCP``)."""
+    INDOOR_STATION = "indoor_station"
+    """An indoor station's scene, alarm and relays."""
 
 
 class Evidence(Enum):
@@ -92,8 +96,25 @@ DOMAIN_EVIDENCE: Final[Mapping[Domain, tuple[tuple[str, Evidence], ...]]] = {
         ("isSupportSecurityCP", Evidence.FLAG),
         ("SecurityCPCapabilities", Evidence.SECTION),
     ),
+    # Flags of the video intercom only an indoor station sets: its scenes, and its alarm armed
+    # from afar (a DS-KD8003 door station, V3.7.3, writes the second false and not the first)
+    Domain.INDOOR_STATION: (
+        ("isSupportSceneManage", Evidence.FLAG),
+        ("isSupportAlarmControlByPhone", Evidence.FLAG),
+    ),
 }
 """The elements (by name, anywhere in the document) that show each domain, the first that does wins."""
+
+DOMAIN_IMPLIED_BY: Final[Mapping[Domain, tuple[Domain, ...]]] = {
+    # A door station has a camera: it streams it over RTSP and lists it at
+    # /ISAPI/Streaming/channels even when its capabilities show neither isSupportSnapshot nor
+    # VideoCap. An indoor station shows the calls too, and may have no camera: only asked
+    Domain.STREAMING: (Domain.VIDEO_INTERCOM,),
+}
+"""The domains a document may leave out when it shows another: UNKNOWN then, not ABSENT.
+
+The domains that imply one are judged by their own evidence only, so an implication never chains.
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,13 +168,34 @@ class Capabilities:
     """Every element of the document; an empty tree when the device sent none."""
 
     def support(self, domain: Domain) -> Support:
-        """Return whether the device has a domain, from the evidence of :data:`DOMAIN_EVIDENCE`."""
+        """Return whether the device has a domain, from the evidence of :data:`DOMAIN_EVIDENCE`.
+
+        A domain without evidence is UNKNOWN, not ABSENT, when the document shows a domain that
+        implies it (:data:`DOMAIN_IMPLIED_BY`): its service is made, and asks the device.
+        """
         if not self.tree:
             return Support.UNKNOWN
-        for name, evidence in DOMAIN_EVIDENCE[domain]:
-            if _shows(self.tree, name, evidence):
-                return Support.PRESENT
+        if self._shown(domain):
+            return Support.PRESENT
+        if self.implied(domain):
+            return Support.UNKNOWN
         return Support.ABSENT
+
+    def implied(self, domain: Domain) -> bool:
+        """Return whether the document shows no evidence of a domain, only a domain that implies it.
+
+        The device may have it or not: what it answers decides (a door station's camera is the
+        one ``/ISAPI/Streaming/channels`` lists).
+        """
+        return (
+            bool(self.tree)
+            and not self._shown(domain)
+            and any(self._shown(other) for other in DOMAIN_IMPLIED_BY.get(domain, ()))
+        )
+
+    def _shown(self, domain: Domain) -> bool:
+        """Return whether the document shows evidence of a domain."""
+        return any(_shows(self.tree, name, evidence) for name, evidence in DOMAIN_EVIDENCE[domain])
 
     @property
     def domains(self) -> tuple[Domain, ...]:

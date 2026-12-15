@@ -35,7 +35,7 @@ from aiohikvision.parsers.system import (
 from aiohikvision.services.write import SHOWN_ON_MISMATCH, VerifyMismatch, reads_back_as
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
     from datetime import datetime
 
     from aiohikvision.behaviours import Behaviours
@@ -55,6 +55,13 @@ included (the set pyHik 0.5.0 settled on); a trigger with none of them is not no
 OFF_AFTER: Final = timedelta(seconds=5)
 """When an event the device stopped posting turns off: many post "active" and never
 "inactive" (pyHik's update_stale waits 5 s too)."""
+
+type OffAfter = timedelta | Mapping[EventSource | str, timedelta]
+"""When an event the device stopped posting turns off: one time for every event, or a time by
+event. A key of the mapping is an :class:`EventSource` (one event on one channel), an event
+type as ISAPI names it (``vmd``, ``linedetection``) or a kind (``motion``, ``line_crossing``:
+``EventSource.kind``); the most precise key that matches wins, and an event no key matches
+turns off after :data:`OFF_AFTER`."""
 
 HTTP_OK: Final = 200
 """The status of a write the device accepted: a value that did not stick is still a 200."""
@@ -200,6 +207,19 @@ def _runs(numbers: list[int]) -> str:
     return ",".join(f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]) for run in runs)
 
 
+def off_after_of(source: EventSource, off_after: OffAfter) -> timedelta:
+    """Return when ``source`` turns off once the device stops posting it.
+
+    Its own key first, then its type, then its kind, then :data:`OFF_AFTER`.
+    """
+    if isinstance(off_after, timedelta):
+        return off_after
+    for key in (source, source.type, source.kind):
+        if key in off_after:
+            return off_after[key]
+    return OFF_AFTER
+
+
 def source_of(frame: Frame) -> EventSource | None:
     """Return where a frame comes from; None for a heartbeat (an inactive video loss)."""
     if frame.heartbeat:
@@ -217,11 +237,32 @@ class EventStates:
     No I/O: each frame carries its time, and :meth:`expire` is given the time.
     """
 
-    def __init__(self, sources: Iterable[EventSource] = (), off_after: timedelta = OFF_AFTER) -> None:
-        """Start with every source off; an event turns off ``off_after`` after its last post."""
-        self.off_after = off_after
+    def __init__(self, sources: Iterable[EventSource] = (), off_after: OffAfter = OFF_AFTER) -> None:
+        """Start with every source off; an event turns off ``off_after`` after its last post.
+
+        ``off_after`` is one time for every event, or a time by event (:data:`OffAfter`).
+        """
+        self._off_after = off_after
+        self._delays: dict[EventSource, timedelta] = {}
         self._states = dict.fromkeys(sources, IDLE)
         self._posted: dict[EventSource, datetime] = {}
+
+    @property
+    def off_after(self) -> OffAfter:
+        """When an event the device stopped posting turns off: one time, or a time by event."""
+        return self._off_after
+
+    @off_after.setter
+    def off_after(self, off_after: OffAfter) -> None:
+        """Change when events turn off; an event on now turns off by the new time."""
+        self._off_after = off_after
+        self._delays.clear()
+
+    def delay(self, source: EventSource) -> timedelta:
+        """Return how long after its last post ``source`` turns off (:func:`off_after_of`)."""
+        if source not in self._delays:
+            self._delays[source] = off_after_of(source, self._off_after)
+        return self._delays[source]
 
     def __getitem__(self, source: EventSource) -> EventState:
         """Return how an event stands; off when it never happened."""
@@ -247,8 +288,8 @@ class EventStates:
         return source if turned else None
 
     def expire(self, now: datetime) -> list[EventSource]:
-        """Turn off the events not posted for ``off_after``, and return them."""
-        stale = [source for source, posted in self._posted.items() if now - posted >= self.off_after]
+        """Turn off the events not posted for their ``off_after``, and return them."""
+        stale = [source for source, posted in self._posted.items() if now - posted >= self.delay(source)]
         for source in stale:
             del self._posted[source]
             self._states[source] = replace(self._states[source], active=False, changed=now)
@@ -256,5 +297,4 @@ class EventStates:
 
     def next_expiry(self) -> datetime | None:
         """Return when the next event turns off by itself; None when none is on."""
-        oldest = min(self._posted.values(), default=None)
-        return None if oldest is None else oldest + self.off_after
+        return min((posted + self.delay(source) for source, posted in self._posted.items()), default=None)

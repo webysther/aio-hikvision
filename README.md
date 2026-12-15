@@ -29,12 +29,12 @@ Python 3.13 or newer.
 
 | Project | What it is | Covered |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` | 93% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 79% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 90% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 91% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 74% |
+| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant | 97% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 83% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 85% |
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
@@ -472,7 +472,7 @@ back what they wrote.
 
 | | What it does |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | Connects and reads the device once, GET only; leaving the block closes it. Options: `session=` (an aiohttp session), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `rules=`, `overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | Connects and reads the device once, GET only; leaving the block closes it. Options: `session=` (an aiohttp session), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Who it is; `id` is stable, for unique IDs |
 | `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` or `OTHER` |
 | `hik.supports` | What it can do: snapshot, streaming, events, smart, PTZ, two-way audio, intercom, doors, holidays, inputs, outputs (None where it does not say) |
@@ -505,6 +505,7 @@ back what they wrote.
 | `await camera.image()` | Each setting of its picture, with its range or choices and its value |
 | `await camera.set_image(setting, value)` | Changes one setting of the picture (*write*) |
 | `await camera.privacy_mask()`, `set_privacy_mask(on=)` | Whether its privacy mask is on; turns it on or off (*write*) |
+| `await camera.text_overlays()`, `set_text_overlay(overlay, text=, enabled=)` | The texts it writes over its picture; changes one, writing only what changes (*write*) |
 | `await camera.presets()`, `goto(preset)` | Its PTZ presets; turns to one |
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Moves on until `stop()`, each speed from -100 to 100 |
 | `await camera.step(direction)` | Nudges it one step: `pan_left`, `tilt_up`, `zoom_in`… |
@@ -668,3 +669,5 @@ motion regions of `.detections` and the recordings' clock of `.media`, the PTZ m
 with its answers (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) and the tests of
 `aiohikvision.isapi` and of those services. Hikvision is a trademark of its owner; this project is not
 affiliated with it.
+
+The answers other projects publish, copied for the tests in `tests/fixtures/upstream`, keep their MIT licenses: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola and its contributors) and [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); each folder holds its license.

@@ -18,7 +18,14 @@ from aiohttp.http_exceptions import BadStatusLine
 from multidict import CIMultiDictProxy
 from yarl import URL
 
-from aiohikvision.auth.digest import DigestSigner, Signer, build_signer, parse_challenges, pick
+from aiohikvision.auth.digest import (
+    BasicSigner,
+    DigestSigner,
+    Signer,
+    build_signer,
+    parse_challenges,
+    pick,
+)
 from aiohikvision.auth.session import (
     SESSION_CAPABILITIES,
     SESSION_LOGIN,
@@ -232,6 +239,7 @@ class IsapiLink:
         trusted: bool = False,
         ssl_context: ssl.SSLContext | None = None,
         session_login: bool = False,
+        allow_basic_over_http: bool = False,
     ) -> None:
         """``trusted``: the credentials are stored ones that already worked (not a new login).
 
@@ -240,6 +248,11 @@ class IsapiLink:
         ``session_login``: log in as the device's web page does (:mod:`aiohikvision.auth.session`)
         even when it offers digest. Without it, the link logs in so only when the device offers
         no HTTP authentication it can use safely.
+
+        ``allow_basic_over_http``: send basic authentication over plain HTTP to a device that
+        offers nothing else, not even a web session login, instead of refusing it with
+        :class:`InsecureAuth`. The password then travels readable: a warning says so, once. Digest
+        and the web session login still come first, and a link that proved digest never sends it.
         """
         self._session = session
         self._tls: TlsOptions = (
@@ -253,6 +266,8 @@ class IsapiLink:
         self._pinned: str | None = None
         self._auth_checked = False
         self._session_login = session_login
+        self._allow_basic_over_http = allow_basic_over_http
+        self._warned_basic_over_http = False
         self._blocked: HikvisionError | None = None
         # Monotonic time a lockout lifts (None: the block is permanent, like bad credentials).
         self._blocked_until: float | None = None
@@ -407,11 +422,9 @@ class IsapiLink:
                     if not await self._log_in_to_session_instead():
                         raise NotIsapi("no usable authentication challenge")
                 else:
-                    try:
-                        self._refuse_weak(chosen.scheme)
-                    except InsecureAuth:
-                        if not await self._log_in_to_session_instead():
-                            raise
+                    self._refuse_downgrade(chosen.scheme)
+                    if chosen.scheme == BasicSigner.scheme and self.endpoint.scheme != "https":
+                        await self._basic_over_http()
                     else:
                         self._signer = build_signer(self._username, self._password, chosen)
             elif status in (301, 302, 307, 308):
@@ -422,22 +435,43 @@ class IsapiLink:
                 raise Unreachable(f"HTTP {status} during authentication probe")
             self._auth_checked = True
 
-    def _refuse_weak(self, scheme: str) -> None:
-        """Never send the password readable: no basic over HTTP, no downgrade after digest."""
-        if self._pinned == "digest" and scheme != "digest":
+    def _refuse_downgrade(self, scheme: str) -> None:
+        """Never leave digest once it worked, whatever the link allows."""
+        if self._pinned == DigestSigner.scheme and scheme != DigestSigner.scheme:
             _LOGGER.warning(
                 "%s now asks for %s although digest worked before; not sending the password",
                 self.endpoint.host,
                 scheme,
             )
             raise InsecureAuth(f"{scheme} offered after digest worked")
-        if scheme == "basic" and self.endpoint.scheme != "https":
+
+    async def _basic_over_http(self) -> None:
+        """Answer a device that offers only basic over plain HTTP, which sends the password readable.
+
+        Its web session login comes first (the password never travels); basic itself only when
+        the link was allowed to send it, else :class:`InsecureAuth`.
+        """
+        if await self._log_in_to_session_instead():
+            return
+        if not self._allow_basic_over_http:
             _LOGGER.warning(
                 "%s only offers basic authentication over plain HTTP, which would send the "
                 "password unencrypted; use HTTPS or set the device's web authentication to digest",
                 self.endpoint.host,
             )
             raise InsecureAuth("basic authentication over plain HTTP")
+        if not self._warned_basic_over_http:
+            self._warned_basic_over_http = True
+            _LOGGER.warning(
+                "%s only offers basic authentication over plain HTTP: the password travels "
+                "readable to anyone on the network; use HTTPS or set the device's web "
+                "authentication to digest",
+                self.endpoint.host,
+            )
+        signer = BasicSigner(self._username, self._password)
+        # The header encodes the account without hiding it: masked as the password is.
+        LOG_SCRUBBER.remember(signer.authorization("GET", PROBE_PATH).removeprefix("Basic "))
+        self._signer = signer
 
     async def _log_in_to_session_instead(self) -> bool:
         """Log in as the web page does, for a device that offers no usable HTTP authentication.
@@ -608,7 +642,9 @@ class IsapiLink:
             return
         self._worked = True
         self._hiccups = 0
-        self._pinned = self._pinned or signer.scheme
+        # Digest takes the pin whenever it works, even from an earlier scheme: nothing weaker follows.
+        if signer.scheme == DigestSigner.scheme or self._pinned is None:
+            self._pinned = signer.scheme
         # A reply to a request signed with an older nonce says nothing about the current one.
         if isinstance(signer, DigestSigner) and signed is not None and signed[0] != signer.generation:
             return

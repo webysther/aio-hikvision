@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from aiohikvision.isapi.wire import faults
+from aiohikvision.isapi.wire import faults, feed
 from aiohikvision.isapi.wire.codes import ERROR_CODES, sub_status_of
+from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.acs_codes import MAJORS, AcsAlarm, AcsEvent, AcsException, AcsOperation, acs_code
 from aiohikvision.parsers.vocabulary import Kind, canonical
 from aiohikvision.services.intercom import access_log as acslog
@@ -86,6 +87,68 @@ def test_face_and_fingerprint_passes_tell_a_person(minor: int, kind: acslog.Acce
     assert (access.kind if access else None) is kind
     if access:
         assert access.door == 1
+
+
+@pytest.mark.parametrize(
+    ("minor", "kind"),
+    [
+        (AcsAlarm.STRESS_ALARM, acslog.AccessKind.DURESS),
+        (AcsAlarm.EMERGENCY_BUTTON_TRIGGER, acslog.AccessKind.PANIC_BUTTON),
+        (AcsAlarm.FIRE_IMPORT_SHORT_CIRCUIT, acslog.AccessKind.FIRE_INPUT),
+        (AcsAlarm.FIRE_IMPORT_BROKEN_CIRCUIT, acslog.AccessKind.FIRE_INPUT),
+        (AcsAlarm.FIRE_BUTTON_TRIGGER, acslog.AccessKind.FIRE_BUTTON),
+        (AcsAlarm.SECURITY_MODULE_DESMANTLE_ALARM, acslog.AccessKind.MODULE_TAMPER),
+        (AcsAlarm.CARD_MAX_AUTHENTICATE_FAIL, acslog.AccessKind.CARD_FAILURES),
+        (AcsAlarm.HOST_DESMANTLE_ALARM, acslog.AccessKind.TAMPER),
+        (AcsAlarm.CARD_READER_DESMANTLE_ALARM, acslog.AccessKind.TAMPER),
+        (AcsAlarm.HOST_DESMANTLE_RESUME, None),  # the end of an alarm tells nothing new
+        (AcsAlarm.FIRE_IMPORT_RESUME, None),
+        (AcsAlarm.EMERGENCY_BUTTON_RESUME, None),
+    ],
+)
+def test_the_intercom_alarms_tell_a_person(minor: AcsAlarm, kind: acslog.AccessKind | None) -> None:
+    """Each alarm of the access log comes out as its own kind, from the log as from the alert stream."""
+    frame = acslog.frame_from_entry({"major": 1, "minor": minor.value, "time": "2026-01-01 08:00:00"})
+    assert frame is not None
+    access = acslog.access_event_of(frame)
+    assert (access.kind if access else None) is kind
+    alert = feed.frame_from_json(
+        {
+            "eventType": "AccessControllerEvent",
+            "dateTime": "2026-01-01T08:00:00+01:00",
+            "AccessControllerEvent": {"majorEventType": 1, "subEventType": minor.value},
+        }
+    )
+    assert alert is not None
+    assert alert.extra == {"major": 1, "minor": minor.value, "door": None}
+    told = acslog.access_event_of(alert)
+    assert (told.kind if told else None) is kind
+
+
+def test_the_alert_stream_names_the_door_of_an_access_event() -> None:
+    """An access controller event in XML keeps its codes and its door; another event has none."""
+    xml = (
+        '<EventNotificationAlert xmlns="http://www.isapi.org/ver20/XMLSchema">'
+        "<eventType>AccessControllerEvent</eventType><eventState>active</eventState>"
+        "<dateTime>2026-01-01T08:00:00+01:00</dateTime><AccessControllerEvent>"
+        "<majorEventType>5</majorEventType><subEventType>229</subEventType><doorNo>2</doorNo>"
+        "</AccessControllerEvent></EventNotificationAlert>"
+    )
+    frame = feed.frame_from_xml(parse(xml))
+    assert frame is not None
+    assert (frame.extra["major"], frame.extra["minor"], frame.extra["door"]) == (5, 0xE5, 2)
+    access = acslog.access_event_of(frame)
+    assert access == acslog.AccessEvent(acslog.AccessKind.PASSWORD, 2, frame.device_time)
+    motion = feed.frame_from_xml(
+        parse(xml.replace("<subEventType>229", "<subEventType>3").replace("5</major", "1</major"))
+    )
+    assert motion is not None
+    assert motion.raw_type == "VMD"  # still the door station's motion
+    assert acslog.access_event_of(motion) is None
+    other = feed.frame_from_json({"eventType": "VMD", "majorEventType": 1, "subEventType": 3})
+    assert other is not None
+    assert "major" not in other.extra
+    assert acslog.access_event_of(other) is None
 
 
 def test_error_codes_name_their_sub_status() -> None:

@@ -1,4 +1,4 @@
-"""An alarm panel: its partitions, zones, peripherals, batteries and links, read only.
+"""An alarm panel: its partitions, zones, peripherals, batteries and links; arming and bypasses.
 
 No panel was measured: the answers below are made up, with every field an AX PRO may send,
 and with the loose types panels use (flags as text, numbers as text, keys with spaces).
@@ -7,14 +7,18 @@ and with the loose types panels use (flags as text, numbers as text, keys with s
 from __future__ import annotations
 
 import json
+import logging
 from typing import TYPE_CHECKING, Any
 
 import aiohttp
 import pytest
+from aiohttp import web
 
 import aiohikvision
 from aiohikvision import Device, Domain
+from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.isapi.wire.scrub import scrub_text
 from aiohikvision.models.alarm_panel import (
     Arming,
     Battery,
@@ -313,3 +317,126 @@ async def test_only_an_alarm_panel_has_one(serve: Serve) -> None:
         assert hik.alarm_panel is not None
         assert (await hik.alarm_panel.status()).mains is True
     assert COVERAGE[Domain.ALARM_PANEL] is Coverage.SERVICE
+
+
+CODE = "246813"
+"""A made-up operation code."""
+
+
+def controls(fake: FakeIsapiDevice) -> list[tuple[str, str, str]]:
+    """Return the control requests the fake panel was sent: method, path and body."""
+    return [write for write in fake.writes if "/SecurityCP/control/" in write[1]]
+
+
+def refusal(status: int, sub_status: str) -> Callable[[str, str], web.StreamResponse]:
+    """Return a responder that refuses as a panel does, with a JSON ResponseStatus."""
+
+    def respond(method: str, body: str) -> web.StreamResponse:
+        del method, body
+        return web.json_response({"statusCode": 4, "subStatusCode": sub_status}, status=status)
+
+    return respond
+
+
+async def test_arming_and_disarming(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """Each partition by its id or by the model, every partition with None; no code, no body."""
+    fake = panel_of()
+    alarm_panel = await panel(serve, session, fake)
+    await alarm_panel.arm_away(1)
+    await alarm_panel.arm_stay(Partition(2, None, Arming.DISARMED, alarm=False, enabled=True))
+    await alarm_panel.disarm()
+    await alarm_panel.clear_alarm(3)
+    await alarm_panel.clear_alarm()
+    assert controls(fake) == [
+        ("PUT", "/ISAPI/SecurityCP/control/arm/1?ways=away&format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/arm/2?ways=stay&format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/disarm/0xffffffff?format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/clearAlarm/3?format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/clearAlarm/0xffffffff?format=json", ""),
+    ]
+
+
+async def test_a_code_goes_in_the_body(
+    serve: Serve, session: aiohttp.ClientSession, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The operation code is sent as JSON, and is never logged."""
+    caplog.set_level(logging.DEBUG)
+    fake = panel_of()
+    alarm_panel = await panel(serve, session, fake)
+    await alarm_panel.arm_away(code=CODE)
+    await alarm_panel.arm_stay(1, code=CODE)
+    await alarm_panel.disarm(1, code=CODE)
+    body = json.dumps({"Operate": {"moduleOperateCode": CODE}})
+    assert controls(fake) == [
+        ("PUT", "/ISAPI/SecurityCP/control/arm/0xffffffff?ways=away&format=json", body),
+        ("PUT", "/ISAPI/SecurityCP/control/arm/1?ways=stay&format=json", body),
+        ("PUT", "/ISAPI/SecurityCP/control/disarm/1?format=json", body),
+    ]
+    assert {content_type for path, content_type, _ in fake.uploads if "/control/" in path} == {
+        "application/json"
+    }
+    assert CODE not in caplog.text
+    assert CODE not in scrub_text(body)
+
+
+async def test_a_refused_write_raises_the_panels_fault(
+    serve: Serve, session: aiohttp.ClientSession, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    fake = panel_of()
+    fake.responders["/ISAPI/SecurityCP/control/disarm/1"] = refusal(400, "badParameters")
+    fake.responders["/ISAPI/SecurityCP/control/arm/1"] = refusal(403, "lowPrivilege")
+    fake.responders["/ISAPI/SecurityCP/control/bypass/7"] = refusal(400, "notSupport")
+    alarm_panel = await panel(serve, session, fake)
+    with pytest.raises(DeviceRejected) as refused:
+        await alarm_panel.disarm(1, code=CODE)
+    assert (refused.value.status, refused.value.sub_status) == (400, "badParameters")
+    with pytest.raises(Forbidden):
+        await alarm_panel.arm_away(1)
+    with pytest.raises(Unsupported):
+        await alarm_panel.bypass(7)
+    assert CODE not in caplog.text
+
+
+async def test_bypassing_a_zone(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A zone by its id or by the model; its bypass ended at bypassRecover."""
+    fake = panel_of()
+    alarm_panel = await panel(serve, session, fake)
+    (zone, *_) = parse.parse_zones(ZONES)
+    await alarm_panel.bypass(0)
+    await alarm_panel.bypass(zone)
+    await alarm_panel.end_bypass(zone)
+    assert controls(fake) == [
+        ("PUT", "/ISAPI/SecurityCP/control/bypass/0?format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/bypass/1?format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/bypassRecover/1?format=json", ""),
+    ]
+
+
+async def test_ending_a_bypass_at_the_other_path(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A panel that does not know bypassRecover is asked at Recoverbypass; other refusals raise."""
+    fake = panel_of()
+    fake.responders["/ISAPI/SecurityCP/control/bypassRecover/2"] = refusal(404, "notSupport")
+    fake.responders["/ISAPI/SecurityCP/control/bypassRecover/3"] = refusal(400, "badParameters")
+    alarm_panel = await panel(serve, session, fake)
+    await alarm_panel.end_bypass(parse.parse_zones(ZONES)[1])  # zone 2
+    assert controls(fake) == [
+        ("PUT", "/ISAPI/SecurityCP/control/bypassRecover/2?format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/Recoverbypass/2?format=json", ""),
+    ]
+    with pytest.raises(DeviceRejected):
+        await alarm_panel.end_bypass(3)
+    assert controls(fake)[-1][1] == "/ISAPI/SecurityCP/control/bypassRecover/3?format=json"
+
+
+async def test_arming_at_level_3(serve: Serve) -> None:
+    fake = panel_of(host=HOST)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.alarm_panel is not None
+        await hik.alarm_panel.arm_stay(1)
+        await hik.alarm_panel.end_bypass(4)
+    assert controls(fake) == [
+        ("PUT", "/ISAPI/SecurityCP/control/arm/1?ways=stay&format=json", ""),
+        ("PUT", "/ISAPI/SecurityCP/control/bypassRecover/4?format=json", ""),
+    ]

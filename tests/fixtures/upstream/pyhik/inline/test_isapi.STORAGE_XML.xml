@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<storage version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <hddList>
+        <hdd>
+            <id>1</id>
+            <hddName>HDD1</hddName>
+            <status>ok</status>
+            <capacity>500000</capacity>
+            <freeSpace>250000</freeSpace>
+        </hdd>
+    </hddList>
+</storage>

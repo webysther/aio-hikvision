@@ -32,12 +32,12 @@ pip install "aiohikvision[isapi]"
 
 | 项目 | 是什么 | 覆盖率 |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 93% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机 | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 79% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 90% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 91% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 74% |
+| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机 | 97% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 83% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 85% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
 
@@ -412,7 +412,7 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 
 |                                                                  | 作用                                                                                                                                                         |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `async with aiohikvision.connect(host, username, password) as hik` | 连接并读取设备一次，只用 GET；离开该代码块即关闭连接。选项：`session=`（aiohttp 会话）、`port=`、`https=`、`ssl_context=`、`trusted=`、`session_login=`、`rules=`、`overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | 连接并读取设备一次，只用 GET；离开该代码块即关闭连接。选项：`session=`（aiohttp 会话）、`port=`、`https=`、`ssl_context=`、`trusted=`、`session_login=`、`allow_basic_over_http=`、`rtsp_port=`、`rules=`、`overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware`                  | 它是谁；`id` 稳定，可用作唯一 ID                                                                                                                             |
 | `hik.kind`                                                       | `Kind.CAMERA`、`RECORDER`、`DOOR_STATION` 或 `OTHER`                                                                                                         |
 | `hik.supports`                                                   | 它能做什么：抓拍、串流、事件、智能、PTZ、双向语音、对讲、门、节假日、输入、输出（设备没有说明的为 None）                                                      |
@@ -445,6 +445,7 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `await camera.image()`                                   | 它画面的每项设置，含范围或可选项及当前值                                                      |
 | `await camera.set_image(setting, value)`                 | 修改画面的一项设置（*write*）                                                                 |
 | `await camera.privacy_mask()`, `set_privacy_mask(on=)`   | 它的隐私遮蔽是否开启；开启或关闭它（*write*）                                                 |
+| `await camera.text_overlays()`, `set_text_overlay(overlay, text=, enabled=)` | 它写在画面上的文字；修改其中一条，只写入改变的部分（*write*） |
 | `await camera.presets()`, `goto(preset)`                 | 它的 PTZ 预置位；转到其中一个                                                                 |
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()`        | 持续移动，直到 `stop()`，各项速度从 -100 到 100                                               |
 | `await camera.step(direction)`                           | 微调一步：`pan_left`、`tilt_up`、`zoom_in`……                                                  |
@@ -589,3 +590,5 @@ uv run ruff check . && uv run ruff format --check .
 MIT，但源自
 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)（作者 yannik2480 及其贡献者）的部分除外，这些部分保留其
 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)，并为本库做了修改：ISAPI 层（`aiohikvision.isapi.wire`）、摘要认证（`aiohikvision.auth.digest`）、来自它设备模型的内容（`aiohikvision.services.settings` 及 `aiohikvision.models.settings`，`aiohikvision.services.intercom` 中读取能力和门禁日志的部分，`aiohikvision.services` 的 `.write`、`.health`、`.linkage`、`.crypto`、`.privacy`，`.detections` 的移动侦测区域和 `.media` 的录像时钟，`aiohikvision.models.media` 的 PTZ 移动，`aiohikvision.parsers.ids` 和 `.vocabulary`，`aiohikvision.media.program_stream`），以及在测试中，伪造的 ISAPI 设备及其回答（`tests/fakes/isapi.py`、`tests/fakes/fixtures`）和 `aiohikvision.isapi` 及这些服务的测试。Hikvision 是其所有者的商标；本项目与其没有关联。
+
+其他项目发布的回答复制到 `tests/fixtures/upstream` 供测试使用，保留各自的 MIT 许可证：[pyHik](https://github.com/mezz64/pyHik)（John Mihalic）、[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons)（Fabio Pergola 及其贡献者）和 [hikaxpro](https://github.com/petrleocompel/hikaxpro)（smartha）；每个文件夹都附有其许可证。

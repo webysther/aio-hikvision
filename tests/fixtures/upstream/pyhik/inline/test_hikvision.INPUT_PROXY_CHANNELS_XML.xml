@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<InputProxyChannelList version="1.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+    <InputProxyChannel>
+        <id>1</id>
+        <name>Front Door</name>
+    </InputProxyChannel>
+    <InputProxyChannel>
+        <id>2</id>
+        <name>Driveway</name>
+    </InputProxyChannel>
+</InputProxyChannelList>
