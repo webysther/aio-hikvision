@@ -59,3 +59,19 @@ class DetectionState:
     neither (motion, tamper…)."""
     target_filter: tuple[str, ...] = ()
     """The targets its motion layout keeps (``human``, ``vehicle``); empty when it keeps any."""
+
+
+@dataclass(frozen=True, slots=True)
+class DetectionExclusion:
+    """A detection that is on and keeps another from being switched on (``mutexFunction``).
+
+    Some cameras cannot run certain detections together (motion with line crossing or intrusion
+    on some models): they name, for a detection about to be switched on, those in its way.
+    """
+
+    function: str
+    """The detection in the way, as the device names it (``linedetection``, ``VMDHumanVehicle``)."""
+    detection: Detection | None
+    """That detection, None for a name this library does not know."""
+    channels: tuple[int, ...] = ()
+    """The channels where it is on; empty when the device did not say."""

@@ -37,7 +37,7 @@ from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, Ve
 from aiohikvision.errors import HikvisionError, MissingExtra, SessionsExhausted
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
-from aiohikvision.models.detections import Detection
+from aiohikvision.models.detections import Detection, DetectionExclusion
 from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
     from aiohikvision.rtsp.live import LiveHub, LiveView, SessionBudget
     from aiohikvision.rtsp.source import RtspAuthFailed, RtspError, UnsupportedCodec
+    from aiohikvision.services.detections import DetectionExcluded
     from aiohikvision.services.events import Events
     from aiohikvision.services.intercom import (
         CallStatus,
@@ -152,6 +153,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("Indoor", "IndoorStationInfo", "Relay", "Scene"), ("aiohikvision.services.intercom.indoor", "isapi")
     ),
     **dict.fromkeys(("Setting", "Settings"), ("aiohikvision.services.settings", "isapi")),
+    "DetectionExcluded": ("aiohikvision.services.detections", "isapi"),
     "ImageConflict": ("aiohikvision.services.settings.image", "isapi"),
     **dict.fromkeys(
         ("VerifyMismatch", "patch_and_verify", "patch_json_and_verify"),
@@ -245,6 +247,8 @@ __all__ = [
     "Clock",
     "DecoderConfig",
     "Detection",
+    "DetectionExcluded",
+    "DetectionExclusion",
     "Device",
     "DeviceRejected",
     "Disk",

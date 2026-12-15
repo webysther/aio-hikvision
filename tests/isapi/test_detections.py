@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from aiohikvision.errors import HikvisionError
-from aiohikvision.isapi.wire.faults import Unsupported
+from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.capabilities import Capabilities
-from aiohikvision.models.detections import Detection, DetectionState
+from aiohikvision.models.detections import Detection, DetectionExclusion, DetectionState
 from aiohikvision.parsers.capabilities import parse_capabilities
-from aiohikvision.services.detections import Detections
+from aiohikvision.parsers.detections import parse_exclusions
+from aiohikvision.services.detections import DetectionExcluded, Detections
 from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
@@ -245,3 +247,126 @@ async def test_no_thermometry_where_the_capabilities_rule_it_out(thermal: str) -
         await detections.switch(Detection.THERMOMETRY, 2, on=True)
     assert THERMOMETRY not in device.asked
     assert device.writes == []
+
+
+EXCLUSIONS = "/ISAPI/System/mutexFunction?format=json"
+LINE_OFF = "<LineDetection><enabled>false</enabled></LineDetection>"
+
+
+class _ExcludingDevice(_TextDevice):
+    """Also answers what excludes a detection, a POST of JSON, with ``answer`` (raised when an error)."""
+
+    def __init__(self, documents: dict[str, str], answer: object) -> None:
+        super().__init__(documents)
+        self.answer = answer
+        self.asked: list[object] = []
+
+    async def call(self, method: str, path: str, **kwargs: object) -> SimpleNamespace:
+        if method == "GET":
+            return await super().call(method, path)
+        assert (method, path, kwargs["content_type"]) == ("POST", EXCLUSIONS, "application/json")
+        self.asked.append(json.loads(str(kwargs["body"])))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        answer = self.answer
+
+        def decode() -> object:
+            return json.loads(answer) if isinstance(answer, str) else answer
+
+        return SimpleNamespace(json=decode)
+
+
+def _telling(flag: str = "true") -> Capabilities:
+    return parse_capabilities(
+        parse(
+            f"<DeviceCap><SysCap/><isSupportGetmutexFuncErrMsg>{flag}</isSupportGetmutexFuncErrMsg></DeviceCap>"
+        )
+    )
+
+
+async def test_a_detection_excluded_by_others_is_not_switched_on() -> None:
+    """The device names what is in the way: nothing is written, and the error names it too."""
+    answer = {
+        "MutexFunctionList": [
+            {"mutexFunction": "vmd", "channelID": [1, "2"]},
+            {"mutexFunction": "someFutureDetection", "channelID": 3},
+        ]
+    }
+    device = _ExcludingDevice({LINE: LINE_OFF}, answer)
+    detections = Detections(cast("IsapiLink", device), _telling())
+    with pytest.raises(
+        DetectionExcluded, match="line_crossing on channel 1 cannot run with motion, someFutureDetection"
+    ) as caught:
+        await detections.switch(Detection.LINE_CROSSING, on=True)
+    assert caught.value.exclusions == (
+        DetectionExclusion("vmd", Detection.MOTION, (1, 2)),
+        DetectionExclusion("someFutureDetection", None, (3,)),
+    )
+    assert (caught.value.detection, caught.value.channel) == (Detection.LINE_CROSSING, 1)
+    assert device.asked == [{"function": "linedetection", "channelID": 1}]
+    assert device.writes == []
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [{"MutexFunctionList": []}, {}, "not json", Unsupported("no"), DeviceRejected("no", 400)],
+    ids=["none_in_the_way", "no_list", "not_json", "unsupported", "rejected"],
+)
+async def test_a_detection_nothing_excludes_is_switched_on(answer: object) -> None:
+    """Without anything in the way, or without an answer to tell, the switch is written."""
+    device = _ExcludingDevice({LINE: LINE_OFF}, answer)
+    await Detections(cast("IsapiLink", device), _telling()).switch(Detection.LINE_CROSSING, on=True)
+    assert len(device.asked) == 1
+    assert device.documents[LINE] == LINE_OFF.replace("false", "true")
+
+
+@pytest.mark.parametrize(
+    ("capabilities", "detection", "path", "on", "enabled"),
+    [
+        (None, Detection.LINE_CROSSING, LINE, True, "false"),  # no capabilities to tell
+        (_telling("false"), Detection.LINE_CROSSING, LINE, True, "false"),
+        (_telling(), Detection.LINE_CROSSING, LINE, False, "false"),  # switched off
+        (_telling(), Detection.LINE_CROSSING, LINE, True, "true"),  # already on
+        (_telling(), Detection.TAMPER, TAMPER, True, "false"),  # never excluded
+    ],
+    ids=["no_capabilities", "says_false", "switched_off", "already_on", "tamper"],
+)
+async def test_when_the_device_is_not_asked_what_excludes_a_detection(
+    capabilities: Capabilities | None, detection: Detection, path: str, *, on: bool, enabled: str
+) -> None:
+    device = _ExcludingDevice({path: f"<Detection><enabled>{enabled}</enabled></Detection>"}, {})
+    await Detections(cast("IsapiLink", device), capabilities).switch(detection, on=on)
+    assert device.asked == []
+    assert device.writes  # written all the same
+
+
+async def test_what_excludes_a_detection_on_its_own() -> None:
+    """Motion is asked by its human and vehicle filter's name; channel 0 and tamper are not asked."""
+    answer = {"mutexFunctionList": [{"mutexFunction": "fieldDetection", "channelID": ["x", 2]}]}
+    device = _ExcludingDevice({}, answer)
+    detections = Detections(cast("IsapiLink", device), _telling())
+    assert await detections.exclusions(Detection.MOTION, 2) == (
+        DetectionExclusion("fieldDetection", Detection.INTRUSION, (2,)),
+    )
+    assert await detections.exclusions(Detection.MOTION, 0) == ()
+    assert await detections.exclusions(Detection.TAMPER) == ()
+    assert device.asked == [{"function": "VMDHumanVehicle", "channelID": 2}]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        [],
+        {"MutexFunctionList": "none"},
+        {"MutexFunctionList": ["vmd", {"channelID": [1]}, {"mutexFunction": 7}]},
+    ],
+    ids=["not_an_object", "not_a_list", "items_without_a_name"],
+)
+def test_answers_that_name_nothing(answer: object) -> None:
+    assert parse_exclusions(answer) == ()
+
+
+def test_an_exclusion_without_channels() -> None:
+    assert parse_exclusions({"MutexFunctionList": [{"mutexFunction": "shelteralarm"}]}) == (
+        DetectionExclusion("shelteralarm", Detection.TAMPER, ()),
+    )

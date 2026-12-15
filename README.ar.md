@@ -36,7 +36,7 @@ pip install "aiohikvision[isapi]"
 | المشروع | ما هو | التغطية |
 |---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | مكتبة تكامل `hikvision` في نواة Home Assistant | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant | 97% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant | 100% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 83% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |

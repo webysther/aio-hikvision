@@ -83,7 +83,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss | ● | ● | | | | | ✅ `camera.detections()`, `camera.switch()` |
 | PIR on and off | | ● | | | | | ✅ `Detection.PIR` |
 | Thermometry on and off | | ● | | | | | ✅ `camera.switch(Detection.THERMOMETRY, on=)`, only where the capabilities show `ThermalCap/isSupportThermometry` |
-| Detections that exclude each other, checked before switching on (`mutexFunction`) | | ● | | | | | ❌ the device's refusal raises `DeviceRejected` |
+| Detections that exclude each other, checked before switching on (`mutexFunction`) | | ● | | | | | ✅ `camera.switch()` raises `DetectionExcluded`, naming them; `camera.exclusions()` asks alone |
 | **Inputs and outputs** | | | | | | | |
 | Alarm inputs and relay outputs, those of a recorder's cameras too | ● | ● | | | | | ✅ `hik.ports` |
 | Whether each is active | ● | ● | | | | | ✅ `hik.io_states()` (the device's list, in one request) |
@@ -134,14 +134,12 @@ them without it, over SIP and ISAPI, so those rows count what the add-on does, n
 
 Most needed first:
 
-1. **Detections that exclude each other** (hikvision_next): ask `System/mutexFunction`
-   before switching a detection on, and raise an error that names the detections in the way.
-2. **Indoor stations** (Hikvision-Addons): ring one and send it a notice. Its scene, alarm,
+1. **Indoor stations** (Hikvision-Addons): ring one and send it a notice. Its scene, alarm,
    relays and calls are there (`hik.indoor_station`).
-3. **The smart lock and SOS alarms** (Hikvision-Addons), which only the SDK's alarm channel
+2. **The smart lock and SOS alarms** (Hikvision-Addons), which only the SDK's alarm channel
    and the device log carry. The access log's alarms (duress, panic button, fire input…)
    and the face and fingerprint passes are there.
-4. **Registering with an indoor station's SIP server** as one of its extensions
+3. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).
 
 These stay out on purpose:

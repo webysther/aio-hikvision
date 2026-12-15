@@ -9,7 +9,7 @@ All notable changes to aiohikvision. The format follows
 ### Added
 
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
-  (97%), hikaxpro (100%: the AX PRO alarm panel), hikvision (83%), homeassistant_hikvision
+  (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (83%), homeassistant_hikvision
   (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (85%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
@@ -81,6 +81,13 @@ All notable changes to aiohikvision. The format follows
   (`{"HLC/enabled": "false"}`, or the setting keys `("hlc",)`). `ImageConflict` is raised
   when that is not enough. Choosing a BLC or HLC mode, or an image-flip direction, switches
   that feature on or off with it when the camera shows them as one control.
+- Detections that exclude each other: before switching on a detection that is off,
+  `camera.switch()` asks the camera which detections that are on keep it from running (motion
+  against line crossing, intrusion and scene change, on the cameras that cannot run them
+  together) and raises `DetectionExcluded`, which names them and their channels, instead of
+  writing. `camera.exclusions()` asks alone and returns `DetectionExclusion` values. Only
+  cameras whose capabilities say they answer (`isSupportGetmutexFuncErrMsg`) are asked; a
+  camera that does not answer is switched as before.
 - `hik.events.off_after` sets when an event the device stopped posting turns off, for every
   event or per event: a mapping keyed by `EventSource`, event type (`vmd`) or kind
   (`motion`). Other events keep 5 seconds.

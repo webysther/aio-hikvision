@@ -35,7 +35,7 @@ que aún falta (en inglés).
 | Proyecto | Qué es | Cubierto |
 |---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | La biblioteca de `hikvision` del núcleo de Home Assistant | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cámaras y grabadores en Home Assistant | 97% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cámaras y grabadores en Home Assistant | 100% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La central de alarma AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La detección de movimiento de una cámara | 83% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 100% |

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Any, Final
 
-from aiohikvision.models.detections import Detection
+from aiohikvision.models.detections import Detection, DetectionExclusion
 
 _CHANNEL: Final = "/ISAPI/System/Video/inputs/channels/{channel}"
 _RELAYED: Final = "/ISAPI/ContentMgmt/InputProxy/channels/{channel}/video"
@@ -43,3 +43,71 @@ def paths(detection: Detection, channel: int) -> tuple[str, ...]:
     return tuple(
         path.format(channel=channel) for path in (PATHS[detection], RELAYED_PATHS.get(detection)) if path
     )
+
+
+EXCLUSIONS_PATH: Final = "/ISAPI/System/mutexFunction?format=json"
+"""Where a device names the detections in the way of one about to be switched on (a POST of
+``{"function": …, "channelID": …}``)."""
+
+EXCLUSIONS_CAPABILITY: Final = "isSupportGetmutexFuncErrMsg"
+"""The flag of the device's capabilities (``DeviceCap``) that says it answers at
+:data:`EXCLUSIONS_PATH`; a device without it is not asked."""
+
+EXCLUSION_FUNCTIONS: Final = {
+    # Motion is asked by the name of its human and vehicle filter: the plain names are not
+    # recognised there, though the answers may use them.
+    Detection.MOTION: "VMDHumanVehicle",
+    Detection.LINE_CROSSING: "linedetection",
+    Detection.INTRUSION: "fielddetection",
+    Detection.SCENE_CHANGE: "scenechangedetection",
+}
+"""The detections that may exclude others, each by the name the device is asked with."""
+
+_DETECTION_OF_FUNCTION: Final = {
+    "vmd": Detection.MOTION,
+    "vmdhumanvehicle": Detection.MOTION,
+    "motiondetection": Detection.MOTION,
+    "shelteralarm": Detection.TAMPER,
+    "tamperdetection": Detection.TAMPER,
+    "linedetection": Detection.LINE_CROSSING,
+    "fielddetection": Detection.INTRUSION,
+    "regionentrance": Detection.REGION_ENTRANCE,
+    "regionexiting": Detection.REGION_EXITING,
+    "scenechangedetection": Detection.SCENE_CHANGE,
+    "facedetection": Detection.FACE,
+}
+"""The detection of each name a device answers with, in lower case: it mixes the event names
+(``vmd``, ``shelteralarm``) with the names it is asked by."""
+
+
+def exclusion_query(detection: Detection, channel: int) -> dict[str, Any] | None:
+    """Return what to ask a device about the detections in the way of one; None when none can be."""
+    function = EXCLUSION_FUNCTIONS.get(detection)
+    if function is None or channel < 1:
+        return None
+    return {"function": function, "channelID": channel}
+
+
+def _channels(value: object) -> tuple[int, ...]:
+    """Read a channel or a list of channels, numbers or numeric text; anything else is left out."""
+    items = value if isinstance(value, list) else [value]
+    return tuple(int(item) for item in items if isinstance(item, int | str) and str(item).strip().isdigit())
+
+
+def parse_exclusions(document: object) -> tuple[DetectionExclusion, ...]:
+    """Read a device's answer at :data:`EXCLUSIONS_PATH`: the detections in the way, if any."""
+    if not isinstance(document, dict):
+        return ()
+    items = next((value for key, value in document.items() if key.lower() == "mutexfunctionlist"), None)
+    if not isinstance(items, list):
+        return ()
+    exclusions = []
+    for item in items:
+        if not isinstance(item, dict) or not isinstance(function := item.get("mutexFunction"), str):
+            continue
+        exclusions.append(
+            DetectionExclusion(
+                function, _DETECTION_OF_FUNCTION.get(function.lower()), _channels(item.get("channelID"))
+            )
+        )
+    return tuple(exclusions)

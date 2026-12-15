@@ -80,8 +80,9 @@ src/aiohikvision/
   report.py      the report of a device (GET only, anonymized, what is missing);
                  __main__.py: python -m aiohikvision report <address>          [isapi]
   services/      one class per domain of ISAPI (system.py System, streaming.py
-                 Streaming, events.py Events, io.py IO, detections.py Detections,
-                 storage.py Storage, media.py Recordings, Image, Ptz,
+                 Streaming, events.py Events, io.py IO, detections.py Detections
+                 (and DetectionExcluded: the detections in the way of one switched
+                 on, from mutexFunction), storage.py Storage, media.py Recordings, Image, Ptz,
                  settings/ Settings and Setting (typed: bool, int or an option;
                  one module per source: image, audio, doors, access, speaker,
                  image.change() makes room for a change and returns what else
@@ -104,7 +105,7 @@ src/aiohikvision/
   models/        frozen models: identity.py Identity, firmware.py Firmware,
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
-                 Detection, system.py Protocol, Holiday, AlarmServer, Disk,
+                 Detection, DetectionExclusion, system.py Protocol, Holiday, AlarmServer, Disk,
                  media.py Recording, ImageSetting, Preset, TextOverlay, alarm_panel.py
                  PanelStatus, Partition, Zone, Peripheral,
                  capabilities.py Capabilities (Domain, Support), _coded.py

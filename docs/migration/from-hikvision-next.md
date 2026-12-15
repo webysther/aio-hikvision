@@ -19,7 +19,7 @@ pip install "aiohikvision[isapi]"
 
 | hikvision_next | aiohikvision 0.2.0 |
 |---|---|
-| `ISAPIClient(host, username, password, verify_ssl, rtsp_port_forced, session)` | `aiohikvision.connect(host, username, password, session=, port=, https=, ssl_context=, trusted=)`. The session is aiohttp, not httpx. The host and HTTP port are separate. A forced RTSP port is **Not in 0.2.0**. |
+| `ISAPIClient(host, username, password, verify_ssl, rtsp_port_forced, session)` | `aiohikvision.connect(host, username, password, session=, port=, https=, ssl_context=, trusted=)`. The session is aiohttp, not httpx. The host and HTTP port are separate. A forced RTSP port is `connect(rtsp_port=)` (after 0.2.11). |
 | `get_device_info()` | `hik.name`, `model`, `serial`, `firmware` and `id`; the rest is `hik.device.identity`. |
 | `get_hardware_info()` and capability flags | `hik.kind`, `hik.supports`, `hik.cameras`, `hik.events` and `hik.ports`; full capabilities stay at `hik.device.capabilities`. |
 | `device_info.is_nvr` | `hik.kind is Kind.RECORDER`, based on the device type and capabilities rather than an input count. |
@@ -28,7 +28,7 @@ pip install "aiohikvision[isapi]"
 | `get_protocols()` | `await hik.device.system.protocols()` returns `Protocol` values. |
 | `get_supported_events()` and event parsing | `hik.events.sources` and `EventMonitor`; its events are `EventSource` and their state is `EventState`. |
 | `get_event_enabled_state()` and `set_event_enabled_state()` | `await camera.detections()` and `await camera.switch(detection, on=)`. |
-| `get_event_switch_mutex()` | **Not in 0.2.0.** The high-level detection switch is the supported operation; it does not expose a separate mutex query. |
+| `get_event_switch_mutex()` | `await camera.exclusions(detection)` (after 0.2.11) returns `DetectionExclusion` values. `camera.switch(detection, on=True)` asks first and raises `DetectionExcluded`, which names them, as `ISAPISetEventStateMutexError` did. |
 | `get_io_port_status()` and `set_output_port_state()` | `hik.ports`, `await hik.io_states()` and `await hik.set_output(port, on=)`. |
 | Holiday methods | `await hik.device.system.holidays()` and `await hik.device.system.set_holiday(id, enabled=)`. |
 | Alarm-server methods | `await hik.device.events.alarm_servers()` and `await hik.device.events.set_alarm_server(server)`. |
@@ -97,8 +97,8 @@ async def picture_and_stream(hik: Hikvision) -> tuple[bytes, str] | None:
 
 `camera.live()` is available with the `[rtsp]` extra when a consumer needs the
 encoded pictures for a WebCodecs player. It is not necessary to reconstruct an
-RTSP URL to use live video. Replacing the port in an otherwise valid RTSP URL
-is **Not in 0.2.0**.
+RTSP URL to use live video. A device behind port forwarding takes its RTSP port
+from `connect(rtsp_port=)` (after 0.2.11) instead of the one it reports.
 
 ### Events, detections and outputs
 
@@ -188,9 +188,7 @@ operation is absent instead of introducing a new consumer-specific parser.
 
 The following have no direct 0.2.0 equivalent:
 
-- an RTSP-port override in `get_stream_source()`;
 - lookup of recorder cameras by their attached-device serial;
-- a separate event-mutex query before a detection switch;
 - a `manufacturer` field in the identity;
 - repair of malformed alert XML before it is parsed.
 

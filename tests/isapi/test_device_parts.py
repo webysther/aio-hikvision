@@ -135,6 +135,29 @@ async def test_the_detections_of_a_camera(serve: Serve) -> None:
         assert not any("/ISAPI/Thermal/" in path for _, path in fake.requests)
 
 
+async def test_a_camera_names_the_detections_in_the_way(serve: Serve) -> None:
+    """A camera whose capabilities say it tells is asked first, and nothing is written."""
+    fake = FakeIsapiDevice("camera_g3")
+    capabilities = fake._index["/ISAPI/System/capabilities"][1]
+    fake.documents["/ISAPI/System/capabilities"] = capabilities.replace(
+        "</DeviceCap>", "<isSupportGetmutexFuncErrMsg>true</isSupportGetmutexFuncErrMsg></DeviceCap>"
+    )
+    answer = {"MutexFunctionList": [{"mutexFunction": "VMDHumanVehicle", "channelID": [1]}]}
+    fake.responders["/ISAPI/System/mutexFunction"] = lambda _method, _body: web.json_response(answer)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        camera = hik.camera
+        assert camera is not None
+        in_the_way = (aiohikvision.DetectionExclusion("VMDHumanVehicle", Detection.MOTION, (1,)),)
+        assert await camera.exclusions(Detection.LINE_CROSSING) == in_the_way
+        with pytest.raises(aiohikvision.DetectionExcluded) as caught:
+            await camera.switch(Detection.LINE_CROSSING, on=True)
+        assert caught.value.exclusions == in_the_way
+        assert [(m, p) for m, p, _ in fake.writes] == [
+            ("POST", "/ISAPI/System/mutexFunction?format=json")
+        ] * 2
+
+
 THERMOMETRY = "/ISAPI/Thermal/channels/2/thermometry/basicParam"
 
 

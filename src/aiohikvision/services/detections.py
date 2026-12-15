@@ -2,20 +2,50 @@
 
 from __future__ import annotations
 
+import json
+import logging
 from typing import TYPE_CHECKING
 
 from aiohikvision.errors import HikvisionError
-from aiohikvision.isapi.wire.faults import Unsupported
+from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
 from aiohikvision.models.capabilities import Support
-from aiohikvision.models.detections import Detection, DetectionState
-from aiohikvision.parsers.detections import REQUIRED_CAPABILITY, paths
+from aiohikvision.models.detections import Detection, DetectionExclusion, DetectionState
+from aiohikvision.parsers.detections import (
+    EXCLUSIONS_CAPABILITY,
+    EXCLUSIONS_PATH,
+    REQUIRED_CAPABILITY,
+    exclusion_query,
+    parse_exclusions,
+    paths,
+)
 from aiohikvision.services._switch import switch
 from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.capabilities import Capabilities
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class DetectionExcluded(HikvisionError):  # noqa: N818  # named for what happened to the switch
+    """A detection was not switched on: others that are on keep it from running.
+
+    ``exclusions`` names them, with their channels: switch them off first. Nothing was written.
+    """
+
+    translation_key = "detection_excluded"
+
+    def __init__(
+        self, detection: Detection, channel: int, exclusions: tuple[DetectionExclusion, ...]
+    ) -> None:
+        """Name the detection refused and those in its way."""
+        names = ", ".join(str(item.detection or item.function) for item in exclusions)
+        super().__init__(f"{detection} on channel {channel} cannot run with {names}")
+        self.detection = detection
+        self.channel = channel
+        self.exclusions = exclusions
 
 
 class Detections:
@@ -50,12 +80,40 @@ class Detections:
                 return _interpret(detection, document, enabled=enabled)
         return None
 
+    async def exclusions(self, detection: Detection, channel: int = 1) -> tuple[DetectionExclusion, ...]:
+        """Return the detections that are on and keep this one from being switched on.
+
+        Empty when none do, and when the device cannot tell: only a device whose capabilities
+        say it answers (:data:`~aiohikvision.parsers.detections.EXCLUSIONS_CAPABILITY`) is
+        asked, and only for the detections that may be excluded (motion, line crossing,
+        intrusion, scene change).
+        """
+        query = exclusion_query(detection, channel)
+        if query is None or not self._tells_exclusions():
+            return ()
+        try:
+            reply = await self.link.call(
+                "POST", EXCLUSIONS_PATH, body=json.dumps(query), content_type="application/json"
+            )
+            answer = reply.json()
+        except (Unsupported, DeviceRejected, ValueError) as err:
+            # The check only explains a refusal ahead of it: without it, the write goes on.
+            _LOGGER.debug("No answer on what excludes %s on channel %s: %r", detection, channel, err)
+            return ()
+        return parse_exclusions(answer)
+
     async def switch(self, detection: Detection, channel: int = 1, *, on: bool) -> None:
-        """Switch a detection of a channel on or off; raises ``Unsupported`` when it has none."""
+        """Switch a detection of a channel on or off; raises ``Unsupported`` when it has none.
+
+        Before switching on one that is off, a device that tells asks which detections are in
+        its way (:meth:`exclusions`), and ``DetectionExcluded`` names them instead of writing.
+        """
         found = await self._find(detection, channel)
         if found is None:
             msg = f"channel {channel} has no {detection} detection"
             raise Unsupported(msg)
+        if on and not found[1] and (exclusions := await self.exclusions(detection, channel)):
+            raise DetectionExcluded(detection, channel, exclusions)
         if detection is Detection.MOTION:
             await _switch_motion(self.link, found[0], on=on)
         else:
@@ -67,6 +125,13 @@ class Detections:
         if needed is None or self.capabilities is None:
             return True
         return self.capabilities.tree.flag(needed) is not Support.ABSENT
+
+    def _tells_exclusions(self) -> bool:
+        """Tell whether the device's capabilities say it names the detections that exclude others."""
+        return (
+            self.capabilities is not None
+            and self.capabilities.tree.flag(EXCLUSIONS_CAPABILITY) is Support.PRESENT
+        )
 
     async def _find(self, detection: Detection, channel: int) -> tuple[str, bool] | None:
         """Return where a detection of a channel is, and whether it is on; None when it has none."""
