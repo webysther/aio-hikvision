@@ -69,7 +69,7 @@ Of those tests, more than 650 run the other projects' own clients and this libra
 | HTTP and HTTPS (ISAPI, and the older paths of cameras without it) | `isapi` | everything but the calls and live video |
 | RTSP | `rtsp` | live video for browsers |
 | SIP and RTP | `sip` | the calls of door stations |
-| Port 8000, the one of Hikvision's SDK, without the SDK | `sdk` | devices ISAPI does not reach over HTTP, ringing and notices |
+| SDK | `sdk` | devices ISAPI does not reach over HTTP, ringing and notices |
 | Hikvision's cloud, with the account of the Hik-Connect app | `cloud` | devices out of your network |
 
 It does not speak ONVIF, ISUP (EHome) nor CGI, which Hikvision ended in 2022, and does not search the network for devices (SADP). Part of it was never tried on a real device: [help us cover yours](#help-us-cover-your-device).
