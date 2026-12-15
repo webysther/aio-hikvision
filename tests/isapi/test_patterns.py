@@ -11,7 +11,7 @@ import pytest
 
 import aiohikvision
 from aiohikvision import Camera, DecoderConfig, Hikvision, Kind, StreamId, StreamKind, Supports
-from aiohikvision.isapi.wire.faults import BadCredentials
+from aiohikvision.isapi.wire.faults import BadCredentials, NotIsapi
 from aiohikvision.media.webcodecs import h264_codec
 from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.parsers.capabilities import parse_capabilities
@@ -214,6 +214,17 @@ async def test_a_refused_account_closes_what_it_opened(serve: Serve) -> None:
         async with connecting:
             pass  # never reached
     assert connecting._client._session is None
+
+
+async def test_a_web_session_login_reaches_the_link(serve: Serve) -> None:
+    """``session_login`` logs in as the web page does, here to a device that has no such login."""
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    connecting = aiohikvision.connect(
+        "127.0.0.1", fake.username, fake.password, port=server.port, session_login=True
+    )
+    with pytest.raises(NotIsapi, match="no web session login"):
+        await connecting
 
 
 @pytest.mark.parametrize(

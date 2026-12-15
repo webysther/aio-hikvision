@@ -66,9 +66,10 @@ def pick(challenges: list[Challenge]) -> Challenge | None:
 
 
 class Signer:
-    """Produces ``Authorization`` header values."""
+    """Produces the value of the header that signs a request, ``Authorization`` by default."""
 
     scheme = ""
+    header = "Authorization"
 
     def authorization(self, method: str, uri: str) -> str:
         """Return the ``Authorization`` header value for a request of ``method`` to ``uri``."""

@@ -535,6 +535,7 @@ def connect(
     https: bool = False,
     ssl_context: ssl.SSLContext | None = None,
     trusted: bool = False,
+    session_login: bool = False,
     rules: Iterable[Rule] = (),
     overrides: BehaviourPatch | None = None,
 ) -> Connecting:
@@ -543,6 +544,7 @@ def connect(
     It reads, once and with GET only, who the device is, what it supports and its cameras.
     Give it your application's ``session``; without one it opens its own, closed with the
     device. ``rules`` and ``overrides`` change how devices behave (``aiohikvision.behaviours``).
+    ``session_login`` logs in as the device's web page does even when it offers digest.
     """
     client = HikvisionClient(session, rules=rules, overrides=overrides)
     options = {
@@ -550,5 +552,6 @@ def connect(
         "https": https,
         "ssl_context": ssl_context,
         "trusted": trusted,
+        "session_login": session_login,
     }
     return Connecting(client, host, username, password, options)

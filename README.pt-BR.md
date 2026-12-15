@@ -36,7 +36,7 @@ que ainda falta (em inglês).
 |---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | A biblioteca do `hikvision` do núcleo do Home Assistant | 93% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Câmeras e gravadores no Home Assistant | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 64% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 79% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 90% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 91% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 74% |
@@ -476,7 +476,7 @@ leem de volta o que escreveram.
 
 | | O que faz |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | Conecta e lê o dispositivo uma vez, só GET; sair do bloco o fecha. Opções: `session=` (uma sessão aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `rules=`, `overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | Conecta e lê o dispositivo uma vez, só GET; sair do bloco o fecha. Opções: `session=` (uma sessão aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Quem ele é; `id` é estável, para IDs únicos |
 | `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` ou `OTHER` |
 | `hik.supports` | O que ele sabe fazer: snapshot, streaming, eventos, smart, PTZ, áudio bidirecional, interfone, portas, feriados, entradas, saídas (None onde não informa) |
@@ -621,6 +621,7 @@ Estes guias mostram o que cada um usa em termos de aiohikvision, com o código a
 
 - [do pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), a integração `hikvision` do núcleo do Home Assistant;
 - [do cliente ISAPI do hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md);
+- [do hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md), a integração `hikvisioncam` do núcleo do Home Assistant;
 - [para os projetos de interfone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) do Home Assistant.
 
 ## Extras

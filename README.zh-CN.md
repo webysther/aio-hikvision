@@ -34,7 +34,7 @@ pip install "aiohikvision[isapi]"
 |---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 93% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机 | 89% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 64% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 79% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 90% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 91% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 74% |
@@ -412,7 +412,7 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 
 |                                                                  | 作用                                                                                                                                                         |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `async with aiohikvision.connect(host, username, password) as hik` | 连接并读取设备一次，只用 GET；离开该代码块即关闭连接。选项：`session=`（aiohttp 会话）、`port=`、`https=`、`ssl_context=`、`trusted=`、`rules=`、`overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | 连接并读取设备一次，只用 GET；离开该代码块即关闭连接。选项：`session=`（aiohttp 会话）、`port=`、`https=`、`ssl_context=`、`trusted=`、`session_login=`、`rules=`、`overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware`                  | 它是谁；`id` 稳定，可用作唯一 ID                                                                                                                             |
 | `hik.kind`                                                       | `Kind.CAMERA`、`RECORDER`、`DOOR_STATION` 或 `OTHER`                                                                                                         |
 | `hik.supports`                                                   | 它能做什么：抓拍、串流、事件、智能、PTZ、双向语音、对讲、门、节假日、输入、输出（设备没有说明的为 None）                                                      |
@@ -556,6 +556,7 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 
 - [从 pyHik 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)，即 Home Assistant 核心的 `hikvision` 集成；
 - [从 hikvision_next 的 ISAPI 客户端迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)；
+- [从 hikvision 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md)，即 Home Assistant 核心的 `hikvisioncam` 集成；
 - Home Assistant 的[对讲项目指南](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
 
 ## Extras

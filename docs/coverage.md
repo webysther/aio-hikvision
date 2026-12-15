@@ -12,7 +12,7 @@ before and after.
 | [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` integration: the event stream (`HikCamera`) and an ISAPI client (`ISAPIClient`) | 0.5.1, commit of 2026-12-07 | MIT |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | A Home Assistant integration for cameras and recorders, with its own ISAPI client | branch `dev`, 2026-02-09 (after 1.1.1) | none: facts only |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A library for the AX PRO alarm panel. This fork has every feature of [gunkutzeybek/hikaxpro](https://github.com/gunkutzeybek/hikaxpro) (last changed 2022) | 2.3.1, 2026-09-14 | MIT |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.3 (2020) | MIT |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.4 (2020) | MIT |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors | 2021-07-06 | MIT |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only |
 
@@ -31,8 +31,8 @@ as half, each ❌ as 0, divided by the number of its features.
 | **Connection** | | | | | | | |
 | Asynchronous (asyncio) | | ● | | | ● | | ✅ aiohttp, with Home Assistant's session (`session=`) |
 | Digest authentication | ● | ● | | ● | | | ✅ the strongest algorithm offered |
-| Basic authentication | ● | ● | | ● | ● | | 🟡 only when the device offers no digest. Over plain HTTP it raises `InsecureAuth` on purpose, because Basic would send the password in clear text |
-| Web session login (`sessionLogin`, SHA-256 challenge, cookie) | | | ● | | | | ❌ |
+| Basic authentication | ● | ● | | ● | ● | | 🟡 only when the device offers no digest. Over plain HTTP it logs in to the device's web session instead, or raises `InsecureAuth` on purpose when the device has none, because Basic would send the password in clear text |
+| Web session login (`sessionLogin`, SHA-256 challenge, cookie) | | | ● | | | | ✅ for a device that offers no usable HTTP authentication, or with `connect(session_login=True)`; logs in again when the session expires |
 | HTTPS with the device's own certificate | ● | ● | | ● | ● | | ✅ `https=`, `ssl_context=`, `trusted=` |
 | Stops before the device locks the account | ● | | | | | | ✅ `LockedOut`, with the time the device gives |
 | Raw ISAPI request | ● | ● | ● | | | ● | ✅ L2 `device.link`: `read_xml()`, `read_json()`, `write_xml()`, `call()` |
@@ -124,9 +124,9 @@ them without it, over SIP and ISAPI, so those rows count what the add-on does, n
 
 Most needed first:
 
-1. **The AX PRO alarm panel**, which only hikaxpro covers: its web session login, arming and
-   disarming, and the bypass of a zone. Its state is read (`hik.alarm_panel`), over the
-   device's link; a panel that takes only the web session login needs that login first.
+1. **The AX PRO alarm panel**, which only hikaxpro covers: arming and disarming, and the
+   bypass of a zone. Its state is read (`hik.alarm_panel`), with digest or the web session
+   login (`session_login=True`).
 2. **Indoor stations** (Hikvision-Addons): ring one, send it a notice, set its scene, switch
    its alarm and its relays, and answer, reject or hang up its calls (`callSignal`).
 3. **The intercom alarms** (Hikvision-Addons): hijacking, SOS, smart lock, fire input… The
@@ -148,7 +148,8 @@ Most needed first:
 These stay out on purpose:
 
 - **Basic authentication over plain HTTP**, which corvis uses alone. It would send the
-  password in clear text. Over HTTPS, aiohikvision uses it when the device offers nothing else.
+  password in clear text. Over HTTPS, aiohikvision uses it when the device offers nothing else;
+  over plain HTTP, it logs in to the device's web session instead when there is one.
 - **What an integration does on unload.** hikvision_next resets the notification host when it
   is removed. That belongs to the integration: aiohikvision gives it `set_alarm_server()`.
 - **Hikvision's SDK** (port 8000), which the add-on bundles: aiohikvision reaches the same

@@ -11,12 +11,22 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from typing import Any, TypedDict
+from urllib.parse import quote
 
 import aiohttp
 from aiohttp.http_exceptions import BadStatusLine
+from multidict import CIMultiDictProxy
 from yarl import URL
 
 from aiohikvision.auth.digest import DigestSigner, Signer, build_signer, parse_challenges, pick
+from aiohikvision.auth.session import (
+    SESSION_CAPABILITIES,
+    SESSION_LOGIN,
+    SessionChallenge,
+    SessionSigner,
+    login_document,
+    session_cookie,
+)
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import (
     AuthHiccup,
@@ -95,7 +105,30 @@ def _describe_signer(signer: Signer | None) -> str:
     """The authentication a request was sent with, for the warning of a refused login."""
     if isinstance(signer, DigestSigner):
         return f"digest {signer.algorithm or 'without algorithm'}"
+    if isinstance(signer, SessionSigner):
+        return "a web session"
     return signer.scheme if signer is not None else "an unsigned request"
+
+
+def _session_challenge(payload: bytes) -> SessionChallenge | None:
+    """The challenge of a ``SessionLoginCap``; None when the answer is not one."""
+    try:
+        root = parse(payload)
+    except XmlError:
+        return None
+    session_id = root.text("sessionID")
+    challenge = root.text("challenge")
+    if root.name != "SessionLoginCap" or not session_id or not challenge:
+        return None
+    return SessionChallenge(
+        session_id=session_id,
+        challenge=challenge,
+        iterations=root.numeric("iterations") or 1,
+        irreversible=root.flag("isIrreversible") or False,
+        salt=root.text("salt") or "",
+        salt2=root.text("salt2") or "",
+        version=root.text("sessionIDVersion"),
+    )
 
 
 def _describe_status(status: DeviceStatus) -> str:
@@ -198,10 +231,15 @@ class IsapiLink:
         connect_timeout: float = 10,
         trusted: bool = False,
         ssl_context: ssl.SSLContext | None = None,
+        session_login: bool = False,
     ) -> None:
         """``trusted``: the credentials are stored ones that already worked (not a new login).
 
         ``ssl_context``: used for HTTPS requests instead of the session's own TLS settings.
+
+        ``session_login``: log in as the device's web page does (:mod:`aiohikvision.auth.session`)
+        even when it offers digest. Without it, the link logs in so only when the device offers
+        no HTTP authentication it can use safely.
         """
         self._session = session
         self._tls: TlsOptions = (
@@ -214,6 +252,7 @@ class IsapiLink:
         # Scheme of the first accepted signature; a later challenge may not weaken it.
         self._pinned: str | None = None
         self._auth_checked = False
+        self._session_login = session_login
         self._blocked: HikvisionError | None = None
         # Monotonic time a lockout lifts (None: the block is permanent, like bad credentials).
         self._blocked_until: float | None = None
@@ -248,7 +287,7 @@ class IsapiLink:
 
     @property
     def auth_scheme(self) -> str | None:
-        """``digest`` or ``basic``; None before the first request or when the device asks for none."""
+        """``digest``, ``basic`` or ``session``; None before the first request or when the device asks for none."""
         return self._signer.scheme if self._signer else None
 
     def replace_credentials(self, username: str, password: str) -> None:
@@ -307,8 +346,8 @@ class IsapiLink:
         headers: dict[str, str],
         body: bytes | None,
         limits: aiohttp.ClientTimeout,
-    ) -> tuple[int, str, list[str], bytes]:
-        """Send one request as it is; the status, content type, challenges and body of the answer.
+    ) -> tuple[int, CIMultiDictProxy[str], bytes]:
+        """Send one request as it is; the status, headers and body of the answer.
 
         The errors of aiohttp become the library's faults, so callers tell an untrusted certificate,
         an unknown name and a device that does not answer apart.
@@ -324,12 +363,7 @@ class IsapiLink:
                 **self._tls,
             ) as response:
                 payload = await response.read()
-                return (
-                    response.status,
-                    response.headers.get("Content-Type", ""),
-                    response.headers.getall("WWW-Authenticate", []),
-                    payload,
-                )
+                return response.status, response.headers, payload
         except aiohttp.ClientConnectorCertificateError as err:
             raise TlsUntrusted(str(err)) from err
         except aiohttp.ClientSSLError as err:
@@ -348,9 +382,12 @@ class IsapiLink:
         async with self._establish_lock:
             if self._auth_checked:
                 return
-            status, ctype, challenges, payload = await self._raw(
-                "GET", PROBE_PATH, {}, None, self._read_timeout
-            )
+            if self._session_login:
+                await self._log_in_to_session()
+                self._auth_checked = True
+                return
+            status, headers, payload = await self._raw("GET", PROBE_PATH, {}, None, self._read_timeout)
+            ctype = headers.get("Content-Type", "")
             if status == 200:
                 head = payload.lstrip()[:64].lower()
                 looks_xml = "xml" in ctype or head.startswith(b"<?xml")
@@ -362,14 +399,21 @@ class IsapiLink:
                 )
                 self._signer = None
             elif status == 401:
-                chosen = pick(parse_challenges(challenges))
+                chosen = pick(parse_challenges(headers.getall("WWW-Authenticate", [])))
                 if chosen is None:
                     status_block = read_status(decode(payload))
                     if is_lock(status_block):
                         raise self._lock(LockedOut("device reports a lock", status_block.unlock_seconds))
-                    raise NotIsapi("no usable authentication challenge")
-                self._refuse_weak(chosen.scheme)
-                self._signer = build_signer(self._username, self._password, chosen)
+                    if not await self._log_in_to_session_instead():
+                        raise NotIsapi("no usable authentication challenge")
+                else:
+                    try:
+                        self._refuse_weak(chosen.scheme)
+                    except InsecureAuth:
+                        if not await self._log_in_to_session_instead():
+                            raise
+                    else:
+                        self._signer = build_signer(self._username, self._password, chosen)
             elif status in (301, 302, 307, 308):
                 raise NotIsapi("redirected; try HTTPS")
             elif status == 404 or "html" in ctype:
@@ -394,6 +438,63 @@ class IsapiLink:
                 self.endpoint.host,
             )
             raise InsecureAuth("basic authentication over plain HTTP")
+
+    async def _log_in_to_session_instead(self) -> bool:
+        """Log in as the web page does, for a device that offers no usable HTTP authentication.
+
+        False when the device has no web session login either. Never after digest worked: the
+        link does not leave digest for anything else.
+        """
+        if self._pinned not in (None, SessionSigner.scheme):
+            return False
+        return await self._log_in_to_session(required=False)
+
+    async def _log_in_to_session(self, *, required: bool = True) -> bool:
+        """Answer the device's session challenge and keep the cookie it hands out.
+
+        The challenge is asked for without credentials; the answer is the password hashed
+        with it, never the password. A refused answer counts as a failed login, so it blocks
+        the link as a refused digest does. ``required``: a device without a session login is
+        a fault, else False.
+        """
+        query = f"?username={quote(self._username, safe='')}"
+        status, _, payload = await self._raw(
+            "GET", SESSION_CAPABILITIES + query, {}, None, self._read_timeout
+        )
+        challenge = _session_challenge(payload) if status == 200 else None
+        if challenge is None:
+            if required:
+                raise NotIsapi("no web session login")
+            return False
+        _LOGGER.debug("%s: logging in to a web session", self.endpoint.host)
+        document = login_document(self._username, self._password, challenge)
+        status, headers, payload = await self._raw(
+            "POST",
+            f"{SESSION_LOGIN}?timeStamp={int(time.time())}",
+            {"Accept": "*/*", "Content-Type": "application/xml; charset=UTF-8"},
+            document.encode("utf-8"),
+            self._write_timeout,
+        )
+        if status == 401:
+            refusal = read_status(decode(payload))
+            if is_lock(refusal):
+                raise self._lock(LockedOut("device reports a lock", refusal.unlock_seconds))
+            sent = offered = "a web session login"
+            if refusal.retries_left is not None and refusal.retries_left <= LOGIN_ATTEMPTS_KEPT:
+                raise self._refuse_credentials(sent, offered, refusal)
+            raise self._refused_login(sent, offered, refusal)
+        fault = classify(status, decode(payload))
+        if fault is not None:
+            raise fault
+        session_id = None
+        with suppress(XmlError):
+            session_id = parse(payload).text("sessionID")
+        cookie = session_cookie(headers.getall("Set-Cookie", []), session_id)
+        if cookie is None:
+            raise NotIsapi("the web session login handed out no session")
+        LOG_SCRUBBER.remember(cookie.partition("=")[2])
+        self._signer = SessionSigner(cookie)
+        return True
 
     async def call(
         self,
@@ -471,9 +572,9 @@ class IsapiLink:
                 headers["Content-Type"] = content_type
             signed = self._signed_state()
             if self._signer is not None:
-                headers["Authorization"] = self._signer.authorization(method, path)
+                headers[self._signer.header] = self._signer.authorization(method, path)
             try:
-                status, ctype, challenges, data = await self._raw(method, path, headers, payload, limits)
+                status, answer, data = await self._raw(method, path, headers, payload, limits)
             except HikvisionError as err:
                 self.stats.failures += 1
                 self.stats.last_error = type(err).__name__
@@ -483,8 +584,9 @@ class IsapiLink:
                 elapsed = (time.monotonic() - started) * 1000
                 self.stats.last_success = time.monotonic()
                 self.stats.latency_ms[path.split("?", maxsplit=1)[0]] = round(elapsed, 1)
+                ctype = answer.get("Content-Type", "")
                 return self._finish(method, path, Reply(status, ctype, data, elapsed))
-            fault = self._after_refusal(attempt, challenges, data, signed)
+            fault = self._after_refusal(attempt, answer.getall("WWW-Authenticate", []), data, signed)
             if fault is not None:
                 self.stats.failures += 1
                 self.stats.last_error = type(fault).__name__
@@ -528,7 +630,14 @@ class IsapiLink:
         stale = fresh is not None and fresh.stale
         if not stale and status.retries_left is not None and status.retries_left <= LOGIN_ATTEMPTS_KEPT:
             # The device counted a failed login and is close to locking the account
-            return self._refuse_credentials(signer, challenges, status)
+            return self._refuse_credentials(
+                _describe_signer(signer), _describe_challenges(challenges), status
+            )
+        if attempt == 0 and isinstance(signer, SessionSigner) and signer.proven:
+            # The session expired (the device ends one that is idle): log in again, once.
+            self._signer = None
+            self._auth_checked = False
+            return None
         if attempt == 0 and isinstance(signer, DigestSigner) and signed is not None:
             generation, was_proven = signed
             if generation != signer.generation:
@@ -545,6 +654,13 @@ class IsapiLink:
                 # re-probe on attempt 1 to obtain a fresh challenge.
                 self._auth_checked = False
                 return None
+        return self._refused_login(_describe_signer(signer), _describe_challenges(challenges), status)
+
+    def _refused_login(self, sent: str, offered: str, status: DeviceStatus) -> HikvisionError:
+        """The fault of a refused login: a pause for credentials that worked before, else a block.
+
+        ``sent`` and ``offered`` describe the authentication sent and offered, for the warning.
+        """
         if self._worked and self._hiccups + 1 < HICCUPS_BEFORE_BLOCK:
             # These credentials worked before: pause, then start over with a fresh challenge
             # instead of giving up on a single refusal.
@@ -557,7 +673,7 @@ class IsapiLink:
                 self.endpoint.host,
             )
             return AuthHiccup("refused after a fresh challenge")
-        return self._refuse_credentials(signer, challenges, status)
+        return self._refuse_credentials(sent, offered, status)
 
     def refuse_credentials(self, reason: str) -> BadCredentials:
         """Block the link because another protocol of the device refused its account (RTSP).
@@ -574,9 +690,7 @@ class IsapiLink:
         )
         return self._blocked
 
-    def _refuse_credentials(
-        self, signer: Signer | None, challenges: list[str], status: DeviceStatus
-    ) -> BadCredentials:
+    def _refuse_credentials(self, sent: str, offered: str, status: DeviceStatus) -> BadCredentials:
         """Block the link until the credentials are replaced."""
         self._blocked = BadCredentials("credentials rejected after a fresh challenge", status.retries_left)
         # The details stay in the warning: a failed setup leaves no time to enable debug logs.
@@ -584,8 +698,8 @@ class IsapiLink:
             "%s rejected the credentials; all requests stop until they are updated "
             "(sent %s; it offers %s and says %s)",
             self.endpoint.host,
-            _describe_signer(signer),
-            _describe_challenges(challenges),
+            sent,
+            offered,
             _describe_status(status),
         )
         return self._blocked
@@ -719,7 +833,7 @@ class IsapiLink:
                     headers["Content-Type"] = content_type
                 signed = self._signed_state()
                 if self._signer is not None:
-                    headers["Authorization"] = self._signer.authorization(method, path)
+                    headers[self._signer.header] = self._signer.authorization(method, path)
                 try:
                     response = await self._session.request(
                         method,
@@ -780,7 +894,7 @@ class IsapiLink:
                     "Content-Length": "0",
                 }
                 if self._signer is not None:
-                    headers["Authorization"] = self._signer.authorization("PUT", path)
+                    headers[self._signer.header] = self._signer.authorization("PUT", path)
                 upload = await self._connect()
                 try:
                     status, reply_headers, data = await upload.request("PUT", path, headers)

@@ -452,6 +452,19 @@ after.
   `{"passwordTypeList": [numbers], "password": "<the account's password>"}`, as the web page
   sends it.
 
+## Web session login
+
+Measured on 2026-12-15 with one login (V3.7.3), then reads only.
+
+- **The door offers it beside digest.** `GET /ISAPI/Security/sessionLogin/capabilities`
+  answers without credentials: `sessionIDVersion` 3, 100 `iterations`, `isIrreversible`
+  true, a `salt` and no `salt2`, and `isSupportSessionTag` true.
+- **The hashed answer is accepted at the first try** (`POST /ISAPI/Security/sessionLogin`):
+  the salted hash of the account, then the challenge, hashed 100 times in all.
+- **The session is a cookie named `WebSession_` and a suffix**, not plain `WebSession`; every
+  read signed with it alone answers (`deviceInfo`, `System/status`, `System/time`). No
+  `SessionTag` header was needed.
+
 ## Still open
 
 - **Calls to the door:** which change of the mirrored INVITE the door needs. This can be tested

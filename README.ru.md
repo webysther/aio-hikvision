@@ -36,7 +36,7 @@ Python 3.13 или новее.
 |---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции `hikvision` из ядра Home Assistant | 93 % |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant | 89 % |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 64 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 79 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 90 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 91 % |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 74 % |
@@ -486,7 +486,7 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 
 | | Что делает |
 |---|---|
-| `async with aiohikvision.connect(host, username, password) as hik` | Подключается и один раз читает устройство, только GET; выход из блока закрывает его. Параметры: `session=` (сессия aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `rules=`, `overrides=` |
+| `async with aiohikvision.connect(host, username, password) as hik` | Подключается и один раз читает устройство, только GET; выход из блока закрывает его. Параметры: `session=` (сессия aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Кто это; `id` стабилен, для уникальных ID |
 | `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` или `OTHER` |
 | `hik.supports` | Что оно умеет: снимок, потоковая передача, события, умные функции, PTZ, двусторонний звук, домофон, двери, праздники, входы, выходы (None там, где оно не сообщает) |
@@ -632,6 +632,7 @@ aiohikvision, с кодом до и после:
 
 - [с pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), интеграции `hikvision` ядра Home Assistant;
 - [с ISAPI-клиента hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md);
+- [с hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md), интеграции `hikvisioncam` ядра Home Assistant;
 - [для проектов домофонов](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) Home Assistant.
 
 ## Extras

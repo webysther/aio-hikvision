@@ -80,12 +80,15 @@ class HikvisionClient:
         https: bool = False,
         ssl_context: ssl.SSLContext | None = None,
         trusted: bool = False,
+        session_login: bool = False,
     ) -> Device:
         """Connect to a device and read who it is, what it can do and how it behaves.
 
         ``trusted``: the credentials are stored ones that already worked, not a new login (the
         link then tells a passing refusal from a wrong password). ``ssl_context`` replaces the
-        session's TLS settings for an HTTPS device.
+        session's TLS settings for an HTTPS device. ``session_login``: log in as the device's
+        web page does even when it offers digest (an alarm panel that refuses digest); without
+        it, only a device that offers no HTTP authentication usable safely is logged in so.
         """
         link = IsapiLink(
             self.session,
@@ -94,6 +97,7 @@ class HikvisionClient:
             password,
             trusted=trusted,
             ssl_context=ssl_context,
+            session_login=session_login,
         )
         return await Device.from_link(link, rules=self.rules, overrides=self.overrides)
 

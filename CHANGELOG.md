@@ -9,7 +9,7 @@ All notable changes to aiohikvision. The format follows
 ### Added
 
 - The README opens with how much aiohikvision covers of what pyHik (93%), hikvision_next
-  (89%), hikaxpro (64%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
+  (89%), hikaxpro (79%: the AX PRO alarm panel), hikvision (90%), homeassistant_hikvision
   (91%) and the Hikvision Doorbell add-on of Hikvision-Addons (74%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
@@ -39,7 +39,18 @@ All notable changes to aiohikvision. The format follows
   tampered, battery, signal), its sirens, keypads, repeaters, outputs, card readers and
   modules, its own batteries, mains power, networks and cloud. `partitions()`, `zones()`,
   `peripherals()`, `batteries()` and `links()` read one part each. The panel is reached over
-  the device's usual link: a panel that only takes the web session login cannot be read yet.
+  the device's usual link, with digest or the web session login.
+- The web session login, as a device's own web page logs in: the link answers the device's
+  challenge with the password hashed (SHA-256, salted when the device keeps it so), never the
+  password itself, and signs every request with the session's cookie, logging in again when
+  the session expires. It is used for a device that offers no HTTP authentication, or only
+  Basic over plain HTTP (which raised `InsecureAuth`), and when asked for with
+  `connect(session_login=True)` (an alarm panel that refuses digest). A refused login blocks
+  the link as a refused digest does; a device that has digest keeps using it.
+- `docs/migration/from-hikvision.md`: migrating from hikvision, the library of Home
+  Assistant core's `hikvisioncam` integration, in both its pinned 0.4 and its latest 2.0.4:
+  each call and argument, its errors, the device information and the motion document, and a
+  motion detection switch before and after. Every README links it in its language.
 
 ## [0.2.11] - 2026-12-11
 
@@ -643,7 +654,7 @@ The parts it replaces leave as their replacement comes, without shims.
 
 ### Fixed
 
-- A response whose `statusCode` is 0 is a success, as the ISAPI guide lists it beside 1,
+- A response whose `statusCode` is 0 is a success, as 1 is,
   no longer a `DeviceRejected`.
 
 ## [0.1.4] - 2026-11-26

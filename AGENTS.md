@@ -103,7 +103,8 @@ src/aiohikvision/
                  CodedEnum (every value has a numeric code that never changes)
   behaviours/    how devices differ: Behaviours (one named enum per quirk);
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
-  auth/          digest.py: HTTP digest, for ISAPI and RTSP (from Hikvision Bridge)
+  auth/          digest.py: HTTP digest, for ISAPI and RTSP (from Hikvision Bridge);
+                 session.py: the web session login (SessionSigner, the hashed answer)
   errors.py      HikvisionError, MissingExtra; _extras.py require()
   sip/           transport.py Transport (only the configured doors; drops
                  their jaK keepalives), registrar.py Registrar, calls.py
