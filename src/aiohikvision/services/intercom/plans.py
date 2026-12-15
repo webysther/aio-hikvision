@@ -96,6 +96,11 @@ class PlanSet:
         self.link = link
         self.family = family
 
+    def _say_untried(self, write: str) -> None:
+        """Say that a write was never tried, but for the plans of the buttons: a DS-KD8003 took them all."""
+        if self.family is not parse.BUTTONS:
+            say_untried(f"PlanSet.{write}")
+
     async def limits(self) -> PlanLimits | None:
         """Read how many plans the device holds and the modes they take; None when it does not say."""
         parts: tuple[parse.Resource[Any], ...] = (
@@ -119,8 +124,7 @@ class PlanSet:
         A DS-KD8003 does not give back how a call button is pressed: asking for a long press raises
         ``VerifyMismatch`` there, though the plan was sent.
         """
-        if self.family is not parse.BUTTONS:  # the buttons' was tried on a DS-KD8003
-            say_untried("PlanSet.set_week_plan")
+        self._say_untried("set_week_plan")
         ordered = parse.check_periods(periods, self.family, week=True)
         resource = parse.week_plan(self.family)
         return await _change(self.link, resource, number, enabled=enabled, periods=ordered)
@@ -129,11 +133,14 @@ class PlanSet:
         """Read a holiday plan."""
         return await _read(self.link, parse.holiday_plan(self.family), number)
 
-    @untried
     async def set_holiday_plan(
         self, number: int, begin: date, end: date, periods: Iterable[Period], *, enabled: bool = True
     ) -> HolidayPlan:
-        """Replace the dates of a holiday plan, the last one included, and its periods."""
+        """Replace the dates of a holiday plan, the last one included, and its periods.
+
+        A long press of a call button raises ``VerifyMismatch`` as in :meth:`set_week_plan`.
+        """
+        self._say_untried("set_holiday_plan")
         if begin > end:
             msg = "a holiday must not end before it begins"
             raise ValueError(msg)
@@ -147,7 +154,6 @@ class PlanSet:
         """Read a holiday group."""
         return await _read(self.link, parse.holiday_group(self.family), number)
 
-    @untried
     async def set_holiday_group(
         self,
         number: int,
@@ -157,6 +163,7 @@ class PlanSet:
         enabled: bool | None = None,
     ) -> HolidayGroup:
         """Change a holiday group: its name, the numbers of its holiday plans, whether it is in use."""
+        self._say_untried("set_holiday_group")
         resource = parse.holiday_group(self.family)
         return await _change(self.link, resource, number, name=name, plans=plans, enabled=enabled)
 
@@ -164,7 +171,6 @@ class PlanSet:
         """Read a template."""
         return await _read(self.link, parse.template(self.family), number)
 
-    @untried
     async def set_template(
         self,
         number: int,
@@ -175,6 +181,7 @@ class PlanSet:
         enabled: bool | None = None,
     ) -> PlanTemplate:
         """Change a template: its name, its week plan, its holiday groups, whether it is in use."""
+        self._say_untried("set_template")
         return await _change(
             self.link,
             parse.template(self.family),

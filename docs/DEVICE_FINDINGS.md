@@ -88,6 +88,10 @@ Written the same day, read back and put back as it was:
 - `PUT keyCfg/weekPlan/4`, which no button followed: the door station takes the periods but never
   gives `keyPress` back, short or long, so whether it keeps a long press is unknown. A period sent
   with `enable` false stays listed, switched off; an empty `WeekPlanCfg` removes them all.
+- `PUT keyCfg/planTemplate/4`, `holidayGroup/4` and `holidayPlan/64` work; the list of `holidayPlan`
+  then gives the plans in use, each with its own number (`id`).
+- `PUT SubModules/1/CallCfg` is refused with `Device hardware error`: the sub module is a touch screen,
+  with no nametag buttons, though it answers six.
 - `POST PhoneNumberRecords` answers the id of the new entry, made of the period, the building, the
   unit and the room (`10010119998` for room 9998 of 1-1-1, the ones it takes when none is given).
   `PUT` and `DELETE` on that id work, though its capabilities list only post, delete, get and search.

@@ -11,7 +11,7 @@ All notable changes to aiohikvision. The format follows
 - A door station's whole video intercom: every documented resource of `/ISAPI/VideoIntercom/`, read
   and written, on `device.intercom` (level 2) and on the intercom of `hik.door_station`. Every read
   was checked on a DS-KD8003 (V3.7.3), or answers None there. So were changing a button of its touch
-  screen, a week plan of its buttons and its phone book; no other write was tried on a device yet,
+  screen, the plans of its buttons and its phone book; no other write was tried on a device yet,
   and the log says so once for each:
   - `station`: its place in the numbering of a building, the stations and the SIP server it is linked
     to, how it registers with them (Hikvision's private SIP, its password sent and never read),

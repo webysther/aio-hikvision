@@ -169,7 +169,7 @@ Most needed first:
 A door station is covered beyond what those projects do: every documented resource of its video
 intercom (`/ISAPI/VideoIntercom/`) has its reads and writes here, and those a DS-KD8003 answers
 besides.
-The writes of the buttons, of their week plans and of the phone book were tried on it; the others were
+The writes of the buttons, of their plans and of the phone book were tried on it; the others were
 never tried on a real device, and the log says so.
 
 | What | Where (L2 `device.intercom`) |
