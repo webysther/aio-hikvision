@@ -169,7 +169,7 @@
 | src/aiohikvision/services/intercom/people.py             |      224 |        0 |       48 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/phone\_book.py        |       73 |        0 |       14 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/pins.py               |       96 |        0 |       26 |        0 |     100% |           |
-| src/aiohikvision/services/intercom/plans.py              |      126 |        0 |       16 |        0 |     100% |           |
+| src/aiohikvision/services/intercom/plans.py              |      128 |        0 |       16 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/readers.py            |      107 |        0 |       26 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/ringback.py           |      111 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/screen.py             |      200 |        0 |       26 |        0 |     100% |           |
@@ -225,7 +225,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      196 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **22256** |    **0** | **3690** |    **0** | **100%** |           |
+| **TOTAL**                                                | **22258** |    **0** | **3690** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
