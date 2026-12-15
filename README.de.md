@@ -39,7 +39,7 @@ Funktion, mit dem, was noch fehlt (auf Englisch).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Die Alarmzentrale AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Die Bewegungserkennung einer Kamera | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Der Alarmstream in Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 85 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 84 % |
 
 [Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) ordnet das, was
 du nutzt, aiohikvision zu, mit dem Code davor und danach.

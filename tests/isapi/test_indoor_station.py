@@ -353,6 +353,15 @@ async def test_its_calls(serve: Serve, session: aiohttp.ClientSession) -> None:
     assert [body["CallSignal"]["cmdType"] for body in sent] == ["answer", "reject", "hangUp"]
 
 
+async def test_it_opens_a_door(serve: Serve, session: aiohttp.ClientSession) -> None:
+    fake = indoor_station()
+    await Indoor(await link_to(serve, session, fake)).open_door(2)
+    ((method, path, body),) = fake.writes
+    assert (method, path) == ("PUT", "/ISAPI/AccessControl/RemoteControl/door/2")
+    command = parse(body)
+    assert [command.text(name) for name in ("channelNo", "cmd", "controlType")] == ["1", "open", "monitor"]
+
+
 def test_call_commands_as_written() -> None:
     assert call_signal.parse_call_commands({"CallSignal": {"cmdType": {"@opt": "answer, hangUp,dance"}}}) == (
         CallCommand.ANSWER,

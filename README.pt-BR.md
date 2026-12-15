@@ -39,7 +39,7 @@ que ainda falta (em inglês).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 85% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 84% |
 
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
 que você usa em termos de aiohikvision, com o código antes e depois.

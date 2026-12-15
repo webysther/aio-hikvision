@@ -37,7 +37,8 @@ _HOST_ID: Final = re.compile(r"<id>\s*(\d+)\s*</id>")
 _STREAMS_PER_CHANNEL: Final = 100
 TIME: Final = "/ISAPI/System/time"
 
-_ENABLED = re.compile(r"(<enabled>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
+# Its attributes too: recorders write <enabled opt="true,false">
+_ENABLED = re.compile(r"(<enabled(?:\s[^<>]*)?>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
 
 
 def parse_protocols(document: XmlNode | None) -> tuple[Protocol, ...]:
@@ -229,6 +230,7 @@ def parse_disks(document: XmlNode | None) -> tuple[Disk, ...]:
             (node.text("status") or "").lower() or None,
             node.numeric("capacity"),
             node.numeric("freeSpace"),
+            node.text("path") or None,
         )
         for node in (*document.all("hddList/hdd"), *document.all("nasList/nas"))
         if (number := node.numeric("id"))

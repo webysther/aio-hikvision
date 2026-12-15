@@ -15,6 +15,9 @@ link as any device. What it does that a door station does not:
   ``open`` or ``close``) and read by ``POST /ISAPI/SecurityCP/status/outputStatus?format=json``
   (an ``OutputCond`` search; each ``Output`` ``on``, ``off``, ``notRelated``, ``offline``…). The
   relays are numbered from 0;
+- the doors of the door station it is linked to, opened through it
+  (``PUT /ISAPI/AccessControl/RemoteControl/door/<door>`` with ``controlType`` ``monitor``, as
+  the Hikvision Doorbell add-on does);
 - its calls: answered, rejected and hung up by ``callSignal`` (:mod:`.call_signal`), and where
   they stand by ``callStatus``.
 """
@@ -34,7 +37,7 @@ from aiohikvision.services.intercom import call_signal
 from aiohikvision.services.intercom._json import block, integer, text
 from aiohikvision.services.intercom.call_signal import CallCommand
 from aiohikvision.services.intercom.call_status import CallStatus
-from aiohikvision.services.intercom.capabilities import read_call_status
+from aiohikvision.services.intercom.capabilities import open_door_from_indoor, read_call_status
 from aiohikvision.services.write import patch_and_verify
 
 if TYPE_CHECKING:
@@ -271,6 +274,10 @@ class Indoor:
             body=json.dumps(body),
             content_type="application/json",
         )
+
+    async def open_door(self, door: int = 1) -> None:
+        """Open a door of the door station it is linked to (a write); its refusal is raised."""
+        await open_door_from_indoor(self.link, door)
 
     async def call_status(self) -> CallStatus | None:
         """Return whether the indoor station is idle, ringing or in a call; None if it does not say."""

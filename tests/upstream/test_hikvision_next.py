@@ -5,26 +5,18 @@ repository, and nothing of them is written here. These tests read them where a c
 (``$PARITY_SOURCES/hikvision_next``, ``/code`` by default) and are skipped without one; every
 expected value comes from the fixture itself, read as plain data, against what the library makes
 of the same answer. The library's code they reach is covered by the other tests.
-
-A device dump holds, for each path hikvision_next asked, the answer (as a dictionary of
-xmltodict), the HTTP status it got, or the error it raised; it is written back as XML here and
-served by the fake device.
 """
 
 from __future__ import annotations
 
-import json
-import os
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
-from xml.sax.saxutils import escape, quoteattr
+from typing import TYPE_CHECKING, Final
 
 import pytest
 from aiohttp import web
 
 import aiohikvision
 from aiohikvision.isapi.wire.feed import frame_from_xml
-from aiohikvision.isapi.wire.xmlview import XmlNode, parse
+from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.identity import parse_identity
 from aiohikvision.parsers.io import parse_state
 from aiohikvision.parsers.streaming import parse_rtsp_port, parse_streams
@@ -32,88 +24,23 @@ from aiohikvision.parsers.system import parse_alarm_servers, parse_disks, parse_
 from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.services.events import NOTIFYING
 from tests.fakes import FakeIsapiDevice
+from tests.upstream._hikvision_next import DUMPS, SOURCES, Dump, listed
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+    from pathlib import Path
 
     from aiohttp.test_utils import TestServer
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 
-SOURCES: Final = Path(os.environ.get("PARITY_SOURCES", "/code")) / "hikvision_next" / "tests" / "fixtures"
 if not SOURCES.is_dir():
     pytest.skip(f"no clone of hikvision_next at {SOURCES.parents[1]}", allow_module_level=True)
 
-DUMPS: Final = sorted((SOURCES / "devices").glob("*.json"))
 ALERTS: Final = sorted((SOURCES / "ISAPI" / "EventNotificationAlert").glob("*.xml"))
-REFUSAL: Final = (
-    "<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>"
-)
-"""What the fake device answers for a path the dump has no answer for."""
-FORBIDDEN: Final = 403
 JPEG: Final = b"\xff\xd8\xff\xe0picture\xff\xd9"
 """A picture, as far as the library looks: its start."""
 KINDS: Final = {"IPCamera": Kind.CAMERA, "IPDome": Kind.CAMERA, "NVR": Kind.RECORDER, "DVR": Kind.RECORDER}
-
-
-def _xml(tag: str, value: Any) -> str:  # noqa: ANN401  # a node of xmltodict: text, dictionary or list
-    """Write a node of xmltodict back as XML: ``@`` keys are attributes, ``#text`` the text."""
-    if isinstance(value, list):
-        return "".join(_xml(tag, item) for item in value)
-    if value is None:
-        return f"<{tag}/>"
-    if isinstance(value, dict):
-        attributes = "".join(
-            f" {key[1:]}={quoteattr(str(item))}" for key, item in value.items() if key[0] == "@"
-        )
-        children = "".join(_xml(key, item) for key, item in value.items() if key[0] not in "@#")
-        return f"<{tag}{attributes}>{escape(str(value.get('#text') or ''))}{children}</{tag}>"
-    return f"<{tag}>{escape(str(value))}</{tag}>"
-
-
-def _listed(value: Any) -> list[Any]:  # noqa: ANN401  # xmltodict gives one entry alone, not in a list
-    """Return the entries of a node that xmltodict writes alone when there is one, none when absent."""
-    if value is None:
-        return []
-    return value if isinstance(value, list) else [value]
-
-
-class Dump:
-    """A device dump of hikvision_next: each path's answer, as data and as XML."""
-
-    def __init__(self, path: Path) -> None:
-        """Read the dump."""
-        self.name = path.stem
-        self.answers: dict[str, dict[str, Any]] = json.loads(path.read_text())["data"]["ISAPI"]
-
-    def data(self, path: str) -> dict[str, Any] | None:
-        """Return the root element of a path's answer, as data; None when it has no answer."""
-        response = self.answers.get(path, {}).get("response")
-        return None if response is None else next(iter(response.values()))
-
-    def xml(self, path: str) -> XmlNode | None:
-        """Return a path's answer as the device wrote it, parsed; None when it has no answer."""
-        response = self.answers.get(path, {}).get("response")
-        if response is None:
-            return None
-        ((root, body),) = response.items()
-        return parse(_xml(root, body))
-
-    def profile(self, folder: Path) -> str:
-        """Write the dump as a profile of the fake device; return the profile's folder."""
-        index = {}
-        for number, (path, answer) in enumerate(self.answers.items()):
-            name = f"{number}.xml"
-            if "response" in answer:
-                ((root, body),) = answer["response"].items()
-                (folder / name).write_text(_xml(root, body))
-                status = 200
-            else:
-                (folder / name).write_text(REFUSAL)
-                status = answer.get("status_code", FORBIDDEN)
-            index[f"/ISAPI/{path}"] = {"file": name, "status": status}
-        (folder / "_index.json").write_text(json.dumps(index))
-        return str(folder)
 
 
 @pytest.fixture(params=DUMPS, ids=[dump.stem for dump in DUMPS])
@@ -144,7 +71,7 @@ def test_the_streams(dump: Dump) -> None:
         pytest.skip("the dump has no list of streams")
     expected = sorted(
         (channel["id"], channel.get("Video", {}).get("videoResolutionWidth"))
-        for channel in _listed(listing.get("StreamingChannel"))
+        for channel in listed(listing.get("StreamingChannel"))
         if channel.get("enabled") != "false"
     )
     streams = parse_streams(dump.xml("Streaming/channels"))
@@ -158,7 +85,7 @@ def test_the_rtsp_port(dump: Dump) -> None:
     assert accesses is not None
     ports = [
         int(entry["portNo"])
-        for entry in _listed(accesses.get("AdminAccessProtocol"))
+        for entry in listed(accesses.get("AdminAccessProtocol"))
         if entry.get("protocol", "").upper() == "RTSP" and entry.get("enabled", "true") != "false"
     ]
     assert parse_rtsp_port(dump.xml("Security/adminAccesses")) == (ports[0] if ports else 554)
@@ -171,7 +98,7 @@ def test_the_storage(dump: Dump) -> None:
     expected = [
         (int(disk["id"]), int(disk["capacity"]), int(disk["freeSpace"]))
         for section, entry in (("hddList", "hdd"), ("nasList", "nas"))
-        for disk in _listed((storage.get(section) or {}).get(entry))
+        for disk in listed((storage.get(section) or {}).get(entry))
     ]
     disks = parse_disks(dump.xml("ContentMgmt/Storage"))
     assert [(disk.id, disk.capacity_mb, disk.free_mb) for disk in disks] == expected
@@ -181,7 +108,7 @@ def test_the_alarm_servers(dump: Dump) -> None:
     """The notification hosts it posts its events to, by id."""
     hosts = dump.data("Event/notification/httpHosts")
     assert hosts is not None
-    expected = [int(host["id"]) for host in _listed(hosts.get("HttpHostNotification"))]
+    expected = [int(host["id"]) for host in listed(hosts.get("HttpHostNotification"))]
     servers = parse_alarm_servers(dump.xml("Event/notification/httpHosts"))
     assert [server.id for server in servers] == expected
 
@@ -191,7 +118,7 @@ def test_the_holidays(dump: Dump) -> None:
     holidays = dump.data("System/Holidays")
     if holidays is None:
         pytest.skip("the device has no holidays")
-    assert len(parse_holidays(dump.xml("System/Holidays"))) == len(_listed(holidays.get("holiday")))
+    assert len(parse_holidays(dump.xml("System/Holidays"))) == len(listed(holidays.get("holiday")))
 
 
 def test_the_cameras_of_a_recorder(dump: Dump) -> None:
@@ -201,7 +128,7 @@ def test_the_cameras_of_a_recorder(dump: Dump) -> None:
         pytest.skip("the device relays no camera")
     expected = [
         (int(channel["id"]), (channel.get("sourceInputPortDescriptor") or {}).get("model"))
-        for channel in _listed(channels.get("InputProxyChannel"))
+        for channel in listed(channels.get("InputProxyChannel"))
     ]
     proxies = parse_proxy_channels(dump.xml("ContentMgmt/InputProxy/channels"))
     assert [(proxy.id, proxy.model) for proxy in proxies] == expected
@@ -231,7 +158,7 @@ async def test_connecting(dump: Dump, serve: Serve, tmp_path: Path) -> None:
         if listing is not None:
             channels = {
                 int(channel["id"]) // 100
-                for channel in _listed(listing.get("StreamingChannel"))
+                for channel in listed(listing.get("StreamingChannel"))
                 if channel.get("enabled") != "false"
             }
             assert [camera.channel for camera in hik.cameras] == sorted(channels)
@@ -241,26 +168,34 @@ async def test_connecting(dump: Dump, serve: Serve, tmp_path: Path) -> None:
         triggers = triggers.get("EventTriggerList", triggers)
         # The DS-2TD1228-2 (V5.5.338) writes each type twice, the second like its id: the first counts
         notified = {
-            _listed(trigger["eventType"])[0].lower()
-            for trigger in _listed(triggers.get("EventTrigger"))
+            listed(trigger["eventType"])[0].lower()
+            for trigger in listed(triggers.get("EventTrigger"))
             if {
                 written.lower()
-                for notification in _listed(
+                for notification in listed(
                     (trigger.get("EventTriggerNotificationList") or {}).get("EventTriggerNotification")
                 )
                 # A notification may name several methods (the DS-2TD1228-2, V5.5.338)
-                for written in _listed(notification.get("notificationMethod"))
+                for written in listed(notification.get("notificationMethod"))
             }
             & NOTIFYING
         }
         assert hik.events is not None
-        assert {source.type for source in hik.events.sources} == notified
+        found = {source.type for source in hik.events.sources}
+        assert notified <= found
+        # Some triggers are left out of the list, and served (or refused, and still notified) alone
+        alone = {
+            path.rpartition("/")[2].rpartition("-")[0].lower()
+            for path in dump.answers
+            if path.startswith("Event/triggers/")
+        }
+        assert found - notified <= alone
         storage = dump.data("ContentMgmt/Storage")
         assert storage is not None
         assert {disk.id for disk in await hik.disks()} == {
             int(disk["id"])
             for section, entry in (("hddList", "hdd"), ("nasList", "nas"))
-            for disk in _listed((storage.get(section) or {}).get(entry))
+            for disk in listed((storage.get(section) or {}).get(entry))
         }
 
 

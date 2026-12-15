@@ -57,7 +57,7 @@ class Kind(StrEnum):
 
 
 _SPELLINGS: dict[Kind, tuple[str, ...]] = {
-    Kind.MOTION: ("vmd", "motiondetection", "motion"),
+    Kind.MOTION: ("vmd", "motiondetection", "motion", "vmdhumanvehicle"),
     Kind.TAMPER: ("tamperdetection", "shelteralarm", "tamper"),
     Kind.VIDEO_LOSS: ("videoloss",),
     Kind.SCENE_CHANGE: ("scenechangedetection", "scenechange"),

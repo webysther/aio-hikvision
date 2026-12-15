@@ -86,8 +86,16 @@ parity = [
   { include-group = "dev" },
   # pyHik, hikvision (2.0.4 and 0.4) and hikaxpro
   "requests==2.34.2",
-  # pyHik and homeassistant_hikvision (which also uses aiohttp, of dev)
+  # pyHik, homeassistant_hikvision (which also uses aiohttp, of dev) and hikvision_next
   "xmltodict==1.0.2",
+  # hikvision_next
+  "httpx==0.29.0",
+  # Hikvision-Addons
+  "goodconf==6.1.2",
+  "ha-mqtt-discoverable==0.23.0",
+  "loguru==0.8.0",
+  "paho-mqtt==2.1.0",
+  "pydantic==2.12.4",
 ]
 
 [tool.hatch.version]

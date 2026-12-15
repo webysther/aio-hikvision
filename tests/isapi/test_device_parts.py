@@ -10,6 +10,7 @@ from aiohttp import web
 
 import aiohikvision
 from aiohikvision import AlarmServer, Detection, Disk, Holiday, Port, PortKind, Protocol
+from aiohikvision.isapi.wire import faults
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.system import ProxyChannel
 from aiohikvision.parsers.io import parse_state, parse_states, port_path
@@ -17,6 +18,7 @@ from aiohikvision.parsers.system import (
     alarm_server_document,
     alarm_server_list,
     parse_alarm_servers,
+    parse_disks,
     parse_proxy_status,
     switched,
 )
@@ -398,6 +400,31 @@ def test_documents_written_back() -> None:
     assert switched("<a><enabled> false </enabled><enabled>false</enabled></a>", on=True) == (
         "<a><enabled>true</enabled><enabled>false</enabled></a>"
     )
+
+
+async def test_a_holiday_whose_elements_have_attributes_is_switched(serve: Serve) -> None:
+    """As recorders write it, its choices in an attribute; a holiday it has not is not written."""
+    fake = FakeIsapiDevice("nvr")
+    document = HOLIDAYS.replace("<enabled>", '<enabled opt="true,false">')
+    fake.documents["/ISAPI/System/Holidays"] = document
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        await hik.device.system.set_holiday(2, enabled=True)
+        first, second = await hik.device.system.holidays()
+        assert (first.enabled, second.enabled) == (False, True)
+        with pytest.raises(faults.Unsupported, match="holiday 3 of /ISAPI/System/Holidays has no element"):
+            await hik.device.system.set_holiday(3, enabled=True)
+    assert [body.count("opt=") for _, _, body in fake.writes] == [2]
+
+
+def test_a_nas_has_the_folder_it_shares() -> None:
+    document = parse("""<storage><hddList><hdd><id>1</id><hddName>SD1</hddName></hdd></hddList>
+    <nasList><nas><id>9</id><path>/volume1/cameras</path><ipAddress>192.0.2.9</ipAddress></nas></nasList>
+    </storage>""")
+    assert [(disk.name, disk.nas, disk.path) for disk in parse_disks(document)] == [
+        ("SD1", False, None),
+        ("192.0.2.9", True, "/volume1/cameras"),
+    ]
 
 
 async def test_a_device_without_io_or_disks(serve: Serve) -> None:

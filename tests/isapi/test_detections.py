@@ -14,7 +14,7 @@ from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.models.detections import Detection, DetectionExclusion, DetectionState
 from aiohikvision.parsers.capabilities import parse_capabilities
-from aiohikvision.parsers.detections import parse_exclusions
+from aiohikvision.parsers.detections import parse_exclusions, paths
 from aiohikvision.services.detections import DetectionExcluded, Detections
 from aiohikvision.services.write import VerifyMismatch
 
@@ -162,6 +162,15 @@ class _TextDevice(_Device):
 
     async def read_text(self, path: str) -> str | None:
         return self.documents.get(path)
+
+
+@pytest.mark.parametrize("detection", [Detection.MOTION, Detection.TAMPER, Detection.VIDEO_LOSS])
+async def test_a_recorder_switches_the_detection_of_its_camera(detection: Detection) -> None:
+    folder = "/ISAPI/ContentMgmt/InputProxy/channels/3/video"
+    path = f"{folder}/{paths(detection, 3)[1].rpartition('/')[2]}"
+    device = _TextDevice({path: "<Detection><enabled>false</enabled></Detection>"})
+    await Detections(cast("IsapiLink", device)).switch(detection, 3, on=True)
+    assert device.writes == [(path, "<Detection><enabled>true</enabled></Detection>")]
 
 
 async def test_the_other_detections_switch_their_document() -> None:

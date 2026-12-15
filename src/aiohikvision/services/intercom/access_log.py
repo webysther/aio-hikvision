@@ -389,7 +389,7 @@ class AccessKind(StrEnum):
     TAMPER = "tamper"
     """The device opened or taken off the wall."""
     FACE = "face"
-    """Let through by a face (with an employee number or not)."""
+    """Let through by a face, alone or with an employee number, a card, a fingerprint or a password."""
     FINGERPRINT = "fingerprint"
     """Let through by a fingerprint, alone or with a card, an employee number or a password."""
     DURESS = "duress"
@@ -412,7 +412,15 @@ VALID_CARD: Final = (EVENT, AcsEvent.LEGAL_CARD_PASS.value)
 _KIND_OF_PASS: Final[dict[tuple[int, int], AccessKind]] = {
     **{
         (EVENT, code.value): AccessKind.FACE
-        for code in (AcsEvent.FACE_VERIFY_PASS, AcsEvent.EMPLOYEENO_AND_FACE_VERIFY_PASS)
+        for code in (
+            AcsEvent.FACE_VERIFY_PASS,
+            AcsEvent.EMPLOYEENO_AND_FACE_VERIFY_PASS,
+            AcsEvent.FACE_AND_FP_VERIFY_PASS,
+            AcsEvent.FACE_AND_PW_VERIFY_PASS,
+            AcsEvent.FACE_AND_CARD_VERIFY_PASS,
+            AcsEvent.FACE_AND_PW_AND_FP_VERIFY_PASS,
+            AcsEvent.FACE_CARD_AND_FP_VERIFY_PASS,
+        )
     },
     **{
         (EVENT, code.value): AccessKind.FINGERPRINT

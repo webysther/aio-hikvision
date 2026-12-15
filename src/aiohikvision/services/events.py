@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final
@@ -17,13 +18,19 @@ from aiohikvision.isapi.wire.feed import (
     frame_from_part,
 )
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
-from aiohikvision.models.events import EventSource, EventState
+from aiohikvision.models.capabilities import Support
+from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.parsers.events import (
+    CHANNEL_TRIGGERS,
     EVENT_TRIGGERS,
+    SCENE_CHANGE_CAPABILITY,
     TRIGGERS_CAP,
     parse_channel_capabilities,
+    parse_trigger,
     parse_triggers,
     parse_triggers_cap,
+    trigger_path,
+    unlisted_events,
 )
 from aiohikvision.parsers.system import (
     ALARM_SERVERS,
@@ -32,6 +39,7 @@ from aiohikvision.parsers.system import (
     alarm_server_list,
     parse_alarm_servers,
 )
+from aiohikvision.parsers.vocabulary import Kind
 from aiohikvision.services.write import SHOWN_ON_MISMATCH, VerifyMismatch, reads_back_as
 
 if TYPE_CHECKING:
@@ -41,6 +49,7 @@ if TYPE_CHECKING:
     from aiohikvision.behaviours import Behaviours
     from aiohikvision.isapi.wire.feed import StateHandler
     from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.models.capabilities import Capabilities
     from aiohikvision.models.system import AlarmServer
 
 _LOGGER = scrubbed_logger(__name__)
@@ -76,17 +85,29 @@ IDLE: Final = EventState()
 class Events:
     """The events of a device: which it notifies, and its alert stream."""
 
-    def __init__(self, link: IsapiLink, behaviours: Behaviours) -> None:
-        """Talk to the device through its link, the way its behaviours say."""
+    def __init__(
+        self, link: IsapiLink, behaviours: Behaviours, capabilities: Capabilities | None = None
+    ) -> None:
+        """Talk to the device through its link, the way its behaviours say.
+
+        With the device's ``capabilities``, a scene change they show is looked for where the
+        list of triggers leaves it out (:meth:`sources`).
+        """
         self.link = link
         self.behaviours = behaviours
+        self.capabilities = capabilities
 
-    async def sources(self) -> tuple[EventSource, ...]:
-        """Return the events the device notifies, once each, in its order."""
+    async def sources(self, channels: Iterable[int] = ()) -> tuple[EventSource, ...]:
+        """Return the events the device notifies, once each, in its order.
+
+        ``channels`` are the video channels of a camera with more than one (a thermal camera
+        has two): its list of triggers may hold those of the first alone, so each event the
+        others advertise is then asked for by itself.
+        """
         if self.behaviours.triggers is TriggerSource.TRIGGERS_CAP:
             sources = await self._from_cap()
         else:
-            sources = await self._from_triggers()
+            sources = await self._from_triggers(tuple(channels))
         _LOGGER.debug("Events of %s: %s", self.link.endpoint.host, describe(sources))
         return sources
 
@@ -96,7 +117,7 @@ class Events:
             await self.link.read_xml("/ISAPI/Event/channels/capabilities", optional=True)
         )
 
-    async def _from_triggers(self) -> tuple[EventSource, ...]:
+    async def _from_triggers(self, channels: tuple[int, ...]) -> tuple[EventSource, ...]:
         """Return the sources that notify, from the list of event triggers.
 
         Empty when the device does not serve the list; a server error falls back to the triggers'
@@ -111,7 +132,39 @@ class Events:
                 return ()
             # Some cameras fail on the list without storage, and still say what they notify
             return await self._from_cap()
+        triggers = (*triggers, *await self._unlisted(triggers, channels))
         return tuple(dict.fromkeys(trigger.source for trigger in triggers if trigger.methods & NOTIFYING))
+
+    async def _unlisted(self, triggers: tuple[Trigger, ...], channels: tuple[int, ...]) -> list[Trigger]:
+        """Return the triggers the device has and its list leaves out, each asked for alone.
+
+        A scene change, when the capabilities show one, and the events of each channel of a
+        camera with several.
+        """
+        wanted: list[tuple[Kind, int]] = []
+        if len(channels) > 1:
+            wanted.extend(unlisted_events(triggers, await self.channel_capabilities(), channels))
+        alone: list[tuple[Kind, int]] = []
+        if (
+            self.capabilities is not None
+            and self.capabilities.tree.flag(SCENE_CHANGE_CAPABILITY) is Support.PRESENT
+            and (Kind.SCENE_CHANGE, 1) not in wanted
+            and not any(trigger.source.kind == Kind.SCENE_CHANGE for trigger in triggers)
+        ):
+            alone.append((Kind.SCENE_CHANGE, 1))
+        answers = await asyncio.gather(*(self._trigger(*event) for event in (*wanted, *alone)))
+        found = [trigger for trigger in answers if trigger is not None]
+        # Cameras refuse the trigger of an event a channel advertises, and still notify it
+        found.extend(
+            Trigger(EventSource(CHANNEL_TRIGGERS[kind][1], channel), frozenset({"center"}))
+            for (kind, channel), trigger in zip(wanted, answers, strict=False)
+            if trigger is None
+        )
+        return found
+
+    async def _trigger(self, kind: Kind, channel: int) -> Trigger | None:
+        """Read the trigger of an event of a channel, alone; None when the device does not serve it."""
+        return parse_trigger(await self.link.read_xml(trigger_path(kind, channel), optional=True))
 
     async def _from_cap(self) -> tuple[EventSource, ...]:
         """Return the sources the capabilities of the event triggers list."""

@@ -32,6 +32,7 @@ async def link_to():
 def test_vocabulary_aliases() -> None:
     assert canonical("VMD") is Kind.MOTION
     assert canonical("motionDetection") is Kind.MOTION
+    assert canonical("VMDHumanVehicle") is Kind.MOTION
     assert canonical("fieldDetection") is Kind.INTRUSION
     assert canonical("linedetection") is Kind.LINE_CROSSING
     assert canonical("Shelteralarm") is Kind.TAMPER

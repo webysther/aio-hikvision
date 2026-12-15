@@ -641,6 +641,51 @@ class AcsEvent(IntEnum):
     FIRE_RELAY_RECOVER_DOOR_RECOVER_NORMAL = 0x35
     """The fire relay opened: the door back to normal."""
 
+    FACE_AND_FP_VERIFY_PASS = 0x36
+    """A face and a fingerprint let through."""
+
+    FACE_AND_FP_VERIFY_FAIL = 0x37
+    """A face and a fingerprint refused."""
+
+    FACE_AND_FP_VERIFY_TIMEOUT = 0x38
+    """A face and a fingerprint not shown in time."""
+
+    FACE_AND_PW_VERIFY_PASS = 0x39
+    """A face and a password let through."""
+
+    FACE_AND_PW_VERIFY_FAIL = 0x3A
+    """A face and a password refused."""
+
+    FACE_AND_PW_VERIFY_TIMEOUT = 0x3B
+    """A face and a password not shown in time."""
+
+    FACE_AND_CARD_VERIFY_PASS = 0x3C
+    """A face and a card let through."""
+
+    FACE_AND_CARD_VERIFY_FAIL = 0x3D
+    """A face and a card refused."""
+
+    FACE_AND_CARD_VERIFY_TIMEOUT = 0x3E
+    """A face and a card not shown in time."""
+
+    FACE_AND_PW_AND_FP_VERIFY_PASS = 0x3F
+    """A face, a password and a fingerprint let through."""
+
+    FACE_AND_PW_AND_FP_VERIFY_FAIL = 0x40
+    """A face, a password and a fingerprint refused."""
+
+    FACE_AND_PW_AND_FP_VERIFY_TIMEOUT = 0x41
+    """A face, a password and a fingerprint not shown in time."""
+
+    FACE_CARD_AND_FP_VERIFY_PASS = 0x42
+    """A face, a card and a fingerprint let through."""
+
+    FACE_CARD_AND_FP_VERIFY_FAIL = 0x43
+    """A face, a card and a fingerprint refused."""
+
+    FACE_CARD_AND_FP_VERIFY_TIMEOUT = 0x44
+    """A face, a card and a fingerprint not shown in time."""
+
     EMPLOYEENO_AND_FP_VERIFY_PASS = 0x45
     """An employee number and a fingerprint let through."""
 
@@ -746,6 +791,15 @@ class AcsEvent(IntEnum):
     EMPLOYEENO_AND_PW_TIMEOUT = 0x67
     """An employee number's password not entered in time."""
 
+    HUMAN_DETECT_FAIL = 0x68
+    """No living person found in front of the camera."""
+
+    PEOPLE_AND_ID_CARD_COMPARE_PASS = 0x69
+    """A person matched their identity card."""
+
+    PEOPLE_AND_ID_CARD_COMPARE_FAIL = 0x70
+    """A person did not match their identity card."""
+
     CERTIFICATE_BLOCKLIST = 0x71
     """A person on the blocklist."""
 
@@ -799,6 +853,12 @@ class AcsEvent(IntEnum):
 
     DROP_ARM_BLOCK_RESUME = 0x8D
     """The barrier arm is free again."""
+
+    LOCAL_FACE_MODELING_FAIL = 0x8E
+    """A face could not be enrolled on the device itself."""
+
+    STAY_EVENT = 0x8F
+    """Someone stayed in the passage."""
 
     PASSWORD_MISMATCH = 0x97
     """A password that does not match."""

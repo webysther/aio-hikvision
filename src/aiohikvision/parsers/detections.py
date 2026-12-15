@@ -27,6 +27,7 @@ PATHS: Final = {
 RELAYED_PATHS: Final = {
     Detection.MOTION: f"{_RELAYED}/motionDetection",
     Detection.TAMPER: f"{_RELAYED}/tamperDetection",
+    Detection.VIDEO_LOSS: f"{_RELAYED}/videoLoss",
 }
 """Where a recorder switches the detections a camera of its own runs, when the channel has none."""
 

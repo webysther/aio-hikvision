@@ -417,12 +417,19 @@ class Hikvision:
     @classmethod
     async def from_device(cls, device: Device, client: HikvisionClient | None = None) -> Self:
         """Read the cameras (its streams, by channel) and the events of a device (level 2)."""
-        events = None if device.events is None else EventMonitor(device.events, await device.events.sources())
-        ports = () if device.io is None else await device.io.ports()
         kind = Kind.of(device.identity.device_type, device.capabilities)
+        cameras = await _cameras(device)
+        # A recorder lists the triggers of all its channels; a camera of several, not always
+        channels = () if kind is Kind.RECORDER else tuple(camera.channel for camera in cameras)
+        events = (
+            None
+            if device.events is None
+            else EventMonitor(device.events, await device.events.sources(channels))
+        )
+        ports = () if device.io is None else await device.io.ports()
         door_station = await DoorStation.from_device(device) if kind is Kind.DOOR_STATION else None
         indoor_station = await IndoorStation.from_device(device) if kind is Kind.INDOOR_STATION else None
-        return cls(device, await _cameras(device), events, client, ports, door_station, indoor_station)
+        return cls(device, cameras, events, client, ports, door_station, indoor_station)
 
     @property
     def camera(self) -> Camera | None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -82,6 +83,21 @@ def test_triggers_name_their_channel_and_how_they_notify() -> None:
         Trigger(EventSource("diskfull", 1), frozenset()),
     )
     assert parse_triggers(None) == ()
+
+
+def test_a_trigger_that_names_no_channel_has_the_one_of_its_id() -> None:
+    document = parse("""<EventTriggerList>
+    <EventTrigger><id>VMD-2</id><eventType>VMD</eventType></EventTrigger>
+    <EventTrigger><id>VMD-0</id><eventType>VMD</eventType></EventTrigger>
+    <EventTrigger><id>tamper-1</id><eventType>tamperdetection</eventType></EventTrigger>
+    <EventTrigger><eventType>diskfull</eventType></EventTrigger>
+    </EventTriggerList>""")
+    assert [trigger.source for trigger in parse_triggers(document)] == [
+        EventSource("vmd", 2),
+        EventSource("vmd", 1),
+        EventSource("tamperdetection", 1),
+        EventSource("diskfull", 1),
+    ]
 
 
 def test_triggers_cap_names_events_on_channel_one() -> None:
@@ -424,3 +440,114 @@ def test_what_an_event_is() -> None:
     assert EventSource("VMD".lower(), 2).kind == "motion"
     assert EventSource("linedetection").kind == "line_crossing"
     assert EventSource("somethingnew").kind == "other"
+
+
+# The triggers a device leaves out of its list
+
+CAPABILITIES = "/ISAPI/System/capabilities"
+CHANNEL_CAPABILITIES = "/ISAPI/Event/channels/capabilities"
+TRIGGERS = "/ISAPI/Event/triggers"
+
+
+def _trigger(trigger_id: str, event: str, channel: int, method: str | None = "center") -> str:
+    """Return an event trigger; one that notifies nobody with ``method`` None."""
+    notification = (
+        ""
+        if method is None
+        else f"<EventTriggerNotification><notificationMethod>{method}</notificationMethod></EventTriggerNotification>"
+    )
+    return (
+        f"<EventTrigger><id>{trigger_id}</id><eventType>{event}</eventType>"
+        f"<videoInputChannelID>{channel}</videoInputChannelID>"
+        f"<EventTriggerNotificationList>{notification}</EventTriggerNotificationList></EventTrigger>"
+    )
+
+
+def _detects_scene_changes(fake: FakeIsapiDevice, says: str) -> None:
+    """Have the device's capabilities say whether it detects a scene change."""
+    _, capabilities = fake._index[CAPABILITIES]
+    flag = r"(<isSupportSceneChangeDetection>)true(</isSupportSceneChangeDetection>)"
+    capabilities, found = re.subn(flag, rf"\g<1>{says}\g<2>", capabilities)
+    assert found == 1
+    fake.overrides[CAPABILITIES] = (200, capabilities)
+
+
+@pytest.mark.parametrize(
+    ("says", "answer", "listed"),
+    [
+        ("true", (200, _trigger("scenechangedetection-1", "scenechangedetection", 1)), True),
+        ("true", (200, _trigger("scenechangedetection-1", "scenechangedetection", 1, None)), False),
+        ("true", (403, NOT_SUPPORTED), False),
+        ("false", (200, _trigger("scenechangedetection-1", "scenechangedetection", 1)), False),
+    ],
+    ids=["notified", "notifies_nobody", "refused", "no_such_detection"],
+)
+async def test_a_scene_change_left_out_of_the_list(
+    serve: Serve, says: str, answer: tuple[int, str], listed: bool
+) -> None:
+    fake = FakeIsapiDevice("camera_g2")
+    _detects_scene_changes(fake, says)
+    fake.overrides[TRIGGERS] = (200, f"<EventTriggerList>{_trigger('VMD-1', 'VMD', 1)}</EventTriggerList>")
+    fake.overrides[f"{TRIGGERS}/scenechangedetection-1"] = answer
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert (EventSource("scenechangedetection") in hik.events.sources) is listed
+        assert VMD in hik.events.sources
+    asked = [path for _, path in fake.requests if path.startswith(f"{TRIGGERS}/")]
+    assert bool(asked) is (says == "true")
+
+
+async def test_a_scene_change_in_the_list_is_not_asked_for(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g2")
+    _detects_scene_changes(fake, "true")
+    scene = _trigger("scenechangedetection-1", "scenechangedetection", 1, None)
+    fake.overrides[TRIGGERS] = (200, f"<EventTriggerList>{scene}</EventTriggerList>")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == ()  # it notifies nobody
+    assert not [path for _, path in fake.requests if path.startswith(f"{TRIGGERS}/")]
+
+
+async def test_the_events_of_each_channel_of_a_camera_with_two(serve: Serve) -> None:
+    """Its list has those of channel 1: the others are asked for, and one refused still counts."""
+    fake = FakeIsapiDevice("camera_g2")
+    _detects_scene_changes(fake, "true")
+    fake.overrides["/ISAPI/Streaming/channels"] = (
+        200,
+        "<StreamingChannelList>"
+        + "".join(
+            f"<StreamingChannel><id>{channel}01</id><enabled>true</enabled><Video>"
+            f"<videoInputChannelID>{channel}</videoInputChannelID></Video></StreamingChannel>"
+            for channel in (1, 2)
+        )
+        + "</StreamingChannelList>",
+    )
+    fake.overrides[TRIGGERS] = (200, f"<EventTriggerList>{_trigger('VMD-1', 'VMD', 1)}</EventTriggerList>")
+    fake.overrides[CHANNEL_CAPABILITIES] = (
+        200,
+        '<ChannelEventCapList><ChannelEventCap><eventType opt="VMD,motionDetection,ROI"/><channelID>1</channelID>'
+        '</ChannelEventCap><ChannelEventCap><eventType opt="VMD,motionDetection,fieldDetection,fielddetection,'
+        'linedetection,sceneChangeDetection,IO,diskfull"/><channelID>2</channelID></ChannelEventCap></ChannelEventCapList>',
+    )
+    fake.overrides[f"{TRIGGERS}/VMD-2"] = (200, _trigger("VMD-2", "VMD", 2))
+    fake.overrides[f"{TRIGGERS}/fielddetection-2"] = (
+        200,
+        _trigger("fielddetection-2", "fielddetection", 2, None),
+    )
+    fake.overrides[f"{TRIGGERS}/linedetection-2"] = (403, NOT_SUPPORTED)
+    fake.overrides[f"{TRIGGERS}/scenechangedetection-2"] = (
+        200,
+        _trigger("scenechangedetection-2", "scenechangedetection", 2),
+    )
+    fake.overrides[f"{TRIGGERS}/scenechangedetection-1"] = (403, NOT_SUPPORTED)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == (
+            VMD,
+            EventSource("vmd", 2),
+            EventSource("scenechangedetection", 2),
+            EventSource("linedetection", 2),
+        )

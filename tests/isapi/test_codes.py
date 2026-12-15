@@ -72,6 +72,10 @@ def test_an_unnamed_entry_keeps_its_raw_type_and_gets_its_name() -> None:
     [
         (0x4B, acslog.AccessKind.FACE),
         (0x4D, acslog.AccessKind.FACE),
+        (0x36, acslog.AccessKind.FACE),  # with a fingerprint
+        (0x3C, acslog.AccessKind.FACE),  # with a card
+        (0x42, acslog.AccessKind.FACE),  # with both
+        (0x3D, None),  # a face and a card refused
         (0x26, acslog.AccessKind.FINGERPRINT),
         (0x28, acslog.AccessKind.FINGERPRINT),
         (0x48, acslog.AccessKind.FINGERPRINT),

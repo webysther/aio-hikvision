@@ -237,12 +237,14 @@ uv sync --group parity && uv run pytest -m parity   # the other projects, agains
 ```
 
 The parity tests (`tests/parity`, deselected by default) run the clients of pyHik,
-hikvision (2.0.4 and 0.4), homeassistant_hikvision and hikaxpro against
-`FakeIsapiDevice` on a socket, one test per row of `docs/coverage.md` (the `row`
+hikvision (2.0.4 and 0.4), homeassistant_hikvision, hikaxpro, hikvision_next and the
+Hikvision Doorbell add-on (its SDK stood in for: only its ISAPI requests reach the device)
+against `FakeIsapiDevice` on a socket, one test per row of `docs/coverage.md` (the `row`
 marker; an xfail says "by design" or "gap"), and compare what each reads and writes
 with the library. They import the projects from clones in `PARITY_SOURCES` (`/code` by
 default; hikvision 0.4 as `hikvision-0.4`, the tag `0.4` of the same repository) and
-skip a project whose clone or dependency is missing. `scripts/parity_report.py` gives
+skip a project whose clone or dependency is missing. hikvision_next has no license: its code
+and answers are only read from the clone, never copied here. `scripts/parity_report.py` gives
 each project's percentage from their results; `parity.yml` runs them in CI.
 
 When a change is meant to fix a failing project command, run that exact command

@@ -5,8 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from aiohikvision.models.events import EventSource, Trigger
+from aiohikvision.parsers.vocabulary import Kind, canonical
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from aiohikvision.isapi.wire.xmlview import XmlNode
 
 EVENT_TRIGGERS: Final = "/ISAPI/Event/triggers"
@@ -20,6 +23,25 @@ CHANNEL_ELEMENTS: Final = (
 )
 """Where a trigger names its channel, the dynamic id first: a recorder numbers its streams by it."""
 
+SCENE_CHANGE_CAPABILITY: Final = "SmartCap/isSupportSceneChangeDetection"
+"""The flag of the device's capabilities that says it detects a scene change: many that do leave
+its trigger out of the list, and serve it alone."""
+
+CHANNEL_TRIGGERS: Final = {
+    Kind.MOTION: ("VMD", "vmd"),
+    Kind.TAMPER: ("tamper", "tamperdetection"),
+    Kind.VIDEO_LOSS: ("videoloss", "videoloss"),
+    Kind.SCENE_CHANGE: ("scenechangedetection", "scenechangedetection"),
+    Kind.INTRUSION: ("fielddetection", "fielddetection"),
+    Kind.LINE_CROSSING: ("linedetection", "linedetection"),
+    Kind.REGION_ENTRANCE: ("regionEntrance", "regionentrance"),
+    Kind.REGION_EXITING: ("regionExiting", "regionexiting"),
+    Kind.FACE: ("facedetection", "facedetection"),
+    Kind.THERMOMETRY: ("thermometry", "thermometry"),
+}
+"""The events of a video channel: what its trigger's id starts with (``VMD-2``), and its type."""
+
+
 CAP_SUFFIX: Final = "TriggerCap"
 """``triggersCap`` lists one ``<type>TriggerCap`` element per event the device can notify."""
 
@@ -31,20 +53,50 @@ def parse_triggers(document: XmlNode | None) -> tuple[Trigger, ...]:
     """Return the triggers of an ``EventTriggerList``, in its order."""
     if document is None:
         return ()
-    triggers = []
-    for node in document.walk("EventTrigger"):
-        event = (node.text("eventType") or "").lower()
-        if event:
-            methods = frozenset(
-                method.value.lower() for method in node.walk("notificationMethod") if method.value
-            )
-            triggers.append(Trigger(EventSource(event, _channel(node)), methods))
-    return tuple(triggers)
+    return tuple(
+        trigger for node in document.walk("EventTrigger") if (trigger := parse_trigger(node)) is not None
+    )
+
+
+def parse_trigger(node: XmlNode | None) -> Trigger | None:
+    """Return an ``EventTrigger``; None without one, or when it names no event."""
+    event = "" if node is None else (node.text("eventType") or "").lower()
+    if node is None or not event:
+        return None
+    methods = frozenset(method.value.lower() for method in node.walk("notificationMethod") if method.value)
+    return Trigger(EventSource(event, _channel(node)), methods)
 
 
 def _channel(node: XmlNode) -> int:
-    """Return the channel a trigger names, in the first of ``CHANNEL_ELEMENTS`` it has; 1 without any."""
-    return next((number for element in CHANNEL_ELEMENTS if (number := node.numeric(element))), 1)
+    """Return the channel a trigger names, in the first of ``CHANNEL_ELEMENTS`` it has.
+
+    Without any, the number its id ends with (``VMD-2``): some firmwares write it only there;
+    else 1.
+    """
+    named = next((number for element in CHANNEL_ELEMENTS if (number := node.numeric(element))), None)
+    if named is not None:
+        return named
+    _, _, suffix = (node.text("id") or "").rpartition("-")
+    return (int(suffix) if suffix.isdecimal() else 0) or 1
+
+
+def trigger_path(kind: Kind, channel: int) -> str:
+    """Return where the trigger of an event of ``CHANNEL_TRIGGERS`` is, alone."""
+    return f"{EVENT_TRIGGERS}/{CHANNEL_TRIGGERS[kind][0]}-{channel}"
+
+
+def unlisted_events(
+    triggers: tuple[Trigger, ...], advertised: dict[int, tuple[str, ...]], channels: Iterable[int]
+) -> tuple[tuple[Kind, int], ...]:
+    """Return the events the channels advertise whose triggers the list leaves out."""
+    listed = {(canonical(trigger.source.type), trigger.source.channel) for trigger in triggers}
+    wanted = (
+        (kind, channel)
+        for channel in channels
+        for kind in map(canonical, advertised.get(channel, ()))
+        if kind in CHANNEL_TRIGGERS
+    )
+    return tuple(dict.fromkeys(event for event in wanted if event not in listed))
 
 
 def parse_triggers_cap(document: XmlNode | None) -> tuple[EventSource, ...]:

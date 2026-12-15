@@ -71,6 +71,8 @@ class Disk:
     """Its size in megabytes; None when the device does not say."""
     free_mb: int | None
     """Its free space in megabytes; None when the device does not say."""
+    path: str | None = None
+    """The folder a NAS shares (``/volume1/cameras``); None for a local disk."""
 
     @property
     def healthy(self) -> bool:

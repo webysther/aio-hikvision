@@ -2,7 +2,7 @@ name: Parity
 
 # Other projects' clients against the library's fake device, each compared with the library
 # feature by feature (tests/parity, pytest -m parity); the percentages of the README come from
-# its report. Apart from Tests: it clones four projects and installs their dependencies.
+# its report. Apart from Tests: it clones the six projects and installs their dependencies.
 
 on:
   push:
@@ -48,6 +48,11 @@ jobs:
           clone fbradyirl/hikvision hikvision be8f72b
           clone corvis/homeassistant_hikvision homeassistant_hikvision 380cd2a
           clone petrleocompel/hikaxpro hikaxpro 074914e
+          clone maciej-or/hikvision_next hikvision_next d908d70
+          # Only the add-on's Python: the SDK's binaries next to it are never downloaded
+          git clone --quiet --filter=blob:none --no-checkout \
+            https://github.com/pergolafabio/Hikvision-Addons.git "$PARITY_SOURCES/Hikvision-Addons"
+          git -C "$PARITY_SOURCES/Hikvision-Addons" checkout --quiet 84b7718 -- hikvision-doorbell/src
           mkdir -p "$PARITY_SOURCES/hikvision-0.4"
           git -C "$PARITY_SOURCES/hikvision" archive 0.4 | tar -x -C "$PARITY_SOURCES/hikvision-0.4"
 

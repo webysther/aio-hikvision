@@ -14,6 +14,12 @@ _DOOR_CONTROL_CMD = (
     '<RemoteControlDoor version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
     "<cmd>{cmd}</cmd></RemoteControlDoor>"
 )
+_INDOOR_DOOR_CONTROL = (
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    '<RemoteControlDoor version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
+    "<channelNo>1</channelNo><cmd>open</cmd><controlType>monitor</controlType></RemoteControlDoor>"
+)
+"""How an indoor station is told to open a door of its door station, as while it watches it."""
 
 
 @dataclass(slots=True)
@@ -134,3 +140,11 @@ async def remote_door_command(link: IsapiLink, door_no: int, cmd: str) -> None:
         f"/ISAPI/AccessControl/RemoteControl/door/{seg(str(door_no))}",
         _DOOR_CONTROL_CMD.format(cmd=cmd),
     )
+
+
+async def open_door_from_indoor(link: IsapiLink, door_no: int = 1) -> None:
+    """Have an indoor station open a door of the door station it is linked to.
+
+    Raises HikvisionError when the indoor station refuses it.
+    """
+    await link.write_xml(f"/ISAPI/AccessControl/RemoteControl/door/{seg(str(door_no))}", _INDOOR_DOOR_CONTROL)

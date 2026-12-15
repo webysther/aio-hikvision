@@ -10,7 +10,7 @@ All notable changes to aiohikvision. The format follows
 
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
-  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (85%) do, in every language.
+  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (84%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
 - Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`
@@ -110,6 +110,12 @@ All notable changes to aiohikvision. The format follows
   `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER` and `CARD_FAILURES`.
   `access_event_of()` also reads the alert stream's access controller events, whose frames
   carry `extra["major"]`, `["minor"]` and `["door"]`.
+- `device.indoor.open_door(door=1)` (level 2): an indoor station opens a door of the door
+  station linked to it. Not tried on an indoor station yet.
+- `Disk.path`: the folder a NAS shares (`hik.disks()`), None for a disk of the device.
+- Twenty more access control codes have a name: a face together with a fingerprint, card or
+  password (`AccessKind.FACE` when it opened the door), a person compared with their ID card,
+  no living face detected, and others.
 
 ### Changed
 
@@ -122,6 +128,8 @@ All notable changes to aiohikvision. The format follows
   return what else changed (they returned `None`).
 - An indoor station is no longer read as a door station: `hik.kind` is `indoor_station`, and
   `hik.door_station` is None for it.
+- Switching something the device does not have (an unknown holiday, a document without an
+  `enabled` element) raises `Unsupported`; it wrote the document back unchanged.
 
 ### Fixed
 
@@ -136,6 +144,15 @@ All notable changes to aiohikvision. The format follows
 - The alert stream keeps reading after a part whose `Content-Length` was counted too long
   (a VDM10's access events): it resynchronises at the next boundary instead of stalling,
   and the event's JSON is read without the bytes it took.
+- `hik.device.system.set_holiday()` did nothing, silently, on the recorders that write
+  `<enabled opt="true,false">`.
+- `hik.events.sources` leaves fewer events out: a scene change the camera has but does not
+  list among its triggers, and the events of a camera's second and later channels, are asked
+  for on their own. A trigger that names its channel only in its id (`VMD-2`) belongs to that
+  channel, no longer to the first.
+- The video loss of a recorder's IP camera is read and switched at the recorder's path for
+  its cameras.
+- `VMDHumanVehicle` is a motion event (it was `other`).
 
 ## [0.2.11] - 2026-12-11
 

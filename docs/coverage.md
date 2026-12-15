@@ -24,11 +24,14 @@ returns.
 A project's percentage in the README counts its own features: each ✅ counts as 1, each 🟡
 as half, each ❌ as 0, divided by the number of its features.
 
-The parity tests (`pytest -m parity`) measure the rows of pyHik, hikvision,
-homeassistant_hikvision and hikaxpro: each project's own client and aiohikvision run against
-the same fake device, and what they read and write is compared. `scripts/parity_report.py`
-gives the measured percentage. It is lower than the table's where a difference is by design:
-pyHik's ids (aiohikvision has its own; Home Assistant core migrates the unique IDs made from
+The parity tests (`pytest -m parity`) measure the rows of the six projects: each project's
+own client and aiohikvision run against the same fake device, and what they read and write is
+compared. Hikvision-Addons runs without Hikvision's SDK, which the tests stand in for by
+passing its ISAPI requests on to the fake device; what only the SDK does (a visitor's ring,
+motion alerts, talking, whether the device answers) is not measured.
+`scripts/parity_report.py` gives the measured percentage. It is lower than the table's where a
+difference is by design: the add-on answers a door station through the SDK (aiohikvision over
+SIP) and numbers the door's passwords otherwise; pyHik's ids (aiohikvision has its own; Home Assistant core migrates the unique IDs made from
 pyHik's), how a recorder's ports and holidays are counted, and the snapshot size, whose
 query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik otherwise
 (`width`): which one devices honour is not measured.
@@ -79,7 +82,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | An event turns off when the device stops posting it | ● | | | | ● | | ✅ after 5 s, or `hik.events.off_after` for every event, by type, kind or source |
 | A callback when an event changes | ● | | | | ● | | ✅ `events.subscribe()` |
 | **Detections** | | | | | | | |
-| Motion detection on and off | ● | ● | | ● | | ● | ✅ `camera.switch(Detection.MOTION, on=)` |
+| Motion detection on and off | ● | ● | | ● | | | ✅ `camera.switch(Detection.MOTION, on=)` |
 | Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss | ● | ● | | | | | ✅ `camera.detections()`, `camera.switch()` |
 | PIR on and off | | ● | | | | | ✅ `Detection.PIR` |
 | Thermometry on and off | | ● | | | | | ✅ `camera.switch(Detection.THERMOMETRY, on=)`, only where the capabilities show `ThermalCap/isSupportThermometry` |
@@ -94,7 +97,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Conflicting settings resolved (WDR, HLC, BLC, defog), linked selects, per-feature fallback | ● | | | | | | ✅ `camera.set_image()` switches off what the camera's refusal names and returns it; a choice written with its switch; the section's resource, else the whole document |
 | Custom text written over the video | | 🟡 | | | | | ✅ `camera.text_overlays()`, `camera.set_text_overlay()` (door stations: the date and name overlays, `door.write_setting()`) |
 | **Recording and storage** | | | | | | | |
-| Disks and NAS: status, capacity, free space | ● | ● | | | | | ✅ `hik.disks()` |
+| Disks and NAS: status, capacity, free space | ● | ● | | | | | ✅ `hik.disks()`, with the folder a NAS shares (`disk.path`) |
 | Holiday mode | ● | ● | | | | | ✅ L2 `device.system.holidays()`, `set_holiday()`; `hik.supports.holidays` |
 | Days with recordings, search, download | ● | | | | | | ✅ `camera.recorded_days()`, `recordings()`, `download()` |
 | **Door and indoor stations** | | | | | | | |
@@ -102,10 +105,10 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Call status | | | | | | ● | ✅ `door.call_status()` |
 | The device of the call | | | | | | ● | ✅ `door.read_caller()` |
 | Answer, reject, hang up | | | | | | ● | 🟡 over SIP for door stations (`calls.answer()`, `reject()`, `hangup()`); ✅ `hik.indoor_station.answer_call()`, `reject_call()`, `hang_up()` on indoor stations (`callSignal`, which door stations ignore) |
-| Open a door; how many doors | | | | | | ● | ✅ `door.open_door()`, `door.info.doors` |
+| Open a door; how many doors | | | | | | ● | ✅ `door.open_door()`, `door.info.doors`; from an indoor station, L2 `device.indoor.open_door()` |
 | A door station's motion alerts | | | | | | ● | ✅ `hik.events` (kind `motion`) |
 | Speaker and talk volumes | | | | | | ● | ✅ `door.read_settings()`, `write_setting()` |
-| Motion sensitivity | | | | | | ● | ✅ a setting of `door.read_settings()` |
+| Motion sensitivity | | | | | | | ✅ a setting of `door.read_settings()` |
 | Call button backlight | | | | | | ● | ✅ the `button_backlight` setting |
 | Talk through the door's speaker, and play a sound on it | | | | | | ● | ✅ `door.talk()`: `send()`, `play()` (G.711) |
 | Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | ✅ `door.read_access_events()` |

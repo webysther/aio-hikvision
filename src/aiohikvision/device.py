@@ -69,7 +69,9 @@ class Device:
         self.resolved = resolved
         self.system = System(link)
         self.streaming = self._service(Domain.STREAMING, lambda link: Streaming(link, rtsp_port=rtsp_port))
-        self.events = self._service(Domain.EVENTS, lambda link: Events(link, resolved.behaviours))
+        self.events = self._service(
+            Domain.EVENTS, lambda link: Events(link, resolved.behaviours, capabilities)
+        )
         self.io = self._service(Domain.IO, IO)
         self.detections = Detections(link, capabilities)
         self.storage = Storage(link)
