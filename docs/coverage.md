@@ -68,7 +68,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Snapshot relayed by the recorder, and a retry when the device is busy | | ● | | | | | ✅ in `camera.snapshot()` |
 | RTSP address on the port the device reports | | ● | | | | | ✅ `camera.stream_url()`, `credentials=False` to log it |
 | RTSP port given by hand | ● | ● | | | | | ✅ `connect(rtsp_port=)` replaces the port the device reports in every stream address and live session |
-| Whether video encryption is on | ● | | | | | | ✅ `hik.video_encryption()`; encrypted recordings are decrypted (`ProgramStream`, `[scrambling]`) |
+| Whether video encryption is on | ● | | | | | | ✅ `hik.video_encryption()`; encrypted recordings are decrypted (`ProgramStream`, `[crypto]`) |
 | **Events** | | | | | | | |
 | The alert stream | ● | | | | ● | | ✅ `hik.events.watch()`, `run()` |
 | JSON alerts | ● | | | | | | ✅ |

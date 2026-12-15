@@ -10,7 +10,11 @@ its last partial block in clear. Recordings keep this even after encryption is s
 
 from __future__ import annotations
 
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from aiohikvision._extras import require
+
+require("crypto")
+
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # noqa: E402  # after the check
 
 ENCRYPTED_PREFIX = 4096
 BLOCK = 16

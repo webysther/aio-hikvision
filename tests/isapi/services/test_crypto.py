@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import importlib
 import random
-import sys
 
 import pytest
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -135,16 +133,6 @@ def test_short_unit_keeps_partial_block() -> None:
 def test_cipher_key() -> None:
     assert crypto.cipher_key("ABCDEF") == b"ABCDEF" + bytes(10)
     assert crypto.cipher_key("x" * 20) == b"x" * 16
-
-
-def test_the_former_name_still_imports() -> None:
-    """``services.scrambling`` gives the names of ``services.crypto`` until 0.3, with a warning."""
-    sys.modules.pop("aiohikvision.services.scrambling", None)
-    with pytest.warns(DeprecationWarning, match=r"services\.crypto"):
-        former = importlib.import_module("aiohikvision.services.scrambling")
-    assert former.ProgramStream is ProgramStream
-    assert former.cipher_key is crypto.cipher_key
-    assert all(getattr(former, name) is getattr(crypto, name) for name in former.__all__)
 
 
 def _pes(payload: bytes, *, scrambled: bool = False, pts: int | None = None) -> bytes:

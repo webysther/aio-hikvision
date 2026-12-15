@@ -325,8 +325,15 @@ All notable changes to aiohikvision. The format follows
 - Switching something the device does not have (an unknown holiday, a document without an
   `enabled` element) raises `Unsupported`; it wrote the document back unchanged.
 
+### Removed
+
+- `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
+  `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
+
 ### Fixed
 
+- `aiohikvision.services.crypto` without its extra raises `MissingExtra`, which says to install
+  `aiohikvision[crypto]`, as the other parts do; it raised `ModuleNotFoundError`.
 - An optional JSON document a device fails to give (HTTP 400, 500 or 501) is taken as missing, as an
   XML one was: one failing path no longer takes `read_settings()` of a door station down.
 - A door station whose capabilities show neither `isSupportSnapshot` nor `VideoCap` now has
