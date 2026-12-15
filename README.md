@@ -67,11 +67,11 @@ Of those tests, more than 650 run the other projects' own clients and this libra
 | Way in | Extra | For |
 |---|---|---|
 | HTTP and HTTPS (ISAPI) | `isapi` | everything but the calls and live video |
-| HTTP, with the paths of before ISAPI (CGI) | `cgi` | older cameras without ISAPI: who they are, their motion detection and events |
+| HTTP, before ISAPI (CGI) | `cgi` | older cameras without ISAPI: who they are, their motion detection and events |
 | RTSP | `rtsp` | live video for browsers |
 | SIP and RTP | `sip` | the calls of door stations |
 | SDK | `sdk` | devices ISAPI does not reach over HTTP, ringing and notices |
-| Hikvision's cloud, with the account of the Hik-Connect app | `cloud` | devices out of your network |
+| Hik-Connect | `cloud` | devices out of your network |
 
 It does not speak ONVIF, ISUP (EHome) nor [PSIA](#the-cgi-extra), and does not search the network for devices (SADP). Part of it was never tried on a real device: [help us cover yours](#help-us-cover-your-device).
 
