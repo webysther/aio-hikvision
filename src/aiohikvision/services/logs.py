@@ -30,6 +30,7 @@ from aiohikvision.parsers.logs import (
 )
 from aiohikvision.parsers.system import TIME
 from aiohikvision.services._host import point_at
+from aiohikvision.services._untried import untried
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -99,6 +100,7 @@ class Logs:
         """Return the server the log is sent to; None when the device sends it to none."""
         return parse_log_server(await self.link.read_xml(LOG_SERVER, optional=True))
 
+    @untried
     async def set_server(
         self, host: str | None = None, *, port: int | None = None, enabled: bool | None = None
     ) -> None:

@@ -84,7 +84,9 @@ from aiohikvision.parsers.thermal import (
     parse_ship_scenes,
     read_fields,
 )
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch, patch_json_and_verify
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Mapping
@@ -240,15 +242,21 @@ class Thermal:
         document = await self.link.read_xml(MODE_PATH.format(channel=channel), optional=True)
         return None if document is None else read_fields(document, MODE_FIELDS)["mode"]
 
+    @untried
     async def set_mode(self, mode: MeasuringMode, channel: int = 1) -> None:
         """Measure the whole picture (normal), or by the rules of the presets (expert)."""
         await self._change(MODE_PATH.format(channel=channel), MODE_FIELDS, {"mode": mode})
+
+    @not_yet("PUT", "/ISAPI/Thermal/channels/<ID>/Correction")
+    async def correct(self, channel: int = 1) -> None:
+        """Not implemented yet: correct the thermal picture now: it freezes a moment."""
 
     async def preset(self, preset: int, channel: int = 1) -> MeasuringPreset | None:
         """Return the rules of a preset: where each measures, and how."""
         path = PRESET_PATH.format(channel=channel, preset=preset)
         return parse_preset(await self.link.read_xml(path, optional=True), preset)
 
+    @untried
     async def change_rule(
         self,
         preset: int,
@@ -271,6 +279,7 @@ class Thermal:
         path = ALARM_RULES_PATH.format(channel=channel, preset=preset)
         return parse_alarm_rules(await self.link.read_xml(path, optional=True))
 
+    @untried
     async def change_alarm_rule(
         self, preset: int, rule: int, channel: int = 1, **changes: Unpack[AlarmRuleChanges]
     ) -> None:
@@ -283,6 +292,7 @@ class Thermal:
         path = ALARM_RULES_PATH.format(channel=channel, preset=preset)
         return parse_difference_alarms(await self.link.read_xml(path, optional=True))
 
+    @untried
     async def change_difference_alarm(
         self, preset: int, alarm: int, channel: int = 1, **changes: Unpack[DifferenceAlarmChanges]
     ) -> None:
@@ -296,6 +306,7 @@ class Thermal:
         """Return how the channel measures: its unit, range, emissivity, distance and alarms."""
         return await self._settings(ThermalFeature.THERMOMETRY, ThermometrySettings, channel)
 
+    @untried
     async def change_thermometry(self, channel: int = 1, **changes: Unpack[ThermometryChanges]) -> None:
         """Change how the channel measures."""
         await self._change_settings(ThermalFeature.THERMOMETRY, channel, changes)
@@ -304,6 +315,7 @@ class Thermal:
         """Return how the channel detects fire and smoke."""
         return await self._settings(ThermalFeature.FIRE_DETECTION, FireDetection, channel)
 
+    @untried
     async def change_fire_detection(self, channel: int = 1, **changes: Unpack[FireDetectionChanges]) -> None:
         """Change how the channel detects fire and smoke, or switch it."""
         await self._change_settings(ThermalFeature.FIRE_DETECTION, channel, changes)
@@ -312,6 +324,7 @@ class Thermal:
         """Return how the channel protects its sensor from the sun and other hot sources."""
         return await self._settings(ThermalFeature.BURN_PREVENTION, BurnPrevention, channel)
 
+    @untried
     async def change_burn_prevention(
         self, channel: int = 1, **changes: Unpack[BurnPreventionChanges]
     ) -> None:
@@ -322,6 +335,7 @@ class Thermal:
         """Return how the thermal and the visible picture are laid over each other."""
         return await self._settings(ThermalFeature.PICTURE_IN_PICTURE, PictureInPicture, channel)
 
+    @untried
     async def change_picture_in_picture(
         self, channel: int = 1, **changes: Unpack[PictureInPictureChanges]
     ) -> None:
@@ -334,6 +348,7 @@ class Thermal:
         """Return how the channel measures the temperature of the people who pass."""
         return await self._settings(ThermalFeature.SCREENING, Screening, channel)
 
+    @untried
     async def change_screening(self, channel: int = 1, **changes: Unpack[ScreeningChanges]) -> None:
         """Change how the channel measures the temperature of people, or switch it."""
         await self._change_settings(ThermalFeature.SCREENING, channel, changes)
@@ -343,6 +358,7 @@ class Thermal:
         path = SCREENING_RULES_PATH.format(channel=channel)
         return parse_screening_rules(await self.link.read_xml(path, optional=True))
 
+    @untried
     async def change_screening_rule(
         self, rule: int, channel: int = 1, **changes: Unpack[ScreeningRuleChanges]
     ) -> None:
@@ -363,6 +379,7 @@ class Thermal:
         """Return how the temperature of a body is corrected for its surroundings."""
         return await self._settings(ThermalFeature.COMPENSATION, Compensation, channel)
 
+    @untried
     async def change_compensation(self, channel: int = 1, **changes: Unpack[CompensationChanges]) -> None:
         """Change how the temperature of a body is corrected."""
         await self._change_settings(ThermalFeature.COMPENSATION, channel, changes)
@@ -371,6 +388,7 @@ class Thermal:
         """Return the black body the camera calibrates itself on."""
         return await self._settings(ThermalFeature.BLACK_BODY, BlackBody, channel)
 
+    @untried
     async def change_black_body(self, channel: int = 1, **changes: Unpack[BlackBodyChanges]) -> None:
         """Change what the camera knows of its black body: a wrong value makes every temperature wrong."""
         await self._change_settings(ThermalFeature.BLACK_BODY, channel, changes)
@@ -391,6 +409,7 @@ class Thermal:
             ),
         )
 
+    @untried
     async def change_ship_detection(self, channel: int = 1, **changes: Unpack[ShipDetectionChanges]) -> None:
         """Change how the channel detects ships, or switch it."""
         _something(changes)

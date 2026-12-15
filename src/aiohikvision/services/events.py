@@ -41,6 +41,7 @@ from aiohikvision.parsers.system import (
 )
 from aiohikvision.parsers.vocabulary import Kind
 from aiohikvision.services.write import SHOWN_ON_MISMATCH, VerifyMismatch, reads_back_as
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -192,6 +193,22 @@ class Events:
         _check_written(
             server, next((each for each in await self.alarm_servers() if each.id == server.id), None)
         )
+
+    @not_yet("POST", "/ISAPI/Event/notification/httpHosts/<ID>/test")
+    async def test_alarm_server(self, server: int) -> None:
+        """Not implemented yet: have the device try a server it posts its events to."""
+
+    @not_yet("DELETE", "/ISAPI/Event/notification/httpHosts/<ID>")
+    async def remove_alarm_server(self, server: int) -> None:
+        """Not implemented yet: remove a server the device posts its events to."""
+
+    @not_yet("POST", "/ISAPI/Event/notification/subscribeEvent")
+    async def subscribe(self, *kinds: Kind) -> None:
+        """Not implemented yet: open an alert stream of some kinds of events alone."""
+
+    @not_yet("POST", "/ISAPI/Event/triggers/notifications/AudioAlarm/customAudio")
+    async def add_alarm_sound(self, name: str, sound: bytes) -> None:
+        """Not implemented yet: add a sound of your own to those a camera plays at an alarm."""
 
     def feed(self, on_frame: Callable[[Frame], None], on_state: StateHandler) -> AlarmFeed | None:
         """Return the alert stream of the device, to run; None when it has none."""

@@ -51,7 +51,9 @@ from aiohikvision.parsers.ptz import (
     preset_document,
     relayed_move_document,
 )
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import patch_and_verify, patch_json_and_verify, read_back
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -177,6 +179,7 @@ class Ptz:
         """Return where a channel looks now; None for one that does not tell."""
         return parse_position(await self.link.read_xml(self._path(channel, "status"), optional=True))
 
+    @untried
     async def move_to(
         self,
         channel: int = 1,
@@ -203,6 +206,7 @@ class Ptz:
             )
         await self.link.write_xml(self._path(channel, "absolute"), absolute_document(asked))
 
+    @untried
     async def position_3d(self, start: tuple[int, int], end: tuple[int, int], channel: int = 1) -> None:
         """Centre and zoom a channel on a rectangle of its picture, from a corner to the opposite one.
 
@@ -218,6 +222,7 @@ class Ptz:
 
     # Moves
 
+    @untried
     async def momentary(
         self, seconds: float, channel: int = 1, *, pan: int = 0, tilt: int = 0, zoom: int = 0
     ) -> None:
@@ -225,6 +230,7 @@ class Ptz:
         document = momentary_document(seconds, pan, tilt, zoom)
         await self.link.write_xml(self._path(channel, "momentary"), document)
 
+    @untried
     async def auto_pan(self, speed: int, channel: int = 1) -> None:
         """Turn a channel round and round until :meth:`stop_auto_pan`, at a speed from 0 to 100."""
         await self.link.write_xml(self._path(channel, "autoPan"), auto_pan_document(speed))
@@ -245,6 +251,7 @@ class Ptz:
         """Move the focus for ``seconds``, then stop it: also when the move fails or is cancelled."""
         await self._lens_for("focus", seconds, speed, channel)
 
+    @untried
     async def iris(self, speed: int, channel: int = 1) -> None:
         """Move the iris until :meth:`stop_iris`: closing below 0 (to -100), opening above (to 100)."""
         await self._lens("iris", speed, channel)
@@ -253,6 +260,7 @@ class Ptz:
         """Stop the iris where it is."""
         await self.iris(0, channel)
 
+    @untried
     async def iris_for(self, seconds: float, speed: int, channel: int = 1) -> None:
         """Move the iris for ``seconds``, then stop it: also when the move fails or is cancelled."""
         await self._lens_for("iris", seconds, speed, channel)
@@ -269,12 +277,14 @@ class Ptz:
         else:
             await self.link.write_xml(path, "")
 
+    @untried
     async def reset_lens(self, channel: int = 1) -> None:
         """Initialize the lens of a channel, for a zoom or a focus that lost its place."""
         await self.link.write_xml(self._path(channel, "onepushfoucs", "reset"), "")
 
     # Presets and patrols
 
+    @untried
     async def set_preset(self, preset: int, name: str, channel: int = 1) -> None:
         """Store where a channel looks now as a preset, under a name.
 
@@ -285,6 +295,7 @@ class Ptz:
         await self.link.write_xml(path, preset_document(preset, name))
         await read_back(self.link, path, {"presetName": name})
 
+    @untried
     async def remove_preset(self, preset: int, channel: int = 1) -> None:
         """Remove one preset of a channel."""
         await self.link.call("DELETE", self._path(channel, "presets", preset))
@@ -298,6 +309,7 @@ class Ptz:
         path = self._path(channel, "patrols", patrol, "status")
         return parse_patrol_state(await self.link.read_xml(path, optional=True))
 
+    @untried
     async def start_patrol(self, patrol: int, channel: int = 1) -> None:
         """Send a channel round a patrol until :meth:`stop_patrol`.
 
@@ -305,10 +317,12 @@ class Ptz:
         """
         await self._patrol(patrol, "start", channel)
 
+    @untried
     async def pause_patrol(self, patrol: int, channel: int = 1) -> None:
         """Hold a patrol where it is."""
         await self._patrol(patrol, "pause", channel)
 
+    @untried
     async def stop_patrol(self, patrol: int, channel: int = 1) -> None:
         """End a patrol."""
         await self._patrol(patrol, "stop", channel)
@@ -319,6 +333,7 @@ class Ptz:
         """Return the wipers, lights, fans and heaters of a channel."""
         return parse_auxiliaries(await self.link.read_xml(self._path(channel, "auxcontrols"), optional=True))
 
+    @untried
     async def switch_auxiliary(self, auxiliary_id: str, channel: int = 1, *, on: bool) -> None:
         """Switch an auxiliary on or off, by its ``id``."""
         path = self._path(channel, "auxcontrols", auxiliary_id)
@@ -328,6 +343,7 @@ class Ptz:
         """Return the seconds a channel stays locked, 0 when it is not; None for one without a lock."""
         return parse_lock_time(await self.link.read_xml(self._path(channel, "lockPTZ"), optional=True))
 
+    @untried
     async def lock(self, seconds: int, channel: int = 1) -> None:
         """Keep a channel from being moved for some seconds; it unlocks by itself after.
 
@@ -343,9 +359,14 @@ class Ptz:
         """Return whether a channel follows what moves; None for one that cannot."""
         return parse_auto_tracking(await self.link.read_json(self._tracking_path(channel), optional=True))
 
+    @untried
     async def set_auto_tracking(self, channel: int = 1, *, on: bool) -> None:
         """Have a channel follow what moves, or not."""
         await patch_json_and_verify(self.link, self._tracking_path(channel), AUTO_TRACKING, {"enabled": on})
+
+    @not_yet("PUT", "/ISAPI/PTZCtrl/channels/<ID>/saveptzpoweroff")
+    async def return_after_power_cut(self, channel: int = 1, *, on: bool) -> None:
+        """Not implemented yet: have a channel go back where it looked after a power cut."""
 
     def _tracking_path(self, channel: int) -> str:
         """Return where the tracking of a channel is, which is JSON."""

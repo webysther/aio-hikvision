@@ -1,8 +1,9 @@
 """How a device is connected: interfaces, Wi-Fi, mobile network, cloud, and what it reports to.
 
-Only reads: a wrong network setting puts a device out of reach, so none is written here. A
-part the device does not have is None or empty. No password, Wi-Fi key, verification code nor
-community string is kept from what is read.
+Only reads: a wrong network setting puts a device out of reach, so none is written here. What
+does not risk that (the cloud, the e-mail, the FTP servers) has its methods, not implemented
+yet. A part the device does not have is None or empty. No password, Wi-Fi key, verification
+code nor community string is kept from what is read.
 """
 
 from __future__ import annotations
@@ -45,8 +46,11 @@ from aiohikvision.parsers.network import (
     parse_wifi,
 )
 from aiohikvision.services.intercom.voip import VoipLine, parse_voip_line
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.isapi.wire.xmlview import XmlNode
     from aiohikvision.models.network import AccessPoint, Bandwidth
@@ -172,6 +176,35 @@ class Network:
     async def bandwidth(self) -> Bandwidth | None:
         """Return what the device receives and sends now, and to whom; None when it does not say."""
         return parse_bandwidth(await self.link.read_json(BANDWIDTH, optional=True))
+
+    @not_yet("PUT", "/ISAPI/System/Network/EZVIZ")
+    async def switch_cloud(self, *, on: bool) -> None:
+        """Not implemented yet: connect the device to Hik-Connect, or not."""
+
+    @not_yet("PUT", "/ISAPI/System/Network/mailing/<ID>")
+    async def change_mail(
+        self, mail: int = 1, *, server: str | None = None, recipients: Iterable[str] | None = None
+    ) -> None:
+        """Not implemented yet: change how the device sends e-mail (:meth:`mail`)."""
+
+    @not_yet("POST", "/ISAPI/System/Network/mailing/test")
+    async def test_mail(self, mail: int = 1) -> None:
+        """Not implemented yet: have the device send a test e-mail."""
+
+    @not_yet("PUT", "/ISAPI/System/Network/ftp/<ID>")
+    async def change_ftp(
+        self,
+        ftp: int = 1,
+        *,
+        server: str | None = None,
+        user_name: str | None = None,
+        password: str | None = None,
+    ) -> None:
+        """Not implemented yet: change an FTP server the device sends its pictures to (:meth:`ftp`)."""
+
+    @not_yet("POST", "/ISAPI/System/Network/ftp/test")
+    async def test_ftp(self, ftp: int = 1) -> None:
+        """Not implemented yet: have the device try an FTP server."""
 
     async def _read(self, part: str) -> XmlNode | None:
         """Read a document under ``/ISAPI/System/Network``; None when the device has none."""

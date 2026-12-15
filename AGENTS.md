@@ -104,7 +104,10 @@ src/aiohikvision/
                  alarm_panel_config.py (its configuration and log), health.py, linkage.py, crypto.py), I/O
                  only; _switch.py flips a document's enabled and writes the rest
                  back untouched; write.py patches and reads back
-                 (VerifyMismatch); events.py also holds EventStates, the pure
+                 (VerifyMismatch); _untried.py marks a write nobody is known to have
+                 tried on a real device, here or in another project (@untried,
+                 SettingSpec.tried): the log says it once. A new write gets the
+                 mark, and loses it once somebody tried it; events.py also holds EventStates, the pure
                  state of each event                                           [isapi]
   parsers/       the documents of a domain as models, without I/O; ids.py (ids
                  safe in a path), vocabulary.py (event types), acs_codes.py (the
@@ -128,7 +131,9 @@ src/aiohikvision/
                  session.py: the web session login (SessionSigner, the hashed answer)
   uncovered.py   the documented writes no service implements yet, each with what it does
                  (UNCOVERED, find(), offered()): Device.not_yet() raises NotImplementedYet for
-                 one, the report lists those a device offers. Implementing one takes it out of
+                 one, the report lists those a device offers. The likeliest have a method in their
+                 service marked @not_yet(method, path) (NAMED), only a signature and a docstring.
+                 Implementing one takes off its mark, and takes it out of
                  _uncovered_table.py (generated, never edited by hand)
   errors.py      HikvisionError, MissingExtra, NotImplementedYet; _extras.py require()
   sip/           transport.py Transport (only the configured doors; drops

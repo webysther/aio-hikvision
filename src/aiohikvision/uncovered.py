@@ -6,20 +6,28 @@ of a device lists those the device offers::
 
     device.not_yet("PUT", "/ISAPI/SecurityCP/control/siren/1")  # raises NotImplementedYet
 
+Those most likely to be asked for have their method in the service they belong to already,
+marked with :func:`not_yet` (:data:`NAMED`): ``device.alarm_panel.switch_siren(1, on=True)``
+raises the same. What such a method takes may change once it is written for a real device.
+
 Nothing here is sent to a device. A write leaves the table when a service implements it.
 """
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final, NoReturn
 
 from aiohikvision._uncovered_table import FLAGS, RISKY, WRITES
 from aiohikvision.errors import NotImplementedYet
+from aiohikvision.isapi.wire.scrub import scrubbed_logger
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Awaitable, Callable, Coroutine, Iterable
+
+_LOGGER = scrubbed_logger(__name__)
 
 _OFFERED = re.compile(r'"?(isSupport\w+)"?(?:\s[^<>]*)?(?:>|\s*:)\s*true\b', re.IGNORECASE)
 """A capability flag that says ``true``, in XML (``<isSupportX>true``) or JSON (``"isSupportX": true``)."""
@@ -51,6 +59,50 @@ UNCOVERED: Final[tuple[UncoveredWrite, ...]] = tuple(
     for method, does in writes.items()
 )
 """Every documented write this library does not implement yet, by path."""
+
+
+NAMED: Final[dict[str, tuple[str, str]]] = {}
+"""The methods of the services that raise ``NotImplementedYet``, as ``AlarmPanel.switch_siren``: the
+method and path of the write each stands for. Filled as the services are imported."""
+_SAID: Final[set[tuple[str, str]]] = set()
+"""The writes the log already said are not implemented yet: once each, whatever asks again."""
+
+
+def refuse(method: str, path: str) -> NoReturn:
+    """Raise ``NotImplementedYet`` for a write of the table, and log it once.
+
+    ``ValueError`` for any other request: a service implements it, or it is not documented.
+    """
+    write = find(method, path)
+    if write is None:
+        msg = f"{method} {path} is not one of the writes left to implement"
+        raise ValueError(msg)
+    error = write.error()
+    if (write.method, write.path) not in _SAID:
+        _SAID.add((write.method, write.path))
+        _LOGGER.warning("%s", error)
+    raise error
+
+
+def not_yet[**P, R](
+    method: str, path: str
+) -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Coroutine[Any, Any, R]]]:
+    """Make a method of a service stand for a write of the table: awaiting it raises (:func:`refuse`).
+
+    Only its signature and its docstring are written. The write leaves the table with the mark,
+    when the method is implemented.
+    """
+
+    def named(stub: Callable[P, Awaitable[R]]) -> Callable[P, Coroutine[Any, Any, R]]:
+        NAMED[stub.__qualname__] = (method, path)
+
+        @functools.wraps(stub)
+        async def refused(*_args: P.args, **_kwargs: P.kwargs) -> R:
+            refuse(method, path)
+
+        return refused
+
+    return named
 
 
 def find(method: str, path: str) -> UncoveredWrite | None:

@@ -137,7 +137,8 @@ them without it, over SIP and ISAPI, so those rows count what the add-on does, n
 
 None of the six projects does what follows, so no percentage counts it. All of it is on level 2
 (`hik.device`), tested against the documents devices answer with. A door station's part was read
-on a DS-KD8003; the rest, and every write, was not tried on a device yet.
+on a DS-KD8003; the rest was not tried on a device yet. A write neither we nor another project is
+known to have tried says so in the log the first time it is used, and is sent all the same.
 
 | Part | What it does |
 |---|---|
@@ -165,9 +166,30 @@ Most needed first:
 3. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).
 
-Beyond those projects, Hikvision documents 864 writes that no service here implements. They are
+Beyond those projects, Hikvision documents 855 writes that no service here implements. They are
 listed in `aiohikvision.uncovered`, each with what it does; asking for one raises
-`NotImplementedYet`, and the report of a device says which of them it offers.
+`NotImplementedYet`, and the report of a device says which of them it offers. The 49 most likely to
+be asked for have their method already, in the service they belong to, which raises the same:
+
+| Service | Methods not implemented yet |
+|---|---|
+| `alarm_panel` | `switch_siren()`, `raise_alarm()`, `take_picture()`, `acknowledge_faults()`, `switch_outputs()` |
+| `alarm_panel_config` | `add_user()`, `change_user()`, `remove_user()` |
+| `recorder_cameras` | `add()`, `change()`, `remove()`, `power_port()` |
+| `plates` | `import_lists()`, `import_entrance_lists()`, `switch_entrance_light()`, `show_text()`, `set_announcement()` |
+| `detections` | `switch_sound()` |
+| `areas` | `add_intrusion_area()`, `remove_intrusion_area()`, `add_line()`, `remove_line()`, `add_privacy_mask()`, `remove_privacy_mask()` |
+| `events` | `test_alarm_server()`, `remove_alarm_server()`, `subscribe()`, `add_alarm_sound()` |
+| `io` | `change_output()` |
+| `image` | `restore()`, `rename()` |
+| `ptz` | `return_after_power_cut()` |
+| `streaming` | `set_encryption()` |
+| `intercom` | `name_call_buttons()`, `set_station_number()`, `link_stations()` |
+| `plans` | `link_event()`, `set_remote_password()`, `set_attendance_mode()`, `forget_passages()` |
+| `readers` | `set_spoken_result()` |
+| `network` | `switch_cloud()`, `change_mail()`, `test_mail()`, `change_ftp()`, `test_ftp()` |
+| `system` | `test_time_server()`, `shut_down()` |
+| `thermal` | `correct()` |
 
 These stay out on purpose:
 

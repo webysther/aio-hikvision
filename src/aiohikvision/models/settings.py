@@ -48,6 +48,8 @@ class SettingSpec:
     """Whether its number is a duration in seconds."""
     source: str = "image"
     """The family of resources that serves it (``services.settings.SOURCES``)."""
+    tried: bool = True
+    """Whether a change of it is known to work on a real device: the log says once when not."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -54,7 +54,9 @@ from aiohikvision.parsers.system import (
 )
 from aiohikvision.services._host import point_at
 from aiohikvision.services._switch import switch
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify, patch_json_and_verify
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from datetime import datetime, time
@@ -113,6 +115,7 @@ class System:
         """Return the time the device keeps, and how it is set; None when it does not say."""
         return parse_clock(await self.link.read_xml(TIME, optional=True))
 
+    @untried
     async def set_clock(self, moment: datetime) -> None:
         """Set the device's clock by hand: it stops following its time servers.
 
@@ -140,10 +143,12 @@ class System:
             msg = "localTime did not stick"
             raise VerifyMismatch(msg, 200, "verify", element="localTime")
 
+    @untried
     async def follow_time_servers(self) -> None:
         """Set the device's clock by its time servers (:meth:`time_servers`), as ``ntp`` in its mode."""
         await patch_and_verify(self.link, TIME, {"timeMode": "NTP"})
 
+    @untried
     async def set_time_zone(self, time_zone: str) -> None:
         """Set the device's time zone, written as it writes it (:attr:`Clock.time_zone`).
 
@@ -160,6 +165,7 @@ class System:
         # A device may answer for one server and not for the list
         return servers or parse_time_servers(await self.link.read_xml(f"{TIME_SERVERS}/1", optional=True))
 
+    @untried
     async def set_time_server(
         self,
         host: str | None = None,
@@ -179,6 +185,10 @@ class System:
             raise ValueError(msg)
         await point_at(self.link, f"{TIME_SERVERS}/{server}", host, port, others)
 
+    @not_yet("POST", "/ISAPI/System/time/ntpServers/test")
+    async def test_time_server(self, address: str) -> None:
+        """Not implemented yet: have the device try a time server."""
+
     async def holidays(self) -> tuple[Holiday, ...]:
         """Return the holidays of the device's schedules; none when it has no holidays."""
         return parse_holidays(await self.link.read_xml(HOLIDAYS, optional=True))
@@ -191,11 +201,16 @@ class System:
         """Restart the device: it is unreachable for a minute or two."""
         await self.link.write_xml(REBOOT, "")
 
+    @not_yet("PUT", "/ISAPI/System/shutdown")
+    async def shut_down(self) -> None:
+        """Not implemented yet: switch the device off: only a hand at it starts it again."""
+
     async def auto_restart(self) -> AutoRestart | None:
         """Return the weekly restart the device does by itself; None when it has none to set."""
         document = await self.link.read_json(AUTO_RESTART, optional=True)
         return parse_auto_restart(auto_restart_of(document))
 
+    @untried
     async def set_auto_restart(
         self, *, enabled: bool | None = None, weekday: int | None = None, at: time | None = None
     ) -> None:
@@ -224,6 +239,7 @@ class System:
                 found[HardwareSwitch.DEFOG] = on
         return found
 
+    @untried
     async def switch_hardware(self, part: HardwareSwitch, *, on: bool) -> None:
         """Switch a part of the hardware on or off; ``Unsupported`` when the device lacks it."""
         edits = {HARDWARE_ELEMENTS[part]: hardware_value(part, on=on)}
@@ -268,6 +284,7 @@ class System:
         )
         return parse_language(document, capabilities)
 
+    @untried
     async def set_language(self, language: str) -> None:
         """Change the language, to one of :attr:`Language.options`; the device may restart.
 

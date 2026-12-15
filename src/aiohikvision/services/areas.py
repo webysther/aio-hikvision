@@ -29,10 +29,12 @@ from aiohikvision.parsers.areas import (
 )
 from aiohikvision.parsers.detections import paths
 from aiohikvision.parsers.ids import seg
+from aiohikvision.services._untried import untried
 
 # How a camera that calls its polygons a grid is told, as its motion detection is switched
 from aiohikvision.services.detections import draws_polygon
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify, reads_back_as
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -90,6 +92,7 @@ class Areas:
                 return parse_limits(document, item)
         return None
 
+    @untried
     async def change(
         self,
         kind: AreaKind,
@@ -125,6 +128,31 @@ class Areas:
             await self.link.write_xml(alone, _edited(text, source, area_id, edits, points))
         return _check(await self.link.read_text(path) or "", source, area_id, edits, points)
 
+    @not_yet("POST", "/ISAPI/Smart/FieldDetection/<ID>/regions")
+    async def add_intrusion_area(self, points: Sequence[Point], channel: int = 1) -> None:
+        """Not implemented yet: add an area to the intrusion detection."""
+
+    @not_yet("DELETE", "/ISAPI/Smart/FieldDetection/<ID>/regions/<ID>")
+    async def remove_intrusion_area(self, area_id: str, channel: int = 1) -> None:
+        """Not implemented yet: remove an area of the intrusion detection."""
+
+    @not_yet("POST", "/ISAPI/Smart/LineDetection/<ID>/lineItem")
+    async def add_line(self, points: Sequence[Point], channel: int = 1) -> None:
+        """Not implemented yet: add a line to the line crossing detection."""
+
+    @not_yet("DELETE", "/ISAPI/Smart/LineDetection/<ID>/lineItem/<ID>")
+    async def remove_line(self, area_id: str, channel: int = 1) -> None:
+        """Not implemented yet: remove a line of the line crossing detection."""
+
+    @not_yet("POST", "/ISAPI/System/Video/inputs/channels/<ID>/privacyMask/regions")
+    async def add_privacy_mask(self, points: Sequence[Point], channel: int = 1) -> None:
+        """Not implemented yet: hide one more part of the picture."""
+
+    @not_yet("DELETE", "/ISAPI/System/Video/inputs/channels/<ID>/privacyMask/regions/<ID>")
+    async def remove_privacy_mask(self, area_id: str, channel: int = 1) -> None:
+        """Not implemented yet: remove one privacy mask; :meth:`change` switches it off."""
+
+    @untried
     async def switch_regions_of_interest(self, channel: int = 1, *, stream: int = 1, on: bool) -> None:
         """Switch all the regions of interest of a stream on or off; each also has its own ``enabled``.
 
@@ -143,6 +171,7 @@ class Areas:
                 return parse_motion(document)
         return None
 
+    @untried
     async def change_motion(
         self,
         channel: int = 1,

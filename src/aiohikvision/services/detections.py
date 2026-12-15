@@ -21,6 +21,7 @@ from aiohikvision.parsers.detections import (
 )
 from aiohikvision.services._switch import switch
 from aiohikvision.services.write import VerifyMismatch
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -118,6 +119,10 @@ class Detections:
             await _switch_motion(self.link, found[0], on=on)
         else:
             await switch(self.link, found[0], on=on)
+
+    @not_yet("PUT", "/ISAPI/Smart/AudioDetection/channels/<ID>")
+    async def switch_sound(self, channel: int = 1, *, on: bool) -> None:
+        """Not implemented yet: detect sounds (a loud one, a sudden one, the microphone lost), or stop."""
 
     def _may_have(self, detection: Detection) -> bool:
         """Tell whether the device may have a detection: False when its capabilities rule it out."""

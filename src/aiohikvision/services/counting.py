@@ -47,6 +47,7 @@ from aiohikvision.parsers.counting import (
 )
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.system import TIME
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify, patch_json_and_verify
 
 if TYPE_CHECKING:
@@ -90,10 +91,12 @@ class Counting:
         """Return whether the count is running, stopped or paused; None when the device does not tell."""
         return parse_counting_status(await self.link.read_xml(f"{_counting(channel)}/status", optional=True))
 
+    @untried
     async def switch(self, channel: int = 1, *, on: bool) -> None:
         """Count the people of a channel, or stop, and check that it took."""
         await _change(self.link, _counting(channel), edits(COUNTING_ELEMENTS, {"enabled": on}))
 
+    @untried
     async def change(
         self,
         channel: int = 1,
@@ -112,6 +115,7 @@ class Counting:
         values = {"upload_every": upload_every, "every_second": every_second, "children": children}
         await _change(self.link, _counting(channel), edits(COUNTING_ELEMENTS, values))
 
+    @untried
     async def reset(self, channel: int = 1) -> None:
         """Set the count of a channel back to zero now, as the device can do each day by itself.
 
@@ -179,6 +183,7 @@ class Counting:
         """
         return parse_reverse_alarms(await self.link.read_json(_reverse_alarm(channel), optional=True))
 
+    @untried
     async def switch_reverse_alarm(self, region: int, channel: int = 1, *, on: bool) -> None:
         """Raise an alert when someone goes the wrong way in a region, or stop, and check that it took."""
         path = _reverse_alarm(channel)
@@ -207,6 +212,7 @@ class Queues:
         """Return what a channel watches of its queues, and its rules; None when it cannot."""
         return parse_queues(await self.link.read_json(_queues(channel), optional=True))
 
+    @untried
     async def switch(
         self,
         channel: int = 1,
@@ -294,10 +300,12 @@ class HeatMap:
         """Return whether a channel makes a heat map, and how; None when it cannot."""
         return parse_heat_map(await self.link.read_xml(_heat_map(channel), optional=True))
 
+    @untried
     async def switch(self, channel: int = 1, *, on: bool) -> None:
         """Make the heat map of a channel, or stop, and check that it took."""
         await _change(self.link, _heat_map(channel), edits(HEAT_MAP_ELEMENTS, {"enabled": on}))
 
+    @untried
     async def change(
         self,
         channel: int = 1,

@@ -294,12 +294,15 @@ y nada de las peticiones que funcionan.
 
 ## Ayúdanos a cubrir tu dispositivo
 
-Hikvision fabrica muchos más dispositivos de los que tenemos. Lo que aiohikvision no pudo probar
-en uno real no finge hacerlo: lanza `NotImplementedYet`, que dice lo que falta. Tú puedes
-cambiarlo, empezando por lo más fácil:
+Hikvision fabrica muchos más dispositivos de los que tenemos. Parte de lo que aiohikvision escribe
+sigue la documentación de Hikvision y nunca se probó en un dispositivo real: el registro lo dice la
+primera vez que lo usas. El resto aún no está escrito y lanza `NotImplementedYet`, que dice lo que
+falta. Tú puedes cambiarlo, empezando por lo más fácil:
 
 - **Envía el informe de tu dispositivo** (arriba). Sus líneas marcadas con `+` son lo que tu
   dispositivo ofrece y aiohikvision aún no sabe hacer: di cuáles necesitas.
+- **Dinos si funcionó** cuando el registro avise de que algo nunca se probó: es un minuto, y el
+  aviso desaparece para todos.
 - **Prueba una beta.** Nosotros la escribimos, tú nos dices si funcionó.
 - **Presta o dona un dispositivo**, aunque sea viejo o tenga una pieza rota. Dilo en la issue,
   sin tu dirección: acordamos en privado cómo enviarlo.

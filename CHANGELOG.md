@@ -9,11 +9,18 @@ All notable changes to aiohikvision. The format follows
 ### Added
 
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
-  `aiohikvision.uncovered` lists the 864 documented writes no service implements, each with what
+  `aiohikvision.uncovered` lists the 855 documented writes no service implements, each with what
   it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,
   with how to get it: the report of the device, an issue, a test, a device to try it on. Nothing
   is sent to the device. Those that can lose the device, its data or the access to it (a factory
   reset, a format, a firmware, the accounts) say they were left out on purpose.
+- The 49 of those most likely to be asked for have their method already, in the service they belong
+  to: `alarm_panel.switch_siren()`, `recorder_cameras.add()`, `areas.add_line()`,
+  `plates.import_lists()`, `network.test_mail()`… Awaiting one raises `NotImplementedYet`; what it
+  takes may change once it is written. `docs/coverage.md` lists them.
+- A write never known to work on a real device, by us or in another project, says so in the log (a
+  warning, once for each) and is sent all the same: it asks to check what the device did and to
+  tell us whether it worked. `SettingSpec.tried` is False for such a setting.
 - The report of a device lists what the device offers and aiohikvision cannot do yet
   (`report.not_covered`, the lines marked `+` of `python -m aiohikvision report`). To know it, it
   also reads the capabilities of the network, the analyses, the traffic, the thermal camera and

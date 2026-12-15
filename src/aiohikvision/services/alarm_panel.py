@@ -26,6 +26,8 @@ from aiohikvision.parsers.alarm_panel import (
     parse_status,
     parse_zones,
 )
+from aiohikvision.services._untried import untried
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -129,6 +131,7 @@ class AlarmPanel:
         """
         await self._control(DISARM_PATH.format(partition=_partition(partition)), code)
 
+    @untried
     async def clear_alarm(self, partition: int | Partition | None = None) -> None:
         """Clear the alarms of a partition, or of every partition with None."""
         await self._control(CLEAR_ALARM_PATH.format(partition=_partition(partition)), None)
@@ -147,6 +150,26 @@ class AlarmPanel:
             await self._control(END_BYPASS_PATH.format(zone=_zone(zone)), None)
         except Unsupported:
             await self._control(END_BYPASS_OTHER_PATH.format(zone=_zone(zone)), None)
+
+    @not_yet("PUT", "/ISAPI/SecurityCP/control/siren/<ID>")
+    async def switch_siren(self, siren: int, *, on: bool) -> None:
+        """Not implemented yet: sound a siren of the panel, or silence it."""
+
+    @not_yet("PUT", "/ISAPI/SecurityCP/control/oneKeyAlarm")
+    async def raise_alarm(self, alarm: str) -> None:
+        """Not implemented yet: raise an alarm by hand: panic, fire or medical."""
+
+    @not_yet("PUT", "/ISAPI/SecurityCP/pircam/picture/channels/<ID>/mode")
+    async def take_picture(self, detector: int) -> None:
+        """Not implemented yet: take a picture with a detector that has a camera."""
+
+    @not_yet("PUT", "/ISAPI/SecurityCP/control/systemFault")
+    async def acknowledge_faults(self) -> None:
+        """Not implemented yet: acknowledge the faults of the panel, so that it can be armed."""
+
+    @not_yet("POST", "/ISAPI/SecurityCP/control/outputs")
+    async def switch_outputs(self, *outputs: int, on: bool) -> None:
+        """Not implemented yet: switch relays of the panel, all at once."""
 
     async def _control(self, path: str, code: str | None) -> None:
         """PUT a control request, with the operation code when one is given.

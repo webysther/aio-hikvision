@@ -23,9 +23,23 @@ from aiohikvision.services.write import patch_and_verify
 PATH: Final = "/ISAPI/Image/channels/{ch}/{resource}"
 
 SETTINGS: Final[tuple[SettingSpec, ...]] = (
-    SettingSpec("mounting_scenario", SettingKind.SELECT, "", "mountingScenario", ("mode",), source="scenes"),
     SettingSpec(
-        "target_enhancement", SettingKind.SWITCH, "", "targetEnhancement", ("enabled",), source="scenes"
+        "mounting_scenario",
+        SettingKind.SELECT,
+        "",
+        "mountingScenario",
+        ("mode",),
+        source="scenes",
+        tried=False,
+    ),
+    SettingSpec(
+        "target_enhancement",
+        SettingKind.SWITCH,
+        "",
+        "targetEnhancement",
+        ("enabled",),
+        source="scenes",
+        tried=False,
     ),
 )
 BY_KEY: Final = {setting.key: setting for setting in SETTINGS}

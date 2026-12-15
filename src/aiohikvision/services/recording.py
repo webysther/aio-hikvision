@@ -25,6 +25,7 @@ from aiohikvision.parsers.recording import (
     parse_tracks,
     with_schedule,
 )
+from aiohikvision.services._untried import untried
 from aiohikvision.services.health import WORKING_PATH
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify
 
@@ -81,6 +82,7 @@ class Recorder:
         """Return the modes a period of a track can have; none when the device does not say."""
         return parse_modes(await self.link.read_xml(f"{_path(track)}/capabilities", optional=True))
 
+    @untried
     async def set_schedule(self, track: str, periods: Iterable[RecordingPeriod]) -> None:
         """Replace the weekly schedule of a track, and read it back.
 
@@ -101,6 +103,7 @@ class Recorder:
             msg = f"{path} kept another schedule"
             raise VerifyMismatch(msg, 200, "verify", element="TrackSchedule")
 
+    @untried
     async def change(
         self,
         track: str,
@@ -144,10 +147,12 @@ class Recorder:
             document = await self.link.read_json(CHANNEL_STATUS, optional=True)
         return parse_channel_recordings(document)
 
+    @untried
     async def start(self, track: str) -> None:
         """Start recording a track by hand, whatever its schedule, until :meth:`stop`."""
         await self._manual("start", track)
 
+    @untried
     async def stop(self, track: str) -> None:
         """Stop the recording :meth:`start` began; the schedule goes on."""
         await self._manual("stop", track)
@@ -157,6 +162,7 @@ class Recorder:
 
     # ---------------------------------------------------------- recordings
 
+    @untried
     async def lock(self, recording: Recording, *, seconds: int = FOR_GOOD) -> None:
         """Keep a recording from being overwritten, for a time or, by default, until unlocked.
 
@@ -166,6 +172,7 @@ class Recorder:
         document = lock_document(recording.track, _name(recording), lock=True, seconds=seconds)
         await self.link.write_xml(LOCK, document)
 
+    @untried
     async def unlock(self, recording: Recording) -> None:
         """Let the device overwrite a recording again, as any other, once its disk is full."""
         await self.link.write_xml(LOCK, lock_document(recording.track, _name(recording), lock=False))

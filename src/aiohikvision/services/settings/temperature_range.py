@@ -15,6 +15,7 @@ from aiohikvision.isapi.wire.xmlview import RawDocument
 from aiohikvision.models.temperature_range import TemperatureRange
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.media import MANUAL_RANGE, parse_temperature_range
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch
 
 PATH: Final = "/ISAPI/Image/channels/{ch}/tempRange"
@@ -25,6 +26,7 @@ async def read(link: IsapiLink, channel_id: str) -> TemperatureRange | None:
     return parse_temperature_range(await link.read_xml(PATH.format(ch=seg(channel_id)), optional=True))
 
 
+@untried
 async def write(link: IsapiLink, channel_id: str, lower: float, upper: float) -> None:
     """Draw a channel over a range of its own, in degrees Celsius to one decimal, and read it back.
 

@@ -294,12 +294,15 @@ et rien pour les requêtes qui fonctionnent.
 
 ## Aidez-nous à prendre en charge votre appareil
 
-Hikvision fabrique bien plus d'appareils que nous n'en avons. Ce qu'aiohikvision n'a pas pu essayer
-sur un vrai, elle ne prétend pas le faire : elle lève `NotImplementedYet`, qui dit ce qui manque.
-Vous pouvez changer cela, en commençant par le plus simple :
+Hikvision fabrique bien plus d'appareils que nous n'en avons. Une partie de ce qu'aiohikvision
+écrit suit la documentation de Hikvision sans avoir été essayée sur un vrai appareil : le journal le
+dit à la première utilisation. Le reste n'est pas encore écrit et lève `NotImplementedYet`, qui dit
+ce qui manque. Vous pouvez changer cela, en commençant par le plus simple :
 
 - **Envoyez le rapport de votre appareil** (ci-dessus). Ses lignes marquées `+` sont ce que votre
   appareil offre et qu'aiohikvision ne sait pas encore faire : dites lesquelles il vous faut.
+- **Dites-nous si cela a marché** quand le journal signale que quelque chose n'a jamais été essayé :
+  c'est l'affaire d'une minute, et l'avis disparaît pour tout le monde.
 - **Essayez une bêta.** Nous l'écrivons, vous nous dites si elle a marché.
 - **Prêtez ou donnez un appareil**, même ancien ou avec une pièce cassée. Dites-le dans l'issue,
   sans votre adresse : nous convenons en privé de la façon de l'envoyer.

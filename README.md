@@ -289,12 +289,15 @@ and nothing for the requests that work.
 
 ## Help us cover your device
 
-Hikvision makes many more devices than we have. What aiohikvision could not try on a real one
-it does not pretend to do: it raises `NotImplementedYet`, which says what is missing. You can
-change that, from the easiest:
+Hikvision makes many more devices than we have. Some of what aiohikvision writes follows
+Hikvision's documents and was never tried on a real device: the log says so the first time you
+use it. The rest is not written yet and raises `NotImplementedYet`, which says what is missing.
+You can change that, from the easiest:
 
 - **Send the report of your device** (above). Its lines marked `+` are what your device offers
   and aiohikvision cannot do yet: say which ones you need.
+- **Tell us whether it worked** when the log says that something was never tried: it takes a
+  minute, and the notice goes away for everyone.
 - **Test a beta.** We write it, you tell us whether it worked.
 - **Lend or donate a device**, even an old one or one with a broken part. Say so in the issue,
   without your address: we agree in private on how to send it.

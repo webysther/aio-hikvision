@@ -21,7 +21,7 @@ section's switch (BLC's area) is written with it. What else changed is returned.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.errors import HikvisionError
@@ -33,6 +33,7 @@ from aiohikvision.models.settings import SettingCapability, SettingKind, Setting
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.image_conflicts import FEATURES, Feature, blockers, flag_of, linked_edits
 from aiohikvision.parsers.media import image_resource, limits, number
+from aiohikvision.services._untried import say_untried
 from aiohikvision.services.write import read_back
 
 if TYPE_CHECKING:
@@ -78,7 +79,7 @@ def _s(key: str, platform: SettingKind, section: str, resource: str, *fields: st
     return SettingSpec(key, platform, section, resource, fields, **kw)
 
 
-SETTINGS: tuple[SettingSpec, ...] = (
+_TRIED: Final[tuple[SettingSpec, ...]] = (
     _s(
         "day_night", SettingKind.SELECT, "IrcutFilter", "IrcutFilter", "IrcutFilterType", enabled_default=True
     ),
@@ -171,6 +172,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
         "lensDistortionCorrection",
         "enabled",
     ),
+)
+"""Those other projects and Hikvision Bridge change on real cameras."""
+_UNTRIED: Final[tuple[SettingSpec, ...]] = (
     # The day and night switch, the supplement light
     _s("day_to_night_sensitivity", SettingKind.SELECT, "IrcutFilter", "IrcutFilter", "dayToNightFilterLevel"),
     _s(
@@ -447,7 +451,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
     # Pictures taken: their largest size, in KB
     _s("jpeg_size", SettingKind.NUMBER, "JPEGParam", "JPEGParam", "JPEGSize"),
 )
+"""Those nobody is known to have changed on a real camera yet."""
+SETTINGS: tuple[SettingSpec, ...] = (*_TRIED, *(replace(setting, tried=False) for setting in _UNTRIED))
 BY_KEY = {setting.key: setting for setting in SETTINGS}
+_UNTRIED_PATHS: Final = {
+    f"{setting.section}/{field}".lower(): setting.key for setting in _UNTRIED for field in setting.fields
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -678,6 +687,8 @@ async def change(
     off did not make room. An error raised after something was switched off carries a note
     naming it.
     """
+    if key := _UNTRIED_PATHS.get(path.lower()):
+        say_untried(f"The setting {key}")
     switched_off: dict[str, str] = {}
     rounds = 0
     try:

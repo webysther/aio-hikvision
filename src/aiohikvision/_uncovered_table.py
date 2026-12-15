@@ -138,7 +138,6 @@ WRITES: Final[dict[str, dict[str, str]]] = {
     },
     "/ISAPI/ContentMgmt/channels/<ID>/cloudStorage/<ID>": {"PUT": "Change a cloud storage of a channel."},
     "/ISAPI/ContentMgmt/channels/<ID>/cloudStorage/test": {"POST": "Try a cloud storage."},
-    "/ISAPI/ContentMgmt/download": {"POST": "Download a recording from the device."},
     "/ISAPI/ContentMgmt/download/toUSB": {"POST": "Copy recordings to a USB drive in the device."},
     "/ISAPI/ContentMgmt/fileUpload": {"PUT": "Change how a dock station uploads its files."},
     "/ISAPI/ContentMgmt/FlashStorage/remove/channels/<ID>": {
@@ -185,9 +184,6 @@ WRITES: Final[dict[str, dict[str, str]]] = {
         "DELETE": "Remove an alarm output of a recorder's camera.",
         "PUT": "Change an alarm output of a recorder's camera.",
     },
-    "/ISAPI/ContentMgmt/IOProxy/outputs/<ID>/trigger": {
-        "PUT": "Switch an alarm output of a recorder's camera."
-    },
     "/ISAPI/ContentMgmt/logConfig": {"PUT": "Change how long the log is kept."},
     "/ISAPI/ContentMgmt/logSearch/dataPackage": {"POST": "Export the device's log."},
     "/ISAPI/ContentMgmt/police": {
@@ -203,10 +199,6 @@ WRITES: Final[dict[str, dict[str, str]]] = {
         "PUT": "Change all of the PTZ channels of a recorder at once."
     },
     "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>": {"PUT": "Change a PTZ channel of a recorder."},
-    "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/autoPan": {"PUT": "Pan a recorder's camera by itself."},
-    "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/momentary": {
-        "PUT": "Move a recorder's camera for a moment."
-    },
     "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/patrols": {
         "DELETE": "Remove all of the patrols of a recorder's camera.",
         "POST": "Add to the patrols of a recorder's camera.",
@@ -216,20 +208,9 @@ WRITES: Final[dict[str, dict[str, str]]] = {
         "DELETE": "Remove a patrol of a recorder's camera.",
         "PUT": "Change a patrol of a recorder's camera.",
     },
-    "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/patrols/<ID>/pause": {
-        "PUT": "Pause a patrol of a recorder's camera."
-    },
-    "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/patrols/<ID>/stop": {
-        "PUT": "Stop a patrol of a recorder's camera."
-    },
     "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/presets": {
         "DELETE": "Remove all of the presets of a recorder's camera.",
         "POST": "Add to the presets of a recorder's camera.",
-        "PUT": "Change all of the presets of a recorder's camera at once.",
-    },
-    "/ISAPI/ContentMgmt/PTZCtrlProxy/channels/<ID>/presets/<ID>": {
-        "DELETE": "Remove a preset of a recorder's camera.",
-        "PUT": "Change a preset of a recorder's camera.",
     },
     "/ISAPI/ContentMgmt/record/control/centralStorageBackup": {
         "PUT": "Change the backup to a central storage."

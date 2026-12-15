@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,7 +15,7 @@ from aiohikvision import Device, HikvisionError, NotImplementedYet
 from aiohikvision._uncovered_table import FLAGS, RISKY, WRITES
 from aiohikvision.errors import HELP_URL, ISSUE_URL
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
-from aiohikvision.uncovered import UNCOVERED, find, offered
+from aiohikvision.uncovered import NAMED, UNCOVERED, find, offered
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -85,7 +87,7 @@ async def test_asking_for_one_raises_and_sends_nothing(
 ) -> None:
     """The error says what is missing and how to get it; the log says it once; no request leaves."""
     door, fake = device
-    monkeypatch.setattr("aiohikvision.device._WARNED", set())
+    monkeypatch.setattr("aiohikvision.uncovered._SAID", set())
     sent = list(fake.requests)
     caplog.set_level(logging.WARNING, logger="aiohikvision")
     for _ in range(2):
@@ -137,3 +139,43 @@ async def test_the_report_lists_what_the_device_offers(device: tuple[Device, Fak
         "path": report.not_covered[0].path,
         "does": report.not_covered[0].does,
     }
+
+
+async def test_the_likeliest_have_a_method_that_raises(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each stands for a write of the table, says so in its docstring, and asks the device nothing."""
+    monkeypatch.setattr("aiohikvision.uncovered._SAID", set())
+    caplog.set_level(logging.WARNING, logger="aiohikvision")
+    services = {
+        name: kind
+        for module in list(sys.modules.values())
+        if module.__name__.startswith("aiohikvision.services")
+        for name, kind in vars(module).items()
+        if inspect.isclass(kind)
+    }
+    assert NAMED
+    for named, (method, path) in NAMED.items():
+        owner, _, name = named.partition(".")
+        stub = getattr(services[owner], name)
+        assert stub.__doc__.startswith("Not implemented yet: "), named
+        needed = [
+            each
+            for each in inspect.signature(stub).parameters.values()
+            if each.default is each.empty and each.kind is not each.VAR_POSITIONAL
+        ]
+        positional = [None for each in needed if each.kind is not each.KEYWORD_ONLY]  # the service too
+        keywords = {each.name: None for each in needed if each.kind is each.KEYWORD_ONLY}
+        for _ in range(2):
+            with pytest.raises(NotImplementedYet) as raised:
+                await stub(*positional, **keywords)
+        assert (raised.value.method, raised.value.path) == (method, path), named
+    assert len(caplog.records) == len(NAMED)
+
+
+def test_the_documents_list_those_methods() -> None:
+    """``docs/coverage.md`` names each, and how many they are."""
+    text = (Path(__file__).parents[2] / "docs" / "coverage.md").read_text(encoding="utf-8")
+    assert f"The {len(NAMED)} most likely" in text
+    for named in NAMED:
+        assert f"`{named.partition('.')[2]}()`" in text, named

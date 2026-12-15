@@ -61,7 +61,9 @@ from aiohikvision.parsers.alarm_panel_config import (
     partition_timers,
     zone_config,
 )
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -209,6 +211,7 @@ class AlarmPanelConfig:
 
     # -------------------------------------------------------------- changes
 
+    @untried
     async def change_zone(
         self,
         zone: ZoneConfig | int,
@@ -228,6 +231,7 @@ class AlarmPanelConfig:
         changes = {"name": name, "enabled": enabled, "delay": delay, "chime": chime}
         return zone_config(number, await self._change(RESOURCES[PanelPart.ZONE], number, changes))
 
+    @untried
     async def change_partition(
         self, partition: PartitionConfig | int, *, name: str | None = None, enabled: bool | None = None
     ) -> PartitionConfig:
@@ -240,6 +244,7 @@ class AlarmPanelConfig:
         changes = {"name": name, "enabled": enabled}
         return partition_config(number, await self._change(RESOURCES[PanelPart.PARTITION], number, changes))
 
+    @untried
     async def change_timers(
         self,
         partition: PartitionConfig | int,
@@ -268,6 +273,7 @@ class AlarmPanelConfig:
         }
         return partition_timers(number, await self._change(RESOURCES[PanelPart.TIMERS], number, changes))
 
+    @untried
     async def change_device(
         self,
         device: PanelDevice,
@@ -309,6 +315,7 @@ class AlarmPanelConfig:
         entry = await self._change(RESOURCES[device.kind], device.id, changes)
         return panel_device(device.kind, device.id, entry)
 
+    @untried
     async def change_options(
         self,
         *,
@@ -324,9 +331,22 @@ class AlarmPanelConfig:
         }
         await self._change(RESOURCES[PanelPart.OPTIONS], None, changes)
 
+    @untried
     async def keep_arming_light(self, *, on: bool) -> None:
         """Keep the panel's arming LED lit while it is armed, or not."""
         await self._change(RESOURCES[PanelPart.ARMING_OPTIONS], None, {"light_stays_on": on})
+
+    @not_yet("POST", "/ISAPI/SecurityCP/Configuration/users")
+    async def add_user(self, name: str, password: str) -> None:
+        """Not implemented yet: add a user of the panel."""
+
+    @not_yet("PUT", "/ISAPI/SecurityCP/Configuration/users/<ID>")
+    async def change_user(self, user: int, *, name: str | None = None, password: str | None = None) -> None:
+        """Not implemented yet: change a user of the panel (:meth:`users`)."""
+
+    @not_yet("DELETE", "/ISAPI/SecurityCP/Configuration/users/<ID>")
+    async def remove_user(self, user: int) -> None:
+        """Not implemented yet: remove a user of the panel."""
 
     # -------------------------------------------------------------- requests
 

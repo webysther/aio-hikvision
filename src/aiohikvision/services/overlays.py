@@ -13,6 +13,7 @@ from aiohikvision.parsers.overlays import (
     parse_overlays,
     position_edits,
 )
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import patch_and_verify
 
 if TYPE_CHECKING:
@@ -43,6 +44,7 @@ class Overlays:
         document = await self.link.read_xml(path, optional=True)
         return tuple(document.options(f"{DATE}/dateStyle")) if document is not None else ()
 
+    @untried
     async def change_date(
         self,
         channel: int = 1,
@@ -66,6 +68,7 @@ class Overlays:
             edits[f"{DATE}/displayWeek"] = "true" if weekday else "false"
         await self._write(channel, edits)
 
+    @untried
     async def change_name(
         self, channel: int = 1, *, name: str | None = None, position: tuple[int, int] | None = None
     ) -> None:

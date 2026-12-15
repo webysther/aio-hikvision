@@ -26,6 +26,7 @@ from aiohikvision.parsers.storage import (
     smart_test_document,
 )
 from aiohikvision.parsers.system import STORAGE, parse_disks
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import patch_and_verify
 
 if TYPE_CHECKING:
@@ -78,6 +79,7 @@ class Storage:
         """
         return parse_smart(await self.link.read_xml(_disk_path(SMART_STATUS, disk, ssd=ssd), optional=True))
 
+    @untried
     async def start_smart_test(
         self, disk: int, test: SmartTest = SmartTest.SHORT, *, ssd: bool = False
     ) -> None:
@@ -89,6 +91,7 @@ class Storage:
         document = await self.link.read_xml(SMART_CONFIG, optional=True)
         return document.flag(KEEP_FAILING) if document is not None else None
 
+    @untried
     async def keep_failing_disks(self, *, on: bool) -> None:
         """Keep using a disk that failed its SMART test, or stop using it, and read it back."""
         await patch_and_verify(self.link, SMART_CONFIG, {KEEP_FAILING: _flag(on=on)})
@@ -111,6 +114,7 @@ class Storage:
         """Return how the device writes on its disks; None when it does not say."""
         return parse_policy(await self.link.read_xml(POLICY, optional=True))
 
+    @untried
     async def let_disks_sleep(self, *, on: bool) -> None:
         """Spin the disks not in use down, or keep them spinning, and read it back."""
         await patch_and_verify(self.link, POLICY, {SLEEP: _flag(on=on)})

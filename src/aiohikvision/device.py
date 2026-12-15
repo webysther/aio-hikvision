@@ -50,12 +50,9 @@ from aiohikvision.services.storage import Storage
 from aiohikvision.services.streaming import Streaming
 from aiohikvision.services.system import System
 from aiohikvision.services.thermal import Thermal
-from aiohikvision.uncovered import find
+from aiohikvision.uncovered import refuse
 
 _LOGGER = scrubbed_logger(__name__)
-
-_WARNED: set[tuple[str, str]] = set()
-"""The writes the log already said are not implemented yet: once each, whatever asks again."""
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -201,15 +198,7 @@ class Device:
         is sent to the device. The message says how to get it. Raises ``ValueError`` for any other
         request: a service of this device implements it, or it is not documented.
         """
-        write = find(method, path)
-        if write is None:
-            msg = f"{method} {path} is not one of the writes left to implement"
-            raise ValueError(msg)
-        error = write.error()
-        if (write.method, write.path) not in _WARNED:
-            _WARNED.add((write.method, write.path))
-            _LOGGER.warning("%s", error)
-        raise error
+        refuse(method, path)
 
     async def check(self) -> None:
         """Ask the device who it is: raises the fault of a device that is down or refuses us."""

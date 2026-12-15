@@ -59,6 +59,7 @@ from aiohikvision.parsers.faces import (
 )
 from aiohikvision.parsers.ids import token_id
 from aiohikvision.services._switch import switch
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify
 
 if TYPE_CHECKING:
@@ -147,6 +148,7 @@ class Faces:
         """Return the libraries of the device."""
         return parse_libraries(await self.link.read_xml(LIBRARIES, optional=True))
 
+    @untried
     async def create_library(
         self, name: str, *, threshold: int | None = None, note: str | None = None
     ) -> FaceLibrary:
@@ -162,6 +164,7 @@ class Faces:
             raise DeviceRejected(msg, reply.status, reason)
         return FaceLibrary(library, name=name, threshold=threshold, note=note)
 
+    @untried
     async def change_library(
         self, library: str | FaceLibrary, *, name: str | None = None, threshold: int | None = None
     ) -> None:
@@ -178,6 +181,7 @@ class Faces:
             raise ValueError(msg)
         await patch_and_verify(self.link, LIBRARY.format(library=_library_id(library)), edits)
 
+    @untried
     async def remove_library(self, library: str | FaceLibrary) -> None:
         """Remove one library and every face in it: nothing brings them back.
 
@@ -223,6 +227,7 @@ class Faces:
         path = FACE.format(library=_library_id(library), face=_face_id(face))
         return parse_person(await self.link.read_xml(path, optional=True))
 
+    @untried
     async def add_face(self, library: str | FaceLibrary, picture: bytes, person: FacePerson) -> str | None:
         """Add a person and their picture to a library; return the id of the face, when the device says it.
 
@@ -251,6 +256,7 @@ class Faces:
             path, part, document = other
             return await self._upload(path, part, document, picture)
 
+    @untried
     async def change_face(
         self, library: str | FaceLibrary, face: str | LibraryFace, person: FacePerson
     ) -> None:
@@ -277,6 +283,7 @@ class Faces:
                 msg = f"{element} did not stick"
                 raise VerifyMismatch(msg, 200, "verify", element=element)
 
+    @untried
     async def remove_face(self, library: str | FaceLibrary, face: str | LibraryFace) -> None:
         """Remove one face, its picture and who it belongs to: nothing brings it back."""
         await self.link.call("DELETE", FACE.format(library=_library_id(library), face=_face_id(face)))
@@ -315,6 +322,7 @@ class Faces:
         """Return the comparisons of a channel: whether it compares, and with which libraries."""
         return parse_comparisons(await self.link.read_xml(COMPARISONS.format(channel=channel), optional=True))
 
+    @untried
     async def set_comparison(
         self,
         channel: int,
@@ -361,6 +369,7 @@ class Faces:
         """Return whether a channel takes pictures of the faces it sees; None when it cannot."""
         return parse_captures(await self.link.read_xml(CAPTURE_RULE.format(channel=channel), optional=True))
 
+    @untried
     async def set_captures(self, channel: int, *, on: bool) -> None:
         """Have a channel take pictures of the faces it sees, or stop; its area stays as it is."""
         await switch(self.link, CAPTURE_RULE.format(channel=channel), on=on)

@@ -38,7 +38,15 @@ if TYPE_CHECKING:
 def _s(key: str, kind: SettingKind, field: str, *, shown: bool = False, seconds: bool = False) -> SettingSpec:
     """Return the :class:`SettingSpec` of one member of ``CardReaderCfg``."""
     return SettingSpec(
-        key, kind, READER_ROOT, "", (field,), enabled_default=shown, seconds=seconds, source="reader"
+        key,
+        kind,
+        READER_ROOT,
+        "",
+        (field,),
+        enabled_default=shown,
+        seconds=seconds,
+        source="reader",
+        tried=False,
     )
 
 

@@ -18,6 +18,7 @@ from aiohikvision.parsers.io import (
     port_path,
 )
 from aiohikvision.services._switch import switch
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -70,3 +71,9 @@ class IO:
     async def arm(self, port: Port, *, on: bool) -> None:
         """Arm an alarm input (its alarms raise events) or disarm it."""
         await switch(self.link, f"{SYSTEM_IO}/inputs/{port.id}", on=on)
+
+    @not_yet("PUT", "/ISAPI/System/IO/outputs/<ID>")
+    async def change_output(
+        self, port: Port, *, name: str | None = None, resting_high: bool | None = None
+    ) -> None:
+        """Not implemented yet: change the name of a relay output, or the state it rests in."""

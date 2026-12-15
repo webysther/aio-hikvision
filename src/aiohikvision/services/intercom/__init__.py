@@ -33,6 +33,7 @@ from aiohikvision.errors import HikvisionError
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
+from aiohikvision.services._untried import untried
 from aiohikvision.services.intercom import caller, door_mode, inputs, outputs, overview, pins, ringback, voip
 from aiohikvision.services.intercom import capabilities as intercom
 from aiohikvision.services.intercom import talk as two_way
@@ -48,6 +49,7 @@ from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError,
 from aiohikvision.services.settings import Setting, Settings
 from aiohikvision.services.settings import buttons as call_buttons
 from aiohikvision.services.settings import doors as door_params
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -412,9 +414,22 @@ class Intercom:
         """
         await ringback.set_tone(self.link, name, wav)
 
+    @untried
     async def remove_ringback(self) -> None:
         """Delete its ringback tone, leaving it with none, and read it back (a write)."""
         await ringback.remove_tone(self.link)
+
+    @not_yet("PUT", "/ISAPI/VideoIntercom/SubModules/<ID>/CallCfg")
+    async def name_call_buttons(self, sub_module: int, *names: str) -> None:
+        """Not implemented yet: change the nametags of the call buttons of a sub module."""
+
+    @not_yet("PUT", "/ISAPI/VideoIntercom/deviceId")
+    async def set_station_number(self, *, building: int, unit: int, floor: int, number: int) -> None:
+        """Not implemented yet: change the station's place in the numbering of a building's intercom."""
+
+    @not_yet("PUT", "/ISAPI/VideoIntercom/relatedDeviceAddress")
+    async def link_stations(self, *, main: str | None = None, center: str | None = None) -> None:
+        """Not implemented yet: change the addresses of the stations this one is linked to."""
 
     async def call_status(self) -> CallStatus | None:
         """Return whether the door station is idle, ringing or in a call; None if it does not say.

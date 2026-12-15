@@ -28,7 +28,9 @@ from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.parsers import plans as parse
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -108,6 +110,7 @@ class PlanSet:
         """Read a week plan."""
         return await _read(self.link, parse.week_plan(self.family), number)
 
+    @untried
     async def set_week_plan(
         self, number: int, periods: Iterable[Period], *, enabled: bool = True
     ) -> WeekPlan:
@@ -120,6 +123,7 @@ class PlanSet:
         """Read a holiday plan."""
         return await _read(self.link, parse.holiday_plan(self.family), number)
 
+    @untried
     async def set_holiday_plan(
         self, number: int, begin: date, end: date, periods: Iterable[Period], *, enabled: bool = True
     ) -> HolidayPlan:
@@ -137,6 +141,7 @@ class PlanSet:
         """Read a holiday group."""
         return await _read(self.link, parse.holiday_group(self.family), number)
 
+    @untried
     async def set_holiday_group(
         self,
         number: int,
@@ -153,6 +158,7 @@ class PlanSet:
         """Read a template."""
         return await _read(self.link, parse.template(self.family), number)
 
+    @untried
     async def set_template(
         self,
         number: int,
@@ -187,6 +193,7 @@ class FollowedPlanSet(PlanSet):
         following = await _read(self.link, self._following, number)
         return following.template if following is not None else None
 
+    @untried
     async def follow(self, number: int, template: int) -> None:
         """Have a door or reader follow a template; :data:`NO_TEMPLATE` brings it back to normal."""
         await _change(self.link, self._following, number, template=template)
@@ -209,6 +216,7 @@ class Plans:
         """Read whether a person must leave before they enter again."""
         return await _read(self.link, parse.ANTI_PASSBACK)
 
+    @untried
     async def set_anti_passback(
         self, *, enabled: bool | None = None, first_reader: int | None = None
     ) -> AntiPassback:
@@ -219,6 +227,7 @@ class Plans:
         """Read which card readers take a person who passed this one."""
         return await _read(self.link, parse.READER_ANTI_PASSBACK, reader)
 
+    @untried
     async def set_reader_anti_passback(
         self, reader: int, *, enabled: bool | None = None, next_readers: Sequence[int] | None = None
     ) -> ReaderAntiPassback:
@@ -231,6 +240,7 @@ class Plans:
         """Read the doors of which only one opens at a time."""
         return await _read(self.link, parse.INTERLOCK)
 
+    @untried
     async def set_interlock(
         self, *, enabled: bool | None = None, groups: Sequence[Sequence[int]] | None = None
     ) -> Interlock:
@@ -244,6 +254,7 @@ class Plans:
         """Read whether a door needs the cards of several people, and whose."""
         return await _read(self.link, parse.MULTI_CARD, door)
 
+    @untried
     async def set_multi_card(
         self, door: int, *, enabled: bool | None = None, interval: int | None = None
     ) -> MultiCard:
@@ -254,11 +265,28 @@ class Plans:
         """Read a group of people of the multi-card rules."""
         return await _read(self.link, parse.PERSON_GROUP, number)
 
+    @untried
     async def set_person_group(
         self, number: int, *, name: str | None = None, enabled: bool | None = None
     ) -> PersonGroup:
         """Change the name of a group of people, and whether it is in use."""
         return await _change(self.link, parse.PERSON_GROUP, number, name=name, enabled=enabled)
+
+    @not_yet("PUT", "/ISAPI/AccessControl/EventCardLinkageCfg/<ID>")
+    async def link_event(self, number: int, event: str, action: str) -> None:
+        """Not implemented yet: have an event or a card do something: open a door, sound the buzzer."""
+
+    @not_yet("PUT", "/ISAPI/AccessControl/remoteControlPWCfg/door/<ID>")
+    async def set_remote_password(self, password: str, door: int = 1) -> None:
+        """Not implemented yet: change the password asked for to open a door remotely."""
+
+    @not_yet("PUT", "/ISAPI/AccessControl/Configuration/attendanceMode")
+    async def set_attendance_mode(self, mode: str) -> None:
+        """Not implemented yet: change how attendance is taken: by hand, by the clock."""
+
+    @not_yet("PUT", "/ISAPI/AccessControl/ClearAntiSneak")
+    async def forget_passages(self) -> None:
+        """Not implemented yet: forget who went in and out, so that anti-passback lets everyone pass again."""
 
 
 __all__ = ["NO_TEMPLATE", "FollowedPlanSet", "PlanSet", "Plans"]

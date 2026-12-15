@@ -29,8 +29,16 @@ SENSITIVITY_FIELD: Final = "AutoTrack/sensitivity"
 TRACKING_CAPS: Final = "AutoTrackCap"
 
 SETTINGS: Final[tuple[SettingSpec, ...]] = (
-    SettingSpec("eptz_mode", SettingKind.SELECT, "", "", (MODE_FIELD,), source="eptz"),
-    SettingSpec("eptz_tracking_sensitivity", SettingKind.NUMBER, "", "", (SENSITIVITY_FIELD,), source="eptz"),
+    SettingSpec("eptz_mode", SettingKind.SELECT, "", "", (MODE_FIELD,), source="eptz", tried=False),
+    SettingSpec(
+        "eptz_tracking_sensitivity",
+        SettingKind.NUMBER,
+        "",
+        "",
+        (SENSITIVITY_FIELD,),
+        source="eptz",
+        tried=False,
+    ),
 )
 
 

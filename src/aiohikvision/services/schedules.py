@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.schedules import ADDRESSES, parse_schedules, with_week
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
@@ -39,6 +40,7 @@ class Schedules:
         found = await self._find(detection, channel)
         return found[1] if found is not None else None
 
+    @untried
     async def write(self, detection: Detection | Analytic, week: WeekSchedule, channel: int = 1) -> None:
         """Arm a detection of a channel in the blocks of a week only, and read it back.
 

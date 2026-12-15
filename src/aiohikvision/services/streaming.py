@@ -20,6 +20,7 @@ from aiohikvision.parsers.streaming import (
     parse_video_encryption,
 )
 from aiohikvision.services.health import read_session_count
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink, Reply
@@ -174,6 +175,10 @@ class Streaming:
         if encrypted is None:
             encrypted = parse_video_encryption(await self.link.read_xml(VIDEO_ENCRYPTION, optional=True))
         return encrypted
+
+    @not_yet("PUT", "/ISAPI/Streaming/encryption")
+    async def set_encryption(self, *, on: bool) -> None:
+        """Not implemented yet: encrypt the streams: who lacks the key sees nothing any more."""
 
     async def sessions(self) -> int | None:
         """Return how many clients stream from the device now; None when it does not say.

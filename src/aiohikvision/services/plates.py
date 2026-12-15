@@ -41,7 +41,9 @@ from aiohikvision.parsers.plates import (
     terminal_gate_document,
 )
 from aiohikvision.services._switch import switch
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import patch_and_verify, patch_json_and_verify
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -95,6 +97,14 @@ class Plates:
                 return reply.body
         return None
 
+    @not_yet("PUT", "/ISAPI/Traffic/channels/<ID>/licensePlateAuditData")
+    async def import_lists(self, file: bytes, channel: int = 1) -> None:
+        """Not implemented yet: replace the lists of a channel by a file like that of :meth:`lists_file`."""
+
+    @not_yet("PUT", "/ISAPI/ITC/Entrance/VCL")
+    async def import_entrance_lists(self, file: bytes) -> None:
+        """Not implemented yet: replace the lists of the entrance a camera watches."""
+
     # --------------------------------------------------------------- seen
 
     async def pictures(
@@ -144,10 +154,12 @@ class Plates:
             return None
         return parse_recognition(document, await self.link.read_xml(f"{path}/capabilities", optional=True))
 
+    @untried
     async def switch_recognition(self, *, on: bool, channel: int = 1) -> None:
         """Have a channel read plates, or stop."""
         await switch(self.link, _of(RECOGNITION, channel), on=on)
 
+    @untried
     async def set_region(self, region: PlateRegion, channel: int = 1) -> None:
         """Set the part of the world whose plates a channel reads (see ``PlateRecognition.regions``)."""
         if region is PlateRegion.OTHER:
@@ -156,6 +168,7 @@ class Plates:
         path = _of(RECOGNITION, channel)
         await patch_and_verify(self.link, path, {"nation": REGION_NAMES[region]})
 
+    @untried
     async def set_country(self, country: int, channel: int = 1) -> None:
         """Set the country whose plates a channel reads, by its number on the camera.
 
@@ -173,6 +186,7 @@ class Plates:
         """Return whether a plate read again raises no new event; None without that setting."""
         return parse_repeats(await self.link.read_json(_of(REPEATS, channel), optional=True))
 
+    @untried
     async def ignore_repeats(self, *, on: bool, channel: int = 1) -> None:
         """Have a plate read again raise no new event, or every reading raise one."""
         path = _of(REPEATS, channel)
@@ -194,6 +208,7 @@ class Plates:
         """Return what the camera does with its gates on its own: whose plates open them."""
         return parse_gate_rules(await self.link.read_xml(ENTRANCE_RULES, optional=True))
 
+    @untried
     async def command_gate(self, command: GateCommand, gate: int = 1) -> None:
         """Move a barrier gate: a physical act, on a real barrier, with no way back.
 
@@ -218,6 +233,18 @@ class Plates:
                 await self.link.write_xml(path, document)
                 return
         await self.link.write_xml(last_path, last_document)
+
+    @not_yet("PUT", "/ISAPI/ITC/Entrance/lampCtrl")
+    async def switch_entrance_light(self, *, on: bool) -> None:
+        """Not implemented yet: switch the light of an entrance."""
+
+    @not_yet("PUT", "/ISAPI/Parking/channels/<ID>/LEDConfigurations")
+    async def show_text(self, text: str, gate: int = 1) -> None:
+        """Not implemented yet: write on the LED screen of an entrance."""
+
+    @not_yet("PUT", "/ISAPI/Parking/channels/<ID>/TMEVoiceConfiguration")
+    async def set_announcement(self, text: str, gate: int = 1) -> None:
+        """Not implemented yet: change what an entrance says aloud."""
 
     # ------------------------------------------------------------ requests
 

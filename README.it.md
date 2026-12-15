@@ -295,12 +295,15 @@ fallisce, e nulla per quelle che funzionano.
 
 ## Aiutaci a supportare il tuo dispositivo
 
-Hikvision produce molti più dispositivi di quelli che abbiamo. Ciò che aiohikvision non ha potuto
-provare su uno vero non finge di farlo: solleva `NotImplementedYet`, che dice cosa manca. Puoi
-cambiare le cose, partendo dal più facile:
+Hikvision produce molti più dispositivi di quelli che abbiamo. Parte di ciò che aiohikvision scrive
+segue la documentazione di Hikvision e non è mai stata provata su un dispositivo vero: il log lo dice
+la prima volta che la usi. Il resto non è ancora scritto e solleva `NotImplementedYet`, che dice cosa
+manca. Puoi cambiare le cose, partendo dal più facile:
 
 - **Invia il rapporto del tuo dispositivo** (sopra). Le righe contrassegnate con `+` sono ciò che il
   tuo dispositivo offre e aiohikvision non sa ancora fare: di' quali ti servono.
+- **Dicci se ha funzionato** quando il log avvisa che qualcosa non è mai stato provato: basta un
+  minuto, e l'avviso sparisce per tutti.
 - **Prova una beta.** Noi la scriviamo, tu ci dici se ha funzionato.
 - **Presta o dona un dispositivo**, anche vecchio o con una parte rotta. Scrivilo nella issue,
   senza il tuo indirizzo: ci accordiamo in privato su come spedirlo.

@@ -20,6 +20,7 @@ from aiohikvision.parsers.recorder_cameras import (
     parse_found_cameras,
 )
 from aiohikvision.parsers.system import PROXY_STATUS
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -67,3 +68,26 @@ class RecorderCameras:
         except XmlError as err:
             msg = f"{NETWORK_SEARCH}: {err}"
             raise NotIsapi(msg) from err
+
+    @not_yet("POST", "/ISAPI/ContentMgmt/InputProxy/channels")
+    async def add(self, camera: FoundCamera, user_name: str, password: str) -> None:
+        """Not implemented yet: add a camera to the recorder, one of :meth:`find`."""
+
+    @not_yet("PUT", "/ISAPI/ContentMgmt/InputProxy/channels/<ID>")
+    async def change(
+        self,
+        camera: int,
+        *,
+        address: str | None = None,
+        user_name: str | None = None,
+        password: str | None = None,
+    ) -> None:
+        """Not implemented yet: change where the recorder reaches a camera, or the account it uses."""
+
+    @not_yet("DELETE", "/ISAPI/ContentMgmt/InputProxy/channels/<ID>")
+    async def remove(self, camera: int) -> None:
+        """Not implemented yet: remove a camera from the recorder."""
+
+    @not_yet("PUT", "/ISAPI/System/Network/POE")
+    async def power_port(self, port: int, *, on: bool) -> None:
+        """Not implemented yet: power a PoE port of the recorder, or cut it: what it feeds goes off."""

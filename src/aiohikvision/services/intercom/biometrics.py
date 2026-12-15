@@ -72,6 +72,7 @@ from aiohikvision.parsers.biometrics import (
     removal_document,
 )
 from aiohikvision.parsers.ids import seg
+from aiohikvision.services._untried import untried
 from aiohikvision.services.intercom.people import MAX_ID_LENGTH, MAX_NAME_LENGTH
 from aiohikvision.services.intercom.screen import JPEG_MAGIC, PictureRefused
 from aiohikvision.services.write import VerifyMismatch
@@ -181,6 +182,7 @@ class Biometrics:
             return None
         return parse_fingerprint(document, files, finger)
 
+    @untried
     async def set_fingerprint(
         self,
         employee_no: str,
@@ -216,6 +218,7 @@ class Biometrics:
             msg = "the fingerprint did not stick"
             raise VerifyMismatch(msg, 200, "verify", element="fingerPrintID")
 
+    @untried
     async def remove_fingerprint(
         self, employee_no: str, finger: int, *, readers: Sequence[int] = (1,)
     ) -> None:
@@ -287,6 +290,7 @@ class Biometrics:
         """Return how many faces the device keeps; None when it keeps none at all."""
         return parse_face_count(await self.link.read_json(FACE_COUNT_PATH, optional=True))
 
+    @untried
     async def set_face(self, employee_no: str, jpeg: bytes, *, name: str | None = None) -> None:
         """Give a person a face, or replace the picture of theirs, and check it (a write).
 
@@ -318,6 +322,7 @@ class Biometrics:
             msg = "the face did not stick"
             raise VerifyMismatch(msg, 200, "verify", element="FPID")
 
+    @untried
     async def remove_face(self, employee_no: str) -> None:
         """Remove the face of one person, and check it (a write)."""
         _check_employee(employee_no)
@@ -342,6 +347,7 @@ class Biometrics:
             raise
         return parse_captured_card(_document(reply, CAPTURE_CARD_PATH)[0])
 
+    @untried
     async def capture_fingerprint(
         self, finger: int, *, wait: float = CAPTURE_WAIT
     ) -> CapturedFingerprint | None:
@@ -360,6 +366,7 @@ class Biometrics:
             raise
         return parse_captured_fingerprint(document, finger)
 
+    @untried
     async def start_face_capture(self, *, infrared: bool = False) -> FaceCapture:
         """Have the terminal capture a face, and return how far it is at once.
 

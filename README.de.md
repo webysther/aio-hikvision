@@ -294,12 +294,15 @@ und nichts für die Anfragen, die funktionieren.
 
 ## Hilf uns, dein Gerät zu unterstützen
 
-Hikvision baut viel mehr Geräte, als wir haben. Was aiohikvision nicht an einem echten Gerät
-ausprobieren konnte, gibt es nicht vor zu können: Es löst `NotImplementedYet` aus, das sagt, was
+Hikvision baut viel mehr Geräte, als wir haben. Manches, was aiohikvision schreibt, folgt der
+Dokumentation von Hikvision und wurde nie an einem echten Gerät ausprobiert: Das Log sagt es beim
+ersten Gebrauch. Der Rest ist noch nicht geschrieben und löst `NotImplementedYet` aus, das sagt, was
 fehlt. Das kannst du ändern, angefangen beim Einfachsten:
 
 - **Schick den Bericht deines Geräts** (siehe oben). Die mit `+` markierten Zeilen sind das, was
   dein Gerät bietet und aiohikvision noch nicht kann: Sag, welche du brauchst.
+- **Sag uns, ob es funktioniert hat**, wenn das Log meldet, dass etwas nie ausprobiert wurde: Es
+  dauert eine Minute, und der Hinweis verschwindet für alle.
 - **Teste eine Beta.** Wir schreiben sie, du sagst uns, ob sie funktioniert hat.
 - **Verleihe oder spende ein Gerät**, auch ein altes oder eines mit einem defekten Teil. Schreib es
   in das Issue, ohne deine Adresse: Wie es verschickt wird, klären wir privat.

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
+from aiohikvision.services._untried import say_untried
 from aiohikvision.services.settings import (
     access,
     audio,
@@ -143,7 +144,10 @@ async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: s
     keep raises ``VerifyMismatch``. Returns the keys of the other settings of the channel the
     write changed with it (an image feature switched off to make room); empty for most.
     """
-    return await _ALL_SOURCES[BY_KEY[key].source].write(link, channel_id, key, field, value) or ()
+    spec = BY_KEY[key]
+    if not spec.tried:
+        say_untried(f"The setting {key}")
+    return await _ALL_SOURCES[spec.source].write(link, channel_id, key, field, value) or ()
 
 
 @dataclass(frozen=True, slots=True)

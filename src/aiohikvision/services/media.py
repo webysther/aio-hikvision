@@ -37,6 +37,7 @@ from aiohikvision.services._switch import switch
 from aiohikvision.services.ptz import STEP_SECONDS, Ptz, parse_ptz_capabilities
 from aiohikvision.services.settings.image import change
 from aiohikvision.services.write import patch_and_verify
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
@@ -418,6 +419,14 @@ class Image:
         """
         roots = (IMAGE.format(channel=channel), RELAYED_IMAGE.format(channel=channel))
         return await change(self.link, roots, str(setting), str(value))
+
+    @not_yet("PUT", "/ISAPI/Image/channels/<ID>/restore")
+    async def restore(self, channel: int = 1) -> None:
+        """Not implemented yet: give a channel's picture its factory settings."""
+
+    @not_yet("PUT", "/ISAPI/System/Video/inputs/channels/<ID>")
+    async def rename(self, name: str, channel: int = 1) -> None:
+        """Not implemented yet: change the name of a channel."""
 
     async def privacy_mask(self, channel: int = 1) -> bool | None:
         """Return whether the privacy mask hides parts of the picture; None without one."""

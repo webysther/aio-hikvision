@@ -47,8 +47,10 @@ from aiohikvision.parsers.readers import (
     parse_wiegand,
     wiegand_mode,
 )
+from aiohikvision.services._untried import untried
 from aiohikvision.services.settings.readers import change_json
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify
+from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -91,6 +93,7 @@ class Readers:
             await self.link.read_json(READER_PATH.format(reader=reader), optional=True), reader
         )
 
+    @untried
     async def set_buzzer(self, reader: int = 1, *, on: bool) -> None:
         """Make the buzzer of a reader sound, or stop it (a write that changes no setting)."""
         _check_number("reader", reader, 1, ALL_BUZZERS - 1)
@@ -105,6 +108,7 @@ class Readers:
         """Return whether the readers take NFC: phones, and the cards they imitate."""
         return parse_nfc(await self.link.read_json(NFC_PATH, optional=True))
 
+    @untried
     async def set_nfc(self, *, on: bool) -> None:
         """Have the readers take NFC, or not."""
         await change_json(self.link, NFC_PATH, NFC_ROOT, {"enable": on})
@@ -113,6 +117,7 @@ class Readers:
         """Return each kind of RF card the device can take, and whether it does."""
         return parse_cards(await self.link.read_json(CARDS_PATH, optional=True))
 
+    @untried
     async def set_card(self, kind: CardKind, *, on: bool) -> None:
         """Have the readers take a kind of RF card, or not; the other kinds stay as they are.
 
@@ -140,6 +145,7 @@ class Readers:
         """Return whether a terminal reads QR codes."""
         return parse_qr_codes(await self.link.read_xml(TERMINAL_PATH, optional=True))
 
+    @untried
     async def set_qr_codes(self, *, on: bool) -> None:
         """Have a terminal read QR codes, or not."""
         await patch_and_verify(self.link, TERMINAL_PATH, {"twoDimensionCode": "enable" if on else "disable"})
@@ -158,6 +164,7 @@ class Readers:
         """Return whether a terminal looks for a mask, and what it does without one."""
         return parse_mask_detection(await self.link.read_json(MASK_PATH, optional=True))
 
+    @untried
     async def set_mask_detection(
         self, *, enabled: bool | None = None, without_mask: NoMask | None = None
     ) -> None:
@@ -176,6 +183,10 @@ class Readers:
         _check_asked(edits)
         await change_json(self.link, MASK_PATH, MASK_ROOT, edits)
 
+    @not_yet("PUT", "/ISAPI/AccessControl/Verification/ttsText")
+    async def set_spoken_result(self, *, accepted: str | None = None, refused: str | None = None) -> None:
+        """Not implemented yet: change what a terminal says to who is let in or refused."""
+
     # -------------------------------------------------------------- wiring
 
     async def wiegand(self, interface: int = 1) -> Wiegand | None:
@@ -183,6 +194,7 @@ class Readers:
         path = WIEGAND_PATH.format(number=interface)
         return parse_wiegand(await self.link.read_xml(path, optional=True), interface)
 
+    @untried
     async def set_wiegand(
         self,
         interface: int = 1,
