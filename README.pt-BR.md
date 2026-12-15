@@ -6,6 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
+[![testes: 3300+](https://img.shields.io/badge/testes-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#qualidade)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -44,6 +45,18 @@ que ainda falta (em inglês).
 
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
 que você usa em termos de aiohikvision, com o código antes e depois.
+
+## Qualidade
+
+Mais de 3.300 testes seguram a biblioteca no lugar, e nada é lançado enquanto um destes falhar:
+
+- **100% de cobertura, de linhas e de ramificações.** É o mínimo, não uma meta: com 99,99% o CI falha.
+- **mypy strict**, na biblioteca e nos testes dela.
+- **Todas as regras do ruff** (`select = ["ALL"]`); as exceções estão listadas no [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), a maioria para código que veio de outro projeto.
+- **Avisos são erros**: algo obsoleto em uma dependência derruba os testes antes de chegar a você.
+- **Python 3.13 e 3.14**, e o pacote instalado sozinho, para provar que não precisa de mais nada.
+
+Desses testes, mais de 650 rodam os clientes dos outros projetos e esta biblioteca contra o mesmo dispositivo simulado e comparam o que cada um lê e escreve: é assim que as [porcentagens acima](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) são conferidas. Os dispositivos simulados respondem o que os reais disseram, anonimizado, quando temos essa resposta.
 
 ## O que ela alcança
 

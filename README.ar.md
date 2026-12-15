@@ -6,6 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
+[![tests: 3300+](https://img.shields.io/badge/tests-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -45,6 +46,18 @@ pip install "aiohikvision[isapi]"
 
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
 بما يقابله في aiohikvision، مع الشيفرة قبل الترحيل وبعده.
+
+## الجودة
+
+أكثر من 3300 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+
+- **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
+- **mypy strict**، على المكتبة واختباراتها.
+- **كل قواعد ruff** ‏(`select = ["ALL"]`)؛ والاستثناءات مذكورة في [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml)، ومعظمها لشيفرة جاءت من مشروع آخر.
+- **التحذيرات أخطاء**: أي شيء مهجور في إحدى التبعيات يُفشل الاختبارات قبل أن يصل إليك.
+- **Python 3.13 و3.14**، والحزمة مثبّتة وحدها، لإثبات أنها لا تحتاج إلى شيء آخر.
+
+ومن هذه الاختبارات أكثر من 650 تشغّل عملاء المشاريع الأخرى وهذه المكتبة على الجهاز المحاكى نفسه، وتقارن ما يقرؤه كل منها ويكتبه: هكذا نتحقق من [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md). وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
 
 ## ما الذي تصل إليه
 

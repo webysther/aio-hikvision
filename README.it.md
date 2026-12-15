@@ -6,6 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
+[![test: 3300+](https://img.shields.io/badge/test-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#qualità)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -44,6 +45,18 @@ con ciò che manca ancora (in inglese).
 
 [Migrare ad aiohikvision](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#migrare-ad-aiohikvision) associa ciò che
 usi ad aiohikvision, con il codice prima e dopo.
+
+## Qualità
+
+Più di 3300 test tengono insieme la libreria, e nulla viene pubblicato finché uno di questi controlli fallisce:
+
+- **100% di copertura, di righe e di rami.** È il minimo, non un obiettivo: al 99,99% la CI fallisce.
+- **mypy strict**, sulla libreria e sui suoi test.
+- **Tutte le regole di ruff** (`select = ["ALL"]`); le eccezioni sono in [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), la maggior parte per codice arrivato da un altro progetto.
+- **Gli avvisi sono errori**: qualcosa di obsoleto in una dipendenza fa fallire i test prima di arrivare a te.
+- **Python 3.13 e 3.14**, e il pacchetto installato da solo, per dimostrare che non gli serve altro.
+
+Di questi test, oltre 650 eseguono i client degli altri progetti e questa libreria contro lo stesso dispositivo simulato, e confrontano ciò che ciascuno legge e scrive: così si verificano le [percentuali qui sopra](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md). I dispositivi simulati rispondono ciò che hanno detto quelli reali, reso anonimo, quando lo abbiamo.
 
 ## Che cosa raggiunge
 

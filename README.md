@@ -6,6 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
+[![tests: 3300+](https://img.shields.io/badge/tests-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -39,6 +40,18 @@ Python 3.13 or newer.
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
+
+## Quality
+
+More than 3,300 tests hold the library in place, and nothing is released while one of these fails:
+
+- **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
+- **mypy strict**, over the library and its tests.
+- **Every rule of ruff** (`select = ["ALL"]`); the exceptions are listed in [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), most of them for code that came from another project.
+- **Warnings are errors**: a deprecation in a dependency fails the tests before it reaches you.
+- **Python 3.13 and 3.14**, and the package installed alone, to prove that it needs nothing else.
+
+Of those tests, more than 650 run the other projects' own clients and this library against the same fake device, and compare what each reads and writes: that is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) are checked. The fake devices answer with what real ones said, anonymized, where we have it.
 
 ## What it reaches
 

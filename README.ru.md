@@ -6,6 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
+[![тесты: 3300+](https://img.shields.io/badge/тесты-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -44,6 +45,18 @@ Python 3.13 или новее.
 
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
 что вы используете, с aiohikvision, с кодом до и после.
+
+## Качество
+
+Библиотеку держат более 3300 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+
+- **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
+- **mypy strict** для библиотеки и её тестов.
+- **Все правила ruff** (`select = ["ALL"]`); исключения перечислены в [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), большинство из них для кода из другого проекта.
+- **Предупреждения считаются ошибками**: устаревшее в зависимости роняет тесты раньше, чем дойдёт до вас.
+- **Python 3.13 и 3.14**, и пакет, установленный отдельно, чтобы доказать, что ему больше ничего не нужно.
+
+Из этих тестов более 650 запускают клиенты других проектов и эту библиотеку против одного и того же имитируемого устройства и сравнивают, что каждый читает и пишет: так проверяются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md). Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
 
 ## До чего она достаёт
 

@@ -71,6 +71,7 @@ All notable changes to aiohikvision. The format follows
 - The coverage page and the README have hikconnect, at 100%, with a guide to migrate from it.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
+- The README says how the library is tested: more than 3,300 tests, 100% of lines and branches.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 847 documented writes no service implements, each with what

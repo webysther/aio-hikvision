@@ -6,6 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
+[![tests: 3300+](https://img.shields.io/badge/tests-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#qualité)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -44,6 +45,18 @@ avec ce qui manque encore (en anglais).
 
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
 utilisez à aiohikvision, avec le code avant et après.
+
+## Qualité
+
+Plus de 3 300 tests tiennent la bibliothèque, et rien n'est publié tant que l'un de ces contrôles échoue :
+
+- **100 % de couverture, des lignes et des branches.** C'est le minimum, pas un objectif : à 99,99 %, la CI échoue.
+- **mypy strict**, sur la bibliothèque et ses tests.
+- **Toutes les règles de ruff** (`select = ["ALL"]`) ; les exceptions sont dans [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), la plupart pour du code venu d'un autre projet.
+- **Les avertissements sont des erreurs** : un élément obsolète dans une dépendance fait échouer les tests avant de vous atteindre.
+- **Python 3.13 et 3.14**, et le paquet installé seul, pour prouver qu'il n'a besoin de rien d'autre.
+
+Parmi ces tests, plus de 650 exécutent les clients des autres projets et cette bibliothèque contre le même appareil simulé, et comparent ce que chacun lit et écrit : c'est ainsi que les [pourcentages ci-dessus](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) sont vérifiés. Les appareils simulés répondent ce que de vrais appareils ont dit, anonymisé, quand nous l'avons.
 
 ## Ce qu'elle atteint
 
