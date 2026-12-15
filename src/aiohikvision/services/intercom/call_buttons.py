@@ -161,9 +161,11 @@ class CallButtons:
             integer(entry.get("id")) or place: read(entry) for place, entry in enumerate(entries, start=1)
         }
 
-    @untried
     async def clear_holiday_plans(self) -> None:
-        """Remove every holiday plan of the buttons."""
+        """Remove every holiday plan of the buttons, those switched off included.
+
+        A DS-KD8003 leaves each without dates, which then reads as None.
+        """
         body = json.dumps({"ClearKeyCfg": {"ClearFlags": {"keyCfgHolidayPlan": True}}})
         await self.link.call("PUT", CLEAR, body=body, content_type="application/json")
         if any(plan.enabled is not False for plan in (await self.holiday_plans()).values()):

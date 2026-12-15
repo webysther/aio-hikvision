@@ -90,6 +90,10 @@ Written the same day, read back and put back as it was:
   with `enable` false stays listed, switched off; an empty `WeekPlanCfg` removes them all.
 - `PUT keyCfg/planTemplate/4`, `holidayGroup/4` and `holidayPlan/64` work; the list of `holidayPlan`
   then gives the plans in use, each with its own number (`id`).
+- `PUT ClearKeyCfg` with `keyCfgHolidayPlan` writes all 64 holiday plans, those switched off too: their
+  dates go from 2000-01-01 and 2037-12-31 to `0000-00-00`.
+- `PUT workMode` takes the mode it has. `PUT Elevators/4/ControlCfg` answers OK but keeps no address
+  while the lift is off.
 - `PUT SubModules/1/CallCfg` is refused with `Device hardware error`: the sub module is a touch screen,
   with no nametag buttons, though it answers six.
 - `POST PhoneNumberRecords` answers the id of the new entry, made of the period, the building, the

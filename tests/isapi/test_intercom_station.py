@@ -516,6 +516,9 @@ async def test_the_holidays_of_the_buttons(door: tuple[Intercom, FakeIsapiDevice
     assert sent(fake) == {"ClearKeyCfg": {"ClearFlags": {"keyCfgHolidayPlan": True}}}
     fake.documents[path] = '{"KeyCfgHolidayPlanList": []}'
     await buttons.clear_holiday_plans()
+    cleared = {"enable": False, "beginDate": "0000-00-00", "endDate": "0000-00-00", "HolidayPlanCfg": []}
+    fake.documents[f"{BASE}keyCfg/holidayPlan/1?format=json"] = json.dumps({"KeyCfgHolidayPlan": cleared})
+    assert await buttons.plans.holiday_plan(1) == HolidayPlan(enabled=False)  # as a DS-KD8003 leaves it
 
 
 # ---------------------------------------------------------------- phone book
