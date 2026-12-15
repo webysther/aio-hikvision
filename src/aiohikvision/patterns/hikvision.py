@@ -32,7 +32,7 @@ from aiohikvision.services.ptz import Ptz
 
 if TYPE_CHECKING:
     import ssl
-    from collections.abc import AsyncIterator, Generator, Iterable
+    from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterable
     from datetime import datetime
     from types import TracebackType
 
@@ -40,7 +40,9 @@ if TYPE_CHECKING:
 
     from aiohikvision.behaviours import BehaviourPatch
     from aiohikvision.behaviours.rules import Rule
+    from aiohikvision.cloud.account import CloudAccount
     from aiohikvision.device import Device
+    from aiohikvision.models.cloud import CloudDevice
     from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
     from aiohikvision.models.io import Port
     from aiohikvision.models.media import ImageSetting, Preset, Recording
@@ -542,27 +544,18 @@ async def _cameras(device: Device) -> tuple[Camera, ...]:
 
 
 class Connecting:
-    """The connection :func:`connect` makes: awaited, or used in ``async with``."""
+    """The connection :func:`connect` or :func:`connect_cloud` makes: awaited, or used in ``async with``."""
 
-    def __init__(
-        self,
-        client: HikvisionClient,
-        host: str,
-        username: str,
-        password: str,
-        options: dict[str, Any],
-    ) -> None:
-        """Hold what to connect to."""
+    def __init__(self, client: HikvisionClient, reach: Callable[[], Awaitable[Device]]) -> None:
+        """Hold the client, and how it reaches the device."""
         self._client = client
-        self._args = (host, username, password)
-        self._options = options
+        self._reach = reach
         self._hik: Hikvision | None = None
 
     async def _connect(self) -> Hikvision:
         """Connect, closing the client's session when connecting fails."""
         try:
-            device = await self._client.connect(*self._args, **self._options)
-            self._hik = await Hikvision.from_device(device, self._client)
+            self._hik = await Hikvision.from_device(await self._reach(), self._client)
         except BaseException:
             await self._client.close()
             raise
@@ -621,14 +614,38 @@ def connect(
     not. Close the device, so that its session ends there too. Over HTTP whenever the device answers.
     """
     client = HikvisionClient(session, rules=rules, overrides=overrides)
-    options = {
-        "port": port,
-        "https": https,
-        "ssl_context": ssl_context,
-        "trusted": trusted,
-        "session_login": session_login,
-        "allow_basic_over_http": allow_basic_over_http,
-        "rtsp_port": rtsp_port,
-        "sdk": sdk,
-    }
-    return Connecting(client, host, username, password, options)
+    return Connecting(
+        client,
+        lambda: client.connect(
+            host,
+            username,
+            password,
+            port=port,
+            https=https,
+            ssl_context=ssl_context,
+            trusted=trusted,
+            session_login=session_login,
+            allow_basic_over_http=allow_basic_over_http,
+            rtsp_port=rtsp_port,
+            sdk=sdk,
+        ),
+    )
+
+
+def connect_cloud(
+    account: CloudAccount,
+    device: CloudDevice | str,
+    *,
+    rules: Iterable[Rule] = (),
+    overrides: BehaviourPatch | None = None,
+) -> Connecting:
+    """Connect to a device through Hikvision's cloud; use it as what :func:`connect` gives.
+
+    ``account`` is one of Hik-Connect for Teams (``aiohikvision[cloud]``), and ``device`` one of
+    ``account.devices()``, or the serial number or the id of one. Reads and changes work as on the
+    network; the event stream, live video, downloads, files and two-way audio do not go through.
+    Closing the device leaves the account open. Never tried with a real account: say whether it
+    worked. ``rules`` and ``overrides`` are those of :func:`connect`.
+    """
+    client = HikvisionClient(account.session, rules=rules, overrides=overrides)
+    return Connecting(client, lambda: client.connect_cloud(account, device))

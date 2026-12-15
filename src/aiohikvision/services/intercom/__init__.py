@@ -247,10 +247,13 @@ class Intercom:
         return self.info
 
     async def _read_talk(self) -> TalkChannel | None:
-        """Read what its speaker takes: over ISAPI, or over port 8000, which carries no ISAPI audio."""
+        """Read what its speaker takes: over ISAPI, or over port 8000, which carries no ISAPI audio.
+
+        None through the cloud, which carries no sound.
+        """
         port = through_port(self.link)
         if port is None:
-            return await two_way.read(self.link)
+            return await two_way.read(self.link) if self.link.carries_streams else None
         from aiohikvision.sdk.voice import read_voice_channel  # noqa: PLC0415  # needs [sdk]
 
         return await read_voice_channel(port)

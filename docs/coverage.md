@@ -219,6 +219,9 @@ These stay out on purpose:
 - **Hikvision's SDK**, which the add-on bundles: aiohikvision reaches the same over ISAPI and
   SIP, in Python, under MIT. For a device that answers on the SDK's port only (8000), the same
   ISAPI requests travel through it (`aiohikvision[sdk]`), without any file of the SDK.
+- **The cloud of the Hik-Connect app.** Its API is not documented. The official one, of
+  Hik-Connect for Teams, relays ISAPI requests (`aiohikvision[cloud]`, never tried with a real
+  account); its video, its messages and its alarm areas are not covered.
 
 Some features are only on level 2: the snapshot size, the notification host, holidays and
 arming an input. If integrations need them often, each could get a level-3 verb.

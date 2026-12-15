@@ -9,6 +9,10 @@
 
 The password is read from ``AIOHIKVISION_PASSWORD`` or ``DEVICE_PASSWORD`` (as ``.env.example``
 names it), or asked for: never from the command line, where the shell's history keeps it.
+
+``report`` reaches a device through Hikvision's cloud too, with the keys of an account of
+Hik-Connect for Teams: ``report <serial number> --cloud europe --username <appKey>``, its
+``secretKey`` given as the password.
 """
 
 from __future__ import annotations
@@ -22,14 +26,19 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from aiohikvision._extras import require
 from aiohikvision.errors import HELP_URL, ISSUE_URL
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
+from aiohikvision.models.cloud import CloudRegion
 from aiohikvision.models.streaming import StreamId
 
+if TYPE_CHECKING:
+    from aiohikvision.patterns.hikvision import Connecting
+
 PASSWORD_VARIABLE: Final = "AIOHIKVISION_PASSWORD"  # noqa: S105  # the name of a variable
+DEFAULT_ACCOUNT: Final = "admin"
 DEVICE_PASSWORD_VARIABLE: Final = "DEVICE_PASSWORD"  # noqa: S105  # the one of .env.example
 
 
@@ -46,17 +55,32 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument(
             "--sdk", action="store_true", help="reach it through port 8000 (aiohikvision[sdk])"
         )
-        command.add_argument("--username", default="admin", help="the account (default: admin)")
+        command.add_argument("--username", default=DEFAULT_ACCOUNT, help="the account (default: admin)")
+    report.add_argument(
+        "--cloud",
+        choices=list(CloudRegion),
+        metavar="REGION",
+        help="reach it through Hik-Connect for Teams (aiohikvision[cloud]): the host is its serial number, "
+        "the account an appKey and the password its secretKey; "
+        f"where the account was made: {', '.join(CloudRegion)}",
+    )
     report.add_argument("--output", type=Path, help="the file to write (default: named after the model)")
     live.add_argument("--stream", default="101", help="the stream: 101 main, 102 sub (default: 101)")
     live.add_argument("--seconds", type=float, default=10.0, help="how long to play (default: 10)")
     live.add_argument("--audio", action="store_true", help="its sound too")
     args = parser.parse_args(argv)
+    through_cloud = args.command == "report" and args.cloud
+    if through_cloud and args.username == DEFAULT_ACCOUNT:
+        parser.error("--cloud needs the appKey of the account: --username <appKey>")
     password = (
         os.environ.get(PASSWORD_VARIABLE)
         or os.environ.get(DEVICE_PASSWORD_VARIABLE)
         or getpass.getpass(f"Password of {args.username}: ")
     )
+    if through_cloud:
+        return asyncio.run(
+            run_cloud_report(args.host, args.username, password, args.cloud, output=args.output)
+        )
     options = {"port": args.port, "https": args.https, "sdk": args.sdk}
     if args.command == "live":
         return asyncio.run(
@@ -79,11 +103,29 @@ async def run_report(
 ) -> int:
     """Read a device, print what the library makes of it, and write its report."""
     require("isapi")
-    from aiohikvision.errors import HikvisionError  # noqa: PLC0415
     from aiohikvision.patterns.hikvision import connect  # noqa: PLC0415  # needs aiohikvision[isapi]
 
+    return await _report_of(connect(host, username, password, port=port, https=https, sdk=sdk), output=output)
+
+
+async def run_cloud_report(
+    serial: str, app_key: str, secret_key: str, region: str, *, output: Path | None
+) -> int:
+    """Read a device through the cloud, as :func:`run_report` does."""
+    require("cloud")
+    from aiohikvision.cloud.account import CloudAccount  # noqa: PLC0415  # needs aiohikvision[cloud]
+    from aiohikvision.patterns.hikvision import connect_cloud  # noqa: PLC0415
+
+    async with CloudAccount(app_key, secret_key, region) as account:
+        return await _report_of(connect_cloud(account, serial), output=output)
+
+
+async def _report_of(connecting: Connecting, *, output: Path | None) -> int:
+    """Read the device of a connection, print what the library makes of it, and write its report."""
+    from aiohikvision.errors import HikvisionError  # noqa: PLC0415
+
     try:
-        async with connect(host, username, password, port=port, https=https, sdk=sdk) as hik:
+        async with connecting as hik:
             report = await hik.report()
     except HikvisionError as err:
         print(f"The device could not be read: {type(err).__name__} {err}", file=sys.stderr)

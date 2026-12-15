@@ -671,6 +671,7 @@ aiohikvision, с кодом до и после:
 | `rtp` | audioop-lts | RTP и G.711: звук вызовов |
 | `crypto` | cryptography | зашифрованные программные потоки записей |
 | `sdk` | cryptography | ISAPI и снимки через порт 8000, порт SDK Hikvision: только для того, чего не достаёт ISAPI по HTTP ([сначала прочитайте это](#extra-sdk)) |
+| `cloud` | aiohttp, yarl, defusedxml | ISAPI через облако Hikvision, с учётной записью Hik-Connect for Teams: для устройства, до которого не достаёт ваша сеть ([сначала прочитайте это](#extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
 | `all` | всё | |
 
@@ -702,6 +703,29 @@ HTTP. Это только Python, без единого файла SDK: траф
 | Тревоги домофона в момент события: SOS, умный замок… | Да: `hik.door_station.alarms()` |
 | Движение вызывной панели без потока событий | Да: `hik.events` |
 | Говорить через вызывную панель без двусторонней аудиосвязи по ISAPI | Да, на настоящем устройстве ещё не пробовали: `hik.door_station.talk()` |
+
+### Extra `cloud`
+
+> [!WARNING]
+> Насколько известно, с настоящей учётной записью его никто не использовал: он написан по
+> документации Hikvision и проверен на имитации облака. Если у вас есть учётная запись,
+> [сообщите нам](https://github.com/webysther/aio-hikvision/issues), заработало ли.
+
+Официальный API Hik-Connect for Teams передаёт запросы ISAPI устройствам учётной записи. Ему нужны
+ключи этой записи (`appKey` и `secretKey`), а не имя и пароль приложения Hik-Connect:
+
+```python
+async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+    for device in await account.devices():
+        async with aiohikvision.connect_cloud(account, device) as hik:
+            print(hik.model, hik.firmware)
+```
+
+Проходят только документы: чтение и изменения работают, а событиям, снимкам, видео в реальном времени,
+загрузкам, файлам и разговору нужна сеть устройства. Облако разрешает учётной записи пять запросов в
+секунду на все её устройства, поэтому подключение к одному занимает несколько секунд.
+`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
+записывает отчёт о таком устройстве.
 
 ## Разработка
 

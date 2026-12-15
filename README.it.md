@@ -665,6 +665,7 @@ il suo extra solleva `MissingExtra`, che dice cosa installare.
 | `rtp` | audioop-lts | RTP e G.711: l'audio delle chiamate |
 | `crypto` | cryptography | i flussi di programma cifrati delle registrazioni |
 | `sdk` | cryptography | ISAPI e istantanee attraverso la porta 8000, quella dell'SDK di Hikvision: solo per ciò che ISAPI via HTTP non raggiunge ([da leggere prima](#lextra-sdk)) |
+| `cloud` | aiohttp, yarl, defusedxml | ISAPI attraverso il cloud di Hikvision, con un account Hik-Connect for Teams: per un dispositivo che la tua rete non raggiunge ([da leggere prima](#lextra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | il video di una chiamata, ricevuto con aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` richiede solo PyAV); il parser RTP di aiortc (`RtpParser.AIORTC`) |
 | `all` | tutto | |
 
@@ -697,6 +698,29 @@ Ciò che esiste solo tramite l'SDK, e se `sdk` lo fa già:
 | Gli allarmi di un citofono nel momento in cui accadono: SOS, serratura smart… | Sì: `hik.door_station.alarms()` |
 | Il movimento di un citofono senza flusso di eventi | Sì: `hik.events` |
 | Parlare attraverso un citofono senza audio bidirezionale via ISAPI | Sì, non ancora provato su un dispositivo reale: `hik.door_station.talk()` |
+
+### L'extra `cloud`
+
+> [!WARNING]
+> Non risulta che qualcuno lo abbia usato con un account reale: è stato scritto da ciò che
+> Hikvision documenta e provato con un cloud simulato. Se hai un account,
+> [facci sapere](https://github.com/webysther/aio-hikvision/issues) se ha funzionato.
+
+L'API ufficiale di Hik-Connect for Teams inoltra richieste ISAPI ai dispositivi di un account. Usa le
+chiavi di quell'account (`appKey` e `secretKey`), non l'utente e la password dell'app Hik-Connect:
+
+```python
+async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+    for device in await account.devices():
+        async with aiohikvision.connect_cloud(account, device) as hik:
+            print(hik.model, hik.firmware)
+```
+
+Passano solo documenti: letture e modifiche funzionano, ma eventi, istantanee, video live, download,
+file e conversazione richiedono la rete del dispositivo. Il cloud consente cinque richieste al secondo
+per account, condivise tra i suoi dispositivi, quindi connettersi a uno richiede diversi secondi.
+`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
+scrive il report di un dispositivo così.
 
 ## Sviluppo
 

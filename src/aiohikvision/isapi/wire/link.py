@@ -233,7 +233,8 @@ class IsapiLink:
     speaks_sdk = False
     """Whether it goes through port 8000, whose own commands do more than ISAPI (:mod:`aiohikvision.sdk`)."""
     carries_streams = True
-    """Whether :meth:`open_stream` reaches the device: not through port 8000 (:mod:`aiohikvision.sdk`)."""
+    """Whether :meth:`open_stream` and :meth:`open_upload` reach the device: not through port 8000
+    (:mod:`aiohikvision.sdk`) nor the cloud (:mod:`aiohikvision.cloud`)."""
 
     def __init__(
         self,
@@ -308,12 +309,20 @@ class IsapiLink:
 
     @property
     def credentials(self) -> tuple[str, str]:
-        """The account of the link: for the RTSP address of the same device."""
+        """The account of the device: for its RTSP address, or a change that asks for its password.
+
+        Raises :class:`Unsupported` on a link that has none (:mod:`aiohikvision.cloud`).
+        """
         return self._username, self._password
 
     @property
+    def secrets(self) -> tuple[str, ...]:
+        """What a report of the device must not show: its address and its account."""
+        return self.endpoint.host, self._username, self._password
+
+    @property
     def auth_scheme(self) -> str | None:
-        """``digest``, ``basic``, ``session`` or ``sdk``; None before the first request or when the device asks for none."""
+        """``digest``, ``basic``, ``session``, ``sdk`` or ``cloud``; None before the first request or when the device asks for none."""
         return self._signer.scheme if self._signer else None
 
     @property

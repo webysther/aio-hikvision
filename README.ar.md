@@ -660,6 +660,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `rtp` | audioop-lts | RTP وG.711: صوت المكالمات |
 | `crypto` | cryptography | تدفقات البرنامج المشفّرة للتسجيلات |
 | `sdk` | cryptography | ISAPI واللقطات عبر المنفذ 8000، منفذ SDK الخاص بـ Hikvision: فقط لما لا يصل إليه ISAPI عبر HTTP ([اقرأ هذا أولًا](#sdk-extra)) |
+| `cloud` | aiohttp, yarl, defusedxml | ISAPI عبر سحابة Hikvision، بحساب Hik-Connect for Teams: لجهاز لا تصل إليه شبكتك ([اقرأ هذا أولًا](#cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `all` | كل شيء | |
 
@@ -693,6 +694,30 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | إنذارات جهاز الاتصال الداخلي لحظة حدوثها: SOS، القفل الذكي… | نعم: `hik.door_station.alarms()` |
 | حركة جهاز باب بلا تدفق أحداث | نعم: `hik.events` |
 | التحدث عبر جهاز باب بلا صوت ثنائي الاتجاه عبر ISAPI | نعم، لم يُجرَّب بعد على جهاز حقيقي: `hik.door_station.talk()` |
+
+<a id="cloud-extra"></a>
+
+### الـ extra ‏`cloud`
+
+> [!WARNING]
+> لا نعلم أن أحدًا استخدمه بحساب حقيقي: كُتب وفق ما توثّقه Hikvision واختُبر على سحابة محاكاة. إن كان
+> لديك حساب، [فأخبرنا](https://github.com/webysther/aio-hikvision/issues) هل نجح.
+
+تمرّر الواجهة الرسمية لـ Hik-Connect for Teams طلبات ISAPI إلى أجهزة الحساب. وتستخدم مفاتيح ذلك
+الحساب (`appKey` و`secretKey`)، لا اسم المستخدم وكلمة المرور في تطبيق Hik-Connect:
+
+```python
+async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+    for device in await account.devices():
+        async with aiohikvision.connect_cloud(account, device) as hik:
+            print(hik.model, hik.firmware)
+```
+
+لا تمر إلا المستندات: القراءة والتغيير يعملان، أما الأحداث واللقطات والفيديو المباشر والتنزيلات
+والملفات والتحدث فتحتاج إلى شبكة الجهاز. تسمح السحابة لكل حساب بخمسة طلبات في الثانية تتقاسمها
+أجهزته، لذا يستغرق الاتصال بجهاز عدة ثوانٍ.
+`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
+يكتب تقرير جهاز كهذا.
 
 ## التطوير
 

@@ -6,11 +6,10 @@ import dataclasses
 import re
 from contextlib import asynccontextmanager, nullcontext
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Final, NoReturn
-
-from multidict import CIMultiDict, CIMultiDictProxy
+from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.errors import ISSUE_URL, HikvisionError
+from aiohikvision.isapi.wire.carried import METHODS, CarriedLink, document_type, headers_of
 from aiohikvision.isapi.wire.faults import (
     BadCredentials,
     DeviceRejected,
@@ -18,10 +17,9 @@ from aiohikvision.isapi.wire.faults import (
     LockedOut,
     NotIsapi,
     Unreachable,
-    Unsupported,
     detail,
 )
-from aiohikvision.isapi.wire.link import LOGIN_ATTEMPTS_KEPT, IsapiLink, Upload
+from aiohikvision.isapi.wire.link import LOGIN_ATTEMPTS_KEPT
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.sdk.frames import (
     USERNAME_SIZE,
@@ -47,6 +45,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
     import aiohttp
+    from multidict import CIMultiDictProxy
 
 _LOGGER = scrubbed_logger(__name__)
 
@@ -62,8 +61,6 @@ _HTTP_STATUS: Final[dict[int, int]] = {
     Status.DEVICE_ERROR: HTTPStatus.INTERNAL_SERVER_ERROR,
 }
 """The HTTP status an answer stands for; every other status refuses the request (400)."""
-_METHODS: Final = ("GET", "PUT", "POST", "DELETE")
-"""The methods that have a command."""
 _CARRIED: Final = ("application/xml", "application/json", "text/")
 """The documents a command carries: it has no place for a content type."""
 
@@ -74,21 +71,6 @@ _JPEG_START: Final = b"\xff\xd8"
 
 _said_untried: Final[set[str]] = set()
 """What the log already said, once each."""
-
-
-def _content_type(document: bytes) -> str:
-    """Tell the type of a document from its first bytes: the port does not say it."""
-    start = document.lstrip()[:1]
-    if not start:
-        return ""
-    if start == b"<":
-        return "application/xml"
-    return "application/json" if start in b"{[" else "application/octet-stream"
-
-
-def _headers(content_type: str) -> CIMultiDictProxy[str]:
-    """Make the headers of an answer, as HTTP would have them."""
-    return CIMultiDictProxy(CIMultiDict({"Content-Type": content_type}))
 
 
 def _say_untried(method: str) -> None:
@@ -104,7 +86,7 @@ def _say_untried(method: str) -> None:
     )
 
 
-class SdkLink(IsapiLink):
+class SdkLink(CarriedLink):
     """Sends the ISAPI requests of a device through its port 8000, in one session it logs in to.
 
     The picture of a stream is asked for with the port's own command: a DS-KD8003 (V3.7.3) refuses
@@ -115,7 +97,7 @@ class SdkLink(IsapiLink):
     """
 
     speaks_sdk = True
-    carries_streams = False
+    carrier = "port 8000"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401  # those of IsapiLink
         """Take what :class:`~aiohikvision.isapi.wire.link.IsapiLink` takes."""
@@ -201,7 +183,7 @@ class SdkLink(IsapiLink):
         limits: aiohttp.ClientTimeout,
     ) -> tuple[int, CIMultiDictProxy[str], bytes]:
         """Send one request inside a command, and give its answer the HTTP status it stands for."""
-        if method not in _METHODS:
+        if method not in METHODS:
             self._refuse_to_carry(method)
         kind = headers.get("Content-Type", "")
         if body is not None and not kind.startswith(_CARRIED):
@@ -211,13 +193,13 @@ class SdkLink(IsapiLink):
         if method == "GET" and (found := _PICTURE_PATH.fullmatch(path.partition("?")[0])):
             picture = await self._picture(int(found[1]) // _STREAMS_PER_CHANNEL, limits)
             if picture is not None:
-                return HTTPStatus.OK, _headers("image/jpeg"), picture
+                return HTTPStatus.OK, headers_of("image/jpeg"), picture
         status, answer = await self._in_session(Command[method], isapi_request(method, path, body), limits)
         document = isapi_document(answer)
         http_status = _HTTP_STATUS.get(status, HTTPStatus.BAD_REQUEST)
         if http_status != HTTPStatus.OK and not document:
             raise fault_of(status) or NotIsapi(NOT_THE_PORT)
-        return http_status, _headers(_content_type(document)), document
+        return http_status, headers_of(document_type(document)), document
 
     async def _picture(self, channel: int, limits: aiohttp.ClientTimeout) -> bytes | None:
         """Take a picture of a channel with the port's command; None when the device refuses.
@@ -310,30 +292,3 @@ class SdkLink(IsapiLink):
                 channel.close()
                 await self._renewed(status)
         return status, answer, channel
-
-    def _refuse_to_carry(self, what: str) -> NoReturn:
-        """Say what the port does not carry."""
-        msg = f"port 8000 does not carry {what}: connect over HTTP for it"
-        raise Unsupported(msg)
-
-    @asynccontextmanager
-    async def open_stream(
-        self,
-        path: str,
-        *,
-        method: str = "GET",  # noqa: ARG002  # the signature of IsapiLink's
-        body: str | None = None,  # noqa: ARG002
-        content_type: str = "application/xml; charset=UTF-8",  # noqa: ARG002
-    ) -> AsyncIterator[aiohttp.ClientResponse]:
-        """Refuse: a command has one answer, of a known length."""
-        self._refuse_to_carry(f"the stream of {path}")
-        yield  # pragma: no cover  # makes it the generator the caller enters
-
-    async def open_upload(
-        self,
-        path: str,
-        *,
-        content_type: str = "application/octet-stream",  # noqa: ARG002
-    ) -> Upload:
-        """Refuse: the two-way audio is sent for as long as it lasts."""
-        self._refuse_to_carry(f"the upload to {path}")

@@ -661,6 +661,7 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 | `rtp` | audioop-lts | RTP et G.711 : le son des appels |
 | `crypto` | cryptography | les flux de programme chiffrés des enregistrements |
 | `sdk` | cryptography | ISAPI et captures par le port 8000, celui du SDK de Hikvision : uniquement pour ce qu'ISAPI en HTTP n'atteint pas ([à lire d'abord](#lextra-sdk)) |
+| `cloud` | aiohttp, yarl, defusedxml | ISAPI par le cloud de Hikvision, avec un compte Hik-Connect for Teams : pour un appareil que votre réseau n'atteint pas ([à lire d'abord](#lextra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
 | `all` | tout | |
 
@@ -695,6 +696,31 @@ Ce qui n'existe que par le SDK, et si `sdk` le fait déjà :
 | Les alarmes d'un interphone au moment où elles surviennent : SOS, serrure connectée… | Oui : `hik.door_station.alarms()` |
 | Le mouvement d'un portier vidéo sans flux d'événements | Oui : `hik.events` |
 | Parler par un portier vidéo sans audio bidirectionnel via ISAPI | Oui, pas encore essayé sur un vrai appareil : `hik.door_station.talk()` |
+
+### L'extra `cloud`
+
+> [!WARNING]
+> À notre connaissance, personne ne l'a utilisé avec un vrai compte : il a été écrit d'après ce
+> que Hikvision documente et testé avec un cloud simulé. Si vous avez un compte,
+> [dites-nous](https://github.com/webysther/aio-hikvision/issues) si cela a fonctionné.
+
+L'API officielle de Hik-Connect for Teams relaie des requêtes ISAPI aux appareils d'un compte. Elle
+utilise les clés de ce compte (`appKey` et `secretKey`), pas l'utilisateur ni le mot de passe de
+l'application Hik-Connect :
+
+```python
+async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+    for device in await account.devices():
+        async with aiohikvision.connect_cloud(account, device) as hik:
+            print(hik.model, hik.firmware)
+```
+
+Seuls des documents passent : les lectures et les modifications fonctionnent, mais les événements, les
+captures, la vidéo en direct, les téléchargements, les fichiers et la conversation ont besoin du
+réseau de l'appareil. Le cloud autorise cinq requêtes par seconde et par compte, partagées entre ses
+appareils : se connecter à l'un d'eux prend plusieurs secondes.
+`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
+écrit le rapport d'un tel appareil.
 
 ## Développement
 

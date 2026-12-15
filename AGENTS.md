@@ -145,6 +145,14 @@ src/aiohikvision/
                  services/_port.py, importing them where they are sent;
                  HikvisionClient ends its session on the device when it closes.
                  tests/fakes/sdk.py is the device's side                    [sdk]
+  cloud/         ISAPI through Hikvision's cloud, the official API of Hik-Connect for Teams:
+                 account.py CloudAccount (keys, token, the five requests a second every
+                 device of it shares, the servers it trusts), link.py CloudLink, an
+                 IsapiLink whose _raw has a request relayed; the keys are the cloud's, so
+                 link.credentials raises Unsupported: no RTSP address, nothing that asks for
+                 the device's password; statuses.py (the fault of a refusal). Written from
+                 the documented API, never tried with a real account: say so wherever it
+                 is mentioned. tests/fakes/cloud.py is the cloud's side              [cloud]
   uncovered.py   the documented writes no service implements yet, each with what it does
                  (UNCOVERED, find(), offered()): Device.not_yet() raises NotImplementedYet for
                  one, the report lists those a device offers. The likeliest have a method in their
@@ -180,7 +188,8 @@ src/aiohikvision/
                  link, faults, the event feed, XML; codes.py, the error codes of
                  a ResponseStatus, generated; legacy.py, the paths of before
                  ISAPI a camera without /ISAPI serves, which the link sends by
-                 their legacy name once /ISAPI/System/deviceInfo is missing)
+                 their legacy name once /ISAPI/System/deviceInfo is missing;
+                 carried.py CarriedLink, what the links of sdk/ and cloud/ share)
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
@@ -239,6 +248,7 @@ Each part is an extra, and the default install has no dependency:
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
 | `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
 | `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK, and what only that port does |
+| `cloud` | `[isapi]` | `cloud/`: ISAPI through Hikvision's cloud, with an account of Hik-Connect for Teams |
 | `all` | everything | |
 
 A subpackage that needs an extra calls `_extras.require("<extra>")` in its

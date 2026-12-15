@@ -13,6 +13,7 @@ from aiohikvision.models.alarm_panel import Arming, Connection, PeripheralKind, 
 from aiohikvision.models.alarm_panel_config import ArmStage, PanelDeviceKind, PanelPart, Permission
 from aiohikvision.models.areas import CrossingDirection, PictureRegion
 from aiohikvision.models.biometrics import FingerprintFault, FingerprintType
+from aiohikvision.models.cloud import CloudRegion
 from aiohikvision.models.counting import (
     CountingMethod,
     CountingState,
@@ -337,6 +338,7 @@ RELEASED = {
     IntercomProtocol: {"PRIVATE": 1, "SIP": 2},
     CloudCalls: {"DEFAULT": 1, "TEAM": 2, "PERSONAL": 3},
     CallCamera: {"OWN": 1, "ADDED": 2},
+    CloudRegion: {"SINGAPORE": 1, "EUROPE": 2, "SOUTH_AMERICA": 3, "NORTH_AMERICA": 4, "RUSSIA": 5},
     DoorPlanMode: {"NORMAL": 1, "REMAIN_OPEN": 2, "REMAIN_CLOSED": 3, "SLEEP": 4, "INVALID": 5},
     ReaderMode: {
         "CARD": 1,

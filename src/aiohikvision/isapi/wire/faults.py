@@ -229,6 +229,16 @@ def read_status(body: str) -> DeviceStatus:
     )
 
 
+def says_failure(status: DeviceStatus) -> bool:
+    """Return True when a status block reports a failure, for an answer that came without its HTTP status.
+
+    A code alone is not enough: other documents have a ``statusCode`` too.
+    """
+    return status.status_code not in (None, *_SUCCESS_CODES) and bool(
+        status.sub_status or status.status_string
+    )
+
+
 def is_lock(status: DeviceStatus) -> bool:
     """Return True when the status block reports a locked account or address."""
     if status.lock_state and status.lock_state.lower() in {"lock", "locked"}:

@@ -246,6 +246,9 @@ class CapabilityReport:
     not_covered: tuple[UncoveredWrite, ...] = ()
     """What its capabilities announce and this library cannot do yet. Not all of it: only the writes whose
     capability flag is known."""
+    signed_in: str | None = None
+    """How its requests got in: ``digest``, ``basic``, ``session``, ``sdk`` (port 8000) or ``cloud``; None
+    when the device asks for no account."""
 
     @property
     def failed(self) -> tuple[ReportEntry, ...]:
@@ -257,6 +260,7 @@ class CapabilityReport:
         return {
             "library": self.library,
             "device": self.device,
+            "signed_in": self.signed_in,
             "domains": self.domains,
             "coverage": self.coverage,
             "behaviours": self.behaviours,
@@ -286,8 +290,7 @@ async def collect_report(device: Device, *, secrets: Iterable[str] = ()) -> Capa
     anonymizer = Anonymizer(
         (
             *secrets,
-            device.link.endpoint.host,
-            *device.link.credentials,
+            *device.link.secrets,
             identity.serial,
             identity.mac or "",
             identity.device_id or "",
@@ -333,6 +336,7 @@ async def collect_report(device: Device, *, secrets: Iterable[str] = ()) -> Capa
         unknown=tuple(unknown),
         entries=tuple(entries),
         not_covered=offered(entry.body for entry in entries if entry.body),
+        signed_in=device.link.auth_scheme,
     )
 
 

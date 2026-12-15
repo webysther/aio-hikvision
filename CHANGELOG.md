@@ -47,6 +47,16 @@ All notable changes to aiohikvision. The format follows
     a ring of before it connected is left out;
   - `hik.door_station.talk()` and opening a door work where the device has no ISAPI request for them, as
     do the call's status and commands.
+- ISAPI through Hikvision's cloud, for a device out of reach of your network: `CloudAccount(app_key,
+  secret_key, CloudRegion.…)` is an account of Hik-Connect for Teams, with its `devices()`, and
+  `connect_cloud(account, device)` gives the same object as `connect()`, with the new extra
+  `aiohikvision[cloud]`. It is the official API of that product: it takes the keys of a Teams
+  account, not the user and password of the Hik-Connect app. Documents only go through: events,
+  snapshots, live video, downloads, files and talking raise `Unsupported`. The requests of an account keep
+  to the five a second the cloud allows. **It was tested against a double of the cloud only, never
+  with a real account**, and the log says so: tell us whether it worked, with the report of
+  `python -m aiohikvision report <serial> --cloud <region> --username <appKey>`.
+- The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 847 documented writes no service implements, each with what
   it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,

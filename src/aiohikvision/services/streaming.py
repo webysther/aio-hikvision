@@ -152,11 +152,13 @@ class Streaming:
         With ``credentials`` (the default) the account is in the address, as players need it:
         keep that address out of logs. It raises the link's block (``BadCredentials``,
         ``LockedOut``) instead of handing out an account the device refused: a player would
-        try it again, and the device locks it after a few.
+        try it again, and the device locks it after a few. A device reached through the cloud
+        has no address to give (``Unsupported``).
         """
         if credentials:
             self.link.raise_if_blocked()
-        username, password = self.link.credentials if credentials else (None, None)
+        account = self.link.credentials  # read even when left out: without one there is no address
+        username, password = account if credentials else (None, None)
         return str(
             URL.build(
                 scheme="rtsp",

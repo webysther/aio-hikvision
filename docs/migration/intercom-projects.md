@@ -148,7 +148,7 @@ the library, and how the project could do the same with aiohikvision.
 | Item | Detail (where) | aiohikvision today |
 |---|---|---|
 | Does | Hik-Connect cloud integration (`hikconnect==3.2.7`, `cloud_polling`: `custom_components/hikconnect/manifest.json:17-24`) | — |
-| Relies on | cloud call status polled every 3 s: `idle`, `ringing`, `call in progress` (`custom_components/hikconnect/sensor.py:25`, `62-112`); cloud unlock, the latch assumed relocked after 5 s (`custom_components/hikconnect/lock.py:17`, `86-106`); cloud snapshots at most once a minute, slow on DS-KD8003 (`custom_components/hikconnect/camera.py:25-31`); cloud video wrapped in MPEG-TS (`custom_components/hikconnect/tsmux.py:1-5`) | the LAN equivalents: `DoorStation.call_status()`, `DoorStation.open_door()`, `Camera.snapshot()`, `Camera.stream_url()`; no cloud API (out of scope) |
+| Relies on | cloud call status polled every 3 s: `idle`, `ringing`, `call in progress` (`custom_components/hikconnect/sensor.py:25`, `62-112`); cloud unlock, the latch assumed relocked after 5 s (`custom_components/hikconnect/lock.py:17`, `86-106`); cloud snapshots at most once a minute, slow on DS-KD8003 (`custom_components/hikconnect/camera.py:25-31`); cloud video wrapped in MPEG-TS (`custom_components/hikconnect/tsmux.py:1-5`) | the LAN equivalents: `DoorStation.call_status()`, `DoorStation.open_door()`, `Camera.snapshot()`, `Camera.stream_url()`; not the cloud of the app: only the official API of Hik-Connect for Teams, with the keys of such an account (`aiohikvision[cloud]`, never tried with a real one) |
 
 ### DmytryS/intercom-homekit
 

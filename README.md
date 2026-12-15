@@ -656,6 +656,7 @@ its extra raises `MissingExtra`, which says what to install.
 | `rtp` | audioop-lts | RTP and G.711: the sound of calls |
 | `crypto` | cryptography | encrypted program streams of recordings |
 | `sdk` | cryptography | ISAPI and snapshots through port 8000, the one of Hikvision's SDK: only for what ISAPI over HTTP does not reach ([read this first](#the-sdk-extra)) |
+| `cloud` | aiohttp, yarl, defusedxml | ISAPI through Hikvision's cloud, with an account of Hik-Connect for Teams: for a device your network does not reach ([read this first](#the-cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
 | `all` | everything | |
 
@@ -687,6 +688,30 @@ What exists only through the SDK, and whether `sdk` does it:
 | The alarms of an intercom as they happen: SOS, smart lock… | Yes: `hik.door_station.alarms()` |
 | The motion of a door station without an event stream | Yes: `hik.events` |
 | Talking through a door station without two-way audio over ISAPI | Yes, not tried on a real device yet: `hik.door_station.talk()` |
+
+### The `cloud` extra
+
+> [!WARNING]
+> Nobody is known to have used it with a real account: it was written from what Hikvision
+> documents, and tested against a double of the cloud. If you have an account,
+> [tell us](https://github.com/webysther/aio-hikvision/issues) whether it worked.
+
+The official API of Hik-Connect for Teams relays ISAPI requests to the devices of an account. It
+takes the keys of that account (`appKey` and `secretKey`), not the user and password of the
+Hik-Connect app:
+
+```python
+async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+    for device in await account.devices():
+        async with aiohikvision.connect_cloud(account, device) as hik:
+            print(hik.model, hik.firmware)
+```
+
+Only documents go through: reads and changes work, but events, snapshots, live video, downloads,
+files and talking need the network of the device. The cloud allows an account five requests a
+second, shared by its devices, so connecting to one takes several seconds.
+`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
+writes the report of such a device.
 
 ## Development
 

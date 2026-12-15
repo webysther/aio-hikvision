@@ -16,6 +16,8 @@ it:
 - ``aiohikvision[video]``: the video of a call, received with aiortc (``VideoSource.AIORTC``);
 - ``aiohikvision[sdk]``: ISAPI through port 8000, the one of Hikvision's SDK, in Python and
   without the SDK (``connect(..., sdk=True)``, ``aiohikvision.sdk``);
+- ``aiohikvision[cloud]``: ISAPI through Hikvision's cloud, with an account of Hik-Connect for
+  Teams (:class:`CloudAccount`, :func:`connect_cloud`, ``aiohikvision.cloud``);
 - ``aiohikvision[all]``: everything.
 """
 
@@ -39,6 +41,7 @@ from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, Ve
 from aiohikvision.errors import HikvisionError, MissingExtra, NotImplementedYet, SessionsExhausted
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
+from aiohikvision.models.cloud import CloudDevice, CloudRegion
 from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
 from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
@@ -51,6 +54,7 @@ from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protoc
 
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
+    from aiohikvision.cloud.account import CloudAccount
     from aiohikvision.device import Device
     from aiohikvision.isapi.wire.faults import (
         BadCredentials,
@@ -64,7 +68,15 @@ if TYPE_CHECKING:
     )
     from aiohikvision.patterns.door_station import DoorStation
     from aiohikvision.patterns.events import EventMonitor
-    from aiohikvision.patterns.hikvision import Camera, Channel, Hikvision, Kind, Supports, connect
+    from aiohikvision.patterns.hikvision import (
+        Camera,
+        Channel,
+        Hikvision,
+        Kind,
+        Supports,
+        connect,
+        connect_cloud,
+    )
     from aiohikvision.patterns.indoor_station import IndoorStation
     from aiohikvision.rtp.pacing import AudioSender, AudioSenderStats, Packetizer
     from aiohikvision.rtp.packets import RtpPacket, RtpParser
@@ -114,8 +126,9 @@ __version__ = "0.3.0b1"
 _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),
     **dict.fromkeys(("Device",), ("aiohikvision.device", "isapi")),
+    "CloudAccount": ("aiohikvision.cloud.account", "cloud"),
     **dict.fromkeys(
-        ("connect", "Hikvision", "Camera", "Channel", "Kind", "Supports"),
+        ("connect", "connect_cloud", "Hikvision", "Camera", "Channel", "Kind", "Supports"),
         ("aiohikvision.patterns.hikvision", "isapi"),
     ),
     **dict.fromkeys(("EventMonitor",), ("aiohikvision.patterns.events", "isapi")),
@@ -248,6 +261,9 @@ __all__ = [
     "Capacity",
     "Channel",
     "Clock",
+    "CloudAccount",
+    "CloudDevice",
+    "CloudRegion",
     "DecoderConfig",
     "Detection",
     "DetectionExcluded",
@@ -362,6 +378,7 @@ __all__ = [
     "VoipLine",
     "__version__",
     "connect",
+    "connect_cloud",
     "is_keepalive",
     "patch_and_verify",
     "patch_json_and_verify",

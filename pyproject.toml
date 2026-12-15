@@ -54,7 +54,9 @@ sip = [
 crypto = ["aiohikvision[isapi]", "cryptography>=42"]
 # ISAPI through port 8000, the one of Hikvision's SDK: the RSA of its login (no file of the SDK)
 sdk = ["aiohikvision[isapi]", "cryptography>=42"]
-all = ["aiohikvision[isapi,rtp,rtsp,sip,video,crypto,sdk]"]
+# ISAPI through Hikvision's cloud, the API of Hik-Connect for Teams
+cloud = ["aiohikvision[isapi]"]
+all = ["aiohikvision[isapi,rtp,rtsp,sip,video,crypto,sdk,cloud]"]
 
 [project.urls]
 Homepage = "https://github.com/webysther/aio-hikvision"

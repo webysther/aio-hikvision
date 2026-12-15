@@ -588,6 +588,7 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 | `rtp`    | audioop-lts                 | RTP 和 G.711：通话的声音                                                                                                                  |
 | `crypto` | cryptography                | 录像的加密节目流                                                                                                                          |
 | `sdk` | cryptography | 通过 8000 端口（海康威视 SDK 的端口）使用 ISAPI 和快照：仅用于通过 HTTP 的 ISAPI 无法实现的情况（[请先阅读](#sdk-extra)） |
+| `cloud` | aiohttp, yarl, defusedxml | 通过海康威视的云使用 ISAPI，需要 Hik-Connect for Teams 账户：用于您的网络无法到达的设备（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `all`    | 全部                        |                                                                                                                                           |
 
@@ -610,6 +611,22 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 | 对讲设备的实时报警：SOS、智能锁…… | 是：`hik.door_station.alarms()` |
 | 没有事件流的门口机的移动侦测 | 是：`hik.events` |
 | 通过没有 ISAPI 双向音频的门口机讲话 | 是，尚未在真实设备上试过：`hik.door_station.talk()` |
+
+### `cloud` extra
+
+> [!WARNING]
+> 据我们所知，还没有人用真实账户使用过它：它根据海康威视的文档编写，并用模拟的云进行测试。如果您有账户，请[告诉我们](https://github.com/webysther/aio-hikvision/issues)它是否有效。
+
+Hik-Connect for Teams 的官方 API 会把 ISAPI 请求转发给账户中的设备。它使用该账户的密钥（`appKey` 和 `secretKey`），而不是 Hik-Connect 应用的用户名和密码：
+
+```python
+async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+    for device in await account.devices():
+        async with aiohikvision.connect_cloud(account, device) as hik:
+            print(hik.model, hik.firmware)
+```
+
+只有文档可以通过：读取和更改可用，而事件、快照、实时视频、下载、文件和对讲需要设备所在的网络。云允许每个账户每秒五个请求，由其所有设备共享，因此连接一台设备需要几秒钟。`python -m aiohikvision report <serial> --cloud europe --username <appKey>` 会写出此类设备的报告。
 
 ## 开发
 
