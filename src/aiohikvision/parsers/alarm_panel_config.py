@@ -37,13 +37,13 @@ from aiohikvision.models.alarm_panel_config import (
     ZoneConfig,
 )
 from aiohikvision.models.logs import LogCategory
+from aiohikvision.parsers._json import flag as _flag
+from aiohikvision.parsers._json import integer as _integer
+from aiohikvision.parsers._json import known as _lookup
+from aiohikvision.parsers._json import text as _text
 from aiohikvision.parsers.alarm_panel import (
     _entries,
-    _flag,
-    _integer,
-    _lookup,
     _section,
-    _text,
     _wireless,
 )
 from aiohikvision.parsers.ids import seg

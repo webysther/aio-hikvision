@@ -8,7 +8,6 @@ converted.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Iterable, Mapping  # the dataclasses read their annotations
 from dataclasses import dataclass
 from datetime import datetime
@@ -43,6 +42,11 @@ from aiohikvision.models.thermal import (
     ThermalFeature,
     ThermalFunction,
 )
+from aiohikvision.parsers._json import flag as _flag
+from aiohikvision.parsers._json import integer as _integer
+from aiohikvision.parsers._json import known as _lookup
+from aiohikvision.parsers._json import number as _number
+from aiohikvision.parsers._json import text as _text
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.feed import Part
@@ -214,45 +218,12 @@ def _items(section: object, holder: str, name: str) -> list[dict[str, Any]]:
     return [item for item in found if isinstance(item, dict) and item]
 
 
-def _text(value: object) -> str | None:
-    """Return a value as text; None for an empty one, and for a section."""
-    if value is None or isinstance(value, dict | list):
-        return None
-    return str(value).strip() or None
-
-
-def _flag(value: object) -> bool | None:
-    """Return a flag, written as such or as text; None for anything else."""
-    return {"true": True, "1": True, "false": False, "0": False}.get((_text(value) or "").lower())
-
-
-def _number(value: object) -> float | None:
-    """Return a number, written as such or as text; None for anything else."""
-    try:
-        number = float(_text(value) or "")
-    except ValueError:
-        return None
-    return number if math.isfinite(number) else None
-
-
-def _integer(value: object) -> int | None:
-    """Return a whole number (a decimal is truncated); None for anything else."""
-    number = _number(value)
-    return None if number is None else int(number)
-
-
 def _time(value: object) -> datetime | None:
     """Return an ISO 8601 time, with its offset when it has one; None for anything else."""
     try:
         return datetime.fromisoformat(_text(value) or "")
     except ValueError:
         return None
-
-
-def _lookup[E](table: Mapping[str, E], value: object, other: E) -> E | None:
-    """Return the member a spelling names; ``other`` for an unknown one, None for none."""
-    text = _text(value)
-    return None if text is None else table.get(text.lower(), other)
 
 
 def _unit(value: object) -> TemperatureUnit | None:

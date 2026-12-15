@@ -230,7 +230,7 @@ def test_odd_documents() -> None:
     assert parsers.parse_reader({"CardReaderCfg": {"cardReaderFunction": "face"}}, 1) == Reader(
         1, functions=(ReaderFunction.FACE,)
     )
-    assert parsers.parse_reader({"CardReaderCfg": {"enable": 1}}, 1) == Reader(1)
+    assert parsers.parse_reader({"CardReaderCfg": {"enable": "on"}}, 1) == Reader(1)
     assert parsers.parse_cards({"RFCardCfg": {"cardType": "IDCard", "enabled": "TRUE"}}) == (
         CardRecognition(CardKind.ID, enabled=True, raw="IDCard"),
     )
@@ -241,7 +241,6 @@ def test_odd_documents() -> None:
     assert parsers.parse_wiegand(wiegand, 1) == Wiegand(1, direction=WiegandDirection.OTHER)
     assert parsers.parse_security_modules(parse("<ModuleStatus/>")) == ()
     assert parsers.card_kind(7) is CardKind.OTHER
-    assert parsers.number(value=True) is None
     assert parsers.as_written(1, "general") == "general"
 
 

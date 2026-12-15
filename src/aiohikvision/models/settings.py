@@ -69,6 +69,9 @@ class SettingCapability:
     """The highest number it takes (of a text, its longest length); None when it is a choice."""
     labels: tuple[str, ...] = ()
     """Names to show for ``options`` when the device's values are ids (alarm sounds)."""
+    step: int = 1
+    """How far apart the numbers it takes are, from ``minimum``: 20 for a sensitivity of 0, 20, 40…
+    A number in between is sent as it is: a device that rounds it raises ``VerifyMismatch``."""
 
 
 @dataclass(frozen=True, slots=True)

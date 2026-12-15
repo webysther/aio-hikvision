@@ -39,6 +39,9 @@ from aiohikvision.models.plans import (
     ReaderMode,
     WeekPlan,
 )
+from aiohikvision.parsers._json import flag as _flag
+from aiohikvision.parsers._json import integer as _integer
+from aiohikvision.parsers._json import text as _text
 from aiohikvision.parsers.ids import seg
 
 if TYPE_CHECKING:
@@ -52,7 +55,6 @@ MIN_INTERLOCKED: Final = 2
 _MIDNIGHT: Final = "24:00:00"
 """How a device writes the end of a day."""
 _MIDNIGHTS: Final = frozenset({_MIDNIGHT, "24:00"})
-_FLAGS: Final = {"true": True, "1": True, "false": False, "0": False}
 _DAYS: Final = {day.name.capitalize(): day for day in Day}
 """The weekdays as a device spells them (``Monday``)."""
 
@@ -452,19 +454,6 @@ def _objects(value: object) -> list[dict[str, Any]]:
 def _highest(body: dict[str, Any], name: str) -> int | None:
     """Return the highest value the capabilities give an element."""
     return _integer(_section(body, name).get("@max"))
-
-
-def _flag(value: object) -> bool | None:
-    return _FLAGS.get(str(value).strip().lower())
-
-
-def _integer(value: object) -> int | None:
-    spelled = str(value).strip()
-    return int(spelled) if spelled.isascii() and spelled.isdigit() else None
-
-
-def _text(value: object) -> str | None:
-    return value if isinstance(value, str) and value else None
 
 
 def _numbers(value: object) -> tuple[int, ...]:

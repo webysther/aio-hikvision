@@ -75,3 +75,17 @@ class DetectionExclusion:
     """That detection, None for a name this library does not know."""
     channels: tuple[int, ...] = ()
     """The channels where it is on; empty when the device did not say."""
+
+
+@dataclass(frozen=True, slots=True)
+class Analysis:
+    """The kind of analysis a camera runs on a channel, of those it can run (``VCAResource``).
+
+    Some cameras run one at a time: while one compares faces, say, its line crossing is
+    missing or refused, until the kind is changed on the camera's web page.
+    """
+
+    running: str
+    """The kind it runs now, as the device names it (``smart``, ``facesnap``, ``close`` for none)."""
+    offered: tuple[str, ...] = ()
+    """The kinds it can be changed to, as the device names them; empty when it does not say."""

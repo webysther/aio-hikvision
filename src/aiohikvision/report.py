@@ -95,6 +95,8 @@ REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/Streaming/channels", Domain.STREAMING),
     ("/ISAPI/Streaming/status", Domain.STREAMING),
     ("/ISAPI/System/Video/inputs/channels", Domain.STREAMING),
+    ("/ISAPI/System/Video/inputs/channels/1/VCAResource", Domain.STREAMING),
+    ("/ISAPI/System/Video/inputs/channels/1/VCAResource/capabilities", Domain.STREAMING),
     ("/ISAPI/Image/channels", Domain.STREAMING),
     ("/ISAPI/Image/channels/1/capabilities", Domain.STREAMING),
     ("/ISAPI/System/IO/capabilities", Domain.IO),

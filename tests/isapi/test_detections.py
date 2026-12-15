@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from aiohikvision.errors import HikvisionError
-from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
+from aiohikvision.isapi.wire.faults import DeviceRejected, Unreachable, Unsupported
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.capabilities import Capabilities
-from aiohikvision.models.detections import Detection, DetectionExclusion, DetectionState
+from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion, DetectionState
 from aiohikvision.parsers.capabilities import parse_capabilities
 from aiohikvision.parsers.detections import parse_exclusions, paths
 from aiohikvision.services.detections import DetectionExcluded, Detections
@@ -381,3 +381,76 @@ def test_an_exclusion_without_channels() -> None:
     assert parse_exclusions({"MutexFunctionList": [{"mutexFunction": "shelteralarm"}]}) == (
         DetectionExclusion("shelteralarm", Detection.TAMPER, ()),
     )
+
+
+ANALYSIS = "/ISAPI/System/Video/inputs/channels/1/VCAResource"
+RUNS_FACES = "<VCAResource><type>facesnap</type></VCAResource>"
+OFFERS = '<VCAResource><type opt="smart,facesnap, close"/></VCAResource>'
+
+
+async def test_the_kind_of_analysis_a_camera_runs() -> None:
+    """What it runs, and what it can be changed to; None without the choice."""
+    device = _TextDevice({ANALYSIS: RUNS_FACES, f"{ANALYSIS}/capabilities": OFFERS})
+    detections = Detections(cast("IsapiLink", device))
+    assert await detections.analysis() == Analysis("facesnap", ("smart", "facesnap", "close"))
+    assert await detections.analysis(2) is None
+    del device.documents[f"{ANALYSIS}/capabilities"]
+    assert await detections.analysis() == Analysis("facesnap")
+    device.documents[ANALYSIS] = "<VCAResource/>"
+    assert await detections.analysis() is None
+    assert device.writes == []
+
+
+async def test_a_missing_detection_says_which_analysis_runs() -> None:
+    device = _TextDevice({ANALYSIS: RUNS_FACES, f"{ANALYSIS}/capabilities": OFFERS})
+    detections = Detections(cast("IsapiLink", device))
+    with pytest.raises(Unsupported) as caught:
+        await detections.switch(Detection.LINE_CROSSING, on=True)
+    assert str(caught.value) == (
+        "channel 1 has no line_crossing detection: the camera runs the analysis facesnap "
+        "(it can run smart, close instead)"
+    )
+    with pytest.raises(Unsupported) as caught:  # tampering is not the analysis's
+        await detections.switch(Detection.TAMPER, on=True)
+    assert str(caught.value) == "channel 1 has no tamper detection"
+
+
+class _RefusingDevice(_TextDevice):
+    """Refuses every write, and the analysis with an error when ``broken``."""
+
+    broken = False
+
+    async def read_xml(self, path: str, *, optional: bool) -> XmlNode | None:
+        if self.broken and path == ANALYSIS:
+            message = "gone"
+            raise Unreachable(message)
+        return await super().read_xml(path, optional=optional)
+
+    async def write_xml(self, path: str, text: str) -> None:
+        del path, text
+        message = "no"
+        raise DeviceRejected(message, 400)
+
+
+@pytest.mark.parametrize(
+    ("documents", "broken", "notes"),
+    [
+        (
+            {ANALYSIS: RUNS_FACES},
+            False,
+            ["line_crossing was not switched on: the camera runs the analysis facesnap"],
+        ),
+        ({}, False, []),
+        ({}, True, []),
+    ],
+    ids=["one_kind_at_a_time", "no_choice", "not_answered"],
+)
+async def test_a_refused_detection_says_which_analysis_runs(
+    documents: dict[str, str], notes: list[str], *, broken: bool
+) -> None:
+    """The device's own refusal is raised, with a note on what may be behind it."""
+    device = _RefusingDevice({LINE: LINE_OFF, **documents})
+    device.broken = broken
+    with pytest.raises(DeviceRejected) as caught:
+        await Detections(cast("IsapiLink", device)).switch(Detection.LINE_CROSSING, on=True)
+    assert getattr(caught.value, "__notes__", []) == notes

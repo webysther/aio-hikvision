@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import aiohttp
 import pytest
@@ -10,8 +10,8 @@ from aiohttp import web
 
 import aiohikvision
 from aiohikvision import Device
-from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected
-from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected, Unsupported
+from aiohikvision.isapi.wire.link import Endpoint, IsapiLink, Reply
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.streaming import (
     AudioCodec,
@@ -28,14 +28,13 @@ from aiohikvision.parsers.streaming import (
     parse_stream_encryption,
     parse_streams,
 )
+from aiohikvision.services.streaming import Streaming
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
 
     from aiohttp.test_utils import TestServer
-
-    from aiohikvision.services.streaming import Streaming
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 NS = 'xmlns="http://www.isapi.org/ver20/XMLSchema"'
@@ -118,8 +117,53 @@ async def test_a_picture_of_a_stream(serve: Serve, session: aiohttp.ClientSessio
         200,
         "<ResponseStatus><statusCode>3</statusCode></ResponseStatus>",
     )
+    assert (await streaming.snapshot()).startswith(b"\xff\xd8")  # relayed
+    fake.overrides["/ISAPI/ContentMgmt/StreamingProxy/channels/101/picture"] = (404, "")
     with pytest.raises(DeviceRejected, match="no picture"):
         await streaming.snapshot()
+
+
+PICTURE = "/ISAPI/Streaming/channels/101/picture"
+RELAYED = "/ISAPI/ContentMgmt/StreamingProxy/channels/101/picture"
+SIZE = "?videoResolutionWidth=640&videoResolutionHeight=360"
+
+
+class _FixedSizeCamera:
+    """A link to a camera that refuses any picture asked for at a size."""
+
+    def __init__(self, refusal: Exception | bytes) -> None:
+        self.refusal = refusal
+        self.asked: list[str] = []
+
+    async def read_bytes(self, path: str) -> Reply:
+        self.asked.append(path)
+        if "?" not in path:
+            return Reply(200, "image/jpeg", b"\xff\xd8own size", 1.0)
+        if isinstance(self.refusal, Exception):
+            raise self.refusal
+        return Reply(200, "text/html", self.refusal, 1.0)
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [Unsupported("no"), DeviceRejected("no", 400, "invalidContent", status_code=6), b"<html/>"],
+    ids=["unsupported", "rejected", "no_jpeg"],
+)
+async def test_a_size_the_camera_refuses(refusal: Exception | bytes) -> None:
+    """It gives its own size instead; the size is asked for again the next time."""
+    camera = _FixedSizeCamera(refusal)
+    streaming = Streaming(cast("IsapiLink", camera))
+    for _ in range(2):
+        assert await streaming.snapshot(width=640, height=360) == b"\xff\xd8own size"
+    assert camera.asked == [PICTURE + SIZE, PICTURE] * 2
+
+
+async def test_a_relayed_picture_at_a_size(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A recorder's channel without a picture gives its camera's, at the size asked for."""
+    fake = FakeIsapiDevice("door_station", overrides={PICTURE: (404, ""), PICTURE + SIZE: (404, "")})
+    streaming = await streaming_of(serve, session, fake)
+    assert (await streaming.snapshot(width=640, height=360)).startswith(b"\xff\xd8")
+    assert [path for _, path in fake.requests[-3:]] == [PICTURE + SIZE, PICTURE, RELAYED + SIZE]
 
 
 async def test_a_device_error_is_asked_again(

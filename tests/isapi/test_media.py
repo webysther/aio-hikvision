@@ -306,14 +306,14 @@ def test_image_settings_from_capabilities() -> None:
     capabilities = parse(
         "<ImageChannel><id>1</id><Color><brightnessLevel min='0' max='100'>50</brightnessLevel></Color>"
         "<WDR><mode opt='close,open'>open</mode><only opt='one'>one</only></WDR>"
-        "<NoiseReduce><GeneralMode><generalLevel min='0' max='100'>50</generalLevel></GeneralMode></NoiseReduce>"
+        "<NoiseReduce><GeneralMode><generalLevel min='0' max='100' step='10'>50</generalLevel></GeneralMode></NoiseReduce>"
         "</ImageChannel>"
     )
     values = parse("<ImageChannel><Color><brightnessLevel>70</brightnessLevel></Color></ImageChannel>")
     assert parse_image(capabilities, values) == (
         ImageSetting("Color", "brightnessLevel", "70", 0, 100),
         ImageSetting("WDR", "mode", "open", options=("close", "open")),
-        ImageSetting("NoiseReduce", "GeneralMode/generalLevel", "50", 0, 100),
+        ImageSetting("NoiseReduce", "GeneralMode/generalLevel", "50", 0, 100, step=10),
     )
     assert parse_image(None, values) == ()
     assert str(ImageSetting("Color", "brightnessLevel", "70")) == "Color/brightnessLevel"

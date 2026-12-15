@@ -12,6 +12,7 @@ from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
+from aiohikvision.parsers.media import step_of
 from aiohikvision.services.write import patch_and_verify
 
 AUDIO_PATH = "/ISAPI/System/Audio/{resource}/channels/{ch}"
@@ -69,7 +70,7 @@ def parse_capabilities(resource: str, document: XmlNode | None) -> dict[str, Set
         except (KeyError, ValueError):
             continue
         if high > low:
-            found[setting.key] = SettingCapability(setting.key, minimum=low, maximum=high)
+            found[setting.key] = SettingCapability(setting.key, minimum=low, maximum=high, step=step_of(node))
     return found
 
 

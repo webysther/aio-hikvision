@@ -20,6 +20,7 @@ from aiohikvision.models.readers import (
     Wiegand,
     WiegandDirection,
 )
+from aiohikvision.parsers._json import flag, integer, known, text
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
@@ -92,40 +93,12 @@ def entries(document: object, name: str) -> list[dict[str, Any]]:
     return [item for item in found if isinstance(item, dict)] if isinstance(found, list) else []
 
 
-def flag(value: object) -> bool | None:
-    """Return a flag, written as one or as its text."""
-    if isinstance(value, bool):
-        return value
-    written = value.strip().lower() if isinstance(value, str) else ""
-    return written == "true" if written in {"true", "false"} else None
-
-
-def number(value: object) -> int | None:
-    """Return a whole number, written as one or as its digits; a flag is none."""
-    if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    return int(value) if isinstance(value, str) and value.strip().isdecimal() else None
-
-
-def word(value: object) -> str | None:
-    """Return a text, or a number written where a text goes; None when empty."""
-    if isinstance(value, int) and not isinstance(value, bool):
-        return str(value)
-    return (value.strip() or None) if isinstance(value, str) else None
-
-
-def known[E](table: dict[str, E], value: object, other: E) -> E | None:
-    """Return the member a spelling names, whatever its case; ``other`` when unknown, None for none."""
-    written = word(value)
-    return None if written is None else table.get(written.lower(), other)
-
-
 def as_written(current: object, value: bool | int | str) -> bool | int | str:  # noqa: FBT001  # the value of a switch
     """Return a value in the type the device keeps it in: a device that writes "true" is sent "true"."""
     if isinstance(current, str):
         return str(value).lower() if isinstance(value, bool) else str(value)
     if isinstance(current, int) and not isinstance(current, bool):
-        found = number(value)
+        found = integer(value)
         return value if found is None else found
     return value
 
@@ -152,11 +125,11 @@ def parse_reader(document: object, reader: int) -> Reader | None:
             for item in (functions if isinstance(functions, list) else [functions])
             if (function := known(_FUNCTIONS, item, ReaderFunction.OTHER)) is not None
         ),
-        description=word(body.get("cardReaderDescription")),
-        version=word(body.get("cardReaderVersion")),
-        default_mode=word(body.get("defaultVerifyMode")),
-        fingerprints=number(body.get("fingerPrintNum")),
-        fingerprint_capacity=number(body.get("fingerPrintCapacity")),
+        description=text(body.get("cardReaderDescription")),
+        version=text(body.get("cardReaderVersion")),
+        default_mode=text(body.get("defaultVerifyMode")),
+        fingerprints=integer(body.get("fingerPrintNum")),
+        fingerprint_capacity=integer(body.get("fingerPrintCapacity")),
         removes_one_fingerprint=flag(body.get("supportDelFPByID")),
     )
 
@@ -171,7 +144,7 @@ def parse_cards(document: object) -> tuple[CardRecognition, ...]:
     return tuple(
         CardRecognition(kind, enabled, raw)
         for entry in entries(document, CARDS_ROOT)
-        if (raw := word(entry.get("cardType")))
+        if (raw := text(entry.get("cardType")))
         and (kind := card_kind(raw))
         and (enabled := flag(entry.get("enabled"))) is not None
     )
@@ -204,7 +177,7 @@ def parse_wiegand(document: XmlNode | None, interface: int) -> Wiegand | None:
         number=interface,
         enabled=document.flag("enable"),
         direction=known(_DIRECTIONS, document.text("communicateDirection"), WiegandDirection.OTHER),
-        bits=number(mode.removeprefix(_WIEGAND)),
+        bits=integer(mode.removeprefix(_WIEGAND)),
         interval=document.numeric("signalInterval"),
     )
 
@@ -248,7 +221,7 @@ def choices(entry: object) -> tuple[str, ...]:
     return tuple(
         written
         for item in items
-        if (written := str(item).lower() if isinstance(item, bool) else word(item)) is not None
+        if (written := str(item).lower() if isinstance(item, bool) else text(item)) is not None
     )
 
 
@@ -256,5 +229,5 @@ def bounds(entry: object) -> tuple[int, int] | None:
     """Return the ``@min`` and ``@max`` of a capability; None when they make no range."""
     if not isinstance(entry, dict):
         return None
-    low, high = number(entry.get("@min")), number(entry.get("@max"))
+    low, high = integer(entry.get("@min")), integer(entry.get("@max"))
     return (low, high) if low is not None and high is not None and high > low else None

@@ -282,7 +282,10 @@ This is how the bridge's microphone works today, outside SIP calls:
 
 Outside a call this works. During a SIP call, audio sent this way did not come out of the
 speaker. One related note: a sized snapshot request was once refused while two-way audio was
-open, so it is better to retry than to fall back to the default size.
+open, so ask for the size again the next time: the refusal may not last.
+
+On V3.7.3 both streams give a snapshot at 704×576 (the default), 1280×720 and 1920×1080; 640×480
+and 640×360 answer 404 `badParameters`.
 
 ## Video
 

@@ -107,6 +107,15 @@ All notable changes to aiohikvision. The format follows
   writing. `camera.exclusions()` asks alone and returns `DetectionExclusion` values. Only
   cameras whose capabilities say they answer (`isSupportGetmutexFuncErrMsg`) are asked; a
   camera that does not answer is switched as before.
+- `camera.analysis()` (`Detections.analysis()`): the kind of analysis a camera runs, of those it
+  can run, on the cameras that run one at a time (`Analysis`, with the names the camera gives
+  them: `smart`, `facesnap`…). When such a camera lacks a detection of the picture's analysis
+  (line crossing, intrusion, regions, scene change, faces), or refuses to switch it on, the error
+  says which kind it runs. It is only read: change it on the camera's web page. The report of a
+  device reads it too.
+- `SettingCapability.step` and `ImageSetting.step`: how far apart the numbers a setting takes are,
+  when the device says so (a motion sensitivity of 0, 20, 40… to 100); 1 otherwise. A number in
+  between is sent as before.
 - Cameras of before ISAPI, which serve `/System/deviceInfo` and `/MotionDetection/<channel>`
   instead of the `/ISAPI` paths (as hikvision, the library of Home Assistant core's
   `hikvisioncam`, reads them): when `/ISAPI/System/deviceInfo` is missing and
@@ -246,6 +255,15 @@ All notable changes to aiohikvision. The format follows
 
 ### Changed
 
+- `Streaming.snapshot(width=, height=)` no longer fails on a camera that refuses the size: it is
+  asked again without one and gives the picture at its own size. A DS-KD8003 (V3.7.3) takes
+  704x576, 1280x720 and 1920x1080, and answers 640x360 with 404. A recorder's channel that
+  answers something else than a JPEG is asked for its camera's relayed picture, as one that
+  refuses already was.
+- The JSON documents of alarm panels, access plans, card readers, fingerprints, faces, people
+  counts, thermal cameras and mobile networks are read the same way whatever the type a device
+  writes a value in: a flag as `true`, `"true"` or `1`, a number as itself or as text. Some of
+  these left the field unknown.
 - Once digest has worked on a connection, it is never left for a weaker scheme, even when
   another scheme worked before it.
 - An image setting whose section has no resource of its own, or whose section resource is

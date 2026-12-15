@@ -82,7 +82,8 @@ src/aiohikvision/
   services/      one class per domain of ISAPI (system.py System, streaming.py
                  Streaming, events.py Events, io.py IO, detections.py Detections
                  (and DetectionExcluded: the detections in the way of one switched
-                 on, from mutexFunction), storage.py Storage, media.py Recordings and
+                 on, from mutexFunction; Analysis: the kind a camera runs, from
+                 VCAResource), storage.py Storage, media.py Recordings and
                  Image, ptz.py Ptz (proxy=True: the cameras a recorder relays),
                  settings/ Settings and Setting (typed: bool, int or an option;
                  one module per source: image, audio, doors, access, speaker,
@@ -115,11 +116,12 @@ src/aiohikvision/
                  edited by hand), log_types.py (the log's major and minor types,
                  worded; generated too), image_conflicts.py (the image features that
                  exclude each other: Feature, CONFLICTS, the choices written with
-                 their switch; pure)                                           [isapi]
+                 their switch; pure), _json.py (the values of a JSON document, whichever
+                 way a device writes them: never write another)                [isapi]
   models/        frozen models: identity.py Identity, firmware.py Firmware,
                  streaming.py Stream, StreamId, VideoFormat, events.py
                  EventSource, EventState, Trigger, io.py Port, detections.py
-                 Detection, DetectionExclusion, system.py Protocol, Holiday, AlarmServer, Disk,
+                 Detection, DetectionExclusion, Analysis, system.py Protocol, Holiday, AlarmServer, Disk,
                  media.py Recording, ImageSetting, Preset, TextOverlay, alarm_panel.py
                  PanelStatus, Partition, Zone, Peripheral, week.py Weekday,
                  TimeBlock, WeekSchedule; one module per service,

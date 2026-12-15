@@ -85,32 +85,44 @@ class Streaming:
     ) -> bytes:
         """Return a JPEG of a stream now, at a size of its own unless asked for one.
 
-        A recorder's channel without a picture of its own gives its camera's, relayed.
+        The size is a wish: a camera that refuses it is asked again without one, and gives the
+        size it has (read it from the picture). A recorder's channel without a picture of its
+        own gives its camera's, relayed.
         """
         picture = f"{_id(stream).isapi}/picture"
-        if width and height:
-            picture += f"?videoResolutionWidth={width}&videoResolutionHeight={height}"
+        size = f"?videoResolutionWidth={width}&videoResolutionHeight={height}" if width and height else ""
         try:
-            reply = await self._picture(f"{STREAMING_CHANNELS}/{picture}")
+            return await self._sized(f"{STREAMING_CHANNELS}/{picture}", size)
         except (Unsupported, DeviceRejected):
-            relayed = await self._relayed(f"{STREAMING_PROXY}/{picture}")
-            if relayed is None:
-                raise
-            reply = relayed
+            try:
+                return await self._sized(f"{STREAMING_PROXY}/{picture}", size)
+            except (Unsupported, DeviceRejected):
+                pass  # no relayed picture either: what the channel itself answered says more
+            raise
+
+    async def _sized(self, path: str, size: str) -> bytes:
+        """Read a picture at a size, or at the camera's own when it refuses that.
+
+        The refusal is not remembered: a device may refuse a size for a moment only (a DS-KD8003
+        did while its two-way audio was open), and the request it costs is a short one.
+        """
+        if size:
+            try:
+                return await self._picture(path + size)
+            except (Unsupported, DeviceRejected) as err:
+                _LOGGER.debug("No picture at %s, asking for the camera's own size: %r", size, err)
+        return await self._picture(path)
+
+    async def _picture(self, path: str) -> bytes:
+        """Read a picture; ``DeviceRejected`` when the device sends something else instead."""
+        reply = await self._answer(path)
         if not reply.body.startswith(JPEG_START):
             msg = "the device sent no picture"
-            raise DeviceRejected(msg, reply.status)
+            raise DeviceRejected(msg, reply.status, status_code=read_status(reply.text).status_code)
         return reply.body
 
-    async def _relayed(self, path: str) -> Reply | None:
-        """Read a picture a recorder relays from its camera; None when it has none."""
-        try:
-            return await self._picture(path)
-        except (Unsupported, DeviceRejected):
-            return None
-
-    async def _picture(self, path: str) -> Reply:
-        """Read a picture, asking once more after the transient ISAPI result some cameras send.
+    async def _answer(self, path: str) -> Reply:
+        """Ask for a picture, once more after the transient ISAPI result some cameras send.
 
         Some answer HTTP 200 with a ``ResponseStatus`` of ``statusCode`` 3: with a
         ``subStatusCode`` (``deviceError``) the link raises it as :class:`DeviceRejected`,

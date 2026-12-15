@@ -152,6 +152,7 @@ async def test_a_camera_names_the_detections_in_the_way(serve: Serve) -> None:
         assert camera is not None
         in_the_way = (aiohikvision.DetectionExclusion("VMDHumanVehicle", Detection.MOTION, (1,)),)
         assert await camera.exclusions(Detection.LINE_CROSSING) == in_the_way
+        assert await camera.analysis() is None
         with pytest.raises(aiohikvision.DetectionExcluded) as caught:
             await camera.switch(Detection.LINE_CROSSING, on=True)
         assert caught.value.exclusions == in_the_way

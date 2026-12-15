@@ -6,7 +6,6 @@ any I/O. The libraries, the searches and the comparison of a channel are XML.
 
 from __future__ import annotations
 
-import math
 import re
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, Final
@@ -30,6 +29,9 @@ from aiohikvision.models.faces import (
     RecordKind,
     SeenFace,
 )
+from aiohikvision.parsers._json import integer as _whole
+from aiohikvision.parsers._json import number as _decimal
+from aiohikvision.parsers._json import text as _text
 from aiohikvision.parsers.media import number
 
 if TYPE_CHECKING:
@@ -483,7 +485,7 @@ def parse_face_alert(document: object) -> FaceAlert | None:
             for result in results
             for face in _objects(result.get("faces"))
         ),
-        resent=bool(_yes_no(_text(alert.get("isDataRetransmission")))),
+        resent=bool(_yes_no(_said(alert.get("isDataRetransmission")))),
     )
 
 
@@ -504,7 +506,7 @@ def _alerted_face(
             for identified in _objects(face.get("identify"))
             for candidate in _objects(identified.get("candidate"))
         ),
-        compared=_yes_no(_text(face.get("contrastStatus"))),
+        compared=_yes_no(_said(face.get("contrastStatus"))),
         picture=_picture(_text(face.get("URL")), face),
         scene=_picture(_text(target.get("bkgUrl")), target),
         score=_whole(face.get("faceScore")),
@@ -540,7 +542,7 @@ def _alerted_match(candidate: dict[str, Any]) -> FaceMatch:
 
 def _guess(face: dict[str, Any], name: str) -> str | None:
     """Return what the device guessed of a face: the ``value`` beside its confidence."""
-    return _text(_object(face.get(name)).get("value"))
+    return _said(_object(face.get(name)).get("value"))
 
 
 # ------------------------------------------------------------------- values
@@ -606,6 +608,11 @@ def _gender(written: str | None) -> Gender | None:
     return _known(_GENDERS, written, Gender.UNKNOWN)
 
 
+def _said(value: object) -> str | None:
+    """Return a value of a JSON document as text, a flag as ``true`` or ``false``."""
+    return str(value).lower() if isinstance(value, bool) else _text(value)
+
+
 def _yes_no(written: str | None) -> bool | None:
     """Return a ``yes`` or a ``no``; None for ``unknown``, or anything else."""
     return _YES_NO.get((written or "").lower())
@@ -630,26 +637,6 @@ def _day(written: str | None) -> date | None:
         return date.fromisoformat((written or "")[:DATE_LENGTH])
     except ValueError:
         return None
-
-
-def _decimal(written: str | None) -> float | None:
-    """Return a number; None for nothing, or anything else (``nan`` too)."""
-    try:
-        value = float(written or "")
-    except ValueError:
-        return None
-    return value if math.isfinite(value) else None
-
-
-def _whole(value: object) -> int | None:
-    """Return a number without its decimals, whether it came as one or as text."""
-    found = _decimal(_text(value))
-    return None if found is None else int(found)
-
-
-def _text(value: object) -> str | None:
-    """Return a value of a JSON document as text; None for nothing, a list or an object."""
-    return None if value is None or isinstance(value, dict | list) else str(value).strip() or None
 
 
 def _object(value: object) -> dict[str, Any]:

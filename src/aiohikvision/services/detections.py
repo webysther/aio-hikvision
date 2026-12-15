@@ -10,12 +10,15 @@ from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
 from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
 from aiohikvision.models.capabilities import Support
-from aiohikvision.models.detections import Detection, DetectionExclusion, DetectionState
+from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion, DetectionState
 from aiohikvision.parsers.detections import (
+    ANALYSED,
+    ANALYSIS_PATH,
     EXCLUSIONS_CAPABILITY,
     EXCLUSIONS_PATH,
     REQUIRED_CAPABILITY,
     exclusion_query,
+    parse_analysis,
     parse_exclusions,
     paths,
 )
@@ -103,8 +106,24 @@ class Detections:
             return ()
         return parse_exclusions(answer)
 
+    async def analysis(self, channel: int = 1) -> Analysis | None:
+        """Return the kind of analysis a channel runs, and those it can be changed to.
+
+        None for a camera that has no such choice. On one that has, a detection of another kind
+        may be missing or refused: this says why. It is only read: change it on the camera's web
+        page.
+        """
+        path = ANALYSIS_PATH.format(channel=channel)
+        document = await self.link.read_xml(path, optional=True)
+        if document is None:
+            return None
+        return parse_analysis(document, await self.link.read_xml(f"{path}/capabilities", optional=True))
+
     async def switch(self, detection: Detection, channel: int = 1, *, on: bool) -> None:
         """Switch a detection of a channel on or off; raises ``Unsupported`` when it has none.
+
+        The error of a detection the channel lacks, or whose switch it refuses, says which kind of
+        analysis the camera runs when it runs one at a time (:meth:`analysis`).
 
         Before switching on one that is off, a device that tells asks which detections are in
         its way (:meth:`exclusions`), and ``DetectionExcluded`` names them instead of writing.
@@ -112,17 +131,39 @@ class Detections:
         found = await self._find(detection, channel)
         if found is None:
             msg = f"channel {channel} has no {detection} detection"
-            raise Unsupported(msg)
+            raise Unsupported(msg + await self._analysis_hint(detection, channel))
         if on and not found[1] and (exclusions := await self.exclusions(detection, channel)):
             raise DetectionExcluded(detection, channel, exclusions)
         if detection is Detection.MOTION:
             await _switch_motion(self.link, found[0], on=on)
-        else:
+            return
+        try:
             await switch(self.link, found[0], on=on)
+        except (Unsupported, DeviceRejected) as err:
+            if on and (hint := await self._analysis_hint(detection, channel)):
+                err.add_note(f"{detection} was not switched on{hint}")
+            raise
 
     @not_yet("PUT", "/ISAPI/Smart/AudioDetection/channels/<ID>")
     async def switch_sound(self, channel: int = 1, *, on: bool) -> None:
         """Not implemented yet: detect sounds (a loud one, a sudden one, the microphone lost), or stop."""
+
+    async def _analysis_hint(self, detection: Detection, channel: int) -> str:
+        """Say which kind of analysis the channel runs, to explain a detection it lacks or refuses.
+
+        Empty for a detection that does not come from the analysis, and for a camera without the choice.
+        """
+        if detection not in ANALYSED:
+            return ""
+        try:
+            analysis = await self.analysis(channel)
+        except HikvisionError:
+            return ""  # what is being explained matters more than this
+        if analysis is None:
+            return ""
+        others = ", ".join(kind for kind in analysis.offered if kind != analysis.running)
+        instead = f" (it can run {others} instead)" if others else ""
+        return f": the camera runs the analysis {analysis.running}{instead}"
 
     def _may_have(self, detection: Detection) -> bool:
         """Tell whether the device may have a detection: False when its capabilities rule it out."""

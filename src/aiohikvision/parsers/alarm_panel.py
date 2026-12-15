@@ -22,6 +22,11 @@ from aiohikvision.models.alarm_panel import (
     Presence,
     Zone,
 )
+from aiohikvision.parsers._json import flag as _flag
+from aiohikvision.parsers._json import integer as _integer
+from aiohikvision.parsers._json import known as _lookup
+from aiohikvision.parsers._json import number as _number
+from aiohikvision.parsers._json import text as _text
 
 STATUS_PATH: Final = "/ISAPI/SecurityCP/status/host?format=json"
 """The whole state of the panel in one answer."""
@@ -221,60 +226,6 @@ def _entries(document: object, list_key: str, entry_key: str) -> list[dict[str, 
     return [
         entry for item in items if isinstance(item, dict) and isinstance(entry := item.get(entry_key), dict)
     ]
-
-
-def _flag(value: object) -> bool | None:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str) and value.strip().lower() in {"true", "false"}:
-        return value.strip().lower() == "true"
-    return None
-
-
-def _integer(value: object) -> int | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str):
-        try:
-            return int(value.strip())
-        except ValueError:
-            return None
-    return None
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int | float):
-        return float(value)
-    if isinstance(value, str):
-        try:
-            return float(value.strip())
-        except ValueError:
-            return None
-    return None
-
-
-def _text(value: object) -> str | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return str(value)
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    return None
-
-
-def _lookup[E](table: dict[str, E], value: object, other: E) -> E | None:
-    """Return the member a spelling names (case ignored); ``other`` for an unknown one, None for none."""
-    text = _text(value)
-    if text is None:
-        return None
-    return table.get(text.lower(), other)
 
 
 def _connected(value: object) -> bool | None:

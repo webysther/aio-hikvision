@@ -272,7 +272,7 @@ def test_values_of_another_type_say_nothing() -> None:
     assert (status.temperature, status.mains) == (None, None)
     assert parse.parse_status({"AlarmHostStatus": {"HostStatus": {"temperature": 30}}}).temperature == 30.0
     assert parse.parse_status({"AlarmHostStatus": {"HostStatus": {"temperature": "hot"}}}).temperature is None
-    assert parse.parse_zones({"ZoneList": [{"Zone": {"id": 1.5}}, {"Zone": {"id": {}}}]}) == ()
+    assert parse.parse_zones({"ZoneList": [{"Zone": {"id": "one"}}, {"Zone": {"id": {}}}]}) == ()
 
 
 async def test_each_part_on_its_own(serve: Serve, session: aiohttp.ClientSession) -> None:

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
-from aiohikvision.models.detections import Detection, DetectionExclusion
+from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
+
+if TYPE_CHECKING:
+    from aiohikvision.isapi.wire.xmlview import XmlNode
 
 _CHANNEL: Final = "/ISAPI/System/Video/inputs/channels/{channel}"
 _RELAYED: Final = "/ISAPI/ContentMgmt/InputProxy/channels/{channel}/video"
@@ -112,3 +115,28 @@ def parse_exclusions(document: object) -> tuple[DetectionExclusion, ...]:
             )
         )
     return tuple(exclusions)
+
+
+ANALYSIS_PATH: Final = f"{_CHANNEL}/VCAResource"
+"""The kind of analysis a channel runs; its ``capabilities`` list those it can be changed to."""
+
+ANALYSED: Final = frozenset(
+    {
+        Detection.LINE_CROSSING,
+        Detection.INTRUSION,
+        Detection.REGION_ENTRANCE,
+        Detection.REGION_EXITING,
+        Detection.SCENE_CHANGE,
+        Detection.FACE,
+    }
+)
+"""The detections that come from the analysis of the picture: those another kind may leave out."""
+
+
+def parse_analysis(document: XmlNode | None, capabilities: XmlNode | None) -> Analysis | None:
+    """Return the kind of analysis a channel runs and those it offers; None when it has no such choice."""
+    running = document.text("type") if document is not None else None
+    if not running:
+        return None
+    offered = capabilities.options("type") if capabilities is not None else ()
+    return Analysis(running, tuple(offered))

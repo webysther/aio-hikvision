@@ -27,7 +27,8 @@ from aiohikvision.models.biometrics import (
     FingerprintFault,
     FingerprintType,
 )
-from aiohikvision.parsers.readers import card_kind, entries, known, number, section, word
+from aiohikvision.parsers._json import integer, known, text
+from aiohikvision.parsers.readers import card_kind, entries, section
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -125,7 +126,7 @@ def _json(body: bytes) -> object:
 def _template(value: object) -> bytes:
     """Return the template a document holds in Base64; empty when it holds none that reads."""
     try:
-        return base64.b64decode(word(value) or "")
+        return base64.b64decode(text(value) or "")
     except (binascii.Error, ValueError):
         return b""
 
@@ -133,7 +134,7 @@ def _template(value: object) -> bytes:
 def _numbers(value: object) -> tuple[int, ...]:
     """Return the numbers of a list, or the only one written without it."""
     items = value if isinstance(value, list) else [value]
-    return tuple(found for item in items if (found := number(item)) is not None)
+    return tuple(found for item in items if (found := integer(item)) is not None)
 
 
 def parse_support(document: XmlNode | None) -> BiometricSupport | None:
@@ -161,9 +162,9 @@ def parse_support(document: XmlNode | None) -> BiometricSupport | None:
 def parse_counts(document: object) -> tuple[FingerprintCount, ...]:
     """Return a person's fingerprints on each reader (``FingerPrintCountList``)."""
     return tuple(
-        FingerprintCount(count, number(entry.get("cardReaderNo")), _numbers(entry.get("fingerPrintIDs")))
+        FingerprintCount(count, integer(entry.get("cardReaderNo")), _numbers(entry.get("fingerPrintIDs")))
         for entry in entries(document, "FingerPrintCountList")
-        if (count := number(entry.get("numberOfFP"))) is not None
+        if (count := integer(entry.get("numberOfFP"))) is not None
     )
 
 
@@ -193,13 +194,13 @@ def parse_fingerprint(document: object, files: Sequence[bytes], finger: int) -> 
     Its template is in the document, or in the file sent beside it.
     """
     for entry in entries(section(document, "FingerPrintInfo"), "FingerPrintList"):
-        if number(entry.get("fingerPrintID")) != finger:
+        if integer(entry.get("fingerPrintID")) != finger:
             continue
         return Fingerprint(
             finger=finger,
             template=_template(entry.get("fingerData")) or (files[0] if files else b""),
             type=known(_FINGERPRINT_TYPES, entry.get("fingerType"), FingerprintType.OTHER),
-            reader=number(entry.get("cardReaderNo")),
+            reader=integer(entry.get("cardReaderNo")),
         )
     return None
 
@@ -240,20 +241,20 @@ def parse_applied(document: object) -> tuple[bool, tuple[tuple[int | None, Finge
     fingerprint. A device that refuses without naming a reader says ``failed``.
     """
     status = section(document, "FingerPrintStatus")
-    said = word(status.get("status"))
+    said = text(status.get("status"))
     refusals = tuple(
-        (number(entry.get("id")), _FAULTS.get(answer, FingerprintFault.OTHER))
+        (integer(entry.get("id")), _FAULTS.get(answer, FingerprintFault.OTHER))
         for entry in entries(status, "StatusList")
-        if (answer := number(entry.get("cardReaderRecvStatus"))) is not None and answer != READER_OK
+        if (answer := integer(entry.get("cardReaderRecvStatus"))) is not None and answer != READER_OK
     )
     if said == "failed" and not refusals:
         refusals = ((None, FingerprintFault.OTHER),)
-    return number(status.get("totalStatus")) == 1 or said is not None, refusals
+    return integer(status.get("totalStatus")) == 1 or said is not None, refusals
 
 
 def parse_removal(document: object) -> str | None:
     """Return how far a removal is: ``processing``, ``success`` or ``failed``."""
-    return word(section(document, "FingerPrintDeleteProcess").get("status"))
+    return text(section(document, "FingerPrintDeleteProcess").get("status"))
 
 
 # -------------------------------------------------------------------- faces
@@ -276,7 +277,7 @@ def face_entry(document: object, employee_no: str) -> dict[str, Any] | None:
     A result of somebody else is not theirs: a device may take the condition loosely.
     """
     return next(
-        (entry for entry in entries(document, "MatchList") if word(entry.get("FPID")) in {None, employee_no}),
+        (entry for entry in entries(document, "MatchList") if text(entry.get("FPID")) in {None, employee_no}),
         None,
     )
 
@@ -285,10 +286,10 @@ def parse_face(entry: dict[str, Any], files: Sequence[bytes], employee_no: str) 
     """Return the face of a person from its record, and the picture sent beside it."""
     return Face(
         employee_no=employee_no,
-        name=word(entry.get("name")),
+        name=text(entry.get("name")),
         recognisable=known(_IN_LIBRARY, entry.get("isInLibrary"), None),
         picture=files[0] if files else None,
-        picture_path=local_path(word(entry.get("faceURL"))),
+        picture_path=local_path(text(entry.get("faceURL"))),
     )
 
 
@@ -325,7 +326,7 @@ def face_removal(employee_no: str) -> dict[str, Any]:
 
 def parse_face_count(document: object) -> int | None:
     """Return how many faces the library holds (``recordDataNumber``)."""
-    return number(document.get("recordDataNumber")) if isinstance(document, dict) else None
+    return integer(document.get("recordDataNumber")) if isinstance(document, dict) else None
 
 
 def local_path(url: str | None) -> str | None:
@@ -350,7 +351,7 @@ def local_path(url: str | None) -> str | None:
 def parse_captured_card(document: object) -> CapturedCard | None:
     """Return the card shown to a reader (``CardInfo``); None without a number."""
     card = section(document, "CardInfo")
-    card_no = word(card.get("cardNo"))
+    card_no = text(card.get("cardNo"))
     return CapturedCard(card_no, card_kind(card.get("cardType"))) if card_no is not None else None
 
 

@@ -63,7 +63,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | A DVR's analog channels | ● | ● | | | | | ✅ `hik.channels()` (`channel.local`) |
 | Each channel's streams (main, sub, third, transcoded) | ● | ● | | | | | ✅ `camera.streams`, `main`, `sub` |
 | Snapshot | ● | ● | | | | ● | ✅ `camera.snapshot()` |
-| Snapshot at a given size | ● | ● | | | | ● | ✅ L2 `device.streaming.snapshot(width=, height=)` |
+| Snapshot at a given size | ● | ● | | | | ● | ✅ L2 `device.streaming.snapshot(width=, height=)`; a camera that refuses the size gives its own |
 | Snapshot relayed by the recorder, and a retry when the device is busy | | ● | | | | | ✅ in `camera.snapshot()` |
 | RTSP address on the port the device reports | | ● | | | | | ✅ `camera.stream_url()`, `credentials=False` to log it |
 | RTSP port given by hand | ● | ● | | | | | ✅ `connect(rtsp_port=)` replaces the port the device reports in every stream address and live session |
@@ -86,7 +86,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss | ● | ● | | | | | ✅ `camera.detections()`, `camera.switch()` |
 | PIR on and off | | ● | | | | | ✅ `Detection.PIR` |
 | Thermometry on and off | | ● | | | | | ✅ `camera.switch(Detection.THERMOMETRY, on=)`, only where the capabilities show `ThermalCap/isSupportThermometry` |
-| Detections that exclude each other, checked before switching on (`mutexFunction`) | | ● | | | | | ✅ `camera.switch()` raises `DetectionExcluded`, naming them; `camera.exclusions()` asks alone |
+| Detections that exclude each other, checked before switching on (`mutexFunction`) | | ● | | | | | ✅ `camera.switch()` raises `DetectionExcluded`, naming them; `camera.exclusions()` asks alone, and `camera.analysis()` which kind of analysis runs, on a camera that runs one at a time |
 | **Inputs and outputs** | | | | | | | |
 | Alarm inputs and relay outputs, those of a recorder's cameras too | ● | ● | | | | | ✅ `hik.ports` |
 | Whether each is active | ● | ● | | | | | ✅ `hik.io_states()` (the device's list, in one request) |

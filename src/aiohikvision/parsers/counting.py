@@ -36,6 +36,9 @@ from aiohikvision.models.counting import (
     QueueTrigger,
     ReportPeriod,
 )
+from aiohikvision.parsers._json import flag as _flag
+from aiohikvision.parsers._json import integer as _integer
+from aiohikvision.parsers._json import text as _text
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -577,28 +580,6 @@ def _objects(document: object, *names: str) -> list[dict[str, Any]]:
     """Return the objects of the list an object holds under the first of these keys it has."""
     found = _first(document, names)
     return [entry for entry in found if isinstance(entry, dict)] if isinstance(found, list) else []
-
-
-def _integer(value: object) -> int | None:
-    """Return a number written as one or as text, truncated; None for anything else (a flag too)."""
-    if isinstance(value, bool) or not isinstance(value, int | float | str):
-        return None
-    try:
-        return int(float(value))
-    except (ValueError, OverflowError):
-        return None
-
-
-def _flag(value: object) -> bool | None:
-    """Return a flag written as one or as text; None for anything else."""
-    if isinstance(value, str):
-        return {"true": True, "false": False}.get(value.strip().lower())
-    return value if isinstance(value, bool) else None
-
-
-def _text(value: object) -> str | None:
-    """Return a text; None for anything else, or an empty one."""
-    return value if isinstance(value, str) and value else None
 
 
 def _trigger(value: object) -> QueueTrigger | None:

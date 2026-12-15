@@ -55,6 +55,8 @@ class ImageSetting:
     """The highest level it takes; None when it is a choice."""
     options: tuple[str, ...] = ()
     """The values it takes, when it is a choice."""
+    step: int = 1
+    """How far apart the levels it takes are, from ``minimum``."""
 
     def __str__(self) -> str:
         """Show where it is: "Color/brightnessLevel"."""

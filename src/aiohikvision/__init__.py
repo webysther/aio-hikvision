@@ -37,7 +37,7 @@ from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, Ve
 from aiohikvision.errors import HikvisionError, MissingExtra, NotImplementedYet, SessionsExhausted
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
-from aiohikvision.models.detections import Detection, DetectionExclusion
+from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
 from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
@@ -225,6 +225,7 @@ __all__ = [
     "AccessKind",
     "AlarmServer",
     "AlertStream",
+    "Analysis",
     "AudioChunk",
     "AudioCodec",
     "AudioConfig",

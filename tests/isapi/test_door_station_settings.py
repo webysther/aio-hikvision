@@ -245,6 +245,19 @@ async def test_no_ring_time_without_a_voip_line_or_its_range(serve, session) -> 
 MOTION = "/ISAPI/System/Video/inputs/channels/1/motionDetection"
 
 
+@pytest.mark.parametrize(("written", "step"), [('step="20"', 20), ("", 1), ('step="0"', 1), ('step="x"', 1)])
+def test_the_step_of_a_level(written: str, step: int) -> None:
+    """Many cameras take a sensitivity of 0, 20, 40… only: their capabilities say so."""
+    document = parse(
+        "<MotionDetection><MotionDetectionLayout>"
+        f'<sensitivityLevel min="0" max="100" {written}>60</sensitivityLevel>'
+        "</MotionDetectionLayout></MotionDetection>"
+    )
+    assert motion.parse_capabilities(document) == {
+        "motion_sensitivity": SettingCapability("motion_sensitivity", minimum=0, maximum=100, step=step)
+    }
+
+
 async def test_its_motion_detection(serve, session) -> None:
     # A DS-KD8003 (V3.7.3): on, sensitivity 2 of 1 to 6
     device = FakeIsapiDevice("door_station")

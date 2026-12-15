@@ -39,7 +39,7 @@ from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
-from aiohikvision.parsers.media import limits
+from aiohikvision.parsers.media import limits, step_of
 from aiohikvision.services.write import patch_and_verify
 
 STREAM_PATH = "/ISAPI/Streaming/channels/{stream}"
@@ -133,7 +133,7 @@ def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]
             continue
         low, high, _ = limits(node)
         if low is not None and high is not None and high > low:
-            found[key] = SettingCapability(key, minimum=low, maximum=high)
+            found[key] = SettingCapability(key, minimum=low, maximum=high, step=step_of(node))
     return found
 
 

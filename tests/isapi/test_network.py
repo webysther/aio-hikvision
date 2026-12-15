@@ -451,7 +451,7 @@ def test_a_mobile_network_that_says_little() -> None:
     status = parse("<Dialstatus><Dialstat>unknown</Dialstat><UIMInfo>UNKNOWN</UIMInfo></Dialstatus>")
     unknown = parsers.parse_mobile(1, None, status, "no object")
     assert (unknown.state, unknown.sim) == (DialState.OTHER, SimState.OTHER)
-    loose = {"alertValue": "much", "trafficValue": "nan", "enabled": 1, "packageType": " "}
+    loose = {"alertValue": "much", "trafficValue": "nan", "enabled": 2, "packageType": " "}
     assert parsers.parse_mobile_data({"TrafficMonitorStatus": loose}) == MobileData()
 
 

@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from aiohikvision.behaviours import BehaviourPatch
     from aiohikvision.behaviours.rules import Rule
     from aiohikvision.device import Device
-    from aiohikvision.models.detections import Detection, DetectionExclusion
+    from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
     from aiohikvision.models.io import Port
     from aiohikvision.models.media import ImageSetting, Preset, Recording
     from aiohikvision.models.system import Disk
@@ -259,6 +259,10 @@ class Camera:
     async def exclusions(self, detection: Detection) -> tuple[DetectionExclusion, ...]:
         """Return the detections that are on and keep this one from being switched on."""
         return await self.device.detections.exclusions(detection, self.channel)
+
+    async def analysis(self) -> Analysis | None:
+        """Return the kind of analysis the camera runs, of those it can; None when it has no such choice."""
+        return await self.device.detections.analysis(self.channel)
 
     async def recorded_days(self, year: int, month: int) -> tuple[int, ...] | None:
         """Return the days of a month with recordings of the camera."""

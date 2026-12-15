@@ -176,7 +176,7 @@ def parse_image(capabilities: XmlNode | None, values: XmlNode | None) -> tuple[I
             path = f"{section.name}/{name}"
             value = (values.text(path) if values is not None else None) or node.value
             if (low is not None or len(options) > 1) and value is not None:
-                settings.append(ImageSetting(section.name, name, value, low, high, options))
+                settings.append(ImageSetting(section.name, name, value, low, high, options, step_of(node)))
     return tuple(settings)
 
 
@@ -205,6 +205,12 @@ def limits(node: XmlNode) -> tuple[int | None, int | None, tuple[str, ...]]:
     curated image settings (``services.settings.image``) both go through it.
     """
     return number(node.attrs.get("min")), number(node.attrs.get("max")), tuple(node.options(""))
+
+
+def step_of(node: XmlNode) -> int:
+    """Return how far apart the numbers of an element are (its ``step``); 1 when it does not say."""
+    step = number(node.attrs.get("step"))
+    return step if step is not None and step > 0 else 1
 
 
 def image_resource(section: str) -> str:

@@ -261,7 +261,7 @@ def test_the_modes_a_family_offers() -> None:
     assert parse.parse_limits(parse.READERS, [week, None, None, None]) == PlanLimits(
         week_plans=16, modes=(ReaderMode.CARD, ReaderMode.FINGERPRINT_OR_CARD, "iris")
     )
-    listed = {"DoorStatusWeekPlanCfg": {"WeekPlanCfg": {"doorStatus": {"@opt": ["normal", 3]}}}}
+    listed = {"DoorStatusWeekPlanCfg": {"WeekPlanCfg": {"doorStatus": {"@opt": ["normal", None]}}}}
     assert parse.parse_limits(parse.DOORS, [listed, None, None, None]) == PlanLimits(
         modes=(DoorPlanMode.NORMAL,)
     )

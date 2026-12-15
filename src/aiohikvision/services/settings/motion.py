@@ -15,6 +15,7 @@ from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
+from aiohikvision.parsers.media import step_of
 from aiohikvision.services.detections import Detections
 from aiohikvision.services.write import patch_and_verify
 
@@ -64,7 +65,9 @@ def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]
         except (KeyError, ValueError):
             return found
         if high > low:
-            found["motion_sensitivity"] = SettingCapability("motion_sensitivity", minimum=low, maximum=high)
+            found["motion_sensitivity"] = SettingCapability(
+                "motion_sensitivity", minimum=low, maximum=high, step=step_of(level)
+            )
     return found
 
 

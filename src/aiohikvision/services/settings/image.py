@@ -32,7 +32,7 @@ from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.image_conflicts import FEATURES, Feature, blockers, flag_of, linked_edits
-from aiohikvision.parsers.media import image_resource, limits, number
+from aiohikvision.parsers.media import image_resource, limits, number, step_of
 from aiohikvision.services._untried import say_untried
 from aiohikvision.services.write import read_back
 
@@ -523,7 +523,7 @@ def capability_of(setting: SettingSpec, node: XmlNode, *, own: bool = False) -> 
             low, high = min(numbers), max(numbers)
     if low is None or high is None or high <= low:
         return None
-    return SettingCapability(setting.key, minimum=low, maximum=high)
+    return SettingCapability(setting.key, minimum=low, maximum=high, step=step_of(node))
 
 
 def parse_capabilities(

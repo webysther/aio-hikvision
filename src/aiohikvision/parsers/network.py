@@ -7,7 +7,6 @@ string: none is read. A list of one entry may come as the entry itself, without 
 from __future__ import annotations
 
 from ipaddress import ip_address
-from math import isfinite
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.models.network import (
@@ -35,6 +34,9 @@ from aiohikvision.models.network import (
     Wifi,
     WifiState,
 )
+from aiohikvision.parsers._json import flag as _flag
+from aiohikvision.parsers._json import number as _number
+from aiohikvision.parsers._json import text as _text
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -455,24 +457,3 @@ def _usage(status: dict[str, Any], period: str) -> DataUsage:
         up=_number(status.get(f"{period}UsedUpstreamTrafficValue")),
         down=_number(status.get(f"{period}UsedDownstreamTrafficValue")),
     )
-
-
-def _number(value: object) -> float | None:
-    """Return a number, written as one or as text; None for anything else, NaN and infinity too."""
-    if isinstance(value, bool) or not isinstance(value, int | float | str):
-        return None
-    try:
-        number = float(value)
-    except ValueError:
-        return None
-    return number if isfinite(number) else None
-
-
-def _flag(value: object) -> bool | None:
-    """Return a flag, written as one or as text."""
-    return value if isinstance(value, bool) else _says(_text(value), yes="true", no="false")
-
-
-def _text(value: object) -> str | None:
-    """Return a text; None for an empty one, or another type."""
-    return value.strip() or None if isinstance(value, str) else None
