@@ -34,6 +34,7 @@ from aiohikvision.sdk.frames import (
     ask_for_challenge,
     build_command,
     read_answer,
+    read_identity,
     read_refusal,
     read_user_id,
 )
@@ -139,7 +140,7 @@ async def log_in(
     user_id = read_user_id(answer)
     if user_id is None:
         raise NotIsapi(NOT_THE_PORT)
-    return Login(user_id, challenge, answer.session, started)
+    return Login(user_id, challenge, answer.session, started, identity=read_identity(answer))
 
 
 def _decrypted(login: Login, body: bytes) -> bytes:

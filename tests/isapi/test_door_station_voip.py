@@ -153,6 +153,15 @@ def test_what_a_line_says() -> None:
     assert parse_p2p([]) is None
 
 
+def test_the_number_and_the_user_name_are_not_mixed_up() -> None:
+    """A DS-KD8003 whose Number is 100 and Register User Name is gate registers as sip:100@…."""
+    line = parse_voip_line(
+        parse("<SIPServer><Standard><userName>gate</userName><authID>100</authID></Standard></SIPServer>")
+    )
+    assert line is not None
+    assert (line.number, line.user_name) == ("100", "gate")
+
+
 PRIORITY = "/ISAPI/VideoIntercom/callPriority?format=json"
 
 

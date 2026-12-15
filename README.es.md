@@ -604,6 +604,7 @@ vuelven a leer lo que escribieron.
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | El servidor SIP en el que se registra su línea VoIP; la apunta al tuyo (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Si la línea VoIP suena primero; lo hace así (*write*) |
 | `await door.read_p2p()` | Si sus líneas VoIP llaman por P2P en vez de registrarse |
+| `door.voip` | La cuenta de cada línea SIP, con cualquier servidor o centralita: `register(VoipAccount(server=…, number=…, password=…))`, `wait_registered()`, `lines()`, `limits()`; los números a los que llama por P2P; sus códecs (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | El tono que oye un visitante mientras suena, y cuál puede ser |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Importa un WAV como ese tono, o lo quita (*write*) |
 | `door.screen` | Su pantalla táctil: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |

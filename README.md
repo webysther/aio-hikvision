@@ -599,6 +599,7 @@ back what they wrote.
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | The SIP server its VoIP line registers with; points it at yours (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Whether the VoIP line rings first; makes it so (*write*) |
 | `await door.read_p2p()` | Whether its VoIP lines call by P2P instead of registering |
+| `door.voip` | The account of each of its SIP lines, with any server or PBX: `register(VoipAccount(server=…, number=…, password=…))`, `wait_registered()`, `lines()`, `limits()`; the numbers it calls by P2P; its codecs (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | The tone a visitor hears while it rings, and what it may be |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Imports a WAV as that tone, or removes it (*write*) |
 | `door.screen` | Its touch screen: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |

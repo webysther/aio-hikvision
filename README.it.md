@@ -607,6 +607,7 @@ dispositivo, e rileggono ciò che hanno scritto.
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | Il server SIP con cui si registra la sua linea VoIP; la punta al tuo (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Se la linea VoIP squilla per prima; fa in modo che sia così (*write*) |
 | `await door.read_p2p()` | Se le sue linee VoIP chiamano in P2P invece di registrarsi |
+| `door.voip` | L'account di ogni linea SIP, con qualsiasi server o centralino: `register(VoipAccount(server=…, number=…, password=…))`, `wait_registered()`, `lines()`, `limits()`; i numeri che chiama in P2P; i suoi codec (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | Il tono che un visitatore sente mentre squilla, e cosa può essere |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Importa un WAV come quel tono, o lo rimuove (*write*) |
 | `door.screen` | Il suo touch screen: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |

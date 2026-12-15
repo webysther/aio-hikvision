@@ -25,6 +25,7 @@ from aiohikvision.sdk.frames import (
     USERNAME_SIZE,
     Command,
     Login,
+    PortIdentity,
     Refusal,
     Status,
     isapi_document,
@@ -250,7 +251,7 @@ class SdkLink(CarriedLink):
         )
 
     @asynccontextmanager
-    async def _turn(self, command: int, *, changes: bool) -> AsyncIterator[None]:
+    async def _turn(self, command: int = 0, *, changes: bool = False) -> AsyncIterator[None]:
         """Wait for the turn of a command of the port, and log in if need be; writes go one at a time."""
         self.raise_if_blocked()
         if changes:
@@ -259,6 +260,14 @@ class SdkLink(CarriedLink):
             self._check_open()
             await self._establish()
             yield
+
+    async def read_identity(self) -> PortIdentity | None:
+        """Return who the device said it is as it accepted the login; log in if need be.
+
+        Nothing else is asked of it: it is how to know a device that answers no ISAPI request.
+        """
+        async with self._turn():
+            return self._logged_in().identity
 
     async def command(self, command: int, body: bytes = b"", *, changes: bool = False) -> tuple[int, bytes]:
         """Send a command of the port that is not ISAPI; return the status of its answer, and its body.

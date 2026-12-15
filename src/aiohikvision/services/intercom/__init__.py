@@ -12,7 +12,8 @@ for its indoor station is here, on one authenticated link:
   call buttons, those its touch screen draws too, and their week (``Intercom.buttons``), the phones
   it calls for each room (``Intercom.phone_book``) and its lifts (``Intercom.lifts``);
 - the device of a call, in the numbering of a building's intercom (``read_caller``);
-- its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
+- its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server; the
+  account of each line, password included, calling by P2P and the codecs (``Intercom.voip``);
 - how loaded it is (CPU, open video sessions), and the time it keeps (``read_clock``);
 - its settings: image, volumes, how long each door stays open, its voice prompt, its touch screen,
   the number each call button calls and when the buttons light up, the date and name written
@@ -57,6 +58,7 @@ from aiohikvision.services.intercom.phone_book import PhoneBook
 from aiohikvision.services.intercom.screen import Screen, SubModule
 from aiohikvision.services.intercom.station import Station
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
+from aiohikvision.services.intercom.voip_account import Voip
 from aiohikvision.services.settings import Setting, Settings
 from aiohikvision.services.settings import buttons as call_buttons
 from aiohikvision.services.settings import doors as door_params
@@ -212,6 +214,8 @@ class Intercom:
         """Its call buttons, those its touch screen draws too, and when each does what."""
         self.phone_book = PhoneBook(link)
         """The phones it calls for each room."""
+        self.voip = Voip(link)
+        """Whom it calls over standard SIP: the account of each line, the numbers it calls by P2P."""
         self.lifts = Lifts(link)
         """The lifts it calls for a visitor."""
         self.info: DoorStationInfo | None = None
@@ -468,7 +472,7 @@ class Intercom:
         """Have a VoIP line register with a SIP server, and read it back (``voip.point_voip_line``).
 
         The line is turned on and P2P off; a line without a number registers as ``number``.
-        Its name, password and expiry stay as they are.
+        Its name, password and expiry stay as they are: ``voip.register()`` sets a whole account.
         """
         await voip.point_voip_line(self.link, server, port, line=line, number=number)
 

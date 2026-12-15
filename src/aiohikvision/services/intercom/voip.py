@@ -2,11 +2,12 @@
 
 A door station calls over standard SIP through a VoIP line (its web page's **Device Access →
 VoIP**; a DS-KD8003, V3.7.3, has two, and the page shows the first): enabled, it registers
-with a server (``proxy`` and ``proxyPort``) as a number (``userName``, the page's **Number**)
-under a user name (``authID``, **Register User Name**), shown by a name (``displayName``), for
-``expires`` minutes (15 to 99). The line says whether it is registered (``registerStatus``).
-Its password is neither read (the device never gives it back) nor written: a line written
-here keeps it.
+with a server (``proxy`` and ``proxyPort``) as a number (``authID``, the page's **Number**: the user
+of its SIP address), logs in with a user name (``userName``, **Register User Name**), is shown by a
+name (``displayName``), and registers for ``expires`` minutes (15 to 99). The line says whether it
+is registered (``registerStatus``). Its password is never read (the device does not give it back),
+and a line pointed here keeps it: :mod:`aiohikvision.services.intercom.voip_account` sets a whole
+account, password included.
 
 With P2P on (``SIPMgr/SIPP2PParams``, JSON), the door station calls the addresses of a list
 instead of registering with a server.
@@ -24,6 +25,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from aiohikvision.isapi.wire.faults import Unsupported
+from aiohikvision.isapi.wire.xmlview import RawDocument
 from aiohikvision.parsers.ids import seg
 from aiohikvision.services.settings.priority import PRIORITY_PATH, ROOT, VOIP
 from aiohikvision.services.write import VerifyMismatch, patch_and_verify
@@ -36,7 +38,7 @@ LINE_PATH = "/ISAPI/System/Network/SIP/{line}"
 P2P_PATH = "/ISAPI/System/Network/SIP/SIPMgr/SIPP2PParams"
 # The line its web page shows, which calls Home Assistant.
 FIRST_LINE = 1
-# The number a line without one registers as (the web page's example in the guides).
+# The number a line without one registers as (the web page's example).
 DEFAULT_NUMBER = "100"
 P2P_FIELD = "enabled"
 
@@ -56,9 +58,9 @@ class VoipLine:
     port: int | None
     """The port of that server (``proxyPort``); None when the door station does not say."""
     number: str
-    """The number it registers as (``userName``, the web page's **Number**); empty when none."""
+    """The number it registers as (``authID``, the web page's **Number**); empty when none."""
     user_name: str
-    """The user name it registers under (``authID``, **Register User Name**); empty when none."""
+    """The user name it logs in with (``userName``, **Register User Name**); empty when none."""
     display_name: str
     """The name it is shown by (``displayName``); empty when none."""
     expires: int | None
@@ -89,20 +91,21 @@ def parse_voip_line(document: XmlNode | None, line: int = FIRST_LINE) -> VoipLin
         registered=_flag(standard, "registerStatus"),
         server=(standard.text("proxy") or "").strip(),
         port=_number(standard, "proxyPort"),
-        number=(standard.text("userName") or "").strip(),
-        user_name=(standard.text("authID") or "").strip(),
+        number=(standard.text("authID") or "").strip(),
+        user_name=(standard.text("userName") or "").strip(),
         display_name=(standard.text("displayName") or "").strip(),
         expires=_number(standard, "expires"),
     )
 
 
-def _line_path(line: int) -> str:
+def line_path(line: int) -> str:
+    """Return the path of a line, by its number."""
     return LINE_PATH.format(line=seg(str(line)))
 
 
 async def read_voip_line(link: IsapiLink, line: int = FIRST_LINE) -> VoipLine | None:
     """Read a VoIP line; None when the door station has no such line (no standard SIP)."""
-    return parse_voip_line(await link.read_xml(_line_path(line), optional=True), line)
+    return parse_voip_line(await link.read_xml(line_path(line), optional=True), line)
 
 
 def parse_p2p(document: object) -> bool | None:
@@ -116,17 +119,22 @@ async def read_p2p(link: IsapiLink) -> bool | None:
     return parse_p2p(await link.read_json(P2P_PATH, optional=True))
 
 
-async def turn_off_p2p(link: IsapiLink) -> None:
-    """Turn P2P off, so that the line registers with its server, and read it back."""
+async def set_p2p(link: IsapiLink, *, enabled: bool) -> None:
+    """Turn P2P on or off (its lines then register with their server), and read it back."""
     document = await link.read_json(P2P_PATH)
     if not isinstance(document, dict) or P2P_FIELD not in document:
         msg = "the door station does not say whether P2P is on"
         raise Unsupported(msg)
-    document[P2P_FIELD] = False
+    document[P2P_FIELD] = enabled
     await link.call("PUT", P2P_PATH, body=json.dumps(document), content_type="application/json")
-    if await read_p2p(link) is not False:
-        msg = "P2P stays on"
+    if await read_p2p(link) is not enabled:
+        msg = f"P2P stays {'off' if enabled else 'on'}"
         raise VerifyMismatch(msg, 200, "verify", element=P2P_FIELD)
+
+
+async def turn_off_p2p(link: IsapiLink) -> None:
+    """Turn P2P off, so that the line registers with its server, and read it back."""
+    await set_p2p(link, enabled=False)
 
 
 def _priorities(document: object) -> list[dict[str, object]]:
@@ -194,6 +202,16 @@ async def ring_voip_first(link: IsapiLink) -> None:
         raise VerifyMismatch(msg, 200, "verify", element="unitType")
 
 
+def server_edits(document: RawDocument, server: str, port: int) -> dict[str, str]:
+    """Return what turns a line on and has it register with a server.
+
+    A device may name the server twice, as the ``registrar`` it registers with too: both are set.
+    """
+    edits = {"Standard/enabled": "true", "Standard/proxy": server, "Standard/proxyPort": str(port)}
+    registrar = {"Standard/registrar": server, "Standard/registrarPort": str(port)}
+    return edits | {element: value for element, value in registrar.items() if document.has(element)}
+
+
 async def point_voip_line(
     link: IsapiLink,
     server: str,
@@ -212,16 +230,13 @@ async def point_voip_line(
     if current is None:
         msg = f"the door station has no standard SIP on VoIP line {line}"
         raise Unsupported(msg)
-    edits = {
-        "Standard/enabled": "true",
-        "Standard/proxy": server,
-        "Standard/proxyPort": str(port),
-    }
+    document = RawDocument((await link.call("GET", line_path(line))).text)
+    edits = server_edits(document, server, port)
     if not current.number:
-        edits["Standard/userName"] = number
-    if not current.user_name:
         edits["Standard/authID"] = number
-    await patch_and_verify(link, _line_path(line), edits)
+    if not current.user_name:
+        edits["Standard/userName"] = number
+    await patch_and_verify(link, line_path(line), edits)
     if await read_p2p(link):
         await turn_off_p2p(link)
 
@@ -230,6 +245,7 @@ __all__ = [
     "DEFAULT_NUMBER",
     "FIRST_LINE",
     "VoipLine",
+    "line_path",
     "parse_p2p",
     "parse_voip_first",
     "parse_voip_line",
@@ -238,5 +254,7 @@ __all__ = [
     "read_voip_first",
     "read_voip_line",
     "ring_voip_first",
+    "server_edits",
+    "set_p2p",
     "turn_off_p2p",
 ]

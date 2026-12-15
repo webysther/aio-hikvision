@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Final
 
@@ -73,6 +73,12 @@ _TRIES_AT: Final = 0x57
 _LOCK_SECONDS_AT: Final = 0x58
 _LONGEST_LOCK: Final = 24 * 60 * 60
 """Firmwares write the lock's seconds in either order: more than a day is the other one."""
+
+_SERIAL: Final = slice(4, 52)
+"""Where the body of an accepted login has the serial number, after the user id."""
+_OLD_TYPE_AT: Final = 52
+_TYPE_AT: Final = 66
+_TYPE_SIZE: Final = 2
 
 
 class Status(IntEnum):
@@ -149,6 +155,16 @@ class Refusal:
 
 
 @dataclass(frozen=True, slots=True)
+class PortIdentity:
+    """Who the device says it is as it accepts a login: known before any ISAPI request."""
+
+    serial: str = field(repr=False)
+    """Its whole serial number, its model first, as ISAPI writes it."""
+    type_number: int
+    """The number of its type (``wDevType``): 603 is a door station (DS-KD8003), 602 an indoor station."""
+
+
+@dataclass(frozen=True, slots=True)
 class Login:
     """A session with a device: what every command of it carries."""
 
@@ -163,6 +179,8 @@ class Login:
     adds_second_number: bool = False
     """The checksum takes the second number in. A DS-KD8003 (V3.7.3) and the SDK leave it out; a
     recorder (NVR 4.81, as hikvision-rs saw it) refuses a checksum without it."""
+    identity: PortIdentity | None = None
+    """Who the device is; None when its answer is too short to say."""
 
 
 def _login_frame(body: bytes) -> bytes:
@@ -218,6 +236,21 @@ def read_user_id(answer: Answer) -> int | None:
     if len(answer.body) < LENGTH_SIZE:
         return None
     return int.from_bytes(answer.body[:LENGTH_SIZE], "big")
+
+
+def read_identity(answer: Answer) -> PortIdentity | None:
+    """Read who the device is from an accepted login; None when its body is too short to say.
+
+    The type is one byte on older devices, and that byte is 0 when the number needs two: the SDK reads
+    the second place only then.
+    """
+    body = answer.body
+    if len(body) < _TYPE_AT + _TYPE_SIZE:
+        return None
+    serial = body[_SERIAL].partition(b"\0")[0].decode(errors="replace")
+    return PortIdentity(
+        serial, body[_OLD_TYPE_AT] or int.from_bytes(body[_TYPE_AT : _TYPE_AT + _TYPE_SIZE], "big")
+    )
 
 
 def checksum(login: Login, command: int, now: float) -> int:

@@ -17,6 +17,7 @@ from aiohikvision.sdk.frames import (
     Challenge,
     Command,
     Login,
+    PortIdentity,
     Refusal,
     Status,
     answer_challenge,
@@ -27,6 +28,7 @@ from aiohikvision.sdk.frames import (
     isapi_request,
     picture_request,
     read_answer,
+    read_identity,
     read_refusal,
     read_user_id,
 )
@@ -123,3 +125,25 @@ def test_the_user_id_of_a_login() -> None:
     """The first number of the body; None when there is none."""
     assert read_user_id(Answer(0, 1, encrypted=False, body=b"\0\0\1\2rest")) == 0x102
     assert read_user_id(Answer(0, 1, encrypted=False, body=b"\0")) is None
+
+
+def login_body(old_type: int, new_type: int) -> bytes:
+    """Build the body of an accepted login: the user, the serial number, the type in its two places."""
+    body = bytearray(96)
+    body[4:24] = b"DS-KD0000-0000000001"
+    body[52] = old_type
+    body[66:68] = new_type.to_bytes(2, "big")
+    return bytes(body)
+
+
+@pytest.mark.parametrize(("old_type", "new_type", "expected"), [(0, 603, 603), (31, 0, 31), (31, 603, 31)])
+def test_who_logs_us_in(old_type: int, new_type: int, expected: int) -> None:
+    """The type is where the SDK reads it: the single byte first, unless it is 0."""
+    identity = read_identity(Answer(0, 1, encrypted=False, body=login_body(old_type, new_type)))
+    assert identity == PortIdentity("DS-KD0000-0000000001", expected)
+    assert "0000000001" not in repr(identity)
+
+
+def test_a_login_that_does_not_say_who_it_is() -> None:
+    """Its body ends before the type."""
+    assert read_identity(Answer(0, 1, encrypted=False, body=login_body(0, 603)[:67])) is None

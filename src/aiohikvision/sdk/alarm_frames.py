@@ -6,7 +6,8 @@ alarms are read where the SDK reads the fields it hands its caller. Nothing here
 A frame of the channel is its length, a number that tells which alarm it is (:class:`AlarmCode`), and the
 alarm. Those of a video intercom (:class:`IntercomNotice`, :class:`IntercomRecord`) and the events of a
 device (:class:`DeviceAlarm`) are read; every other one is handed on as it came (:class:`RawAlarm`).
-Who it was (names, numbers of cards and employees, apartments) is never read.
+Of who it was, only what a record says opened the door is read (the number of a card), and it stays out of
+the ``repr``; names and apartments are never read.
 """
 
 from __future__ import annotations
@@ -287,6 +288,10 @@ class IntercomRecord:
     contact: int | None = None
     """The state of the door's contact, as it came: no document says what its values mean. A DS-KD8003
     (V3.7.3) sent 1 as its door opened."""
+    source: str = field(default="", repr=False)
+    """What opened the door, was identified or shown, as the device writes it: the number of a card, or of an
+    employee for a face without one, or the reason given for an opening from afar. It tells who it was: do
+    not log it."""
     picture: bytes | None = field(default=None, repr=False)
     """The picture taken then, most often a JPEG of who was there; None without one."""
 
@@ -319,6 +324,14 @@ _ZONE: Final = struct.Struct(">IB")
 _ZONE_AT: Final = 80
 _NOTICE_LOCK_AT: Final = 304
 _RECORD_LOCK_AT: Final = 92
+_SOURCE_SIZE: Final = 32
+_SOURCE_AT: Final[dict[int, int]] = {
+    RecordCode.UNLOCKED: 52,
+    RecordCode.AUTHENTICATED: 52,
+    RecordCode.ILLEGAL_CARD: 48,
+    RecordCode.CARD_ISSUED: 48,
+}
+"""Where each record has what it is about."""
 _PICTURE_SIZE_AT: Final = 84
 _PASSED: Final[dict[int, bool]] = {1: True, 2: False}
 """The result of an identification (``byAuthResult``)."""
@@ -345,9 +358,15 @@ def _read_number(body: bytes, at: int, size: int) -> int:
     return int.from_bytes(body[at : at + size], "big")
 
 
-def _read_station(body: bytes) -> str:
-    """Read the number of a station, up to its first zero."""
-    return body[_STATION].partition(b"\0")[0].decode(errors="replace")
+def _read_text(field_: bytes) -> str:
+    """Read a text, up to its first zero."""
+    return field_.partition(b"\0")[0].decode(errors="replace")
+
+
+def _read_source(body: bytes, code: int) -> str:
+    """Read what a record is about; empty for one that does not say."""
+    at = _SOURCE_AT.get(code)
+    return "" if at is None else _read_text(body[at : at + _SOURCE_SIZE])
 
 
 def _read_device_alarm(body: bytes) -> DeviceAlarm:
@@ -367,7 +386,7 @@ def _read_notice(body: bytes) -> IntercomNotice:
     return IntercomNotice(
         code,
         _read_time(body),
-        _read_station(body),
+        _read_text(body[_STATION]),
         door=_read_number(body, _NOTICE_LOCK_AT, 2) + 1 if code in _WITH_A_DOOR else None,
         zone=None if zone is None else zone + 1,
         zone_type=zone_type,
@@ -388,11 +407,12 @@ def _read_record(body: bytes) -> IntercomRecord:
     return IntercomRecord(
         code,
         _read_time(body),
-        _read_station(body),
+        _read_text(body[_STATION]),
         door=_read_number(body, _RECORD_LOCK_AT, 2) + 1 if unlocked else None,
         method=first if unlocked else None,
         recognized=_PASSED.get(first) if code == RecordCode.AUTHENTICATED else None,
         contact=first if code == RecordCode.DOOR_CONTACT else None,
+        source=_read_source(body, code),
         picture=_read_picture(body) if code in _WITH_A_PICTURE else None,
     )
 

@@ -51,6 +51,22 @@ Settings from the web UI (V3.7.1, English), with the ISAPI resources behind them
 | Call Priority 1 = Telephone Gateway (VoIP), 60 s | Video Intercom → Call Priority | `/ISAPI/VideoIntercom/callPriority?format=json`; the other targets are the platform (Hik-Connect) and indoor stations |
 | Time limits | Video Intercom → time parameters | `GET /ISAPI/VideoIntercom/operationTime`: `talkTime` 90 s (90–1800), `maxRingTime` 65 s (65–255), `messageTime` 30 s (30–60) |
 
+The account of a VoIP line (V3.7.3), as its web page reads and writes it in
+`/ISAPI/System/Network/SIP/<line>`:
+
+| Web page | Element | Takes |
+|---|---|---|
+| Register User Name | `userName`: what it logs in with | 1–32 characters |
+| Number | `authID`: what it registers as (`REGISTER` to `sip:<number>@<server>`) | 1–32 characters, letters too |
+| Registration Password | `password`: never in an answer; the page writes it last in `Standard` | 1–16 characters |
+| Server Address, Server Port | `proxy`, `proxyPort` | 1–64 characters, 1–65535 |
+| Registration Time | `expires`, in minutes | 15–99 |
+| Display User Name | `displayName` | 1–32 characters |
+
+The names of the first two elements are easy to swap: set to `gate` and 100, the page wrote `gate`
+to `userName`, and the door registered as 100. The line registers over UDP. There is no setting for
+TCP or TLS, for a SIP domain apart from the server's address, nor for an outbound proxy.
+
 The device ID is `GET /ISAPI/VideoIntercom/deviceId`: unit type outdoor, period, building, unit
 and floor 1, index 0.
 

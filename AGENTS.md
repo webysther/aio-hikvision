@@ -97,7 +97,9 @@ src/aiohikvision/
                  Relay; call_signal.py CallCommand, callSignal; plans.py Plans, the
                  weeks of doors, people and readers; station.py Station, call_buttons.py
                  CallButtons, phone_book.py PhoneBook, lifts.py Lifts, limits.py
-                 IntercomSetting: the rest of /ISAPI/VideoIntercom/; biometrics.py,
+                 IntercomSetting: the rest of /ISAPI/VideoIntercom/; voip.py
+                 (a line, P2P, its place in the call priority) and
+                 voip_account.py Voip, the account of each line; biometrics.py,
                  readers.py),
                  areas.py, schedules.py, overlays.py (where detections look, when
                  they are armed, the texts over the picture), recorder cameras and

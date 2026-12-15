@@ -603,6 +603,7 @@ leem de volta o que escreveram.
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | O servidor SIP em que sua linha VoIP se registra; aponta para o seu (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Se a linha VoIP toca primeiro; faz com que toque (*write*) |
 | `await door.read_p2p()` | Se suas linhas VoIP chamam por P2P em vez de se registrar |
+| `door.voip` | A conta de cada linha SIP, em qualquer servidor ou PABX: `register(VoipAccount(server=…, number=…, password=…))`, `wait_registered()`, `lines()`, `limits()`; os números que chama por P2P; seus codecs (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | O tom que o visitante ouve enquanto toca, e o que ele pode ser |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Importa um WAV como esse tom, ou o remove (*write*) |
 | `door.screen` | Sua tela sensível ao toque: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |

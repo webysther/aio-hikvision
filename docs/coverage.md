@@ -197,6 +197,8 @@ never tried on a real device, and the log says so.
 | When a button calls a room, calls the center or opens the door | `buttons.plans` (weeks, holidays, templates), `holiday_plans()`, `clear_holiday_plans()` |
 | The phones it calls for each room | `phone_book.entries()`, `add()`, `change()`, `remove()` |
 | The lifts | `lifts.control()`, `set_control()`, `call()` |
+| The account of each SIP line, password included, and whether its server took it | `voip.lines()`, `limits()`, `register()`, `wait_registered()`, `turn_off()` |
+| P2P, and the numbers it calls so; the sound codecs of a call | `voip.set_p2p()`, `p2p_numbers()`, `add_p2p_number()`, `change_p2p_number()`, `remove_p2p_numbers()`, `codecs()`, `set_codecs()` |
 | What any of its settings takes: ranges, lengths, options | `read_limits(IntercomSetting.…)` |
 
 Beyond those projects, Hikvision documents 847 writes that no service here implements. They are

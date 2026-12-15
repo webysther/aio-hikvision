@@ -613,6 +613,7 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | SIP-сервер, на котором регистрируется её VoIP-линия; направляет её на ваш (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Звонит ли VoIP-линия первой; делает так, чтобы звонила (*write*) |
 | `await door.read_p2p()` | Звонят ли её VoIP-линии по P2P вместо регистрации |
+| `door.voip` | Учётная запись каждой SIP-линии, на любом сервере или АТС: `register(VoipAccount(server=…, number=…, password=…))`, `wait_registered()`, `lines()`, `limits()`; номера, на которые она звонит по P2P; её кодеки (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | Тон, который слышит посетитель, пока идёт вызов, и каким он может быть |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Импортирует WAV как этот тон или удаляет его (*write*) |
 | `door.screen` | Её сенсорный экран: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |

@@ -603,6 +603,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | خادم SIP الذي يسجّل خط VoIP الخاص به معه؛ ويوجّهه إلى خادمك (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | هل خط VoIP يرن أولًا؛ ويجعله كذلك (*write*) |
 | `await door.read_p2p()` | هل تتصل خطوط VoIP الخاصة به عبر P2P بدلًا من التسجيل |
+| `door.voip` | حساب كل خط SIP، لدى أي خادم أو مقسم هاتفي: `register(VoipAccount(server=…, number=…, password=…))` و`wait_registered()` و`lines()` و`limits()`؛ والأرقام التي يتصل بها عبر P2P؛ وبرامج ترميزه (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | النغمة التي يسمعها الزائر أثناء الرنين، وما يمكن أن تكون |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | يستورد ملف WAV نغمةً لذلك، أو يزيلها (*write*) |
 | `door.screen` | شاشته التي تعمل باللمس: `pictures()` و`add_picture()` و`remove_picture()` و`program()` و`show()` و`text()` و`set_text()` و`limits()` |

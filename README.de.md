@@ -604,6 +604,7 @@ zurück, was sie geschrieben haben.
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | Der SIP-Server, bei dem sich ihre VoIP-Leitung registriert; richtet sie auf deinen (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Ob die VoIP-Leitung zuerst klingelt; sorgt dafür (*write*) |
 | `await door.read_p2p()` | Ob ihre VoIP-Leitungen per P2P anrufen, statt sich zu registrieren |
+| `door.voip` | Das Konto jeder SIP-Leitung, bei jedem Server oder jeder Telefonanlage: `register(VoipAccount(server=…, number=…, password=…))`, `wait_registered()`, `lines()`, `limits()`; die Nummern, die sie per P2P anruft; ihre Codecs (*write*) |
 | `await door.read_ringback()`, `read_ringback_limits()` | Der Ton, den ein Besucher hört, während es klingelt, und was er sein darf |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Importiert eine WAV als diesen Ton oder entfernt ihn (*write*) |
 | `door.screen` | Ihr Touchscreen: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |

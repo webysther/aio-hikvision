@@ -184,10 +184,12 @@ def test_every_alarm_the_log_names() -> None:
 
 
 def test_a_door_opened_with_a_card() -> None:
-    """Whose card it was, and of which apartment, is not read."""
+    """Its card is read and stays out of the log; of which apartment it was is not read."""
     fields = UNLOCKED | {SIZE_AT: struct.pack(">I", len(PICTURE))}
     alarm = read_alarm(record(RecordCode.UNLOCKED, fields, PICTURE))
-    expected = IntercomRecord(RecordCode.UNLOCKED, WHEN, STATION.decode(), door=2, method=3, picture=PICTURE)
+    expected = IntercomRecord(
+        RecordCode.UNLOCKED, WHEN, STATION.decode(), door=2, method=3, source="12345", picture=PICTURE
+    )
     assert alarm == expected
     assert (expected.opening, expected.access) == (DoorOpening.CARD, AccessKind.CARD)
     assert "12345" not in repr(alarm)
@@ -221,10 +223,23 @@ def test_an_identification(result: int, *, recognized: bool | None) -> None:
     fields = {48: bytes((result, 2)), 52: b"12345", SIZE_AT: struct.pack(">I", len(PICTURE))}
     alarm = read_alarm(record(RecordCode.AUTHENTICATED, fields, PICTURE))
     assert alarm == IntercomRecord(
-        RecordCode.AUTHENTICATED, WHEN, STATION.decode(), recognized=recognized, picture=PICTURE
+        RecordCode.AUTHENTICATED,
+        WHEN,
+        STATION.decode(),
+        recognized=recognized,
+        source="12345",
+        picture=PICTURE,
     )
     assert isinstance(alarm, IntercomRecord)
     assert (alarm.opening, alarm.access) == (None, None)
+
+
+@pytest.mark.parametrize("code", [RecordCode.ILLEGAL_CARD, RecordCode.CARD_ISSUED])
+def test_a_card_that_opened_nothing(code: RecordCode) -> None:
+    """It comes first in these records; one that fills its place has no zero after it."""
+    alarm = read_alarm(record(code, {48: b"9" * 32, 80: b"7"}))
+    assert isinstance(alarm, IntercomRecord)
+    assert alarm.source == "9" * 32
 
 
 def test_a_picture_that_was_cut() -> None:
@@ -236,8 +251,8 @@ def test_a_picture_that_was_cut() -> None:
 
 
 def test_the_other_records() -> None:
-    """Their own data, a card or a plate, is not read; the state of a door's contact is."""
-    for code in (RecordCode.NOTICE_READ, RecordCode.PLATE, RecordCode.ILLEGAL_CARD, 99):
+    """Their own data, a notice or a plate, is not read; the state of a door's contact is."""
+    for code in (RecordCode.NOTICE_READ, RecordCode.PLATE, 99):
         alarm = read_alarm(record(code, {48: b"12345", SIZE_AT: b"\0\0\0\1"}, PICTURE))
         assert alarm == IntercomRecord(code, WHEN, STATION.decode())
     contact = read_alarm(record(RecordCode.DOOR_CONTACT, {48: b"\x01"}))

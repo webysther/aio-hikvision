@@ -25,10 +25,11 @@ from aiohikvision.isapi.wire.faults import AuthHiccup, NameNotResolved
 from aiohikvision.isapi.wire.feed import stream_missing
 from aiohikvision.isapi.wire.link import PROBE_PATH, Endpoint
 from aiohikvision.sdk import link as sdk_link
-from aiohikvision.sdk.frames import Command, Status
+from aiohikvision.sdk.frames import Command, PortIdentity, Status
 from aiohikvision.sdk.link import SdkLink
 from aiohikvision.sdk.voice_frames import VoiceCommand
 from tests.fakes import FakeIsapiDevice, FakeSdkDevice
+from tests.fakes.sdk import USER_ID
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -517,3 +518,14 @@ async def serve_http() -> AsyncIterator[TestServer]:
     await server.start_server()
     yield server
     await server.close()
+
+
+async def test_who_the_device_is(device: FakeSdkDevice, make_link: Callable[..., SdkLink]) -> None:
+    """The login says it: no command is sent, and one login is enough."""
+    body = bytearray(96)
+    body[:4], body[4:13], body[66:68] = USER_ID.to_bytes(4, "big"), b"DS-KD0000", (602).to_bytes(2, "big")
+    device.last_answer = bytes(body)
+    link = make_link()
+    assert await link.read_identity() == PortIdentity("DS-KD0000", 602)
+    assert await link.read_identity() is not None
+    assert (device.logins, device.commands) == (1, [])

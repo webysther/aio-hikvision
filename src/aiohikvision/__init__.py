@@ -62,6 +62,7 @@ from aiohikvision.models.media import ImageSetting, Preset, Recording, TextOverl
 from aiohikvision.models.settings import SettingCapability, SettingKind, SettingSpec, SettingValue
 from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, StreamKind, VideoCodec, VideoFormat
 from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protocol, ProxyChannel
+from aiohikvision.models.voip import AccountRefused, P2pNumber, VoipAccount
 
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
@@ -125,6 +126,7 @@ if TYPE_CHECKING:
     )
     from aiohikvision.services.intercom.talk import TalkEnd, TalkError, TwoWayAudio
     from aiohikvision.services.intercom.voip import VoipLine
+    from aiohikvision.services.intercom.voip_account import Voip
     from aiohikvision.services.settings import Setting, Settings
     from aiohikvision.services.settings.image import ImageConflict
     from aiohikvision.services.streaming import Streaming
@@ -213,6 +215,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("TalkEnd", "TalkError", "TwoWayAudio"), ("aiohikvision.services.intercom.talk", "isapi")
     ),
     **dict.fromkeys(("VoipLine",), ("aiohikvision.services.intercom.voip", "isapi")),
+    **dict.fromkeys(("Voip",), ("aiohikvision.services.intercom.voip_account", "isapi")),
     **dict.fromkeys(
         ("AccessEvent", "AccessKind", "DoorMode"), ("aiohikvision.services.intercom.access_log", "isapi")
     ),
@@ -255,6 +258,7 @@ __all__ = [
     "KNOWN_RULES",
     "AccessEvent",
     "AccessKind",
+    "AccountRefused",
     "AlarmServer",
     "AlertStream",
     "Analysis",
@@ -337,6 +341,7 @@ __all__ = [
     "Output",
     "OutputUse",
     "Overview",
+    "P2pNumber",
     "PacketTime",
     "Packetizer",
     "PictureRefused",
@@ -400,6 +405,8 @@ __all__ = [
     "VideoCodec",
     "VideoFormat",
     "VideoSource",
+    "Voip",
+    "VoipAccount",
     "VoipLine",
     "__version__",
     "connect",

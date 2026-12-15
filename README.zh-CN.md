@@ -533,6 +533,7 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)`               | 它的 VoIP 线路注册到的 SIP 服务器；把它指向你的服务器（*write*）                                               |
 | `await door.read_voip_first()`, `ring_voip_first()`                              | VoIP 线路是否最先振铃；让它最先振铃（*write*）                                                                 |
 | `await door.read_p2p()`                                                          | 它的 VoIP 线路是用 P2P 呼叫而不是注册                                                                          |
+| `door.voip` | 每条 SIP 线路的账户，可用于任何服务器或电话交换机：`register(VoipAccount(server=…, number=…, password=…))`、`wait_registered()`、`lines()`、`limits()`；它通过 P2P 呼叫的号码；它的编解码器（*write*） |
 | `await door.read_ringback()`, `read_ringback_limits()`                           | 访客在振铃期间听到的提示音，以及它可以是什么                                                                   |
 | `await door.set_ringback(name, wav)`, `remove_ringback()`                        | 导入一个 WAV 作为该提示音，或删除它（*write*）                                                                 |
 | `door.screen`                                                                    | 它的触摸屏：`pictures()`、`add_picture()`、`remove_picture()`、`program()`、`show()`、`text()`、`set_text()`、`limits()` |

@@ -25,6 +25,18 @@ All notable changes to aiohikvision. The format follows
   - `lifts`: the controller of each lift, and calling one to a floor;
   - `read_limits(IntercomSetting.…)`: what any of its settings takes (ranges, lengths, options);
   - `screen.module_picture()`: where it keeps the picture of its sub modules.
+- `door.voip`: a door station's standard SIP, whole, to register it with any SIP server or PBX and not
+  only with the library's. Every read but the search of P2P numbers was checked on a DS-KD8003
+  (V3.7.3); no write was tried on a device yet, and the log says so once for each:
+  - `register(VoipAccount(server=…, number=…, password=…))` sets the account of a line, its password
+    included (sent, never read nor logged), turns it on and P2P off; `user_name` is for a server that
+    tells the login from the number. `wait_registered()` says whether the server took it, and
+    `turn_off()` turns a line off;
+  - `limits()` says what a line takes, and `AccountRefused` names the field out of it before anything is
+    sent: a DS-KD8003 takes passwords of 16 characters at most, shorter than those many servers make up;
+  - `lines()` reads every line; `set_p2p()`, `p2p_numbers()`, `add_p2p_number()`, `change_p2p_number()` and
+    `remove_p2p_numbers()` are for calling an address without a server;
+  - `codecs()`, `codec_options()` and `set_codecs()`: the sound codecs of a call, G.711 alone by default.
 - A door station without the remote door control opens its door by its video intercom
   (`remoteOpenDoor`), when `open_door()` is refused as unsupported.
 - `patch_json_and_verify(unread=…)`: members a device takes and never gives back, such as a password.
@@ -43,6 +55,10 @@ All notable changes to aiohikvision. The format follows
   - `hik.door_station.alarms()` tells every alarm of an intercom as it happens (SOS, smart lock, a door
     forced or left open, a ring), each card shown and each door opened, with the picture taken then.
     Each says when it happened: a DS-KD8003 also sends some of hours ago, or of the day before;
+    A door opened with a card, and a card shown, carry its number in `source`, which stays out of the
+    `repr`;
+  - `link.read_identity()` says who the device is (its serial number and the number of its type) from
+    the login alone, for a device that answers no ISAPI request;
   - `hik.events` has the motion of a door station without an event stream, and its ring (`doorbell`);
     a ring of before it connected is left out;
   - `hik.door_station.talk()` and opening a door work where the device has no ISAPI request for them, as
@@ -348,6 +364,9 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- `VoipLine.number` and `VoipLine.user_name` were swapped: the number is what the line registers as (the
+  **Number** of the web page), the user name what it logs in with (**Register User Name**). Nothing
+  changes for a line whose two are the same.
 - `aiohikvision.services.crypto` without its extra raises `MissingExtra`, which says to install
   `aiohikvision[crypto]`, as the other parts do; it raised `ModuleNotFoundError`.
 - An optional JSON document a device fails to give (HTTP 400, 500 or 501) is taken as missing, as an
