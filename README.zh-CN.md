@@ -14,7 +14,7 @@
 
 </div>
 
-在 asyncio 中与海康威视（Hikvision）的摄像机、录像机和门口机通信。带完整类型标注，只安装你用到的部分。
+一个面向海康威视的 asyncio 库：摄像机、录像机、门口机、室内机、门禁和报警主机，在你的网络中或通过海康威视的云访问。带类型标注，只安装你需要的部分。
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -37,10 +37,31 @@ pip install "aiohikvision[isapi]"
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 94% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 96% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | 通过 Hik-Connect 应用的云访问设备 | 100% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
+
+## 它能访问什么
+
+| 设备 | | 你能得到什么 |
+|---|---|---|
+| 摄像机 | `hik.camera` | 图片、实时视频、录像、侦测、PTZ；人数统计、人脸、车牌、温度 |
+| 录像机 | `hik.cameras` | 它录制的每台摄像机的同样功能、它的硬盘和它接入的摄像机 |
+| 门口机 | `hik.door_station` | 门、呼叫、对讲、人员、卡和密码、触摸屏，以及整个可视对讲 |
+| 室内机 | `hik.indoor_station` | 它的场景、报警、继电器和通话；让它响铃，在其屏幕上显示通知 |
+| 门禁 | `hik.device` | 指纹、人脸、读卡器、门和人员的周计划 |
+| AX PRO 报警主机 | `hik.alarm_panel` | 它的分区和防区、布防、撤防、旁路 |
+
+| 途径 | Extra | 用途 |
+|---|---|---|
+| HTTP 和 HTTPS（ISAPI，以及没有它的摄像机的旧路径） | `isapi` | 除呼叫和实时视频外的一切 |
+| RTSP | `rtsp` | 面向浏览器的实时视频 |
+| SIP 和 RTP | `sip` | 门口机的呼叫 |
+| 8000 端口，即海康威视 SDK 的端口，无需 SDK | `sdk` | ISAPI 无法经 HTTP 到达的设备、响铃和通知 |
+| 海康威视的云，使用 Hik-Connect 应用的账户 | `cloud` | 你网络之外的设备 |
+
+它不支持 ONVIF、ISUP（EHome）以及海康威视已于 2022 年停用的 CGI，也不会在网络中搜索设备（SADP）。其中一部分从未在真实设备上试过：[帮助我们支持你的设备](#帮助我们支持你的设备)。
 
 ## 第一步
 
@@ -424,7 +445,7 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `async with aiohikvision.connect(host, username, password) as hik` | 连接并读取设备一次，只用 GET；离开该代码块即关闭连接。选项：`session=`（aiohttp 会话）、`port=`、`https=`、`ssl_context=`、`trusted=`、`session_login=`、`allow_basic_over_http=`、`rtsp_port=`、`rules=`、`overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware`                  | 它是谁；`id` 稳定，可用作唯一 ID                                                                                                                             |
-| `hik.kind`                                                       | `Kind.CAMERA`、`RECORDER`、`DOOR_STATION` 或 `OTHER`                                                                                                         |
+| `hik.kind`                                                       | `Kind.CAMERA`、`RECORDER`、`DOOR_STATION`、`INDOOR_STATION` 或 `OTHER`                                                                                                         |
 | `hik.supports`                                                   | 它能做什么：抓拍、串流、事件、智能、PTZ、双向语音、对讲、门、节假日、输入、输出（设备没有说明的为 None）                                                      |
 | `hik.cameras`, `hik.camera`                                      | 它的摄像头，每个通道一个；`camera` 是第一个                                                                                                                  |
 | `await hik.channels()`                                           | 每个摄像头的来源：录像机接入的（`name`，当前的 `online`），或设备自带的（`local`）                                                                           |
@@ -435,6 +456,8 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `await hik.disks()`                                              | 它录像所用的磁盘或 NAS：状态、容量、剩余空间                                                                                                                 |
 | `await hik.reboot()`                                             | 重启设备（*write*）：一两分钟内无法访问                                                                                                                      |
 | `hik.door_station`                                               | 当它是门口机时，它的门、设置和扬声器（见下文）                                                                                                               |
+| `hik.indoor_station` | 当它是室内机时，它的场景、报警、继电器和通话（见下文） |
+| `hik.alarm_panel` | 当它是 AX PRO 报警主机时，它的分区和防区（见下文） |
 | `await hik.report()`                                             | 它是什么、它的回答，已匿名化，用于设备报告                                                                                                                   |
 | `await hik.check()`                                              | 询问它是谁：设备宕机或拒绝该账号时抛出相应错误                                                                                                               |
 | `hik.device`                                                     | 第 2 层（见下文）                                                                                                                                            |
@@ -500,6 +523,43 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `await door.read_ringback()`, `read_ringback_limits()`                           | 访客在振铃期间听到的提示音，以及它可以是什么                                                                   |
 | `await door.set_ringback(name, wav)`, `remove_ringback()`                        | 导入一个 WAV 作为该提示音，或删除它（*write*）                                                                 |
 | `door.screen`                                                                    | 它的触摸屏：`pictures()`、`add_picture()`、`remove_picture()`、`program()`、`show()`、`text()`、`set_text()`、`limits()` |
+| `door.station`, `buttons`, `phone_book`, `lifts` | 可视对讲的其余部分：它的位置和关联、呼叫按钮、它呼叫的号码、电梯 |
+| `async with door.alarms() as alarms` | 每个报警，发生时即告知，仅通过 8000 端口（`[sdk]`） |
+
+### 室内机：`hik.indoor_station`
+
+| | 作用 |
+|---|---|
+| `indoor.info` | 它具备什么：场景、继电器和通话命令 |
+| `await indoor.read_scene()`, `set_scene(scene)` | 家中的场景（`Scene.HOME`、`OUT`…）；更改场景（*write*） |
+| `await indoor.read_alarm()`, `set_alarm(armed=)` | 报警是否已布防；布防或撤防（*write*） |
+| `await indoor.read_relays()`, `set_relay(relay, on=)` | 它的继电器；切换其中一个（*write*） |
+| `await indoor.call_status()` | 空闲、响铃或通话中 |
+| `await indoor.answer_call()`, `reject_call()`, `hang_up()` | 接听、拒接或结束它的通话（*write*） |
+| `await indoor.open_door(door)` | 打开其门口机的一扇门（*write*） |
+| `async with indoor.ring() as ring`, `ring.wait()` | 让它响铃，并告知住户的操作，仅通过 8000 端口（`[sdk]`，*write*） |
+| `await indoor.notify(title, text, picture=)` | 在其屏幕上显示通知，仅通过 8000 端口（`[sdk]`，*write*） |
+
+### 报警主机：`hik.alarm_panel`
+
+| | 作用 |
+|---|---|
+| `await panel.status()` | 它的完整状态，包括外设和电池 |
+| `await panel.partitions()` | 每个分区：是否布防、以何种方式，以及是否报警 |
+| `await panel.zones()` | 每个防区：其探测器，是否布防、旁路或报警 |
+| `await panel.arm_away(partition)`, `arm_stay(partition)` | 对一个或全部分区布防，无人或有人在内（*write*） |
+| `await panel.disarm(partition)`, `clear_alarm(partition)` | 撤防；清除报警（*write*） |
+| `await panel.bypass(zone)`, `end_bypass(zone)` | 布防时旁路一个防区；重新监视它（*write*） |
+
+### 通过云：`[cloud]`
+
+| | 作用 |
+|---|---|
+| `aiohikvision.CloudAccount(username, password, route=)` | Hik-Connect 应用的账户；`route=` 选择另一种途径 |
+| `await account.devices()` | 它的设备：名称、型号、序列号，以及是否在线 |
+| `async with aiohikvision.connect_cloud(account, device) as hik` | 设备，返回与 `connect()` 相同的对象 |
+| `account.at(device)` | 云对设备的操作：`open_door()`、`snapshot()`、`live()`、`talk()`、`read_call()`、`answer_call()`、`reject_call()`、`hang_up()`、`cameras()`、`areas` |
+| `async for message in account.messages()` | 响铃、报警和设备离线，发生时即告知 |
 
 ### 经由 SIP 的通话：`[sip]`
 
@@ -559,6 +619,8 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `NotIsapi`, `NotADoorStation`, `NotALock`                                 | 不是 ISAPI 设备；不是门口机；输出不驱动任何锁的门                                          |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec`    | 无法打开流；账号被拒绝；没有剩余的视频会话；没有浏览器能解码的编码                         |
 | `MissingExtra`                                                            | 使用了某个部分却没有安装它的 extra（同时也是 `ImportError`）                               |
+| `NotImplementedYet` | aiohikvision 还不支持；没有发送任何内容 |
+| `CaptchaNeeded`, `VerificationCodeNeeded` | 云要求输入验证码图片（属于 `BadCredentials`）；加密设备的验证码缺失或有误 |
 
 `CallError`（对不存在或状态不符的通话发出的命令）和 `TalkError`（扬声器无法打开）来自通话和对讲。
 

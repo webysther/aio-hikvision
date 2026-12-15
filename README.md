@@ -14,7 +14,7 @@
 
 </div>
 
-Talk to Hikvision cameras, recorders and door stations from asyncio. Typed and only the parts you install.
+One asyncio library for Hikvision: cameras, recorders, door and indoor stations, access control and alarm panels, on your network or through Hikvision's cloud. Typed, and only the parts you install.
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -34,11 +34,32 @@ Python 3.13 or newer.
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 94% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 96% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
+
+## What it reaches
+
+| Device | | What you get |
+|---|---|---|
+| Cameras | `hik.camera` | pictures, live video, recordings, detections, PTZ; people counted, faces, number plates, temperatures |
+| Recorders | `hik.cameras` | the same for each camera it records, its disks and the cameras it reaches |
+| Door stations | `hik.door_station` | doors, calls, talking, people, cards and passwords, the touch screen, the whole video intercom |
+| Indoor stations | `hik.indoor_station` | its scene, alarm, relays and calls; ringing it and showing a notice on its screen |
+| Access control | `hik.device` | fingerprints, faces, card readers, the weekly plans of doors and people |
+| AX PRO alarm panels | `hik.alarm_panel` | its partitions and zones, arming, disarming, bypassing |
+
+| Way in | Extra | For |
+|---|---|---|
+| HTTP and HTTPS (ISAPI, and the older paths of cameras without it) | `isapi` | everything but the calls and live video |
+| RTSP | `rtsp` | live video for browsers |
+| SIP and RTP | `sip` | the calls of door stations |
+| Port 8000, the one of Hikvision's SDK, without the SDK | `sdk` | devices ISAPI does not reach over HTTP, ringing and notices |
+| Hikvision's cloud, with the account of the Hik-Connect app | `cloud` | devices out of your network |
+
+It does not speak ONVIF, ISUP (EHome) nor CGI, which Hikvision ended in 2022, and does not search the network for devices (SADP). Part of it was never tried on a real device: [help us cover yours](#help-us-cover-your-device).
 
 ## First steps
 
@@ -490,7 +511,7 @@ back what they wrote.
 |---|---|
 | `async with aiohikvision.connect(host, username, password) as hik` | Connects and reads the device once, GET only; leaving the block closes it. Options: `session=` (an aiohttp session), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Who it is; `id` is stable, for unique IDs |
-| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` or `OTHER` |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION`, `INDOOR_STATION` or `OTHER` |
 | `hik.supports` | What it can do: snapshot, streaming, events, smart, PTZ, two-way audio, intercom, doors, holidays, inputs, outputs (None where it does not say) |
 | `hik.cameras`, `hik.camera` | Its cameras, one per channel; `camera` is the first |
 | `await hik.channels()` | Where each camera comes from: a recorder's (`name`, `online` now) or its own (`local`) |
@@ -501,6 +522,8 @@ back what they wrote.
 | `await hik.disks()` | The disks or NAS it records on: status, capacity, free space |
 | `await hik.reboot()` | Restarts it (*write*): unreachable for a minute or two |
 | `hik.door_station` | Its doors, settings and speaker (below), when it is a door station |
+| `hik.indoor_station` | Its scene, alarm, relays and calls (below), when it is an indoor station |
+| `hik.alarm_panel` | Its partitions and zones (below), when it is an AX PRO alarm panel |
 | `await hik.report()` | What it is and answers, anonymized, for a device report |
 | `await hik.check()` | Asks who it is: raises the fault of a device that is down or refuses the account |
 | `hik.device` | Level 2 (below) |
@@ -566,6 +589,43 @@ back what they wrote.
 | `await door.read_ringback()`, `read_ringback_limits()` | The tone a visitor hears while it rings, and what it may be |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Imports a WAV as that tone, or removes it (*write*) |
 | `door.screen` | Its touch screen: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+| `door.station`, `buttons`, `phone_book`, `lifts` | The rest of the video intercom: its place and links, its call buttons, the numbers it calls, the lifts |
+| `async with door.alarms() as alarms` | Every alarm as it happens, through port 8000 only (`[sdk]`) |
+
+### An indoor station: `hik.indoor_station`
+
+| | What it does |
+|---|---|
+| `indoor.info` | What it has: its scenes, relays and call commands |
+| `await indoor.read_scene()`, `set_scene(scene)` | The scene of the household (`Scene.HOME`, `OUT`…); changes it (*write*) |
+| `await indoor.read_alarm()`, `set_alarm(armed=)` | Whether its alarm is armed; arms or disarms it (*write*) |
+| `await indoor.read_relays()`, `set_relay(relay, on=)` | Its relays; switches one (*write*) |
+| `await indoor.call_status()` | Idle, ringing or in a call |
+| `await indoor.answer_call()`, `reject_call()`, `hang_up()` | Answers, refuses or ends its call (*write*) |
+| `await indoor.open_door(door)` | Opens a door of its door station (*write*) |
+| `async with indoor.ring() as ring`, `ring.wait()` | Rings it, and says what the household does, through port 8000 only (`[sdk]`, *write*) |
+| `await indoor.notify(title, text, picture=)` | Shows a notice on its screen, through port 8000 only (`[sdk]`, *write*) |
+
+### An alarm panel: `hik.alarm_panel`
+
+| | What it does |
+|---|---|
+| `await panel.status()` | Its whole state, peripherals and batteries included |
+| `await panel.partitions()` | Each partition: armed or not, and how, and whether it is in alarm |
+| `await panel.zones()` | Each zone: its detector, whether it is armed, bypassed or in alarm |
+| `await panel.arm_away(partition)`, `arm_stay(partition)` | Arms a partition, or all of them, with nobody or with people inside (*write*) |
+| `await panel.disarm(partition)`, `clear_alarm(partition)` | Disarms it; clears its alarms (*write*) |
+| `await panel.bypass(zone)`, `end_bypass(zone)` | Leaves a zone out of arming; watches it again (*write*) |
+
+### Through the cloud: `[cloud]`
+
+| | What it does |
+|---|---|
+| `aiohikvision.CloudAccount(username, password, route=)` | An account of the Hik-Connect app; `route=` takes another way |
+| `await account.devices()` | Its devices: name, model, serial, whether each is online |
+| `async with aiohikvision.connect_cloud(account, device) as hik` | The device, with the same object as `connect()` |
+| `account.at(device)` | What the cloud does with a device: `open_door()`, `snapshot()`, `live()`, `talk()`, `read_call()`, `answer_call()`, `reject_call()`, `hang_up()`, `cameras()`, `areas` |
+| `async for message in account.messages()` | The rings, the alarms and the devices gone, as they happen |
 
 ### Calls over SIP: `[sip]`
 
@@ -625,6 +685,8 @@ Every error is a `HikvisionError`:
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Not an ISAPI device; not a door station; a door whose output drives no lock |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | The stream could not be opened; the account was refused; no video session left; no codec a browser decodes |
 | `MissingExtra` | A part used without its extra (also an `ImportError`) |
+| `NotImplementedYet` | aiohikvision does not do it yet; nothing was sent |
+| `CaptchaNeeded`, `VerificationCodeNeeded` | The cloud asks for a captcha (a `BadCredentials`); the verification code of an encrypted device is missing or wrong |
 
 `CallError` (a command for a call that is not there, or not in that state) and
 `TalkError` (the speaker could not open) come from the calls and the talk.

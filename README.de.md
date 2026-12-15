@@ -14,7 +14,7 @@
 
 </div>
 
-Sprich mit Hikvision-Kameras, -Rekordern und -Türstationen aus asyncio. Typisiert und nur mit den Teilen, die du installierst.
+Eine asyncio-Bibliothek für Hikvision: Kameras, Rekorder, Tür- und Innenstationen, Zutrittskontrolle und Alarmzentralen, in deinem Netzwerk oder über die Cloud von Hikvision. Typisiert, und nur die Teile, die du installierst.
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -39,11 +39,32 @@ Funktion, mit dem, was noch fehlt (auf Englisch).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Die Alarmzentrale AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Die Bewegungserkennung einer Kamera | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Der Alarmstream in Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 94 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 96 % |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Geräte über die Cloud der Hik-Connect-App | 100 % |
 
 [Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) ordnet das, was
 du nutzt, aiohikvision zu, mit dem Code davor und danach.
+
+## Was es erreicht
+
+| Gerät | | Was du bekommst |
+|---|---|---|
+| Kameras | `hik.camera` | Bilder, Live-Video, Aufnahmen, Erkennungen, PTZ; Personenzählung, Gesichter, Kennzeichen, Temperaturen |
+| Rekorder | `hik.cameras` | dasselbe für jede Kamera, die er aufnimmt, seine Festplatten und die Kameras, die er erreicht |
+| Türstationen | `hik.door_station` | Türen, Anrufe, Sprechen, Personen, Karten und Passwörter, der Touchscreen, die ganze Videosprechanlage |
+| Innenstationen | `hik.indoor_station` | ihre Szene, Alarm, Relais und Anrufe; sie klingeln lassen und eine Mitteilung auf ihrem Bildschirm zeigen |
+| Zutrittskontrolle | `hik.device` | Fingerabdrücke, Gesichter, Kartenleser, die Wochenpläne von Türen und Personen |
+| AX-PRO-Alarmzentralen | `hik.alarm_panel` | ihre Bereiche und Zonen, scharf und unscharf schalten, Zonen umgehen |
+
+| Weg | Extra | Für |
+|---|---|---|
+| HTTP und HTTPS (ISAPI und die älteren Pfade von Kameras ohne sie) | `isapi` | alles außer den Anrufen und Live-Video |
+| RTSP | `rtsp` | Live-Video für Browser |
+| SIP und RTP | `sip` | die Anrufe der Türstationen |
+| Port 8000, der des SDK von Hikvision, ohne das SDK | `sdk` | Geräte, die ISAPI über HTTP nicht erreicht, Klingeln und Mitteilungen |
+| Die Cloud von Hikvision, mit dem Konto der Hik-Connect-App | `cloud` | Geräte außerhalb deines Netzwerks |
+
+Es spricht weder ONVIF noch ISUP (EHome) noch CGI, das Hikvision 2022 eingestellt hat, und sucht keine Geräte im Netzwerk (SADP). Ein Teil wurde nie an einem echten Gerät ausprobiert: [hilf uns, deines zu unterstützen](#hilf-uns-dein-gerät-zu-unterstützen).
 
 ## Erste Schritte
 
@@ -495,7 +516,7 @@ zurück, was sie geschrieben haben.
 |---|---|
 | `async with aiohikvision.connect(host, username, password) as hik` | Verbindet und liest das Gerät einmal, nur GET; das Verlassen des Blocks schließt es. Optionen: `session=` (eine aiohttp-Session), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Wer es ist; `id` ist stabil, für eindeutige IDs |
-| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` oder `OTHER` |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION`, `INDOOR_STATION` oder `OTHER` |
 | `hik.supports` | Was es kann: Snapshot, Streaming, Ereignisse, Smart, PTZ, Zwei-Wege-Audio, Intercom, Türen, Feiertage, Eingänge, Ausgänge (None, wo es nichts sagt) |
 | `hik.cameras`, `hik.camera` | Seine Kameras, eine pro Kanal; `camera` ist die erste |
 | `await hik.channels()` | Woher jede Kamera kommt: die eines Rekorders (`name`, `online` jetzt) oder seine eigene (`local`) |
@@ -506,6 +527,8 @@ zurück, was sie geschrieben haben.
 | `await hik.disks()` | Die Festplatten oder das NAS, worauf es aufzeichnet: Status, Kapazität, freier Speicher |
 | `await hik.reboot()` | Startet es neu (*write*): ein bis zwei Minuten nicht erreichbar |
 | `hik.door_station` | Seine Türen, Einstellungen und Lautsprecher (unten), wenn es eine Türstation ist |
+| `hik.indoor_station` | Ihre Szene, Alarm, Relais und Anrufe (unten), wenn es eine Innenstation ist |
+| `hik.alarm_panel` | Ihre Bereiche und Zonen (unten), wenn es eine AX-PRO-Alarmzentrale ist |
 | `await hik.report()` | Was es ist und antwortet, anonymisiert, für einen Geräte-Bericht |
 | `await hik.check()` | Fragt, wer es ist: löst den Fehler eines Geräts aus, das ausgefallen ist oder das Konto abweist |
 | `hik.device` | Ebene 2 (unten) |
@@ -571,6 +594,43 @@ zurück, was sie geschrieben haben.
 | `await door.read_ringback()`, `read_ringback_limits()` | Der Ton, den ein Besucher hört, während es klingelt, und was er sein darf |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Importiert eine WAV als diesen Ton oder entfernt ihn (*write*) |
 | `door.screen` | Ihr Touchscreen: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+| `door.station`, `buttons`, `phone_book`, `lifts` | Der Rest der Videosprechanlage: ihr Platz und ihre Verknüpfungen, ihre Ruftasten, die Nummern, die sie anruft, die Aufzüge |
+| `async with door.alarms() as alarms` | Jeder Alarm, sobald er geschieht, nur über Port 8000 (`[sdk]`) |
+
+### Eine Innenstation: `hik.indoor_station`
+
+| | Was es tut |
+|---|---|
+| `indoor.info` | Was sie hat: ihre Szenen, Relais und Anrufbefehle |
+| `await indoor.read_scene()`, `set_scene(scene)` | Die Szene des Haushalts (`Scene.HOME`, `OUT`…); ändert sie (*write*) |
+| `await indoor.read_alarm()`, `set_alarm(armed=)` | Ob ihr Alarm scharf ist; schaltet ihn scharf oder unscharf (*write*) |
+| `await indoor.read_relays()`, `set_relay(relay, on=)` | Ihre Relais; schaltet eines (*write*) |
+| `await indoor.call_status()` | Frei, klingelnd oder im Gespräch |
+| `await indoor.answer_call()`, `reject_call()`, `hang_up()` | Nimmt ihren Anruf an, lehnt ihn ab oder beendet ihn (*write*) |
+| `await indoor.open_door(door)` | Öffnet eine Tür ihrer Türstation (*write*) |
+| `async with indoor.ring() as ring`, `ring.wait()` | Lässt sie klingeln und sagt, was der Haushalt tut, nur über Port 8000 (`[sdk]`, *write*) |
+| `await indoor.notify(title, text, picture=)` | Zeigt eine Mitteilung auf ihrem Bildschirm, nur über Port 8000 (`[sdk]`, *write*) |
+
+### Eine Alarmzentrale: `hik.alarm_panel`
+
+| | Was es tut |
+|---|---|
+| `await panel.status()` | Ihr ganzer Zustand, mit Peripherie und Batterien |
+| `await panel.partitions()` | Jeder Bereich: ob und wie er scharf ist und ob er Alarm hat |
+| `await panel.zones()` | Jede Zone: ihr Melder, ob sie scharf, umgangen oder im Alarm ist |
+| `await panel.arm_away(partition)`, `arm_stay(partition)` | Schaltet einen Bereich oder alle scharf, ohne oder mit Personen im Haus (*write*) |
+| `await panel.disarm(partition)`, `clear_alarm(partition)` | Schaltet ihn unscharf; löscht seine Alarme (*write*) |
+| `await panel.bypass(zone)`, `end_bypass(zone)` | Nimmt eine Zone von der Scharfschaltung aus; überwacht sie wieder (*write*) |
+
+### Über die Cloud: `[cloud]`
+
+| | Was es tut |
+|---|---|
+| `aiohikvision.CloudAccount(username, password, route=)` | Ein Konto der Hik-Connect-App; `route=` wählt einen anderen Weg |
+| `await account.devices()` | Seine Geräte: Name, Modell, Seriennummer, ob jedes online ist |
+| `async with aiohikvision.connect_cloud(account, device) as hik` | Das Gerät, mit demselben Objekt wie `connect()` |
+| `account.at(device)` | Was die Cloud mit einem Gerät macht: `open_door()`, `snapshot()`, `live()`, `talk()`, `read_call()`, `answer_call()`, `reject_call()`, `hang_up()`, `cameras()`, `areas` |
+| `async for message in account.messages()` | Das Klingeln, die Alarme und die Geräte, die offline gehen, sobald es geschieht |
 
 ### Anrufe über SIP: `[sip]`
 
@@ -630,6 +690,8 @@ Jeder Fehler ist ein `HikvisionError`:
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Kein ISAPI-Gerät; keine Türstation; eine Tür, deren Ausgang kein Schloss steuert |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Der Stream konnte nicht geöffnet werden; das Konto wurde abgewiesen; keine Videositzung mehr frei; kein Codec, den ein Browser dekodiert |
 | `MissingExtra` | Ein Teil ohne sein Extra verwendet (auch ein `ImportError`) |
+| `NotImplementedYet` | aiohikvision kann das noch nicht; nichts wurde gesendet |
+| `CaptchaNeeded`, `VerificationCodeNeeded` | Die Cloud verlangt ein Captcha (ein `BadCredentials`); der Verifizierungscode eines verschlüsselten Geräts fehlt oder ist falsch |
 
 `CallError` (ein Befehl für einen Anruf, der nicht da ist oder sich nicht in diesem Zustand befindet) und
 `TalkError` (der Lautsprecher konnte nicht geöffnet werden) kommen von den Anrufen und vom Talk.

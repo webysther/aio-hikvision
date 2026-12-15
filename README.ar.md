@@ -16,7 +16,7 @@
 
 <div dir="rtl">
 
-تحدَّث مع كاميرات Hikvision وأجهزة التسجيل وأجهزة الباب من asyncio. مكتبة مُعرَّفة الأنواع، ولا تثبّت إلا الأجزاء التي تحتاجها.
+مكتبة asyncio واحدة لأجهزة Hikvision: الكاميرات وأجهزة التسجيل وأجهزة الباب والمحطات الداخلية والتحكم في الدخول ولوحات الإنذار، في شبكتك أو عبر سحابة Hikvision. مكتبة مُعرَّفة الأنواع، ولا تثبّت إلا الأجزاء التي تحتاجها.
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -40,11 +40,32 @@ pip install "aiohikvision[isapi]"
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 94% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 96% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | الأجهزة عبر سحابة تطبيق Hik-Connect | 100% |
 
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
 بما يقابله في aiohikvision، مع الشيفرة قبل الترحيل وبعده.
+
+## ما الذي تصل إليه
+
+| الجهاز | | ما تحصل عليه |
+|---|---|---|
+| الكاميرات | `hik.camera` | الصور والفيديو المباشر والتسجيلات والاكتشافات وPTZ؛ وعدّ الأشخاص والوجوه ولوحات السيارات ودرجات الحرارة |
+| أجهزة التسجيل | `hik.cameras` | الأمر نفسه لكل كاميرا يسجّلها، وأقراصه والكاميرات التي يصل إليها |
+| أجهزة الباب | `hik.door_station` | الأبواب والمكالمات والتحدث والأشخاص والبطاقات وكلمات المرور وشاشة اللمس، والاتصال الداخلي المرئي كله |
+| المحطات الداخلية | `hik.indoor_station` | مشهدها وإنذارها ومرحّلاتها ومكالماتها؛ والرنين عليها وعرض إشعار على شاشتها |
+| التحكم في الدخول | `hik.device` | بصمات الأصابع والوجوه وقارئات البطاقات، والخطط الأسبوعية للأبواب والأشخاص |
+| لوحات الإنذار AX PRO | `hik.alarm_panel` | أقسامها ومناطقها، والتفعيل والإيقاف وتجاوز المناطق |
+
+| الطريق | Extra | لأجل |
+|---|---|---|
+| HTTP وHTTPS ‏(ISAPI، والمسارات القديمة للكاميرات التي لا تدعمها) | `isapi` | كل شيء عدا المكالمات والفيديو المباشر |
+| RTSP | `rtsp` | الفيديو المباشر للمتصفحات |
+| SIP وRTP | `sip` | مكالمات أجهزة الباب |
+| المنفذ 8000، منفذ SDK الخاص بـ Hikvision، من دون الـ SDK | `sdk` | الأجهزة التي لا تصل إليها ISAPI عبر HTTP، والرنين والإشعارات |
+| سحابة Hikvision، بحساب تطبيق Hik-Connect | `cloud` | الأجهزة خارج شبكتك |
+
+لا تدعم ONVIF ولا ISUP ‏(EHome) ولا CGI الذي أنهته Hikvision في 2022، ولا تبحث عن الأجهزة في الشبكة (SADP). لم يُجرَّب جزء منها قط على جهاز حقيقي: [ساعدنا على دعم جهازك](#ساعدنا-على-دعم-جهازك).
 
 ## الخطوات الأولى
 
@@ -494,7 +515,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 |---|---|
 | `async with aiohikvision.connect(host, username, password) as hik` | يتصل ويقرأ الجهاز مرة واحدة، بطلبات GET فقط؛ والخروج من الكتلة يغلقه. الخيارات: `session=` (جلسة aiohttp)، و`port=`، و`https=`، و`ssl_context=`، و`trusted=`، و`session_login=`، و`allow_basic_over_http=`، و`rtsp_port=`، و`rules=`، و`overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | من هو؛ و`id` ثابت، للمعرّفات الفريدة |
-| `hik.kind` | `Kind.CAMERA` أو `RECORDER` أو `DOOR_STATION` أو `OTHER` |
+| `hik.kind` | `Kind.CAMERA` أو `RECORDER` أو `DOOR_STATION` أو `INDOOR_STATION` أو `OTHER` |
 | `hik.supports` | ما يستطيع فعله: لقطة، وتدفق، وأحداث، وذكاء، وPTZ، وصوت في الاتجاهين، وإنترفون، وأبواب، وعطلات، ومدخلات، ومخرجات (None حيث لا يقول) |
 | `hik.cameras`, `hik.camera` | كاميراته، واحدة لكل قناة؛ و`camera` هي الأولى |
 | `await hik.channels()` | من أين تأتي كل كاميرا: من جهاز تسجيل (`name`، و`online` الآن) أو من الجهاز نفسه (`local`) |
@@ -505,6 +526,8 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `await hik.disks()` | الأقراص أو NAS التي يسجّل عليها: الحالة والسعة والمساحة الفارغة |
 | `await hik.reboot()` | يعيد تشغيله (*write*): لا يمكن الوصول إليه لدقيقة أو دقيقتين |
 | `hik.door_station` | أبوابه وإعداداته ومكبر صوته (أدناه)، عندما يكون جهاز باب |
+| `hik.indoor_station` | مشهدها وإنذارها ومرحّلاتها ومكالماتها (أدناه)، عندما يكون محطة داخلية |
+| `hik.alarm_panel` | أقسامها ومناطقها (أدناه)، عندما يكون لوحة إنذار AX PRO |
 | `await hik.report()` | ما هو وما يجيب به، مجهَّل الهوية، لتقرير جهاز |
 | `await hik.check()` | يسأل من هو: يطلق خطأ الجهاز المتوقف أو الذي يرفض الحساب |
 | `hik.device` | المستوى 2 (أدناه) |
@@ -570,6 +593,43 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `await door.read_ringback()`, `read_ringback_limits()` | النغمة التي يسمعها الزائر أثناء الرنين، وما يمكن أن تكون |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | يستورد ملف WAV نغمةً لذلك، أو يزيلها (*write*) |
 | `door.screen` | شاشته التي تعمل باللمس: `pictures()` و`add_picture()` و`remove_picture()` و`program()` و`show()` و`text()` و`set_text()` و`limits()` |
+| `door.station`, `buttons`, `phone_book`, `lifts` | بقية الاتصال الداخلي المرئي: موقعه وروابطه، وأزرار الاتصال، والأرقام التي يتصل بها، والمصاعد |
+| `async with door.alarms() as alarms` | كل إنذار فور حدوثه، عبر المنفذ 8000 فقط (`[sdk]`) |
+
+### محطة داخلية: `hik.indoor_station`
+
+| | ما تفعله |
+|---|---|
+| `indoor.info` | ما لديها: مشاهدها ومرحّلاتها وأوامر المكالمات |
+| `await indoor.read_scene()`, `set_scene(scene)` | مشهد المنزل (`Scene.HOME` و`OUT`…)؛ ويغيّره (*write*) |
+| `await indoor.read_alarm()`, `set_alarm(armed=)` | هل إنذارها مفعّل؛ ويفعّله أو يوقفه (*write*) |
+| `await indoor.read_relays()`, `set_relay(relay, on=)` | مرحّلاتها؛ ويبدّل واحدًا منها (*write*) |
+| `await indoor.call_status()` | خاملة أو ترنّ أو في مكالمة |
+| `await indoor.answer_call()`, `reject_call()`, `hang_up()` | يجيب عن مكالمتها أو يرفضها أو ينهيها (*write*) |
+| `await indoor.open_door(door)` | يفتح بابًا لجهاز الباب المرتبط بها (*write*) |
+| `async with indoor.ring() as ring`, `ring.wait()` | يرنّ عليها ويخبر بما يفعله أهل المنزل، عبر المنفذ 8000 فقط (`[sdk]`، *write*) |
+| `await indoor.notify(title, text, picture=)` | يعرض إشعارًا على شاشتها، عبر المنفذ 8000 فقط (`[sdk]`، *write*) |
+
+### لوحة إنذار: `hik.alarm_panel`
+
+| | ما تفعله |
+|---|---|
+| `await panel.status()` | حالتها كاملة، مع الملحقات والبطاريات |
+| `await panel.partitions()` | كل قسم: هل هو مفعّل وكيف، وهل هو في حالة إنذار |
+| `await panel.zones()` | كل منطقة: كاشفها، وهل هي مفعّلة أو متجاوَزة أو في حالة إنذار |
+| `await panel.arm_away(partition)`, `arm_stay(partition)` | يفعّل قسمًا أو كل الأقسام، والمكان خالٍ أو فيه أشخاص (*write*) |
+| `await panel.disarm(partition)`, `clear_alarm(partition)` | يوقف تفعيله؛ ويمسح إنذاراته (*write*) |
+| `await panel.bypass(zone)`, `end_bypass(zone)` | يستثني منطقة من التفعيل؛ ويعيد مراقبتها (*write*) |
+
+### عبر السحابة: `[cloud]`
+
+| | ما تفعله |
+|---|---|
+| `aiohikvision.CloudAccount(username, password, route=)` | حساب في تطبيق Hik-Connect؛ ويختار `route=` طريقًا آخر |
+| `await account.devices()` | أجهزته: الاسم والطراز والرقم التسلسلي، وهل كل منها متصل |
+| `async with aiohikvision.connect_cloud(account, device) as hik` | الجهاز، بالكائن نفسه الذي تعيده `connect()` |
+| `account.at(device)` | ما تفعله السحابة بجهاز: `open_door()` و`snapshot()` و`live()` و`talk()` و`read_call()` و`answer_call()` و`reject_call()` و`hang_up()` و`cameras()` و`areas` |
+| `async for message in account.messages()` | الرنين والإنذارات والأجهزة التي انقطعت، فور حدوثها |
 
 ### المكالمات عبر SIP: `[sip]`
 
@@ -629,6 +689,8 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `NotIsapi`, `NotADoorStation`, `NotALock` | ليس جهاز ISAPI؛ ليس جهاز باب؛ بابٌ لا يقود مخرجه أي قفل |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | تعذّر فتح التدفق؛ رُفض الحساب؛ لم تبقَ جلسة فيديو؛ لا ترميز يفك المتصفح ترميزه |
 | `MissingExtra` | جزء استُخدم دون الـ extra الخاص به (وهو أيضًا `ImportError`) |
+| `NotImplementedYet` | لا تفعل aiohikvision ذلك بعد؛ لم يُرسل شيء |
+| `CaptchaNeeded`, `VerificationCodeNeeded` | تطلب السحابة رمز captcha (وهو `BadCredentials`)؛ أو رمز التحقق لجهاز مشفّر ناقص أو خاطئ |
 
 `CallError` (أمر لمكالمة غير موجودة، أو ليست في تلك الحالة) و
 `TalkError` (تعذّر فتح مكبر الصوت) يأتيان من المكالمات والتحدث.
@@ -661,8 +723,8 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `sip` | aiosipua | مكالمات أجهزة الباب |
 | `rtp` | audioop-lts | RTP وG.711: صوت المكالمات |
 | `crypto` | cryptography | تدفقات البرنامج المشفّرة للتسجيلات |
-| `sdk` | cryptography | ISAPI واللقطات عبر المنفذ 8000، منفذ SDK الخاص بـ Hikvision: فقط لما لا يصل إليه ISAPI عبر HTTP ([اقرأ هذا أولًا](#sdk-extra)) |
-| `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#cloud-extra)) |
+| `sdk` | cryptography | ISAPI واللقطات عبر المنفذ 8000، منفذ SDK الخاص بـ Hikvision: فقط لما لا يصل إليه ISAPI عبر HTTP ([اقرأ هذا أولًا](#الـ-extra-sdk)) |
+| `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#الـ-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `all` | كل شيء | |
 

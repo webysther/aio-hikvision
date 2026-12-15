@@ -14,7 +14,7 @@
 
 </div>
 
-Работа с камерами, регистраторами и вызывными панелями Hikvision из asyncio. С типизацией и только теми частями, которые вы устанавливаете.
+Одна библиотека asyncio для Hikvision: камеры, регистраторы, вызывные и абонентские панели, контроль доступа и охранные панели, в вашей сети или через облако Hikvision. С типами, и только те части, которые вы ставите.
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -39,11 +39,32 @@ Python 3.13 или новее.
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 94 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 96 % |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Устройства через облако приложения Hik-Connect | 100 % |
 
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
 что вы используете, с aiohikvision, с кодом до и после.
+
+## До чего она достаёт
+
+| Устройство | | Что вы получаете |
+|---|---|---|
+| Камеры | `hik.camera` | снимки, видео в реальном времени, записи, детекторы, PTZ; подсчёт людей, лица, номера машин, температура |
+| Регистраторы | `hik.cameras` | то же для каждой записываемой камеры, его диски и камеры, до которых он достаёт |
+| Вызывные панели | `hik.door_station` | двери, вызовы, разговор, люди, карты и пароли, сенсорный экран, весь видеодомофон |
+| Абонентские панели | `hik.indoor_station` | её сцена, охрана, реле и вызовы; позвонить на неё и показать сообщение на её экране |
+| Контроль доступа | `hik.device` | отпечатки, лица, считыватели карт, недельные планы дверей и людей |
+| Охранные панели AX PRO | `hik.alarm_panel` | её разделы и зоны, постановка и снятие с охраны, обход зон |
+
+| Путь | Extra | Для чего |
+|---|---|---|
+| HTTP и HTTPS (ISAPI и старые пути камер без него) | `isapi` | всё, кроме вызовов и видео в реальном времени |
+| RTSP | `rtsp` | видео в реальном времени для браузеров |
+| SIP и RTP | `sip` | вызовы вызывных панелей |
+| Порт 8000, порт SDK Hikvision, без самого SDK | `sdk` | устройства, до которых ISAPI не достаёт по HTTP, звонки и сообщения |
+| Облако Hikvision, с учётной записью приложения Hik-Connect | `cloud` | устройства вне вашей сети |
+
+Она не поддерживает ONVIF, ISUP (EHome) и CGI, от которого Hikvision отказалась в 2022 году, и не ищет устройства в сети (SADP). Часть её никогда не проверялась на настоящем устройстве: [помогите нам поддержать ваше](#помогите-нам-поддержать-ваше-устройство).
 
 ## Первые шаги
 
@@ -504,7 +525,7 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 |---|---|
 | `async with aiohikvision.connect(host, username, password) as hik` | Подключается и один раз читает устройство, только GET; выход из блока закрывает его. Параметры: `session=` (сессия aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Кто это; `id` стабилен, для уникальных ID |
-| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` или `OTHER` |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION`, `INDOOR_STATION` или `OTHER` |
 | `hik.supports` | Что оно умеет: снимок, потоковая передача, события, умные функции, PTZ, двусторонний звук, домофон, двери, праздники, входы, выходы (None там, где оно не сообщает) |
 | `hik.cameras`, `hik.camera` | Его камеры, по одной на канал; `camera` первая |
 | `await hik.channels()` | Откуда берётся каждая камера: у регистратора (`name`, `online` сейчас) или собственная (`local`) |
@@ -515,6 +536,8 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `await hik.disks()` | Диски или NAS, на которые оно записывает: состояние, ёмкость, свободное место |
 | `await hik.reboot()` | Перезапускает его (*write*): недоступно минуту-две |
 | `hik.door_station` | Его двери, настройки и динамик (ниже), если это вызывная панель |
+| `hik.indoor_station` | Её сцена, охрана, реле и вызовы (ниже), если это абонентская панель |
+| `hik.alarm_panel` | Её разделы и зоны (ниже), если это охранная панель AX PRO |
 | `await hik.report()` | Что это и что оно отвечает, анонимизированно, для отчёта об устройстве |
 | `await hik.check()` | Спрашивает, кто это: выбрасывает ошибку устройства, которое не работает или отвергает учётную запись |
 | `hik.device` | Уровень 2 (ниже) |
@@ -580,6 +603,43 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `await door.read_ringback()`, `read_ringback_limits()` | Тон, который слышит посетитель, пока идёт вызов, и каким он может быть |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Импортирует WAV как этот тон или удаляет его (*write*) |
 | `door.screen` | Её сенсорный экран: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+| `door.station`, `buttons`, `phone_book`, `lifts` | Остальное в видеодомофоне: её место и связи, кнопки вызова, номера, на которые она звонит, лифты |
+| `async with door.alarms() as alarms` | Каждая тревога, когда она происходит, только через порт 8000 (`[sdk]`) |
+
+### Абонентская панель: `hik.indoor_station`
+
+| | Что делает |
+|---|---|
+| `indoor.info` | Что у неё есть: сцены, реле и команды вызова |
+| `await indoor.read_scene()`, `set_scene(scene)` | Сцена дома (`Scene.HOME`, `OUT`…); меняет её (*write*) |
+| `await indoor.read_alarm()`, `set_alarm(armed=)` | Включена ли её охрана; включает или выключает (*write*) |
+| `await indoor.read_relays()`, `set_relay(relay, on=)` | Её реле; переключает одно (*write*) |
+| `await indoor.call_status()` | Свободна, звонит или в разговоре |
+| `await indoor.answer_call()`, `reject_call()`, `hang_up()` | Отвечает на её вызов, отклоняет или завершает его (*write*) |
+| `await indoor.open_door(door)` | Открывает дверь её вызывной панели (*write*) |
+| `async with indoor.ring() as ring`, `ring.wait()` | Звонит на неё и сообщает, что делают в доме, только через порт 8000 (`[sdk]`, *write*) |
+| `await indoor.notify(title, text, picture=)` | Показывает сообщение на её экране, только через порт 8000 (`[sdk]`, *write*) |
+
+### Охранная панель: `hik.alarm_panel`
+
+| | Что делает |
+|---|---|
+| `await panel.status()` | Всё её состояние, с периферией и батареями |
+| `await panel.partitions()` | Каждый раздел: на охране ли он, как, и есть ли тревога |
+| `await panel.zones()` | Каждая зона: её датчик, на охране ли она, в обходе или в тревоге |
+| `await panel.arm_away(partition)`, `arm_stay(partition)` | Ставит на охрану раздел или все, без людей или с людьми внутри (*write*) |
+| `await panel.disarm(partition)`, `clear_alarm(partition)` | Снимает с охраны; сбрасывает тревоги (*write*) |
+| `await panel.bypass(zone)`, `end_bypass(zone)` | Исключает зону из постановки; снова следит за ней (*write*) |
+
+### Через облако: `[cloud]`
+
+| | Что делает |
+|---|---|
+| `aiohikvision.CloudAccount(username, password, route=)` | Учётная запись приложения Hik-Connect; `route=` выбирает другой путь |
+| `await account.devices()` | Её устройства: имя, модель, серийный номер, в сети ли каждое |
+| `async with aiohikvision.connect_cloud(account, device) as hik` | Устройство, с тем же объектом, что и `connect()` |
+| `account.at(device)` | Что облако делает с устройством: `open_door()`, `snapshot()`, `live()`, `talk()`, `read_call()`, `answer_call()`, `reject_call()`, `hang_up()`, `cameras()`, `areas` |
+| `async for message in account.messages()` | Звонки, тревоги и пропавшие из сети устройства, когда это происходит |
 
 ### Вызовы по SIP: `[sip]`
 
@@ -639,6 +699,8 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Не устройство ISAPI; не вызывная панель; дверь, выход которой не приводит в действие замок |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Поток не удалось открыть; учётная запись отвергнута; не осталось видеосессий; нет кодека, который декодирует браузер |
 | `MissingExtra` | Часть используется без своего extra (также `ImportError`) |
+| `NotImplementedYet` | aiohikvision этого пока не умеет; ничего не отправлено |
+| `CaptchaNeeded`, `VerificationCodeNeeded` | Облако просит капчу (это `BadCredentials`); код проверки зашифрованного устройства не указан или неверен |
 
 `CallError` (команда для вызова, которого нет или который не в том состоянии) и
 `TalkError` (динамик не удалось открыть) приходят от вызовов и разговора.

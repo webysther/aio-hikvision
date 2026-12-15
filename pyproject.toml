@@ -5,15 +5,32 @@ build-backend = "hatchling.build"
 [project]
 name = "aiohikvision"
 dynamic = ["version"]
-description = "Asyncio library for Hikvision devices: ISAPI (cameras, recorders, door stations) and the SIP calls of door stations"
+description = "One asyncio library for Hikvision: cameras, recorders, door and indoor stations, access control and alarm panels, over ISAPI, RTSP, SIP, the SDK's port and the Hik-Connect cloud"
 readme = "README.md"
 license = "MIT AND Apache-2.0"
 license-files = ["LICENSE", "LICENSES/*"]
 authors = [{ name = "Webysther Sperandio" }]
 requires-python = ">=3.13"
-keywords = ["asyncio", "camera", "door station", "hikvision", "home assistant", "intercom", "isapi", "nvr", "rtp", "sip"]
+keywords = [
+  "access control",
+  "alarm panel",
+  "asyncio",
+  "ax pro",
+  "camera",
+  "door station",
+  "hik-connect",
+  "hikvision",
+  "home assistant",
+  "indoor station",
+  "intercom",
+  "isapi",
+  "nvr",
+  "rtp",
+  "rtsp",
+  "sip",
+]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 4 - Beta",
   "Framework :: AsyncIO",
   "Intended Audience :: Developers",
   "Natural Language :: English",
@@ -24,6 +41,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Topic :: Communications :: Internet Phone",
   "Topic :: Home Automation",
+  "Topic :: Multimedia :: Video",
   "Topic :: Software Development :: Libraries",
   "Typing :: Typed",
 ]

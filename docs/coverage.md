@@ -17,7 +17,7 @@ before and after.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | The library of the Hik-Connect integration: devices through the cloud of the Hik-Connect app, by the user and password of a person | 3.5.2, commit 460a719 of 2026-12-10 | MIT up to that commit; AGPL-3.0 from the next one, which changes the license only |
 
-The table compares them with aiohikvision after 0.2.11 (unreleased). A ● marks what a project does (🟡 when it
+The table compares them with aiohikvision 0.3.0b2. A ● marks what a project does (🟡 when it
 does it only in part). The last column shows aiohikvision: ✅ covered, 🟡 in part, ❌ not
 yet. "L2" means level 2 (`hik.device`), where an integration reaches below what `connect()`
 returns.
@@ -57,7 +57,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Name, model, serial, firmware | ● | ● | | ● | ● | ● | | ✅ `hik.name`, `model`, `serial`, `firmware` |
 | MAC address | ● | ● | ● | | | | | ✅ L2 `device.identity.mac` |
 | A stable id for unique IDs | ● | ● | | | | | | ✅ `hik.id` |
-| Camera or recorder | ● | ● | | | ● | | | ✅ `hik.kind`, which also knows door stations |
+| Camera or recorder | ● | ● | | | ● | | | ✅ `hik.kind`, which also knows door and indoor stations |
 | What the device can do, in short | ● | ● | | | | | | ✅ `hik.supports`; in full, L2 `device.capabilities` |
 | Reboot | ● | ● | | | | ● | | ✅ `hik.reboot()` |
 | An anonymized dump to report a device | ● | ● | | | | | | ✅ `hik.report()`, `python -m aiohikvision report` |
@@ -108,7 +108,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | A visitor rings | | | | | | ● | | ✅ over SIP: `CallServer`; through port 8000, `hik.events` (`doorbell`) tells it without answering |
 | Call status | | | | | | ● | | ✅ `door.call_status()` |
 | The device of the call | | | | | | ● | | ✅ `door.read_caller()` |
-| Answer, reject, hang up | | | | | | ● | | 🟡 over SIP for door stations (`calls.answer()`, `reject()`, `hangup()`); ✅ `hik.indoor_station.answer_call()`, `reject_call()`, `hang_up()` on indoor stations (`callSignal`, which door stations ignore) |
+| Answer, reject, hang up | | | | | | ● | | ✅ over SIP on door stations (`calls.answer()`, `reject()`, `hangup()`), since a DS-KD8003 ignores the request the add-on sends; `hik.indoor_station.answer_call()`, `reject_call()`, `hang_up()` on indoor stations, with the same request as the add-on (`callSignal`) |
 | Open a door; how many doors | | | | | | ● | | ✅ `door.open_door()`, `door.info.doors`; from an indoor station, L2 `device.indoor.open_door()` |
 | A door station's motion alerts | | | | | | ● | | ✅ `hik.events` (kind `motion`), from the alert stream or through port 8000 |
 | Speaker and talk volumes | | | | | | ● | | ✅ `door.read_settings()`, `write_setting()` |

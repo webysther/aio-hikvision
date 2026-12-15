@@ -1,4 +1,7 @@
-"""Asyncio library for Hikvision devices: ISAPI, RTP, RTSP and the SIP calls of door stations.
+"""One asyncio library for Hikvision devices, on the local network or through Hikvision's cloud.
+
+Cameras, recorders, door and indoor stations, access control and alarm panels, over ISAPI, RTSP,
+SIP and RTP, port 8000 (the one of Hikvision's SDK) and the cloud of Hik-Connect.
 
 Install only the parts you use. ``pip install aiohikvision`` has no dependency: the models,
 the behaviours of the devices (``aiohikvision.behaviours``) and the errors. The extras add the
@@ -6,7 +9,7 @@ rest, and a name of a part without its extra raises :class:`MissingExtra` with h
 it:
 
 - ``aiohikvision[isapi]``: :class:`HikvisionClient` and :class:`Device`, the HTTP API of
-  cameras, recorders and door stations (``aiohikvision.isapi``);
+  every device (``aiohikvision.isapi``);
 - ``aiohikvision[rtp]``: RTP and G.711, the sound of calls (``aiohikvision.rtp``);
 - ``aiohikvision[rtsp]``: the live video of the streams, for WebCodecs players, read with PyAV
   (``aiohikvision.rtsp``: :class:`LiveHub`), and the video of a call read with PyAV

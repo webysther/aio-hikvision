@@ -14,7 +14,7 @@
 
 </div>
 
-Habla con cámaras, grabadores y videoporteros Hikvision desde asyncio. Con tipos, y solo las partes que instalas.
+Una sola biblioteca asyncio para Hikvision: cámaras, grabadores, videoporteros, unidades interiores, control de acceso y paneles de alarma, en tu red o por la nube de Hikvision. Tipada y solo con las partes que instalas.
 
 ```sh
 pip install "aiohikvision[isapi]"
@@ -39,11 +39,32 @@ que aún falta (en inglés).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La central de alarma AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La detección de movimiento de una cámara | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 94% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 96% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Dispositivos por la nube de la aplicación Hik-Connect | 100% |
 
 [Migrar a ella](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#migrar-a-ella) relaciona lo que
 usas con aiohikvision, con el código antes y después.
+
+## A qué llega
+
+| Dispositivo | | Qué obtienes |
+|---|---|---|
+| Cámaras | `hik.camera` | imágenes, vídeo en directo, grabaciones, detecciones, PTZ; conteo de personas, rostros, matrículas, temperaturas |
+| Grabadores | `hik.cameras` | lo mismo para cada cámara que graba, sus discos y las cámaras a las que llega |
+| Videoporteros | `hik.door_station` | puertas, llamadas, conversación, personas, tarjetas y contraseñas, la pantalla táctil, el videoportero entero |
+| Unidades interiores | `hik.indoor_station` | su escena, alarma, relés y llamadas; hacerla sonar y mostrar un aviso en su pantalla |
+| Control de acceso | `hik.device` | huellas, rostros, lectores de tarjetas, los planes semanales de puertas y personas |
+| Paneles de alarma AX PRO | `hik.alarm_panel` | sus particiones y zonas, armar, desarmar, anular zonas |
+
+| Camino | Extra | Para |
+|---|---|---|
+| HTTP y HTTPS (ISAPI, y las rutas antiguas de las cámaras sin ella) | `isapi` | todo salvo las llamadas y el vídeo en directo |
+| RTSP | `rtsp` | vídeo en directo para navegadores |
+| SIP y RTP | `sip` | las llamadas de los videoporteros |
+| Puerto 8000, el del SDK de Hikvision, sin el SDK | `sdk` | dispositivos a los que ISAPI no llega por HTTP, hacer sonar y avisos |
+| La nube de Hikvision, con la cuenta de la aplicación Hik-Connect | `cloud` | dispositivos fuera de tu red |
+
+No habla ONVIF, ISUP (EHome) ni CGI, que Hikvision retiró en 2022, y no busca dispositivos en la red (SADP). Una parte nunca se probó en un dispositivo real: [ayúdanos a cubrir el tuyo](#ayúdanos-a-cubrir-tu-dispositivo).
 
 ## Primeros pasos
 
@@ -495,7 +516,7 @@ vuelven a leer lo que escribieron.
 |---|---|
 | `async with aiohikvision.connect(host, username, password) as hik` | Se conecta y lee el dispositivo una vez, solo GET; salir del bloque lo cierra. Opciones: `session=` (una sesión de aiohttp), `port=`, `https=`, `ssl_context=`, `trusted=`, `session_login=`, `allow_basic_over_http=`, `rtsp_port=`, `rules=`, `overrides=` |
 | `hik.id`, `name`, `model`, `serial`, `firmware` | Quién es; `id` es estable, para IDs únicos |
-| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION` u `OTHER` |
+| `hik.kind` | `Kind.CAMERA`, `RECORDER`, `DOOR_STATION`, `INDOOR_STATION` u `OTHER` |
 | `hik.supports` | Qué puede hacer: imagen, streaming, eventos, smart, PTZ, audio bidireccional, intercomunicador, puertas, festivos, entradas, salidas (None donde no lo dice) |
 | `hik.cameras`, `hik.camera` | Sus cámaras, una por canal; `camera` es la primera |
 | `await hik.channels()` | De dónde viene cada cámara: la de un grabador (`name`, `online` ahora) o la propia (`local`) |
@@ -506,6 +527,8 @@ vuelven a leer lo que escribieron.
 | `await hik.disks()` | Los discos o NAS en los que graba: estado, capacidad, espacio libre |
 | `await hik.reboot()` | Lo reinicia (*write*): inalcanzable durante un minuto o dos |
 | `hik.door_station` | Sus puertas, ajustes y altavoz (abajo), cuando es un videoportero |
+| `hik.indoor_station` | Su escena, alarma, relés y llamadas (abajo), cuando es una unidad interior |
+| `hik.alarm_panel` | Sus particiones y zonas (abajo), cuando es un panel de alarma AX PRO |
 | `await hik.report()` | Qué es y qué responde, anonimizado, para un informe de dispositivo |
 | `await hik.check()` | Pregunta quién es: lanza el fallo de un dispositivo caído o que rechaza la cuenta |
 | `hik.device` | Nivel 2 (abajo) |
@@ -571,6 +594,43 @@ vuelven a leer lo que escribieron.
 | `await door.read_ringback()`, `read_ringback_limits()` | El tono que oye un visitante mientras suena, y cuál puede ser |
 | `await door.set_ringback(name, wav)`, `remove_ringback()` | Importa un WAV como ese tono, o lo quita (*write*) |
 | `door.screen` | Su pantalla táctil: `pictures()`, `add_picture()`, `remove_picture()`, `program()`, `show()`, `text()`, `set_text()`, `limits()` |
+| `door.station`, `buttons`, `phone_book`, `lifts` | El resto del videoportero: su lugar y enlaces, sus botones de llamada, los números a los que llama, los ascensores |
+| `async with door.alarms() as alarms` | Cada alarma cuando ocurre, solo por el puerto 8000 (`[sdk]`) |
+
+### Una unidad interior: `hik.indoor_station`
+
+| | Qué hace |
+|---|---|
+| `indoor.info` | Lo que tiene: sus escenas, relés y órdenes de llamada |
+| `await indoor.read_scene()`, `set_scene(scene)` | La escena de la casa (`Scene.HOME`, `OUT`…); la cambia (*write*) |
+| `await indoor.read_alarm()`, `set_alarm(armed=)` | Si su alarma está armada; la arma o desarma (*write*) |
+| `await indoor.read_relays()`, `set_relay(relay, on=)` | Sus relés; enciende o apaga uno (*write*) |
+| `await indoor.call_status()` | Libre, sonando o en llamada |
+| `await indoor.answer_call()`, `reject_call()`, `hang_up()` | Contesta, rechaza o termina su llamada (*write*) |
+| `await indoor.open_door(door)` | Abre una puerta de su videoportero (*write*) |
+| `async with indoor.ring() as ring`, `ring.wait()` | La hace sonar y dice qué hacen en la casa, solo por el puerto 8000 (`[sdk]`, *write*) |
+| `await indoor.notify(title, text, picture=)` | Muestra un aviso en su pantalla, solo por el puerto 8000 (`[sdk]`, *write*) |
+
+### Un panel de alarma: `hik.alarm_panel`
+
+| | Qué hace |
+|---|---|
+| `await panel.status()` | Todo su estado, con periféricos y baterías |
+| `await panel.partitions()` | Cada partición: si está armada, cómo, y si está en alarma |
+| `await panel.zones()` | Cada zona: su detector, si está armada, anulada o en alarma |
+| `await panel.arm_away(partition)`, `arm_stay(partition)` | Arma una partición, o todas, sin nadie o con gente dentro (*write*) |
+| `await panel.disarm(partition)`, `clear_alarm(partition)` | La desarma; borra sus alarmas (*write*) |
+| `await panel.bypass(zone)`, `end_bypass(zone)` | Deja una zona fuera del armado; la vuelve a vigilar (*write*) |
+
+### Por la nube: `[cloud]`
+
+| | Qué hace |
+|---|---|
+| `aiohikvision.CloudAccount(username, password, route=)` | Una cuenta de la aplicación Hik-Connect; `route=` elige otro camino |
+| `await account.devices()` | Sus dispositivos: nombre, modelo, número de serie, si cada uno está en línea |
+| `async with aiohikvision.connect_cloud(account, device) as hik` | El dispositivo, con el mismo objeto que `connect()` |
+| `account.at(device)` | Lo que la nube hace con un dispositivo: `open_door()`, `snapshot()`, `live()`, `talk()`, `read_call()`, `answer_call()`, `reject_call()`, `hang_up()`, `cameras()`, `areas` |
+| `async for message in account.messages()` | Los timbres, las alarmas y los dispositivos que se desconectan, cuando ocurren |
 
 ### Llamadas por SIP: `[sip]`
 
@@ -630,6 +690,8 @@ Todo error es un `HikvisionError`:
 | `NotIsapi`, `NotADoorStation`, `NotALock` | No es un dispositivo ISAPI; no es un videoportero; una puerta cuya salida no maneja ninguna cerradura |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | No se pudo abrir el flujo; se rechazó la cuenta; no queda ninguna sesión de vídeo; ningún códec que un navegador decodifique |
 | `MissingExtra` | Una parte usada sin su extra (también un `ImportError`) |
+| `NotImplementedYet` | aiohikvision todavía no lo hace; no se envió nada |
+| `CaptchaNeeded`, `VerificationCodeNeeded` | La nube pide un captcha (es un `BadCredentials`); falta el código de verificación de un dispositivo cifrado, o es erróneo |
 
 `CallError` (una orden para una llamada que no existe, o que no está en ese estado) y
 `TalkError` (no se pudo abrir el altavoz) vienen de las llamadas y del habla.
