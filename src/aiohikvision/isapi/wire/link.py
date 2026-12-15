@@ -230,6 +230,8 @@ class LinkStats:
 class IsapiLink:
     """Serialises access to one device and owns its authentication state."""
 
+    speaks_sdk = False
+    """Whether it goes through port 8000, whose own commands do more than ISAPI (:mod:`aiohikvision.sdk`)."""
     carries_streams = True
     """Whether :meth:`open_stream` reaches the device: not through port 8000 (:mod:`aiohikvision.sdk`)."""
 

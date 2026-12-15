@@ -5,7 +5,9 @@ needed here. Its ISAPI goes through one call of the SDK (``NET_DVR_STDXMLConfig`
 :class:`RelaySdk` stands for: it sends the request to the fake device over HTTP and hands the
 answer back, so the add-on's own commands run whole. The SDK's other calls fail, as they do on
 a device that lacks them, and the add-on falls back on ISAPI where it can; what it does over the
-SDK alone (its alarm channel, its voice) is not measured, and the test says so.
+SDK alone (its voice) is not measured, and the test says so, but for what it hands the SDK in one
+structure (a ring, a notice): the test takes the structure, and compares its fields with what the
+library sends through port 8000.
 
 What its Home Assistant entities call (the callbacks of ``mqtt_input.py``) is called here with
 a message as MQTT brings it, the entities replaced by mocks.
@@ -17,6 +19,7 @@ import asyncio
 import contextlib
 import ctypes
 import json
+import struct
 import warnings
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -27,23 +30,31 @@ from unittest.mock import MagicMock
 import pytest
 from aiohttp import web
 
+import aiohikvision
 from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.acs_codes import acs_code
+from aiohikvision.sdk.alarm_frames import AlarmCommand, IntercomNotice, NoticeCode
+from aiohikvision.sdk.call_frames import CallPortCommand
+from aiohikvision.sdk.frames import Status
+from aiohikvision.sdk.intercom_frames import IntercomCommand
 from aiohikvision.services.intercom.access_log import AccessKind, access_event_of
 from aiohikvision.services.intercom.call_signal import CALL_SIGNAL_PATH
 from aiohikvision.services.intercom.indoor import ALARM_PATH, SCENE_PATH, Scene
 from aiohikvision.services.intercom.pins import CONFIG_PATH
-from tests.fakes import FakeIsapiDevice
+from tests.fakes import FakeIsapiDevice, FakeSdkDevice
 from tests.isapi.test_door_station_people import DELETE, SETUP, Directory, Passwords, at
 from tests.isapi.test_indoor_station import indoor_station
 from tests.parity._harness import connect, load, row, writes, xml_differences
+from tests.sdk.test_alarm_frames import notice
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import AsyncIterator, Callable
+    from pathlib import Path
 
     from aiohttp.test_utils import TestServer
 
+    from aiohikvision.patterns.indoor_station import IndoorStation
     from tests.parity.conftest import Serve
 
 pytestmark = [
@@ -59,7 +70,6 @@ MODULES: Final = ("sdk", "config", "doorbell", "mqtt", "mqtt_input", "user_manag
 DEPENDENCIES: Final = ("requests", "loguru", "goodconf", "pydantic", "ha_mqtt_discoverable", "paho.mqtt")
 REFUSED: Final = 23
 """The SDK's error for what a device does not support."""
-NO_SUCH_COMMAND: Final = "the library has no such command: the add-on's is the SDK's, not ISAPI"
 PICTURE: Final = b"\xff\xd8\xff\xe0" + bytes(200) + b"\xff\xd9"
 """A picture long enough for the add-on, which takes one under 100 bytes for an error."""
 
@@ -90,6 +100,8 @@ class RelaySdk:
         self._url = f"http://127.0.0.1:{port}"
         self._session = requests.Session()
         self._session.auth = requests.auth.HTTPDigestAuth(fake.username, fake.password)
+        self.takes: dict[str, Callable[..., Any]] = {}
+        """Calls of the SDK a test stands for, by name."""
 
     def __getattr__(self, name: str) -> Callable[..., Any]:
         """Return a call of the SDK by its name: 0, its failure, for any not stood for."""
@@ -100,7 +112,7 @@ class RelaySdk:
             "NET_DVR_GetLastError": lambda: REFUSED,
             "NET_DVR_GetErrorMsg": lambda _code: b"not supported",
         }
-        return known.get(name, lambda *_arguments: 0)
+        return (known | self.takes).get(name, lambda *_arguments: 0)
 
     def _isapi(self, _user: int, asked: Any, answered: Any) -> int:
         """Send the request the structure holds, and write the answer in the caller's buffer."""
@@ -286,7 +298,8 @@ def test_a_visitor_rings() -> None:
     ``CallServer(transport, advertise=..., on_change=changed)``: ``changed(call)`` with
     ``call.state`` ``CallState.RINGING``. Differs: the door station must call the library: its VoIP
     line points at this machine (``await door.point_voip_line(server, port)``), where the SDK's
-    alarm channel only listens.
+    alarm channel only listens. Through port 8000 (``connect(..., sdk=True)``) the library listens too:
+    ``hik.events`` has the ``doorbell`` event, which tells of the ring and cannot answer it.
     """
     addon()
     pytest.skip("the add-on hears the ring on the SDK's alarm channel; the library is called over SIP")
@@ -444,8 +457,8 @@ def test_a_door_stations_motion_alerts() -> None:
     """Both tell when the door's camera sees motion: the add-on from the SDK's alarms, not run here.
 
     Before: the motion detection event and device trigger. After: ``async for source, state in
-    hik.events.watch()``, with ``source.kind`` "motion". Differs: the library also says when the
-    motion ends.
+    hik.events.watch()``, with ``source.kind`` "motion", over HTTP or through port 8000. Differs: the
+    library also says when the motion ends.
     """
     addon()
     pytest.skip("the add-on's motion sensor is fed by the SDK's alarm channel")
@@ -513,7 +526,8 @@ def test_talk_through_the_doors_speaker() -> None:
 
     Before: the broadcast button (``doorbell.start_voice_forwarding(path)``). After:
     ``talk = await door.talk(on_end)``, then ``await talk.play(sound)`` or ``talk.send(frame)``; in an
-    answered call, ``call.push(frame)``. Differs: the library takes G.711 sound only; decoding a
+    answered call, ``call.push(frame)``. It goes over HTTP, or over the port's own voice with
+    ``connect(..., sdk=True)``. Differs: the library takes G.711 sound only; decoding a
     file is the caller's, where the add-on reads any file or address.
     """
     addon()
@@ -612,17 +626,43 @@ def test_face_and_fingerprint_passes_and_alarms(major: int, name: str, kind: Acc
 
 
 @row(PROJECT, PASSES)
-@pytest.mark.parametrize("alarm", ["SOS", "SMART_LOCK_DOOR_PRYING_ALARM", "SMART_LOCK_LOW_BATTERY_ALARM"])
-def test_intercom_alarms(alarm: str) -> None:
-    """The alarms only the SDK's alarm channel sends: the library reads them from the device's log, later.
+@pytest.mark.parametrize(
+    ("alarm", "code"),
+    [
+        ("SOS", NoticeCode.SOS),
+        ("HIJACKING_ALARM", NoticeCode.DURESS),
+        ("SMART_LOCK_DOOR_PRYING_ALARM", NoticeCode.LOCK_FORCED),
+        ("SMART_LOCK_LOW_BATTERY_ALARM", NoticeCode.LOCK_LOW_BATTERY),
+        ("FIRE_INPUT_ALARM", NoticeCode.FIRE_INPUT),
+        ("NO_MASK_ALARM", NoticeCode.NO_MASK),
+    ],
+)
+async def test_intercom_alarms(alarm: str, code: NoticeCode) -> None:
+    """Both tell the intercom's own alarms as they happen, under the same number.
 
     Before: a ``video_intercom_alarm`` trigger (``sos``, ``smart_lock_door_prying_alarm``,
-    ``smart_lock_low_battery_alarm``…). After: ``async for entry in hik.device.logs.entries(start,
-    end)`` (``entry.alarm``: ``IntercomAlarm.SOS``, ``LOCK_FORCED``, ``LOCK_LOW_BATTERY``…), read when
-    asked: nothing tells them as they happen.
+    ``smart_lock_low_battery_alarm``…). After: ``async with door.alarms() as alarms``, then ``async
+    for alarm in alarms`` (``alarm.code``: ``NoticeCode.SOS``, ``LOCK_FORCED``, ``LOCK_LOW_BATTERY``…),
+    through port 8000 (``connect(..., sdk=True)``). Differs: ``alarm.time`` says when, as a door
+    station may send some of hours ago; over HTTP the device's log has them, read when asked
+    (``hik.device.logs.entries(start, end)``).
     """
-    assert hasattr(addon("sdk.hcnetsdk").VideoInterComAlarmType, alarm)
-    pytest.xfail("only the SDK's alarm channel sends this alarm as it happens")
+    sent = getattr(addon("sdk.hcnetsdk").VideoInterComAlarmType, alarm)
+
+    async def report(_body: bytes, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        writer.write(FakeSdkDevice.frame(Status.OK) + notice(sent))
+        await reader.read()
+
+    fake = FakeIsapiDevice("door_station")
+    async with FakeSdkDevice(fake) as device:
+        device.channels[AlarmCommand.OPEN] = report
+        account = (fake.username, fake.password)
+        async with aiohikvision.connect("127.0.0.1", *account, port=device.port, sdk=True) as hik:
+            assert hik.door_station is not None
+            async with hik.door_station.alarms() as alarms:
+                heard = await anext(alarms)
+    assert isinstance(heard, IntercomNotice)
+    assert heard.code == code
 
 
 # -------------------------------------------------------------------------------- persons and passwords
@@ -893,24 +933,103 @@ async def test_a_door_password_removed(serve: Serve, monkeypatch: pytest.MonkeyP
 # ---------------------------------------------------------------------------------- indoor stations
 
 
-@row(PROJECT, "Ring an indoor station")
-def test_ring_an_indoor_station() -> None:
-    """The add-on has a door station ring an indoor station; the library cannot.
+def structure_of(taken: list[Any], kind: str) -> Any:
+    """Return the stand-in of a call of the SDK that takes a structure of the add-on: it keeps a copy."""
+    made_as = getattr(addon("sdk.hcnetsdk"), kind)
 
-    Before: ``doorbell.send_call_to_device(floor, room, building, unit)``. After: nothing.
+    def take(_user: int, _command: int, given: Any, _size: int) -> int:
+        # Copied, pictures too: the add-on's buffers go with the call
+        structure = made_as.from_buffer_copy(ctypes.string_at(given, ctypes.sizeof(made_as)))
+        picture = structure.struNoticePic[0] if kind == "NET_DVR_NOTICE_DATA" else None
+        sent = ctypes.string_at(picture.pPicData, picture.dwPicDataLen) if picture is not None else b""
+        taken.append((structure, sent))
+        return 1
+
+    return take
+
+
+@contextlib.asynccontextmanager
+async def through_the_port(fake: FakeIsapiDevice) -> AsyncIterator[tuple[FakeSdkDevice, IndoorStation]]:
+    """Connect the library to port 8000 of the indoor station."""
+    async with FakeSdkDevice(fake) as device:
+        account = (fake.username, fake.password)
+        async with aiohikvision.connect("127.0.0.1", *account, port=device.port, sdk=True) as hik:
+            assert hik.indoor_station is not None
+            yield device, hik.indoor_station
+
+
+@row(PROJECT, "Ring an indoor station")
+async def test_ring_an_indoor_station(serve: Serve, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both ring the same apartment, with the same numbers.
+
+    Before: ``doorbell.send_call_to_device(floor, room, building, unit)``. After: ``async with
+    hik.indoor_station.ring(floor=2, room=3) as ring``, then ``await ring.wait(60)``, through port
+    8000 (``connect(..., sdk=True)``). Differs: the library says what the household does (``ANSWER``,
+    ``REJECT``…), and opens no voice by itself.
     """
-    assert hasattr(addon().Doorbell, "send_call_to_device")
-    pytest.xfail(NO_SUCH_COMMAND)
+    fake = indoor_station()
+    server = await serve(fake)
+    station = made(fake, server, indoor=True)
+    taken: list[Any] = []
+    station.doorbell._sdk.takes = {
+        "NET_DVR_StartRemoteConfig": lambda *_arguments: 1,
+        "NET_DVR_SendRemoteConfig": structure_of(taken, "NET_DVR_VIDEO_CALL_PARAM"),
+    }
+    monkeypatch.setattr(addon("doorbell").time, "sleep", lambda _seconds: None)
+    await asyncio.to_thread(station.doorbell.send_call_to_device, floor=2, room=3, building=4, unit=5)
+    ((theirs, _),) = taken
+    asked = asyncio.get_running_loop().create_future()
+
+    async def ring(_body: bytes, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        writer.write(FakeSdkDevice.frame(Status.OK))
+        asked.set_result((await reader.readexactly(144))[8:])
+        await reader.read()
+
+    async with through_the_port(fake) as (device, indoor):
+        device.channels[CallPortCommand.RING] = ring
+        async with indoor.ring(floor=2, room=3, building=4, entrance=5):
+            ours = await asked
+    assert int.from_bytes(ours[4:8], "big") == theirs.dwCmdType
+    assert struct.unpack_from(">HHhHH", ours, 10) == (
+        theirs.wBuildingNumber,
+        theirs.wUnitNumber,
+        theirs.wFloorNumber,
+        theirs.wRoomNumber,
+        theirs.wDevIndex,
+    )
 
 
 @row(PROJECT, "A notice, with text and a picture, on an indoor station")
-def test_a_notice_on_an_indoor_station() -> None:
-    """The add-on shows a notice on an indoor station; the library cannot.
+async def test_a_notice_on_an_indoor_station(serve: Serve, tmp_path: Path) -> None:
+    """Both show the same title, text and picture, as a notice of the same kind.
 
-    Before: the send notice button (``doorbell.send_notice(text, image)``). After: nothing.
+    Before: the send notice button (``doorbell.send_notice(text, image)``). After: ``await
+    hik.indoor_station.notify("Front door", "A parcel", picture=jpeg)``, through port 8000
+    (``connect(..., sdk=True)``). Differs: the picture is bytes; reading a file or an address is the
+    caller's.
     """
-    assert hasattr(addon().Doorbell, "send_notice")
-    pytest.xfail(NO_SUCH_COMMAND)
+    fake = indoor_station()
+    server = await serve(fake)
+    station = made(fake, server, indoor=True)
+    taken: list[Any] = []
+    station.doorbell._sdk.takes = {"NET_DVR_RemoteControl": structure_of(taken, "NET_DVR_NOTICE_DATA")}
+    (tmp_path / "parcel.jpg").write_bytes(PICTURE)
+    await asyncio.to_thread(station.doorbell.send_notice, "Front door|A parcel", str(tmp_path / "parcel.jpg"))
+    (((theirs, their_picture)),) = taken
+    shown: list[bytes] = []
+
+    def show(body: bytes) -> tuple[int, bytes]:
+        shown.append(body)
+        return Status.OK, b""
+
+    async with through_the_port(fake) as (device, indoor):
+        device.handlers[IntercomCommand.NOTICE] = show
+        await indoor.notify("Front door", "A parcel", picture=PICTURE)
+    (ours,) = shown
+    assert ours[44:108] == bytes(theirs.byNoticeTheme)
+    assert ours[108:1132] == bytes(theirs.byNoticeDetail)
+    assert (ours[1132], ours[1133]) == (theirs.byLevel, theirs.byPicNum)
+    assert ours[1480:] == their_picture == PICTURE
 
 
 @row(PROJECT, "Register as an extension of an indoor station's SIP server (its Asterisk guide)")

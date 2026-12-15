@@ -1,12 +1,15 @@
-"""The exchanges of port 8000: the login, a command, the logout, each on a connection of its own."""
+"""The exchanges of port 8000: the login, a command, the logout, each on a connection of its own.
+
+A :class:`Channel` is a command whose connection stays open after its answer: alarms, a call, a voice.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import socket
 import time
-from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from contextlib import asynccontextmanager, contextmanager
+from typing import TYPE_CHECKING, Self
 
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -36,7 +39,7 @@ from aiohikvision.sdk.frames import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Iterator
 
     from aiohikvision.isapi.wire.link import Endpoint
 
@@ -53,6 +56,18 @@ class LoginRefused(Exception):  # noqa: N818  # what happened, as the faults of 
         self.refusal = refusal
 
 
+@contextmanager
+def _faults(endpoint: Endpoint) -> Iterator[None]:
+    """Make what goes wrong with a connection a fault of the library."""
+    try:
+        yield
+    except socket.gaierror as err:
+        raise NameNotResolved(endpoint.host) from err
+    except (TimeoutError, OSError, EOFError) as err:
+        msg = f"{type(err).__name__}: {err}"
+        raise Unreachable(msg) from err
+
+
 @asynccontextmanager
 async def _connection(
     endpoint: Endpoint, *, connect: float | None, total: float | None
@@ -61,7 +76,7 @@ async def _connection(
 
     ``connect`` and ``total`` bound the opening and the whole exchange, in seconds.
     """
-    try:
+    with _faults(endpoint):
         async with asyncio.timeout(total):
             async with asyncio.timeout(connect):
                 reader, writer = await asyncio.open_connection(endpoint.host, endpoint.port)
@@ -69,11 +84,6 @@ async def _connection(
                 yield reader, writer
             finally:
                 writer.close()
-    except socket.gaierror as err:
-        raise NameNotResolved(endpoint.host) from err
-    except (TimeoutError, OSError, EOFError) as err:
-        msg = f"{type(err).__name__}: {err}"
-        raise Unreachable(msg) from err
 
 
 async def _receive(reader: asyncio.StreamReader) -> Answer:
@@ -155,3 +165,92 @@ async def send_command(
         writer.write(build_command(login, command, body, time.monotonic()))
         answer = await _receive(reader)
     return answer.status, _decrypted(login, answer.body) if answer.encrypted else answer.body
+
+
+class Channel:
+    """The connection of a command that stays open: the device and the library both write on it.
+
+    Close it (:meth:`close`), or use it in ``async with``: the device then ends what it was for.
+    """
+
+    def __init__(
+        self, endpoint: Endpoint, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        """Take an open connection; :func:`open_channel` makes one."""
+        self._endpoint = endpoint
+        self._reader = reader
+        self._writer = writer
+        self._head = b""
+
+    async def receive(self, within: float | None = None) -> bytes:
+        """Wait for the next frame of the device, its length included.
+
+        ``within``: seconds to wait, after which :class:`TimeoutError` says that nothing came and the
+        channel is still good. One the device closed raises
+        :class:`~aiohikvision.isapi.wire.faults.Unreachable`.
+        """
+        async with asyncio.timeout(within):
+            with _faults(self._endpoint):
+                # Kept between calls: a wait that ends between the length and the rest loses nothing.
+                # Zeros are no frame: a DS-KD8003 (V3.7.3) sends blocks of them between its alarms
+                while not any(self._head):
+                    self._head = await self._reader.readexactly(LENGTH_SIZE)
+                length = int.from_bytes(self._head, "big")
+                if not LENGTH_SIZE <= length <= MAX_FRAME:
+                    raise NotIsapi(NOT_THE_PORT)
+                rest = await self._reader.readexactly(length - LENGTH_SIZE)
+        frame, self._head = self._head + rest, b""
+        return frame
+
+    async def send(self, frame: bytes) -> None:
+        """Write a frame, as it is, and wait while the device is slow to take it."""
+        with _faults(self._endpoint):
+            self._writer.write(frame)
+            await self._writer.drain()
+
+    def write(self, frame: bytes, backlog: int) -> bool:
+        """Write without waiting; False when dropped: the device is gone, or late by ``backlog`` bytes."""
+        if self._writer.is_closing() or self._writer.transport.get_write_buffer_size() > backlog:
+            return False
+        self._writer.write(frame)
+        return True
+
+    def close(self) -> None:
+        """Close the connection."""
+        self._writer.close()
+
+    async def __aenter__(self) -> Self:
+        """Use the channel in ``async with``."""
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        """Close the connection."""
+        self.close()
+
+
+async def open_channel(
+    endpoint: Endpoint,
+    login: Login,
+    command: int,
+    body: bytes = b"",
+    *,
+    connect: float | None,
+    total: float | None,
+) -> tuple[int, bytes, Channel]:
+    """Send a command and keep its connection; return its answer's status and body, and the channel.
+
+    ``total`` bounds the opening and the first answer, not what comes after. The channel is the
+    caller's to close, whatever the status.
+    """
+    with _faults(endpoint):
+        async with asyncio.timeout(total):
+            async with asyncio.timeout(connect):
+                reader, writer = await asyncio.open_connection(endpoint.host, endpoint.port)
+            try:
+                writer.write(build_command(login, command, body, time.monotonic()))
+                answer = await _receive(reader)
+            except BaseException:
+                writer.close()
+                raise
+    body = _decrypted(login, answer.body) if answer.encrypted else answer.body
+    return answer.status, body, Channel(endpoint, reader, writer)

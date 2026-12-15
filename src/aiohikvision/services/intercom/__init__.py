@@ -37,14 +37,16 @@ from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
+from aiohikvision.services._port import port_of, through_port
 from aiohikvision.services._untried import untried
 from aiohikvision.services.intercom import caller, door_mode, inputs, outputs, overview, pins, ringback, voip
 from aiohikvision.services.intercom import capabilities as intercom
 from aiohikvision.services.intercom import talk as two_way
+from aiohikvision.services.intercom._port import read_call_status
 from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
 from aiohikvision.services.intercom.call_buttons import CallButtons
 from aiohikvision.services.intercom.call_status import (
-    CallStatus as CallStatus,  # re-exported: its public home since 0.1
+    CallStatus as CallStatus,  # noqa: TC001  # re-exported: its public home since 0.1
 )
 from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.lifts import Lifts
@@ -66,6 +68,7 @@ if TYPE_CHECKING:
     from aiohikvision.models.intercom import FieldLimits
     from aiohikvision.models.settings import SettingValue
     from aiohikvision.models.system import Clock
+    from aiohikvision.sdk.alarms import AlarmChannel
     from aiohikvision.services.intercom.caller import CallerInfo
     from aiohikvision.services.intercom.overview import Limits, Overview
     from aiohikvision.services.intercom.pins import DoorPassword
@@ -233,7 +236,7 @@ class Intercom:
             identity=identity,
             doors=doors,
             call_status=bool(capabilities and capabilities.has_call_status),
-            talk=await two_way.read(self.link),
+            talk=await self._read_talk(),
             outputs=await outputs.read_outputs(self.link),
             inputs=await inputs.read_inputs(self.link),
             door_names=await self._read_door_names(doors),
@@ -242,6 +245,24 @@ class Intercom:
             door_commands=capabilities.door_commands if capabilities else (),
         )
         return self.info
+
+    async def _read_talk(self) -> TalkChannel | None:
+        """Read what its speaker takes: over ISAPI, or over port 8000, which carries no ISAPI audio."""
+        port = through_port(self.link)
+        if port is None:
+            return await two_way.read(self.link)
+        from aiohikvision.sdk.voice import read_voice_channel  # noqa: PLC0415  # needs [sdk]
+
+        return await read_voice_channel(port)
+
+    def _new_talk(self, channel: TalkChannel, on_end: Callable[[TalkEnd], None]) -> TwoWayAudio:
+        """Make the talk of the link: over ISAPI, or over port 8000."""
+        port = through_port(self.link)
+        if port is None:
+            return TwoWayAudio(self.link, channel, on_end)
+        from aiohikvision.sdk.voice import VoiceTalk  # noqa: PLC0415  # needs [sdk]
+
+        return VoiceTalk(port, channel, on_end)
 
     async def _read_door_names(self, doors: tuple[int, ...]) -> tuple[tuple[int, str], ...]:
         """Read the name of each door, leaving out the doors without one."""
@@ -320,15 +341,22 @@ class Intercom:
     async def open_door(self, door: int = 1) -> None:
         """Pulse the lock relay of a door; a door whose output drives no lock raises NotALock.
 
-        A door station without the request opens door 1 by its video intercom, if it can.
+        Through port 8000, a door station without the ISAPI request is sent the port's own command;
+        over HTTP, door 1 is opened by its video intercom, if it can.
         """
         self._check_lock(door)
         try:
             await intercom.remote_open_door(self.link, door)
         except Unsupported:
-            if door != 1:
-                raise
-            await intercom.open_first_door(self.link)
+            port = through_port(self.link)
+            if port is None:
+                if door != 1:
+                    raise
+                await intercom.open_first_door(self.link)
+                return
+            from aiohikvision.sdk import intercom as commands  # noqa: PLC0415  # needs [sdk]
+
+            await commands.open_door(port, door)
 
     def _check_lock(self, door: int) -> None:
         """Raise NotALock when the door's output is listed and drives something other than a lock."""
@@ -343,6 +371,19 @@ class Intercom:
         """
         self._check_lock(door)
         await door_mode.hold_door_open(self.link, door, held=held)
+
+    def alarms(self) -> AlarmChannel:
+        """Listen to what the door station reports as it happens, over port 8000 (``connect(sdk=True)``).
+
+        A call that rings or ends, a door opened and how, a tamper, a door left open: use it in
+        ``async with`` and iterate over it (:mod:`aiohikvision.sdk.alarms`). Over HTTP the access log
+        tells these (:meth:`read_access_events`), and this raises Unsupported. It is a connection of its
+        own next to that of ``hik.events``: a device takes a few of them at once.
+        """
+        port = port_of(self.link, "the alarm channel")
+        from aiohikvision.sdk.alarms import AlarmChannel  # noqa: PLC0415  # needs [sdk]
+
+        return AlarmChannel(port)
 
     async def read_clock(self) -> Clock | None:
         """Read the time the door station keeps (what it stamps its access log with)."""
@@ -459,7 +500,7 @@ class Intercom:
         ``IDLE`` while the door rings an indoor station (reported on a DS-KV6113). To know that
         the door rings, and whether a call was answered, be its SIP server (``CallServer``).
         """
-        return CallStatus.of(await intercom.read_call_status(self.link))
+        return await read_call_status(self.link)
 
     @property
     def talking(self) -> TwoWayAudio | None:
@@ -482,7 +523,7 @@ class Intercom:
                     self._talk = None
                 on_end(reason)
 
-            session = TwoWayAudio(self.link, channel, ended)
+            session = self._new_talk(channel, ended)
             await session.open()
             self._talk = session
             return session

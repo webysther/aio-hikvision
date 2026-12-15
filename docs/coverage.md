@@ -27,8 +27,9 @@ as half, each ❌ as 0, divided by the number of its features.
 The parity tests (`pytest -m parity`) measure the rows of the six projects: each project's
 own client and aiohikvision run against the same fake device, and what they read and write is
 compared. Hikvision-Addons runs without Hikvision's SDK, which the tests stand in for by
-passing its ISAPI requests on to the fake device; what only the SDK does (a visitor's ring,
-motion alerts, talking, whether the device answers) is not measured.
+passing its ISAPI requests on to the fake device. The ring and the notice it hands the SDK are
+compared with what aiohikvision sends through port 8000; a visitor's ring, motion alerts,
+talking and whether the device answers are not measured.
 `scripts/parity_report.py` gives the measured percentage. It is lower than the table's where a
 difference is by design: the add-on answers a door station through the SDK (aiohikvision over
 SIP) and numbers the door's passwords otherwise; pyHik's ids (aiohikvision has its own; Home Assistant core migrates the unique IDs made from
@@ -101,23 +102,23 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Holiday mode | ● | ● | | | | | ✅ L2 `device.system.holidays()`, `set_holiday()`; `hik.supports.holidays` |
 | Days with recordings, search, download | ● | | | | | | ✅ `camera.recorded_days()`, `recordings()`, `download()` |
 | **Door and indoor stations** | | | | | | | |
-| A visitor rings | | | | | | ● | ✅ over SIP: `CallServer` |
+| A visitor rings | | | | | | ● | ✅ over SIP: `CallServer`; through port 8000, `hik.events` (`doorbell`) tells it without answering |
 | Call status | | | | | | ● | ✅ `door.call_status()` |
 | The device of the call | | | | | | ● | ✅ `door.read_caller()` |
 | Answer, reject, hang up | | | | | | ● | 🟡 over SIP for door stations (`calls.answer()`, `reject()`, `hangup()`); ✅ `hik.indoor_station.answer_call()`, `reject_call()`, `hang_up()` on indoor stations (`callSignal`, which door stations ignore) |
 | Open a door; how many doors | | | | | | ● | ✅ `door.open_door()`, `door.info.doors`; from an indoor station, L2 `device.indoor.open_door()` |
-| A door station's motion alerts | | | | | | ● | ✅ `hik.events` (kind `motion`) |
+| A door station's motion alerts | | | | | | ● | ✅ `hik.events` (kind `motion`), from the alert stream or through port 8000 |
 | Speaker and talk volumes | | | | | | ● | ✅ `door.read_settings()`, `write_setting()` |
 | Motion sensitivity | | | | | | | ✅ a setting of `door.read_settings()` |
 | Call button backlight | | | | | | ● | ✅ the `button_backlight` setting |
 | Talk through the door's speaker, and play a sound on it | | | | | | ● | ✅ `door.talk()`: `send()`, `play()` (G.711) |
 | Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | ✅ `door.read_access_events()` |
-| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | 🟡 the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); the smart lock and SOS alarms only afterwards, from the device's log (L2 `device.logs.entries()`, `entry.alarm`), not as they happen |
+| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | ✅ the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); every intercom alarm as it happens, the smart lock and SOS ones too, through port 8000 (`door.alarms()`), or afterwards over HTTP, from the device's log (L2 `device.logs.entries()`, `entry.alarm`) |
 | Persons and their cards: read, add, change, remove | | | | | | ● | ✅ `door.people` |
 | Door passwords: which are set, set one, remove | | | | | | ● | ✅ `door.read_door_passwords()`, `set_door_password()`, `remove_door_passwords()` |
 | Whether the device answers | | | | | | ● | ✅ `hik.check()`, `Unreachable` |
-| Ring an indoor station | | | | | | ● | ❌ |
-| A notice, with text and a picture, on an indoor station | | | | | | ● | ❌ |
+| Ring an indoor station | | | | | | ● | ✅ `hik.indoor_station.ring()`, through port 8000 (`connect(sdk=True)`); not tried on a real device yet |
+| A notice, with text and a picture, on an indoor station | | | | | | ● | ✅ `hik.indoor_station.notify()`, through port 8000 (`connect(sdk=True)`); not tried on a real device yet |
 | An indoor station's scene (at home, out, asleep, custom) | | | | | | ● | ✅ `hik.indoor_station.read_scene()`, `set_scene()` |
 | An indoor station's alarm on and off, and its state | | | | | | ● | ✅ `hik.indoor_station.read_alarm()`, `set_alarm(armed=)` |
 | An indoor station's relays | | | | | | ● | ✅ `hik.indoor_station.read_relays()`, `set_relay()` |
@@ -131,7 +132,8 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 hikvision_next writes its overlay text through its raw ISAPI action, in a blueprint, so it
 counts as partial. corvis also says in its README that it monitors CPU, memory and disks, but
 its code does not. The add-on gets rings, door events and talk from the SDK; aiohikvision gets
-them without it, over SIP and ISAPI, so those rows count what the add-on does, not how.
+them without it, over SIP and ISAPI or through the SDK's port in Python, so those rows count what
+the add-on does, not how.
 
 ## What only aiohikvision does
 
@@ -157,13 +159,11 @@ known to have tried says so in the log the first time it is used, and is sent al
 
 Most needed first:
 
-1. **Indoor stations** (Hikvision-Addons): ring one and send it a notice. Its scene, alarm,
-   relays and calls are there (`hik.indoor_station`).
-2. **The smart lock and SOS alarms as they happen** (Hikvision-Addons), which only the SDK's
-   alarm channel sends. They can be read afterwards from the device's log (`device.logs`); the
-   access log's alarms (duress, panic button, fire input…) and the face and fingerprint passes
-   are there.
-3. **Registering with an indoor station's SIP server** as one of its extensions
+1. **The card and face passes of the access control as they happen, through port 8000**
+   (Hikvision-Addons). The alarm channel sends them in a frame whose layout is not known yet: it
+   comes as a `RawAlarm`, as do the device's own documents (the SDK's ISAPI alarm). The access log
+   (`door.read_access_events()`) and, over HTTP, the alert stream have the same events.
+2. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).
 
 A door station is covered beyond what those projects do: every documented resource of its video

@@ -758,7 +758,7 @@ class AlarmFeed:
         self._task: asyncio.Task[None] | None = None
         self._connected = False
         self._clock_offset = timedelta(0)
-        # Where the offset came from: None (unknown), "heartbeat" or "event".
+        # Where the offset came from: None (unknown), "heartbeat", "event" or "clock".
         self._offset_source: str | None = None
         self.stats = FeedStats()
         """The counters of the feed."""
@@ -781,7 +781,10 @@ class AlarmFeed:
 
     @property
     def clock_offset_source(self) -> str | None:
-        """Where :attr:`clock_offset` was learnt: ``heartbeat``, ``event``, or None while unknown."""
+        """Where :attr:`clock_offset` was learnt: ``heartbeat``, ``event``, or None while unknown.
+
+        ``clock`` when the device was asked for its time, through port 8000.
+        """
         return self._offset_source
 
     def start(self, create_task: Callable[..., asyncio.Task[None]]) -> None:
@@ -963,7 +966,7 @@ class AlarmFeed:
         host = self._link.endpoint.host
         if frame.device_time is not None:
             live = (
-                self._offset_source != "heartbeat"
+                self._offset_source not in ("heartbeat", "clock")
                 and (frame.received - connected_at).total_seconds() > REPLAY_WINDOW
             )
             if live:

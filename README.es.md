@@ -39,7 +39,7 @@ que aún falta (en inglés).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La central de alarma AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La detección de movimiento de una cámara | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 84% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 94% |
 
 [Migrar a ella](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#migrar-a-ella) relaciona lo que
 usas con aiohikvision, con el código antes y después.
@@ -676,22 +676,23 @@ su extra lanza `MissingExtra`, que indica qué instalar.
 
 `connect(host, username, password, sdk=True)` envía las mismas peticiones ISAPI por el puerto
 8000: las lecturas, los cambios y las capturas funcionan como por HTTP. El firmware debe tener
-ISAPI, aunque no lo ofrezca por HTTP. El flujo de eventos, las descargas, los archivos y el
-audio bidireccional necesitan HTTP. Es solo Python, sin ningún archivo del SDK: se leyó el
-tráfico del SDK y se escribieron pruebas hasta que la biblioteca envió lo mismo y recibió las
-mismas respuestas. Las lecturas y las capturas se comprobaron en un DS-KD8003 (V3.7.3) real;
-los cambios aún no se han probado en un dispositivo real, y el registro lo avisa.
+ISAPI, aunque no lo ofrezca por HTTP. Los eventos y la voz usan los canales propios del puerto;
+las descargas y los archivos necesitan HTTP. Es solo Python, sin ningún archivo del SDK: se
+leyó el tráfico del SDK y se escribieron pruebas hasta que la biblioteca envió lo mismo y
+recibió las mismas respuestas. Las lecturas, las capturas, el movimiento y las alarmas de un
+intercomunicador se comprobaron en un DS-KD8003 (V3.7.3) real; el resto aún no se ha probado en
+un dispositivo real, y el registro lo avisa.
 
 Lo que solo existe mediante el SDK, y si `sdk` ya lo hace:
 
 | Solo mediante el SDK | Con `sdk` |
 |---|---|
 | Un dispositivo que solo responde por el puerto 8000 | Sí |
-| Llamar a una unidad interior | Todavía no |
-| Un aviso, con texto e imagen, en una unidad interior | Todavía no |
-| Las alarmas de un intercomunicador en el momento: SOS, cerradura inteligente… | Todavía no |
-| El movimiento de un videoportero sin flujo de eventos | Todavía no |
-| Hablar por un videoportero sin audio bidireccional por ISAPI | Todavía no |
+| Llamar a una unidad interior | Sí, aún sin probar en un dispositivo real: `hik.indoor_station.ring()` |
+| Un aviso, con texto e imagen, en una unidad interior | Sí, aún sin probar en un dispositivo real: `hik.indoor_station.notify()` |
+| Las alarmas de un intercomunicador en el momento: SOS, cerradura inteligente… | Sí: `hik.door_station.alarms()` |
+| El movimiento de un videoportero sin flujo de eventos | Sí: `hik.events` |
+| Hablar por un videoportero sin audio bidireccional por ISAPI | Sí, aún sin probar en un dispositivo real: `hik.door_station.talk()` |
 
 ## Desarrollo
 

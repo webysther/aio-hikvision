@@ -39,7 +39,7 @@ que ainda falta (em inglês).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 84% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 94% |
 
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
 que você usa em termos de aiohikvision, com o código antes e depois.
@@ -675,22 +675,22 @@ o seu extra levanta `MissingExtra`, que diz o que instalar.
 
 `connect(host, username, password, sdk=True)` envia as mesmas requisições ISAPI pela porta
 8000: leituras, mudanças e fotos funcionam como por HTTP. O firmware precisa ter ISAPI, mesmo
-que não o ofereça por HTTP. O fluxo de eventos, os downloads, os arquivos e o áudio
-bidirecional precisam de HTTP. É só Python, sem nenhum arquivo do SDK: o tráfego do SDK foi
+que não o ofereça por HTTP. Os eventos e a fala usam os canais da própria porta; os downloads e
+os arquivos precisam de HTTP. É só Python, sem nenhum arquivo do SDK: o tráfego do SDK foi
 lido, e foram escritos testes até a biblioteca enviar o mesmo e receber as mesmas respostas. As
-leituras e as fotos foram conferidas em um DS-KD8003 (V3.7.3) real; as mudanças ainda não foram
-testadas em um dispositivo real, e o log avisa.
+leituras, as fotos, o movimento e os alarmes de um interfone foram conferidos em um DS-KD8003
+(V3.7.3) real; o resto ainda não foi testado em um dispositivo real, e o log avisa.
 
 O que só existe pelo SDK, e se o `sdk` já faz:
 
 | Só pelo SDK | Com `sdk` |
 |---|---|
 | Um dispositivo que responde apenas na porta 8000 | Sim |
-| Chamar uma estação interna | Ainda não |
-| Um aviso, com texto e imagem, em uma estação interna | Ainda não |
-| Os alarmes de um interfone na hora em que acontecem: SOS, fechadura inteligente… | Ainda não |
-| O movimento de um porteiro sem fluxo de eventos | Ainda não |
-| Falar por um porteiro sem áudio bidirecional por ISAPI | Ainda não |
+| Chamar uma estação interna | Sim, ainda não testado em um dispositivo real: `hik.indoor_station.ring()` |
+| Um aviso, com texto e imagem, em uma estação interna | Sim, ainda não testado em um dispositivo real: `hik.indoor_station.notify()` |
+| Os alarmes de um interfone na hora em que acontecem: SOS, fechadura inteligente… | Sim: `hik.door_station.alarms()` |
+| O movimento de um porteiro sem fluxo de eventos | Sim: `hik.events` |
+| Falar por um porteiro sem áudio bidirecional por ISAPI | Sim, ainda não testado em um dispositivo real: `hik.door_station.talk()` |
 
 ## Desenvolvimento
 

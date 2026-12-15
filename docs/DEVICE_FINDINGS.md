@@ -524,8 +524,8 @@ Measured on 2026-12-15 with one login (V3.7.3), then reads only.
 
 ## Port 8000
 
-The port of Hikvision's SDK, measured on 2026-12-15 (V3.7.3) with GET only, through
-`aiohikvision.sdk`.
+The port of Hikvision's SDK, measured on 2026-12-15 (V3.7.3) through `aiohikvision.sdk`: GET, the
+picture command and listening to the alarm channel only.
 
 - **It answers the same ISAPI documents as the web server.** Of 52 paths, 30 came back identical,
   17 are missing on both, and 3 differ: `System/status` changes by itself, and
@@ -539,6 +539,18 @@ The port of Hikvision's SDK, measured on 2026-12-15 (V3.7.3) with GET only, thro
   about 325 kB in 150 ms, the same whatever size and quality are asked for. Channel 2 gets status `0x07`.
 - **The session ends with a logout.** A command sent after it gets status `0x1e`.
 - **The client's address and MAC address are not checked:** made-up ones are accepted.
+- **The alarm channel opens** (`0x111020`, 20 bytes, status 1, no body) and is not encrypted. A
+  frame is its length, its code and its body. Every 6 seconds comes a keepalive, `00000008 00000002`.
+- **Motion is sent again and again while it lasts**, about every second (code `0x68`, 568 bytes, type
+  3, channel 1), with nothing at its end.
+- **Blocks of 568 zeros come between the alarms**, the first right after the channel opens, about as
+  often as motion does: what they mean is unknown. Given the same bytes, Hikvision's SDK (6.1) reads
+  no alarm after the first block and reports the connection lost. `aiohikvision.sdk` skips them.
+- **It sends alarms of before:** in 100 seconds came two "door opened by force" (code `0x1AE`, type
+  23), of almost two hours earlier, the older one last. Its clock was right, and the channel was asked
+  for in real time, without the alarms kept while nobody listened. Opened again later, for a minute,
+  it brought none.
+- **100 seconds without any other command do not end the session.**
 
 ## Still open
 

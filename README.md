@@ -34,7 +34,7 @@ Python 3.13 or newer.
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 84% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 94% |
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
@@ -671,21 +671,22 @@ its extra raises `MissingExtra`, which says what to install.
 
 `connect(host, username, password, sdk=True)` sends the same ISAPI requests through port 8000:
 reads, changes and snapshots work as over HTTP. The firmware must have ISAPI, even if it does
-not serve it over HTTP. The event stream, downloads, files and two-way audio need HTTP. It is
-Python only, with no file of the SDK: the traffic of the SDK was read, and tests were written
-until the library sent the same and got the same answers. Reads and snapshots were checked on a
-real DS-KD8003 (V3.7.3); changes were not tried on a real device yet, and the log says so.
+not serve it over HTTP. Events and talking take the port's own channels; downloads and files
+need HTTP. It is Python only, with no file of the SDK: the traffic of the SDK was read, and
+tests were written until the library sent the same and got the same answers. Reads, snapshots,
+motion and the alarms of an intercom were checked on a real DS-KD8003 (V3.7.3); the rest was
+not tried on a real device yet, and the log says so.
 
 What exists only through the SDK, and whether `sdk` does it:
 
 | Only through the SDK | With `sdk` |
 |---|---|
 | A device that answers on port 8000 only | Yes |
-| Ringing an indoor station | Not yet |
-| A notice, with text and a picture, on an indoor station | Not yet |
-| The alarms of an intercom as they happen: SOS, smart lock… | Not yet |
-| The motion of a door station without an event stream | Not yet |
-| Talking through a door station without two-way audio over ISAPI | Not yet |
+| Ringing an indoor station | Yes, not tried on a real device yet: `hik.indoor_station.ring()` |
+| A notice, with text and a picture, on an indoor station | Yes, not tried on a real device yet: `hik.indoor_station.notify()` |
+| The alarms of an intercom as they happen: SOS, smart lock… | Yes: `hik.door_station.alarms()` |
+| The motion of a door station without an event stream | Yes: `hik.events` |
+| Talking through a door station without two-way audio over ISAPI | Yes, not tried on a real device yet: `hik.door_station.talk()` |
 
 ## Development
 

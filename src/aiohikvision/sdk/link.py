@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Final, NoReturn
 
@@ -16,6 +16,7 @@ from aiohikvision.isapi.wire.faults import (
     DeviceRejected,
     DeviceStatus,
     LockedOut,
+    NotIsapi,
     Unreachable,
     Unsupported,
     detail,
@@ -32,7 +33,15 @@ from aiohikvision.sdk.frames import (
     isapi_request,
     picture_request,
 )
-from aiohikvision.sdk.session import LoginRefused, log_in, send_command
+from aiohikvision.sdk.session import (
+    NOT_THE_PORT,
+    Channel,
+    LoginRefused,
+    log_in,
+    open_channel,
+    send_command,
+)
+from aiohikvision.sdk.statuses import fault_of
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -49,6 +58,7 @@ _SENT: Final = "a login through port 8000"
 _HTTP_STATUS: Final[dict[int, int]] = {
     Status.OK: HTTPStatus.OK,
     Status.BUSY: HTTPStatus.SERVICE_UNAVAILABLE,
+    Status.ISAPI_BUSY: HTTPStatus.SERVICE_UNAVAILABLE,
     Status.DEVICE_ERROR: HTTPStatus.INTERNAL_SERVER_ERROR,
 }
 """The HTTP status an answer stands for; every other status refuses the request (400)."""
@@ -82,7 +92,7 @@ def _headers(content_type: str) -> CIMultiDictProxy[str]:
 
 
 def _say_untried(method: str) -> None:
-    """Say in the log, once for each method, that it was never sent to a real device this way."""
+    """Say in the log, once for each method or command, that it was never sent to a real device this way."""
     if method in _said_untried:
         return
     _said_untried.add(method)
@@ -99,11 +109,12 @@ class SdkLink(IsapiLink):
 
     The picture of a stream is asked for with the port's own command: a DS-KD8003 (V3.7.3) refuses
     the ISAPI one there. What the port does not carry raises
-    :class:`~aiohikvision.isapi.wire.faults.Unsupported`: the event stream, downloads, two-way audio
-    and files. The link must be closed (:meth:`close`), or its session stays on the device until
-    that ends it.
+    :class:`~aiohikvision.isapi.wire.faults.Unsupported`: the event stream, downloads, files and the
+    two-way audio of ISAPI (the port has a voice of its own: :mod:`aiohikvision.sdk.voice`). The link
+    must be closed (:meth:`close`), or its session stays on the device until that ends it.
     """
 
+    speaks_sdk = True
     carries_streams = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401  # those of IsapiLink
@@ -205,8 +216,7 @@ class SdkLink(IsapiLink):
         document = isapi_document(answer)
         http_status = _HTTP_STATUS.get(status, HTTPStatus.BAD_REQUEST)
         if http_status != HTTPStatus.OK and not document:
-            msg = f"port 8000 answered with status {status:#x}"
-            raise DeviceRejected(msg, http_status)
+            raise fault_of(status) or NotIsapi(NOT_THE_PORT)
         return http_status, _headers(_content_type(document)), document
 
     async def _picture(self, channel: int, limits: aiohttp.ClientTimeout) -> bytes | None:
@@ -222,30 +232,84 @@ class SdkLink(IsapiLink):
     ) -> tuple[int, bytes]:
         """Send a command, once more when the device only wants another session or checksum."""
         status, answer = await self._command(command, request, limits)
+        if await self._renewed(status):
+            status, answer = await self._command(command, request, limits)
+        return status, answer
+
+    async def _renewed(self, status: int) -> bool:
+        """Get the session or the checksum a refusal asks for; False when it is about something else.
+
+        The device did nothing with a command it answers so: sending it once more is safe.
+        """
         if status == Status.NO_SESSION:
-            # The device ended the session and did nothing with the command: log in again, once
             self._login = None
             self._auth_checked = False
             await self._establish()
-            status, answer = await self._command(command, request, limits)
-        elif status == Status.BAD_CHECKSUM and self._login is not None:
-            # The other way to compute it; the device did nothing with the command either
+            return True
+        if status == Status.BAD_CHECKSUM and self._login is not None:
             self._adds_second_number = not self._adds_second_number
             self._login = dataclasses.replace(self._login, adds_second_number=self._adds_second_number)
-            status, answer = await self._command(command, request, limits)
-        return status, answer
+            return True
+        return False
+
+    def _logged_in(self) -> Login:
+        """Return the session of the link."""
+        if self._login is None:
+            msg = "the link was closed while the request waited"
+            raise Unreachable(msg)
+        return self._login
 
     async def _command(
         self, command: int, request: bytes, limits: aiohttp.ClientTimeout
     ) -> tuple[int, bytes]:
         """Send a command in the session of the link."""
-        login = self._login
-        if login is None:
-            msg = "the link was closed while the request waited"
-            raise Unreachable(msg)
         return await send_command(
-            self.endpoint, login, command, request, connect=limits.connect, total=limits.total
+            self.endpoint, self._logged_in(), command, request, connect=limits.connect, total=limits.total
         )
+
+    @asynccontextmanager
+    async def _turn(self, command: int, *, changes: bool) -> AsyncIterator[None]:
+        """Wait for the turn of a command of the port, and log in if need be; writes go one at a time."""
+        self.raise_if_blocked()
+        if changes:
+            _say_untried(f"The command {command:#010x}")
+        async with self._gate, self._write_lock if changes else nullcontext():
+            self._check_open()
+            await self._establish()
+            yield
+
+    async def command(self, command: int, body: bytes = b"", *, changes: bool = False) -> tuple[int, bytes]:
+        """Send a command of the port that is not ISAPI; return the status of its answer, and its body.
+
+        ``changes``: it does something on the device, so it waits for the other writes.
+        """
+        limits = self._write_timeout if changes else self._read_timeout
+        async with self._turn(command, changes=changes):
+            return await self._in_session(command, body, limits)
+
+    async def open_channel(
+        self, command: int, body: bytes = b"", *, changes: bool = False
+    ) -> tuple[int, bytes, Channel]:
+        """Send a command whose connection stays open; return its answer's status and body, and the channel.
+
+        The caller closes the channel, whatever the status.
+        """
+        limits = self._read_timeout
+        async with self._turn(command, changes=changes):
+            for attempt in range(2):
+                status, answer, channel = await open_channel(
+                    self.endpoint,
+                    self._logged_in(),
+                    command,
+                    body,
+                    connect=limits.connect,
+                    total=limits.total,
+                )
+                if attempt or status not in (Status.NO_SESSION, Status.BAD_CHECKSUM):
+                    break
+                channel.close()
+                await self._renewed(status)
+        return status, answer, channel
 
     def _refuse_to_carry(self, what: str) -> NoReturn:
         """Say what the port does not carry."""

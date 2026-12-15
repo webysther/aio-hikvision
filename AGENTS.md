@@ -137,7 +137,12 @@ src/aiohikvision/
                  file of the SDK (none may enter the repository nor a release): aes.py
                  and frames.py (the bytes, pure), session.py (login, command, logout),
                  link.py SdkLink, an IsapiLink whose _raw sends a command (a
-                 picture has its own);
+                 picture has its own); what only the port does, each with its bytes in
+                 *_frames.py: intercom.py (notice, opening a door), calls.py (ringing an
+                 indoor station, the call's status and commands), voice.py VoiceTalk,
+                 alarms.py AlarmChannel, feed.py PortFeed (hik.events over the port);
+                 statuses.py (the fault of a status). The services reach them through
+                 services/_port.py, importing them where they are sent;
                  HikvisionClient ends its session on the device when it closes.
                  tests/fakes/sdk.py is the device's side                    [sdk]
   uncovered.py   the documented writes no service implements yet, each with what it does
@@ -233,7 +238,7 @@ Each part is an extra, and the default install has no dependency:
 | `sip` | `[rtp]`, aiosipua | `sip/` |
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
 | `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
-| `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK |
+| `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK, and what only that port does |
 | `all` | everything | |
 
 A subpackage that needs an extra calls `_extras.require("<extra>")` in its

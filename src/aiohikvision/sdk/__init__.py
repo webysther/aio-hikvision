@@ -9,7 +9,10 @@ does: Hikvision recommends its API, not its SDK, for new projects.
 - ``frames``: the bytes of the protocol, without I/O;
 - ``session``: the login, a command and its answer, the logout;
 - ``link``: :class:`~aiohikvision.sdk.link.SdkLink`, the
-  :class:`~aiohikvision.isapi.wire.link.IsapiLink` that sends its requests so.
+  :class:`~aiohikvision.isapi.wire.link.IsapiLink` that sends its requests so;
+- ``intercom``, ``calls``, ``voice``, ``alarms``: what only this port does, each with its bytes in a
+  module of its own (``alarm_frames``…); ``statuses`` says what a refusal means;
+- ``feed``: the alarms as the events of ``hik.events``.
 
 How it was written: the traffic between Hikvision's SDK and a stand-in for a device was read on
 our own machine, and tests were written until this code sent the same bytes; then the answers of a

@@ -10,14 +10,21 @@ The two reach a device differently:
 | | The add-on | aiohikvision |
 |---|---|---|
 | Protocol | Hikvision's SDK, port 8000, with ISAPI tunnelled through it | ISAPI over HTTP, port 80 or 443; or through port 8000, without the SDK (`[sdk]`) |
-| A visitor's ring | The SDK's alarm channel, or a poll of the call status | The door station calls your machine over SIP |
-| Talking | The SDK's voice channel | ISAPI two-way audio, or the SIP call |
+| A visitor's ring | The SDK's alarm channel, or a poll of the call status | The door station calls your machine over SIP; or the same alarm channel, with `[sdk]` |
+| Talking | The SDK's voice channel | ISAPI two-way audio, the SIP call, or the same voice channel, with `[sdk]` |
 | Runs on | amd64 and aarch64, with the SDK's libraries | Wherever Python runs |
-| Gives you | Entities over MQTT | Python objects: entities are yours to make |
+| Gives you | Entities over MQTT, for Home Assistant or anything else that speaks MQTT | Python objects: entities are yours to make |
+| Depends on Home Assistant | No: it runs by itself, next to an MQTT broker | No: it imports nothing of it |
 
-Moving is worth it for a door station and for most of an indoor station. Read
-[what has no equivalent](#what-has-no-equivalent) first: ringing an indoor station,
-sending it a notice, and the SOS and smart lock alarms need the SDK.
+**Keep the add-on if you want it to stand on its own.** That is what its MQTT is for: it works
+without Home Assistant, keeps running while Home Assistant restarts, and any program that speaks
+MQTT can use it. aiohikvision is the part underneath: it has no MQTT, and a program as
+independent as the add-on can be written with it, without the SDK's libraries.
+
+Moving is worth it for a door station and for an indoor station. Ringing an indoor station,
+sending it a notice, and hearing the SOS and smart lock alarms as they happen go through port
+8000, as with the add-on: see [through port 8000](#through-port-8000). Little
+[has no equivalent](#what-has-no-equivalent).
 
 > [!TIP]
 > aiohikvision is a library, not an add-on. If you only want your door station to ring
@@ -313,24 +320,50 @@ async def request(hik) -> str:
     return reply.text
 ```
 
+## Through port 8000
+
+What the add-on does with the SDK alone, the library does in Python with `aiohikvision[sdk]` and
+`sdk=True`. Reads, snapshots, changes, talking and `hik.events` work on the same connection.
+
+```python
+from aiohikvision.sdk.alarms import IntercomNotice, IntercomRecord, NoticeCode
+
+
+async def ring_and_tell(hik, picture: bytes) -> None:
+    indoor = hik.indoor_station
+    await indoor.notify("Front door", "A parcel", picture=picture)
+    async with indoor.ring(floor=2, room=3) as ring:
+        print(await ring.wait(60))  # what the household did
+
+
+async def listen(hik) -> None:
+    async with hik.door_station.alarms() as alarms:
+        async for alarm in alarms:
+            match alarm:
+                case IntercomNotice(code=NoticeCode.SOS):
+                    print("SOS at", alarm.time)
+                case IntercomRecord(door=door) if door is not None:
+                    print("door", door, "opened:", alarm.access)
+```
+
+Connect with `aiohikvision.connect(host, username, password, sdk=True)`. Two things to know:
+
+- Ringing, notices and talking this way were compared with what the SDK sends, and not tried on a
+  real device yet: the log says so the first time, and we would like to hear how it went.
+- A door station may send alarms of hours ago among the new ones: look at `alarm.time`.
+  `hik.events` drops a ring of before it connected.
+
+Prefer HTTP for a device that has it, and update its firmware first: Hikvision no longer
+recommends its SDK for new projects.
+
 ## What has no equivalent
 
-Keep the add-on, or run both, if you need one of these. They go through the SDK, and
-aiohikvision knows no ISAPI or SIP way to do them:
+Keep the add-on, or run both, if you need one of these:
 
-- **Ring an indoor station** from Home Assistant (the call on and call off buttons).
-- **Show a notice** on an indoor station, with text and a picture.
-- **SOS, smart lock and the other intercom alarms** that only the SDK's alarm channel
-  carries: `sos`, `smart_lock_door_prying_alarm`, `smart_lock_low_battery_alarm`,
-  `no_mask_alarm`, `toilet_alarm`… Duress, fire input, panic button and tamper are in the
-  access log.
 - **Be one more extension of an indoor station**, as the Asterisk guide does: the library
   is the server a door station registers with, and registers nowhere itself.
-
-A device that answers on port 8000 only, with its web server turned off, is reached with
-`aiohikvision.connect(host, username, password, sdk=True)` (`aiohikvision[sdk]`): reads,
-changes and snapshots work; the event stream, downloads, files and two-way audio need HTTP. Update its
-firmware first: it may support ISAPI over HTTP now.
+- **The `acs_alarm` trigger as the SDK sends it**: through port 8000 that alarm comes as a
+  `RawAlarm`, not read. The access log has the same events, a few seconds later.
 
 These are the integration's to make, not the library's: the MQTT entities and their
 discovery, the device triggers, the `stdin` commands, the snapshot files, and replaying
@@ -377,14 +410,14 @@ They describe the library in the same commit as this page: what the
 | Open a door; how many doors | the door's switch (`doorbell.unlock_door(0)`) | `await hik.door_station.open_door(1)` |
 |  | the door's switch of the indoor station | `await hik.indoor_station.open_door(1)` |
 |  | `doorbell.get_num_outputs()` | `hik.door_station.info.doors`, their numbers |
-| A door station's motion alerts | the motion detection event and device trigger | `async for source, state in hik.events.watch()`, with `source.kind` "motion" |
+| A door station's motion alerts | the motion detection event and device trigger | `async for source, state in hik.events.watch()`, with `source.kind` "motion", over HTTP or through port 8000 |
 | Speaker and talk volumes | the mute and unmute buttons (volume 0, then the one before) | `await door.write_setting(setting, 0)`, of the `output_volume` of `await door.read_settings()` |
 | Call button backlight | the backlight mode of its select entity | `await door.write_setting(setting, "on")`, of the `button_backlight` of `await door.read_settings()` |
-| Talk through the door's speaker, and play a sound on it | the broadcast button (`doorbell.start_voice_forwarding(path)`) | `talk = await door.talk(on_end)`, then `await talk.play(sound)` or `talk.send(frame)`; in an answered call, `call.push(frame)` |
+| Talk through the door's speaker, and play a sound on it | the broadcast button (`doorbell.start_voice_forwarding(path)`) | `talk = await door.talk(on_end)`, then `await talk.play(sound)` or `talk.send(frame)`; in an answered call, `call.push(frame)`. It goes over HTTP, or over the port's own voice with `connect(..., sdk=True)` |
 | Access events: card, password, exit button, remote, held or forced open, tamper | the trigger's name (`major_event minor_legal_card_pass`) | `acs_code(major, minor).name`, of `aiohikvision.parsers.acs_codes` |
 |  | an `acs_alarm` trigger | `await door.read_access_events()` (`event.kind`: `AccessKind.CARD`, `EXIT_BUTTON`, `FORCED_OPEN`…) |
 | Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | an `acs_alarm` trigger (`minor_face_verify_pass`) | `await door.read_access_events()` (`event.kind`: `AccessKind.FACE`, `FINGERPRINT`, `DURESS`, `FIRE_INPUT`, `MODULE_TAMPER`…) |
-|  | a `video_intercom_alarm` trigger (`sos`, `smart_lock_door_prying_alarm`, `smart_lock_low_battery_alarm`…) | `async for entry in hik.device.logs.entries(start, end)` (`entry.alarm`: `IntercomAlarm.SOS`, `LOCK_FORCED`, `LOCK_LOW_BATTERY`…), read when asked: nothing tells them as they happen |
+|  | a `video_intercom_alarm` trigger (`sos`, `smart_lock_door_prying_alarm`, `smart_lock_low_battery_alarm`…) | `async with door.alarms() as alarms`, then `async for alarm in alarms` (`alarm.code`: `NoticeCode.SOS`, `LOCK_FORCED`, `LOCK_LOW_BATTERY`…), through port 8000 (`connect(..., sdk=True)`) |
 | Persons and their cards: read, add, change, remove | the users sensor | `await door.people.persons()`, `await door.people.cards()` |
 |  | the form of its entities, and the save button | `await door.people.set_person("3", "Visitor", doors=(2,))`, `await door.people.add_card("3", "…")` |
 |  | the form of its entities, loaded with a person, and the save button | `await door.people.set_person("2", "Renamed", doors=(2,), validity=Validity(begin, end))` |
@@ -393,8 +426,8 @@ They describe the library in the same commit as this page: what the
 |  | the save button of the passwords | `await door.set_door_password("public4", "246810", lock=1, alias="Gate")` |
 |  | the delete button of the passwords | `await door.remove_door_passwords("public4")` |
 | Whether the device answers | the online state sensor (option `online_sensor`) | `await hik.check()`, which raises `Unreachable`; `hik.events.connected` while the alert stream runs |
-| Ring an indoor station | `doorbell.send_call_to_device(floor, room, building, unit)` | nothing |
-| A notice, with text and a picture, on an indoor station | the send notice button (`doorbell.send_notice(text, image)`) | nothing |
+| Ring an indoor station | `doorbell.send_call_to_device(floor, room, building, unit)` | `async with hik.indoor_station.ring(floor=2, room=3) as ring`, then `await ring.wait(60)`, through port 8000 (`connect(..., sdk=True)`) |
+| A notice, with text and a picture, on an indoor station | the send notice button (`doorbell.send_notice(text, image)`) | `await hik.indoor_station.notify("Front door", "A parcel", picture=jpeg)`, through port 8000 (`connect(..., sdk=True)`) |
 | An indoor station's scene (at home, out, asleep, custom) | the at home, go out, go to bed and custom buttons | `await hik.indoor_station.set_scene(Scene.OUT)` (`AT_HOME`, `ASLEEP`, `CUSTOM`); `await hik.indoor_station.read_scene()` reads it |
 | An indoor station's alarm on and off, and its state | the set up and close alarm buttons | `await hik.indoor_station.set_alarm(armed=True)`; `await hik.indoor_station.read_alarm()` reads it |
 | An indoor station's relays | the relay's switch (`doorbell.unlock_com(0)`, `doorbell.lock_com(0)`) | `await hik.indoor_station.set_relay(0, on=True)`; `hik.indoor_station.info.relays` has their numbers, from 0 |
@@ -404,25 +437,25 @@ They describe the library in the same commit as this page: what the
 
 Where the same call does not give the same thing:
 
-- **A visitor rings**: the door station must call the library: its VoIP line points at this machine (`await door.point_voip_line(server, port)`), where the SDK's alarm channel only listens.
+- **A visitor rings**: the door station must call the library: its VoIP line points at this machine (`await door.point_voip_line(server, port)`), where the SDK's alarm channel only listens. Through port 8000 (`connect(..., sdk=True)`) the library listens too: `hik.events` has the `doorbell` event, which tells of the ring and cannot answer it.
 - **Answer, reject, hang up**: a door station ignores callSignal, its calls are answered over SIP. This is by design.
 - **Open a door; how many doors**: doors are numbered from 1, the add-on's from 0; and a door whose output drives no lock raises `NotALock`.
 - **A door station's motion alerts**: the library also says when the motion ends.
 - **Talk through the door's speaker, and play a sound on it**: the library takes G.711 sound only; decoding a file is the caller's, where the add-on reads any file or address.
 - **Access events: card, password, exit button, remote, held or forced open, tamper**: the custom types, which mean what an installer chose, have no name.
 - **Access events: card, password, exit button, remote, held or forced open, tamper**: the library reads the access log, so the caller asks for it every few seconds; the first read only marks where the log stands.
+- **Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…)**: `alarm.time` says when, as a door station may send some of hours ago; over HTTP the device's log has them, read when asked (`hik.device.logs.entries(start, end)`).
 - **Door passwords: which are set, set one, remove**: the add-on writes the locks as `[1]`, the library a flag per lock (`[1, 0]`), as the door station's web page does; and a password already set raises `ValueError`: remove it first.
 - **Door passwords: which are set, set one, remove**: the add-on writes the first public passwords one place further, so one it saved as `public1` may be `public2` for the door station, and for the library.
 - **Door passwords: which are set, set one, remove**: a DS-KD8003 numbers public1 to public3 from 5 (its capabilities have no 8); the add-on from 6.
 - **Door passwords: which are set, set one, remove**: a DS-KD8003 refuses an empty password, the add-on's removal; it has a request to remove one.
+- **Ring an indoor station**: the library says what the household does (`ANSWER`, `REJECT`…), and opens no voice by itself.
+- **A notice, with text and a picture, on an indoor station**: the picture is bytes; reading a file or an address is the caller's.
 
 ### Without an equivalent
 
 What aiohikvision does not do:
 
-- **Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…)**: only the SDK's alarm channel sends this alarm as it happens.
-- **Ring an indoor station**: the library has no such command: the add-on's is the SDK's, not ISAPI.
-- **A notice, with text and a picture, on an indoor station**: the library has no such command: the add-on's is the SDK's, not ISAPI.
 - **Register as an extension of an indoor station's SIP server (its Asterisk guide)**: the library's SIP side registers with no server: devices register with it.
 
 ### Not compared by a test

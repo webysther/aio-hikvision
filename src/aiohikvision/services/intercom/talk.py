@@ -15,7 +15,7 @@ import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
@@ -25,7 +25,7 @@ from aiohikvision.parsers.ids import seg
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from aiohikvision.isapi.wire.link import IsapiLink, Upload
+    from aiohikvision.isapi.wire.link import IsapiLink
 
 _LOGGER = scrubbed_logger(__name__)
 
@@ -114,6 +114,19 @@ class TalkError(Exception):
         self.reason = reason
 
 
+class SoundWay(Protocol):
+    """What carries the sound of a talk: the upload of ISAPI, or the voice of port 8000."""
+
+    def write(self, data: bytes, /) -> bool:
+        """Send sound; False when it was dropped."""
+
+    async def wait_closed_by_device(self) -> None:
+        """Return once the device ends it."""
+
+    def close(self) -> None:
+        """End it."""
+
+
 class TwoWayAudio:
     """One open two-way audio session on a device: its speaker plays what is sent."""
 
@@ -122,7 +135,7 @@ class TwoWayAudio:
         self.link = link
         self.channel = channel
         self._on_end = on_end
-        self._upload: Upload | None = None
+        self._upload: SoundWay | None = None
         self._watch: asyncio.Task[None] | None = None
         self._ended = False
         self.sent = 0
@@ -159,7 +172,7 @@ class TwoWayAudio:
             raise TalkError(msg) from err
         self._watch = asyncio.get_running_loop().create_task(self._watch_device(upload))
 
-    async def _watch_device(self, upload: Upload) -> None:
+    async def _watch_device(self, upload: SoundWay) -> None:
         """End the talk (:attr:`TalkEnd.DEVICE`) when the device closes the upload itself."""
         await upload.wait_closed_by_device()
         # close() cancels this task as it ends the talk, so it never wakes to a talk already
@@ -203,8 +216,7 @@ class TwoWayAudio:
             self._upload.close()
         if self._watch is not None and self._watch is not asyncio.current_task():
             self._watch.cancel()
-        with suppress(HikvisionError):
-            await self.link.call("PUT", f"{self.channel.path}/close")
+        await self._release()
         _LOGGER.debug(
             "Two-way audio on %s ended (%s): %d bytes sent, %d dropped",
             self.link.endpoint.host,
@@ -213,3 +225,8 @@ class TwoWayAudio:
             self.dropped,
         )
         self._on_end(reason)
+
+    async def _release(self) -> None:
+        """Close the channel on the device."""
+        with suppress(HikvisionError):
+            await self.link.call("PUT", f"{self.channel.path}/close")

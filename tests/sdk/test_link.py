@@ -27,6 +27,7 @@ from aiohikvision.isapi.wire.link import PROBE_PATH, Endpoint
 from aiohikvision.sdk import link as sdk_link
 from aiohikvision.sdk.frames import Command, Status
 from aiohikvision.sdk.link import SdkLink
+from aiohikvision.sdk.voice_frames import VoiceCommand
 from tests.fakes import FakeIsapiDevice, FakeSdkDevice
 
 if TYPE_CHECKING:
@@ -85,7 +86,7 @@ async def test_a_door_station_is_the_same_as_over_http(device: FakeSdkDevice) ->
         assert device.logins == 1
     assert not device.open
     assert device.commands[-1] == Command.LOG_OUT
-    assert set(device.commands[:-1]) == {Command.GET}  # connecting only reads
+    assert set(device.commands[:-1]) == {Command.GET, VoiceCommand.CODEC}  # connecting only reads
 
 
 async def test_connecting_that_fails_leaves_no_session(device: FakeSdkDevice) -> None:
@@ -312,6 +313,83 @@ async def test_closing_does_not_wait_for_a_silent_device(
     started = time.monotonic()
     await link.close()
     assert time.monotonic() - started < 2
+
+
+# ------------------------------------------------- the port's own commands
+
+OTHER = 0x00020000
+"""A command that is not ISAPI."""
+
+
+async def test_a_command_of_the_port(device: FakeSdkDevice, make_link: Callable[..., SdkLink]) -> None:
+    """It goes in the link's session, and its answer comes as it is."""
+    device.handlers[OTHER] = lambda body: (Status.BUSY, body[::-1])
+    link = make_link()
+    assert await link.command(OTHER, b"abc") == (Status.BUSY, b"cba")
+    assert await link.command(OTHER, b"abc", changes=True) == (Status.BUSY, b"cba")
+    assert device.logins == 1
+
+
+async def _echo(body: bytes, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """Answer with the body, then give back the first thing that comes, cut in two."""
+    writer.write(FakeSdkDevice.frame(Status.OK, body))
+    frame = await reader.readexactly(8)
+    writer.write(frame[:4])
+    await writer.drain()
+    await asyncio.sleep(0.1)
+    writer.write(frame[4:])
+
+
+async def test_a_channel_stays_open(device: FakeSdkDevice, make_link: Callable[..., SdkLink]) -> None:
+    """Both sides write on it after the answer, and a wait that ends loses nothing."""
+    device.channels[OTHER] = _echo
+    status, answer, channel = await make_link().open_channel(OTHER, b"abc")
+    assert (status, answer) == (Status.OK, b"abc")
+    async with channel:
+        await channel.send(b"\0\0\0\x08ping")
+        with pytest.raises(TimeoutError):
+            await channel.receive(within=0.05)
+        assert await channel.receive() == b"\0\0\0\x08ping"
+        with pytest.raises(Unreachable):  # the device closed it
+            await channel.receive()
+
+
+@pytest.mark.parametrize("ended", [True, False])
+async def test_a_channel_gets_the_session_it_needs(
+    device: FakeSdkDevice, make_link: Callable[..., SdkLink], ended: bool
+) -> None:
+    """An ended session, or a checksum computed the other way, opens it again."""
+    device.channels[OTHER] = _echo
+    link = make_link()
+    await link.call("GET", PROBE_PATH)
+    if ended:
+        device.end_session()
+    else:
+        device.adds_second_number = True
+    status, _, channel = await link.open_channel(OTHER, changes=True)
+    channel.close()
+    assert status == Status.OK
+    assert device.commands[-2:] == [OTHER] * 2
+
+
+async def test_a_channel_that_is_not_one(device: FakeSdkDevice, make_link: Callable[..., SdkLink]) -> None:
+    """A device that closes instead of answering, or writes no frame, is said so."""
+
+    async def closes(*_args: object) -> None:
+        """Close at once."""
+
+    async def mumbles(_body: bytes, _reader: object, writer: asyncio.StreamWriter) -> None:
+        writer.write(FakeSdkDevice.frame(Status.OK) + b"\0\0\0\1")
+
+    link = make_link()
+    device.channels[OTHER] = closes
+    with pytest.raises(Unreachable):
+        await link.open_channel(OTHER)
+    device.channels[OTHER] = mumbles
+    _, _, channel = await link.open_channel(OTHER)
+    async with channel:
+        with pytest.raises(NotIsapi):
+            await channel.receive()
 
 
 # ------------------------------------------------------------------- logins

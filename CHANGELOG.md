@@ -30,13 +30,23 @@ All notable changes to aiohikvision. The format follows
 - `patch_json_and_verify(unread=…)`: members a device takes and never gives back, such as a password.
 - ISAPI through port 8000, the one of Hikvision's SDK, for a device that does not support it over
   HTTP: `connect(host, username, password, sdk=True)`, with the new extra `aiohikvision[sdk]`. The
-  rest of the library works on it as over HTTP, snapshots included (the port's own command), but the
-  event stream, downloads, files and two-way audio, which raise `Unsupported`. It is Python only,
+  rest of the library works on it as over HTTP, snapshots, events and talking included (the port's own
+  commands), but downloads and files, which raise `Unsupported`. It is Python only,
   without any file of the SDK: the traffic of the SDK was read, and tests were written until the
-  library reached the same result. Reads and snapshots were checked on a DS-KD8003 (V3.7.3); changes
-  were not tried on a real device yet, and the log says so. The README says when to use it (update
-  the firmware first: Hikvision no longer recommends its SDK for new projects) and lists what only
-  the SDK has. `python -m aiohikvision report <address> --sdk` writes the report of such a device.
+  library reached the same result. Reads, snapshots, motion and the alarm channel were checked on a
+  DS-KD8003 (V3.7.3); the rest was not tried on a real device yet, and the log says so. The README
+  says when to use it (update the firmware first: Hikvision no longer recommends its SDK for new
+  projects) and lists what only the SDK has. `python -m aiohikvision report <address> --sdk` writes the report of such a device.
+- What an intercom does through port 8000 only, with `connect(..., sdk=True)`:
+  - `hik.indoor_station.ring()` rings an indoor station, and `ring.wait()` says what the household does;
+  - `hik.indoor_station.notify(title, text, picture=…)` shows a notice on its screen;
+  - `hik.door_station.alarms()` tells every alarm of an intercom as it happens (SOS, smart lock, a door
+    forced or left open, a ring) and each door opened. An alarm says when it happened: a DS-KD8003 also
+    sends some of hours ago;
+  - `hik.events` has the motion of a door station without an event stream, and its ring (`doorbell`);
+    a ring of before it connected is left out;
+  - `hik.door_station.talk()` and opening a door work where the device has no ISAPI request for them, as
+    do the call's status and commands.
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 847 documented writes no service implements, each with what
   it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,
@@ -58,7 +68,7 @@ All notable changes to aiohikvision. The format follows
   a beta, a device lent or donated. The device report form asks for it too.
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
-  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (84%) do, in every language.
+  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (94%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
 - Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`

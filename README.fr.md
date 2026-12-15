@@ -39,7 +39,7 @@ avec ce qui manque encore (en anglais).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'alarme AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La détection de mouvement d'une caméra | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 84 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 94 % |
 
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
 utilisez à aiohikvision, avec le code avant et après.
@@ -675,25 +675,26 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 >   elle [recommande l'intégration par son
 >   API](https://pro-av.hikvision.com/en/support/tools/hitools/clf4633a00e385d6ea/).
 
-`connect(host, username, password, sdk=True)` envoie les mêmes requêtes ISAPI par le port 8000
-: les lectures, les modifications et les captures fonctionnent comme en HTTP. Le firmware doit
-avoir ISAPI, même s'il ne le propose pas en HTTP. Le flux d'événements, les téléchargements,
-les fichiers et l'audio bidirectionnel ont besoin de HTTP. C'est uniquement du Python, sans
-aucun fichier du SDK : le trafic du SDK a été lu, et des tests ont été écrits jusqu'à ce que la
-bibliothèque envoie la même chose et reçoive les mêmes réponses. Les lectures et les captures
-ont été vérifiées sur un vrai DS-KD8003 (V3.7.3) ; les modifications n'ont pas encore été
-essayées sur un vrai appareil, et le journal le dit.
+`connect(host, username, password, sdk=True)` envoie les mêmes requêtes ISAPI par le port
+8000 : les lectures, les modifications et les captures fonctionnent comme en HTTP. Le firmware
+doit avoir ISAPI, même s'il ne le propose pas en HTTP. Les événements et la voix passent par
+les canaux propres au port ; les téléchargements et les fichiers ont besoin de HTTP. C'est
+uniquement du Python, sans aucun fichier du SDK : le trafic du SDK a été lu, et des tests ont
+été écrits jusqu'à ce que la bibliothèque envoie la même chose et reçoive les mêmes réponses.
+Les lectures, les captures, le mouvement et les alarmes d'un interphone ont été vérifiés sur un
+vrai DS-KD8003 (V3.7.3) ; le reste n'a pas encore été essayé sur un vrai appareil, et le
+journal le dit.
 
 Ce qui n'existe que par le SDK, et si `sdk` le fait déjà :
 
 | Uniquement par le SDK | Avec `sdk` |
 |---|---|
 | Un appareil qui ne répond que sur le port 8000 | Oui |
-| Faire sonner un moniteur intérieur | Pas encore |
-| Un message, avec texte et image, sur un moniteur intérieur | Pas encore |
-| Les alarmes d'un interphone au moment où elles surviennent : SOS, serrure connectée… | Pas encore |
-| Le mouvement d'un portier vidéo sans flux d'événements | Pas encore |
-| Parler par un portier vidéo sans audio bidirectionnel via ISAPI | Pas encore |
+| Faire sonner un moniteur intérieur | Oui, pas encore essayé sur un vrai appareil : `hik.indoor_station.ring()` |
+| Un message, avec texte et image, sur un moniteur intérieur | Oui, pas encore essayé sur un vrai appareil : `hik.indoor_station.notify()` |
+| Les alarmes d'un interphone au moment où elles surviennent : SOS, serrure connectée… | Oui : `hik.door_station.alarms()` |
+| Le mouvement d'un portier vidéo sans flux d'événements | Oui : `hik.events` |
+| Parler par un portier vidéo sans audio bidirectionnel via ISAPI | Oui, pas encore essayé sur un vrai appareil : `hik.door_station.talk()` |
 
 ## Développement
 

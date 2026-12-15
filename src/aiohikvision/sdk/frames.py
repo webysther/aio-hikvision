@@ -82,8 +82,11 @@ class Status(IntEnum):
     """Done."""
     WRONG_ACCOUNT = 0x03
     """The login's account or password is wrong."""
-    BUSY = 0x19
-    """The device is busy."""
+    BUSY = 0x18
+    """The device is busy, as the SDK reads it."""
+    ISAPI_BUSY = 0x19
+    """What a DS-KD8003 (V3.7.3) answers to an ISAPI request with a document that says "deviceBusy"; the
+    SDK reads it as settings that could not be changed."""
     NO_SESSION = 0x1E
     """The session ended, or never was."""
     DEVICE_ERROR = 0x21

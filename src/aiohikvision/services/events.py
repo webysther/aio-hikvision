@@ -40,6 +40,7 @@ from aiohikvision.parsers.system import (
     parse_alarm_servers,
 )
 from aiohikvision.parsers.vocabulary import Kind
+from aiohikvision.services._port import through_port
 from aiohikvision.services.write import SHOWN_ON_MISMATCH, VerifyMismatch, reads_back_as
 from aiohikvision.uncovered import not_yet
 
@@ -211,7 +212,15 @@ class Events:
         """Not implemented yet: add a sound of your own to those a camera plays at an alarm."""
 
     def feed(self, on_frame: Callable[[Frame], None], on_state: StateHandler) -> AlarmFeed | None:
-        """Return the alert stream of the device, to run; None when it has none."""
+        """Return the alert stream of the device, to run; None when it has none.
+
+        Through port 8000 it is the device's alarm channel, which brings the same events.
+        """
+        port = through_port(self.link)
+        if port is not None:
+            from aiohikvision.sdk.feed import PortFeed  # noqa: PLC0415  # needs [sdk]
+
+            return PortFeed(port, on_frame, on_state)
         if self.behaviours.alert_stream is AlertStream.NONE:
             return None
         return AlarmFeed(self.link, on_frame, on_state)

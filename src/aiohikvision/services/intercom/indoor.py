@@ -33,16 +33,21 @@ from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, NotIsapi, 
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.parsers.ids import seg
+from aiohikvision.services._port import port_of
 from aiohikvision.services.intercom import call_signal
 from aiohikvision.services.intercom._json import block, integer, text
+from aiohikvision.services.intercom._port import read_call_status, send_call_signal
 from aiohikvision.services.intercom.call_signal import CallCommand
-from aiohikvision.services.intercom.call_status import CallStatus
-from aiohikvision.services.intercom.capabilities import open_door_from_indoor, read_call_status
+from aiohikvision.services.intercom.capabilities import open_door_from_indoor
 from aiohikvision.services.write import patch_and_verify
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.isapi.wire.xmlview import XmlNode
+    from aiohikvision.sdk.calls import Ring
+    from aiohikvision.services.intercom.call_status import CallStatus
 
 INTERCOM_CAPABILITIES_PATH: Final = "/ISAPI/VideoIntercom/capabilities"
 SCENE_PATH: Final = "/ISAPI/VideoIntercom/scene/nowMode"
@@ -279,18 +284,51 @@ class Indoor:
         """Open a door of the door station it is linked to (a write); its refusal is raised."""
         await open_door_from_indoor(self.link, door)
 
+    async def notify(
+        self, title: str, text: str, *, picture: bytes | None = None, at: datetime | None = None
+    ) -> str:
+        """Show a notice on its screen (a write), through port 8000 only; return the notice's number.
+
+        ``title``: 63 UTF-8 bytes at most, without line breaks; ``text``: 1023 at most; ``picture``: a
+        JPEG of 512 KiB at most. ``ValueError`` before anything is sent for what does not fit. ``at``:
+        when it happened, in the station's own time; now, in this machine's, when not given.
+        ``Unsupported`` on a device connected over HTTP: no ISAPI request is known for it.
+        """
+        port = port_of(self.link, "a notice")
+        from aiohikvision.sdk import intercom  # noqa: PLC0415  # needs [sdk]
+
+        return await intercom.notify(port, title, text, picture=picture, at=at)
+
+    def ring(
+        self, *, room: int = 0, floor: int = 0, entrance: int = 0, building: int = 0, number: int = 0
+    ) -> Ring:
+        """Ring it, through port 8000 only: ``async with indoor.ring() as ring: await ring.wait(60)``.
+
+        ``ring.wait()`` returns what the household does (a :class:`~.call_signal.CallCommand`:
+        ``ANSWER``, ``REJECT``…); leaving the ``async with`` ends the call. Without numbers it is this
+        indoor station that rings; with them, the one of that apartment: ``entrance`` is the unit of the
+        building, and ``number`` tells the extensions of an apartment apart. ``Unsupported`` on a
+        device connected over HTTP: no ISAPI request is known for it.
+        """
+        port = port_of(self.link, "a ring")
+        from aiohikvision.sdk.calls import Apartment, Ring  # noqa: PLC0415  # needs [sdk]
+
+        return Ring(
+            port, Apartment(room=room, floor=floor, entrance=entrance, building=building, number=number)
+        )
+
     async def call_status(self) -> CallStatus | None:
         """Return whether the indoor station is idle, ringing or in a call; None if it does not say."""
-        return CallStatus.of(await read_call_status(self.link))
+        return await read_call_status(self.link)
 
     async def answer_call(self) -> None:
         """Answer the call that rings (``callSignal`` ``answer``; a write)."""
-        await call_signal.send_call_signal(self.link, CallCommand.ANSWER)
+        await send_call_signal(self.link, CallCommand.ANSWER)
 
     async def reject_call(self) -> None:
         """Refuse the call that rings (``callSignal`` ``reject``; a write)."""
-        await call_signal.send_call_signal(self.link, CallCommand.REJECT)
+        await send_call_signal(self.link, CallCommand.REJECT)
 
     async def hang_up(self) -> None:
         """End the call in progress (``callSignal`` ``hangUp``; a write)."""
-        await call_signal.send_call_signal(self.link, CallCommand.HANG_UP)
+        await send_call_signal(self.link, CallCommand.HANG_UP)

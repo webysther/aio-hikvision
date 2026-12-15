@@ -37,7 +37,7 @@ pip install "aiohikvision[isapi]"
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 84% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 94% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
 
@@ -598,18 +598,18 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 > - 请先更新设备固件，并检查设备是否已支持 ISAPI。
 > - 海康威视仍在发布其 SDK，但不再推荐新项目使用它：它[建议通过其 API 集成](https://pro-av.hikvision.com/en/support/tools/hitools/clf4633a00e385d6ea/)。
 
-`connect(host, username, password, sdk=True)` 通过 8000 端口发送同样的 ISAPI 请求：读取、修改和快照与通过 HTTP 时一样。固件必须具备 ISAPI，即使它不通过 HTTP 提供。事件流、下载、文件和双向音频需要 HTTP。它只用 Python，不含 SDK 的任何文件：我们读取了 SDK 的流量，并编写测试，直到本库发送相同的内容并得到相同的回答。读取和快照已在真实的 DS-KD8003（V3.7.3）上核对；修改尚未在真实设备上试过，日志会说明这一点。
+`connect(host, username, password, sdk=True)` 通过 8000 端口发送同样的 ISAPI 请求：读取、修改和快照与通过 HTTP 时一样。固件必须具备 ISAPI，即使它不通过 HTTP 提供。事件和语音使用该端口自己的通道；下载和文件需要 HTTP。它只用 Python 编写，不含 SDK 的任何文件：我们读取了 SDK 的流量，并编写测试，直到本库发送的内容和得到的回答与之相同。读取、快照、移动侦测和对讲设备的报警已在真实的 DS-KD8003（V3.7.3）上核对；其余功能尚未在真实设备上试过，日志会说明这一点。
 
 只有 SDK 才有的功能，以及 `sdk` 是否已支持：
 
 | 只有 SDK 才有 | 使用 `sdk` |
 |---|---|
 | 只在 8000 端口应答的设备 | 是 |
-| 呼叫室内机 | 尚未支持 |
-| 在室内机上显示带文字和图片的通知 | 尚未支持 |
-| 对讲设备的实时报警：SOS、智能锁…… | 尚未支持 |
-| 没有事件流的门口机的移动侦测 | 尚未支持 |
-| 通过没有 ISAPI 双向音频的门口机讲话 | 尚未支持 |
+| 呼叫室内机 | 是，尚未在真实设备上试过：`hik.indoor_station.ring()` |
+| 在室内机上显示带文字和图片的通知 | 是，尚未在真实设备上试过：`hik.indoor_station.notify()` |
+| 对讲设备的实时报警：SOS、智能锁…… | 是：`hik.door_station.alarms()` |
+| 没有事件流的门口机的移动侦测 | 是：`hik.events` |
+| 通过没有 ISAPI 双向音频的门口机讲话 | 是，尚未在真实设备上试过：`hik.door_station.talk()` |
 
 ## 开发
 

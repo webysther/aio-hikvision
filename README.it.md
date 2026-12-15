@@ -39,7 +39,7 @@ con ciò che manca ancora (in inglese).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'allarme AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Il rilevamento del movimento di una telecamera | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Il flusso degli allarmi in Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Citofoni e postazioni interne: l'add-on Hikvision Doorbell | 84% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Citofoni e postazioni interne: l'add-on Hikvision Doorbell | 94% |
 
 [Migrare ad aiohikvision](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#migrare-ad-aiohikvision) associa ciò che
 usi ad aiohikvision, con il codice prima e dopo.
@@ -680,22 +680,23 @@ il suo extra solleva `MissingExtra`, che dice cosa installare.
 
 `connect(host, username, password, sdk=True)` invia le stesse richieste ISAPI attraverso la
 porta 8000: letture, modifiche e istantanee funzionano come via HTTP. Il firmware deve avere
-ISAPI, anche se non lo offre via HTTP. Il flusso di eventi, i download, i file e l'audio
-bidirezionale richiedono HTTP. È solo Python, senza alcun file dell'SDK: il traffico dell'SDK è
-stato letto, e sono stati scritti test finché la libreria non ha inviato lo stesso e ricevuto
-le stesse risposte. Letture e istantanee sono state verificate su un DS-KD8003 (V3.7.3) reale;
-le modifiche non sono ancora state provate su un dispositivo reale, e il log lo dice.
+ISAPI, anche se non lo offre via HTTP. Gli eventi e la voce usano i canali propri della porta;
+i download e i file richiedono HTTP. È solo Python, senza alcun file dell'SDK: il traffico
+dell'SDK è stato letto, e sono stati scritti test finché la libreria non ha inviato lo stesso e
+ricevuto le stesse risposte. Letture, istantanee, movimento e allarmi di un citofono sono stati
+verificati su un DS-KD8003 (V3.7.3) reale; il resto non è ancora stato provato su un
+dispositivo reale, e il log lo dice.
 
 Ciò che esiste solo tramite l'SDK, e se `sdk` lo fa già:
 
 | Solo tramite l'SDK | Con `sdk` |
 |---|---|
 | Un dispositivo che risponde solo sulla porta 8000 | Sì |
-| Far squillare una postazione interna | Non ancora |
-| Un avviso, con testo e immagine, su una postazione interna | Non ancora |
-| Gli allarmi di un citofono nel momento in cui accadono: SOS, serratura smart… | Non ancora |
-| Il movimento di un citofono senza flusso di eventi | Non ancora |
-| Parlare attraverso un citofono senza audio bidirezionale via ISAPI | Non ancora |
+| Far squillare una postazione interna | Sì, non ancora provato su un dispositivo reale: `hik.indoor_station.ring()` |
+| Un avviso, con testo e immagine, su una postazione interna | Sì, non ancora provato su un dispositivo reale: `hik.indoor_station.notify()` |
+| Gli allarmi di un citofono nel momento in cui accadono: SOS, serratura smart… | Sì: `hik.door_station.alarms()` |
+| Il movimento di un citofono senza flusso di eventi | Sì: `hik.events` |
+| Parlare attraverso un citofono senza audio bidirezionale via ISAPI | Sì, non ancora provato su un dispositivo reale: `hik.door_station.talk()` |
 
 ## Sviluppo
 

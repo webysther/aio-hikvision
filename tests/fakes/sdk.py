@@ -12,14 +12,18 @@ import hashlib
 import hmac
 import struct
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Self
 
+from aiohttp import web
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 
 from aiohikvision.sdk.frames import Challenge, Command, Login, Status, build_command
+from aiohikvision.sdk.voice_frames import VoiceCodec, VoiceCommand
 from tests.fakes.isapi import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -68,6 +72,15 @@ class FakeSdkDevice:
     """The status and document of some paths, instead of those of the ISAPI device."""
     picture: bytes | None = b"\xff\xd8picture\xff\xd9"
     """The picture of channel 1; None refuses the command."""
+    handlers: dict[int, Callable[[bytes], tuple[int, bytes]]] = field(
+        default_factory=lambda: {VoiceCommand.CODEC: lambda _: (Status.OK, bytes((VoiceCodec.ULAW,)))}
+    )
+    """What answers some commands: from their body, the status and the body of the answer."""
+    channels: dict[int, Callable[[bytes, asyncio.StreamReader, asyncio.StreamWriter], Awaitable[None]]] = (
+        field(default_factory=dict)
+    )
+    """What serves the connection of some commands, from their body: the first answer is its own to send
+    (:meth:`frame`), and the connection ends when it returns."""
     silent: bool = False
     """It takes the commands and answers none."""
     logins: int = 0
@@ -104,7 +117,11 @@ class FakeSdkDevice:
             while True:
                 head = await reader.readexactly(4)
                 frame = head + await reader.readexactly(int.from_bytes(head, "big") - 4)
-                answer = self._answer(frame)
+                serve = self.channels.get(int.from_bytes(frame[12:16], "big"))
+                if serve is not None and (refusal := self._refused(frame)) is None:
+                    await serve(frame[32:], reader, writer)
+                    return
+                answer = refusal if serve is not None else self._answer(frame)
                 if answer is None:
                     await reader.read()  # silent: until the client gives up
                     return
@@ -126,14 +143,14 @@ class FakeSdkDevice:
     def _challenge(self, public_key: bytes) -> bytes:
         """Answer the first frame of a login."""
         if self.refusal is not None:
-            return self._frame(*self.refusal)
+            return self.frame(*self.refusal)
         if self.first_answer is not None:
             return self.first_answer
         key = load_der_public_key(public_key)
         assert isinstance(key, rsa.RSAPublicKey)
         sealed = key.encrypt(self.challenge, padding.PKCS1v15())
         self._since = time.monotonic()
-        return self._frame(Status.CHALLENGE, sealed + SALT, FIRST_NUMBER)
+        return self.frame(Status.CHALLENGE, sealed + SALT, FIRST_NUMBER)
 
     def _check(self, content: bytes) -> bytes:
         """Answer the second frame of a login: both proofs must be the account's."""
@@ -143,20 +160,36 @@ class FakeSdkDevice:
             self.isapi.failed_logins += 1
             left = self.isapi.lock_after - self.isapi.failed_logins
             details = struct.pack(">BBI", 4, left, 0) if self.isapi.report_retries else b""
-            return self._frame(Status.WRONG_ACCOUNT, bytes(0x56) + details)
+            return self.frame(Status.WRONG_ACCOUNT, bytes(0x56) + details)
         self.logins += 1
         self.open = True
         body = struct.pack(">I", USER_ID) if self.last_answer is None else self.last_answer
-        return self._frame(Status.OK, body, SECOND_NUMBER)
+        return self.frame(Status.OK, body, SECOND_NUMBER)
 
     def _command(self, frame: bytes) -> bytes | None:
         """Answer a command of the session."""
+        if self.silent:
+            self.commands.append(int.from_bytes(frame[12:16], "big"))
+            return None
+        if (refusal := self._refused(frame)) is not None:
+            return refusal
+        command = int.from_bytes(frame[12:16], "big")
+        if command in self.handlers:
+            return self.frame(*self.handlers[command](frame[32:]))
+        if command == Command.LOG_OUT:
+            self.open = False
+            return self.frame(Status.OK)
+        if command == Command.PICTURE:
+            return self._capture(frame[32:])
+        carries_isapi = command in (Command.GET, Command.PUT, Command.POST, Command.DELETE)
+        return self._isapi(frame[32:]) if carries_isapi else self.frame(REFUSED)
+
+    def _refused(self, frame: bytes) -> bytes | None:
+        """Note a command; answer one without a session or a right checksum."""
         command = int.from_bytes(frame[12:16], "big")
         self.commands.append(command)
-        if self.silent:
-            return None
         if not self.open:
-            return self._frame(Status.NO_SESSION)
+            return self.frame(Status.NO_SESSION)
         login = Login(
             USER_ID,
             Challenge(RANDOM, SALT, FIRST_NUMBER),
@@ -167,17 +200,14 @@ class FakeSdkDevice:
         # The client counts the seconds from a moment later than the device does
         now = time.monotonic()
         if frame not in [build_command(login, command, frame[32:], now - late) for late in (0, 1)]:
-            return self._frame(Status.BAD_CHECKSUM)
-        if command == Command.LOG_OUT:
-            self.open = False
-            return self._frame(Status.OK)
-        return self._capture(frame[32:]) if command == Command.PICTURE else self._isapi(frame[32:])
+            return self.frame(Status.BAD_CHECKSUM)
+        return None
 
     def _capture(self, body: bytes) -> bytes:
         """Answer the picture command: the device has channel 1 only."""
         if int.from_bytes(body[:4], "big") != 1 or self.picture is None:
-            return self._frame(NO_CHANNEL)
-        return self._frame(Status.OK, self.picture)
+            return self.frame(NO_CHANNEL)
+        return self.frame(Status.OK, self.picture)
 
     def _isapi(self, body: bytes) -> bytes:
         """Answer the request a command carries."""
@@ -185,26 +215,33 @@ class FakeSdkDevice:
         method, path = body[20 : 20 + size].decode().split()
         rest = body[20 + size :]
         self.isapi.requests.append((method, path))
+        written = rest[12:].decode()
         if method != "GET":
             assert not rest or int.from_bytes(rest[4:8], "big") == len(rest) - 12
-            self.isapi.writes.append((method, path, rest[12:].decode()))
-        status, document = self.answers.get(path) or self._document(method, path)
+            self.isapi.writes.append((method, path, written))
+        status, document = self.answers.get(path) or self._document(method, path, written)
         content = struct.pack(">II", 8 + len(document), 0) + b"\x01\0\0\0" + document
         if not self.encrypts:
-            return self._frame(status, content)
+            return self.frame(status, content)
         whole = len(content) - len(content) % 16
         cipher = Cipher(algorithms.AES(RANDOM[:16]), modes.ECB()).encryptor()  # noqa: S305  # as devices do
         sealed = cipher.update(content[:whole]) + cipher.finalize() + content[whole:]
-        return self._frame(status, sealed, flags=0x01000000)
+        return self.frame(status, sealed, flags=0x01000000)
 
-    def _document(self, method: str, path: str) -> tuple[int, bytes]:
+    def _document(self, method: str, path: str, written: str) -> tuple[int, bytes]:
         """Find the answer of the ISAPI device, and the status the port gives it."""
+        if (responder := self.isapi.responders.get(path.partition("?")[0])) is not None:
+            response = responder(method, written)
+            assert isinstance(response, web.Response)
+            return (Status.OK if response.status == HTTPStatus.OK else REFUSED), (
+                response.text or ""
+            ).encode()
         if method != "GET":
             return Status.OK, DONE.encode()
         http, text = self.isapi.overrides.get(path) or self.isapi._index.get(path, (403, NOT_SUPPORTED))
         return (Status.OK if http == 200 else REFUSED), text.encode()
 
     @staticmethod
-    def _frame(status: int, body: bytes = b"", session: int = 0, flags: int = 0) -> bytes:
+    def frame(status: int, body: bytes = b"", session: int = 0, flags: int = 0) -> bytes:
         """Build an answer."""
         return struct.pack(">IIII", 16 + len(body), session, status, flags) + body
