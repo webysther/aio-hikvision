@@ -52,7 +52,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | HTTPS with the device's own certificate | ● | ● | | ● | ● | | | ✅ `https=`, `ssl_context=`, `trusted=` |
 | Stops before the device locks the account | ● | | | | | | | ✅ `LockedOut`, with the time the device gives |
 | Raw ISAPI request | ● | ● | ● | | | ● | | ✅ L2 `device.link`: `read_xml()`, `read_json()`, `write_xml()`, `call()` |
-| The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`) | | | | ● | | | | ✅ after 0.2.11 the link finds them when `/ISAPI/System/deviceInfo` is missing: `hik.name`, `camera.switch(Detection.MOTION, on=)`; `hik.device.link.legacy_paths` |
+| Hikvision's CGI, the paths without `/ISAPI` of older cameras | ● | | | ● | | | | ✅ `connect()` finds it when the camera has no ISAPI (`[cgi]`): `hik.name`, `hik.events`, `camera.switch(Detection.MOTION, on=)`; `hik.device.link.cgi` |
 | **The device** | | | | | | | | |
 | Name, model, serial, firmware | ● | ● | | ● | ● | ● | | ✅ `hik.name`, `model`, `serial`, `firmware` |
 | MAC address | ● | ● | ● | | | | | ✅ L2 `device.identity.mac` |
@@ -229,10 +229,14 @@ These stay out on purpose:
 
 - **What an integration does on unload.** hikvision_next resets the notification host when it
   is removed. That belongs to the integration: aiohikvision gives it `set_alarm_server()`.
-- **Hikvision's CGI protocol.** aiohikvision speaks ISAPI. Hikvision ended CGI in its IP
-  cameras in June 2022 and points integrations to ISAPI or ONVIF:
+- **The rest of Hikvision's CGI.** Of the API of before ISAPI, aiohikvision reads what pyHik and
+  hikvision read (`aiohikvision[cgi]`). It has more (streams, pictures, PTZ, inputs and outputs),
+  added when somebody with such a camera can try it. Hikvision ended CGI in its IP cameras in
+  June 2022 and points integrations to ISAPI or ONVIF:
   [official notice](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)
   (PDF).
+- **PSIA** (`/PSIA/…`), the API CGI came from. None of the seven projects calls it. If your device
+  has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues).
 - **Hikvision's SDK**, which the add-on bundles: aiohikvision reaches the same over ISAPI and
   SIP, in Python, under MIT. For a device that answers on the SDK's port only (8000), the same
   ISAPI requests travel through it (`aiohikvision[sdk]`), without any file of the SDK.

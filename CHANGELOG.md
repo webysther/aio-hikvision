@@ -209,13 +209,20 @@ All notable changes to aiohikvision. The format follows
 - `SettingCapability.step` and `ImageSetting.step`: how far apart the numbers a setting takes are,
   when the device says so (a motion sensitivity of 0, 20, 40… to 100); 1 otherwise. A number in
   between is sent as before.
-- Cameras of before ISAPI, which serve `/System/deviceInfo` and `/MotionDetection/<channel>`
-  instead of the `/ISAPI` paths (as hikvision, the library of Home Assistant core's
-  `hikvisioncam`, reads them): when `/ISAPI/System/deviceInfo` is missing and
-  `/System/deviceInfo` answers, the link sends those two by their legacy name from then on.
-  Such a camera connects (was `NotIsapi` or `Unsupported`) with its name, model, serial and
-  firmware, and switches its motion detection with `camera.switch(Detection.MOTION, on=)`;
-  `hik.device.link.legacy_paths` and the device's summary say so.
+- Older cameras without ISAPI, which have Hikvision's CGI instead (the same resources without
+  `/ISAPI` in front), with the new extra `aiohikvision[cgi]`: every path of it that pyHik and
+  hikvision, the libraries of Home Assistant core's `hikvision` and `hikvisioncam`, read:
+  `/System/deviceInfo`, `/MotionDetection/<channel>`, `/Event/triggers` and
+  `/Event/notification/alertStream`. There is nothing to turn on: when `/ISAPI/System/deviceInfo`
+  is missing and `/System/deviceInfo` answers, the link sends those four by their CGI name from then
+  on. Such a camera connects (was `NotIsapi` or `Unsupported`) with its name, model, serial and
+  firmware, switches its motion detection with `camera.switch(Detection.MOTION, on=)`, and tells
+  its events with `hik.events`; the log, `hik.device.link.cgi` and the device's summary say so. It was
+  tested against doubles only, not on a camera yet.
+  - In the betas of 0.3 `hik.device.link.cgi` was `hik.device.link.legacy_paths`, and these cameras had no events.
+- The README says what to know before using `cgi`, why a library supports something this old, and
+  draws how Hikvision's APIs follow each other: PSIA, then the SDK and CGI, now ISAPI. PSIA is not
+  supported: open an issue if your camera has nothing newer.
 - `hik.events.off_after` sets when an event the device stopped posting turns off, for every
   event or per event: a mapping keyed by `EventSource`, event type (`vmd`) or kind
   (`motion`). Other events keep 5 seconds.

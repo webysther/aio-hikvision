@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Final
 import pytest
 from defusedxml import ElementTree
 
-from aiohikvision import Detection, Kind, PortKind
+from aiohikvision import Detection, EventSource, Kind, PortKind
 from aiohikvision.isapi.wire.faults import BadCredentials, InsecureAuth
 from aiohikvision.parsers.image_conflicts import Feature, flag_of
 from tests.fakes import FakeIsapiDevice
@@ -205,6 +205,42 @@ async def test_raw_isapi_request(serve: Serve, profile: str) -> None:
 
 
 # ------------------------------------------------------------------------------------ the device
+
+
+@row(PROJECT, "Hikvision's CGI, the paths without `/ISAPI` of older cameras")
+async def test_a_camera_with_cgi_alone(serve: Serve) -> None:
+    """A camera that has only CGI: both read who it is, what it notifies and motion turning on.
+
+    Before: ``HikCamera(host, port, user, password)``. After: ``aiohikvision.connect(host, user,
+    password, port=port)``, as for any camera. Differs: pyHik asks for each ISAPI path first, then
+    for the older one; the library decides once, by who the camera is
+    (``hik.device.link.cgi`` is then True), and also switches its motion detection. CGI numbers the
+    triggers, and pyHik takes that number for the channel: the motion of a camera with one alarm
+    input, its trigger 2, is on channel 2 there, which the alert stream never names; the library puts
+    it on channel 1.
+    """
+    fake = FakeIsapiDevice("camera_g2", stream_parts=[motion], stream_hold=0.5).only_cgi()
+    server = await serve(fake)
+    async with camera(fake, server.port) as cam:
+        name = cam.get_name
+        notified = {
+            (event, entry[1]) for event, entries in cam.current_event_states.items() for entry in entries
+        }
+        cam.start_stream()
+        for _ in range(100):
+            if ("GET", "/Event/notification/alertStream") in fake.requests:
+                break
+            await asyncio.sleep(0.02)
+    async with connect(fake, server) as hik:
+        assert hik.device.link.cgi
+        assert hik.name == name == "Back Fence"
+        assert hik.events is not None
+        sensors = pyhik("constants").SENSOR_MAP
+        assert {sensors[source.type] for source in hik.events.sources} == {event for event, _ in notified}
+        assert ("Motion", 2) in notified  # the trigger's number, not a channel
+        assert ("GET", "/Event/notification/alertStream") in fake.requests  # pyHik's, before ours
+        source, state = await first_change(hik)
+    assert (source, state.active) == (EventSource("vmd", 1), True)
 
 
 @row(PROJECT, "Name, model, serial, firmware")

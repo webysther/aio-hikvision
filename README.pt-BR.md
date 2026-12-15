@@ -71,13 +71,14 @@ Desses testes, mais de 650 rodam os clientes dos outros projetos e esta bibliote
 
 | Caminho | Extra | Para |
 |---|---|---|
-| HTTP e HTTPS (ISAPI, e os caminhos antigos das câmeras sem ela) | `isapi` | tudo menos as chamadas e o vídeo ao vivo |
+| HTTP e HTTPS (ISAPI) | `isapi` | tudo menos as chamadas e o vídeo ao vivo |
+| HTTP, com os caminhos de antes da ISAPI (CGI) | `cgi` | câmeras antigas sem ISAPI: quem são, a detecção de movimento e os eventos delas |
 | RTSP | `rtsp` | vídeo ao vivo para navegadores |
 | SIP e RTP | `sip` | as chamadas dos porteiros |
 | Porta 8000, a do SDK da Hikvision, sem o SDK | `sdk` | dispositivos que a ISAPI não alcança por HTTP, tocar e avisos |
 | Nuvem da Hikvision, com a conta do aplicativo Hik-Connect | `cloud` | dispositivos fora da sua rede |
 
-Ela não fala ONVIF, ISUP (EHome) nem CGI, que a Hikvision encerrou em 2022, e não procura dispositivos na rede (SADP). Parte dela nunca foi testada em um dispositivo real: [ajude a cobrir o seu](#ajude-a-cobrir-o-seu-dispositivo).
+Ela não fala ONVIF, ISUP (EHome) nem [PSIA](#o-extra-cgi), e não procura dispositivos na rede (SADP). Parte dela nunca foi testada em um dispositivo real: [ajude a cobrir o seu](#ajude-a-cobrir-o-seu-dispositivo).
 
 ## Primeiros passos
 
@@ -753,10 +754,46 @@ o seu extra levanta `MissingExtra`, que diz o que instalar.
 | `sip` | aiosipua | as chamadas dos porteiros |
 | `rtp` | audioop-lts | RTP e G.711: o som das chamadas |
 | `crypto` | cryptography | fluxos de programa criptografados das gravações |
+| `cgi` | `[isapi]` | câmeras antigas que têm o CGI da Hikvision e não têm ISAPI ([leia isto antes](#o-extra-cgi)) |
 | `sdk` | cryptography | ISAPI e fotos pela porta 8000, a do SDK da Hikvision: só para o que o ISAPI por HTTP não alcança ([leia isto antes](#o-extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | um dispositivo que a sua rede não alcança, pela nuvem da Hikvision, com o usuário e a senha do aplicativo Hik-Connect ([leia isto antes](#o-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | o vídeo de uma chamada, recebido com aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` precisa só do PyAV); o parser de RTP do aiortc (`RtpParser.AIORTC`) |
 | `all` | tudo | |
+
+### O extra `cgi`
+
+> [!WARNING]
+> - Use `cgi` apenas para uma câmera que não suporta ISAPI.
+> - Antes, atualize o firmware da câmera e verifique se ela passou a suportar ISAPI.
+> - A Hikvision [encerrou o CGI nas suas câmeras IP em junho de
+>   2022](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf):
+>   projetos novos devem usar a ISAPI.
+> - Uma câmera tão antiga pode aceitar só o login Basic, e por HTTP qualquer um na rede consegue ler
+>   a senha. O `connect()` o recusa, a não ser que você passe `allow_basic_over_http=True`.
+
+O CGI é o que a ISAPI era antes de ter o prefixo: os mesmos recursos, sem `/ISAPI` na frente. Não há
+nada para escolher: quando uma câmera não tem ISAPI, o `connect()` procura o CGI dela e o usa, e
+`hik.device.link.cgi` passa a ser `True`. Ele só foi testado com dispositivos simulados:
+[conte para nós](https://github.com/webysther/aio-hikvision/issues) se funcionou na sua câmera.
+
+| Caminho CGI | O que você tem |
+|---|---|
+| `/System/deviceInfo` | quem é a câmera: `hik.name`, `hik.model`, `hik.firmware` |
+| `/MotionDetection/<n>` | a detecção de movimento, lida e alterada: `hik.camera.switch(Detection.MOTION, on=True)` |
+| `/Event/triggers` | os eventos que ela sabe avisar |
+| `/Event/notification/alertStream` | os eventos na hora em que acontecem: `hik.events` |
+
+![Da PSIA, passando pelo SDK e pelo CGI, à ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.pt-BR.svg)
+
+Por que dar suporte a algo tão antigo? Uma câmera que ainda funciona não deve virar lixo porque a API
+dela envelheceu. É o motivo que o Home Assistant dá para controlar dispositivos por
+[infravermelho](https://www.home-assistant.io/blog/2026/04/01/release-20264/) e por
+[rádio](https://www.home-assistant.io/blog/2026/05/06/release-20265/): prolongar a vida dos
+dispositivos que já existem e reduzir o lixo eletrônico.
+
+> [!NOTE]
+> A PSIA, mais antiga ainda, não tem suporte: nenhum dos projetos que a aiohikvision acompanha a usa.
+> Se a sua câmera não tem nada mais novo, [abra uma issue](https://github.com/webysther/aio-hikvision/issues) e peça.
 
 ### O extra `sdk`
 

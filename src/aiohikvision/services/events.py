@@ -126,7 +126,8 @@ class Events:
         capabilities (:meth:`_from_cap`), which some cameras without storage still answer.
         """
         try:
-            triggers = parse_triggers(await self.link.read_xml(EVENT_TRIGGERS))
+            document = await self.link.read_xml(EVENT_TRIGGERS)
+            triggers = parse_triggers(document, numbered=self.link.cgi)
         except (Unsupported, Forbidden):
             return ()
         except DeviceRejected as err:

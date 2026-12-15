@@ -54,33 +54,44 @@ CAP_TYPES: Final = {
 """Capabilities named unlike the events they stand for (the first two as pyHik 0.5.0 found on cameras)."""
 
 
-def parse_triggers(document: XmlNode | None) -> tuple[Trigger, ...]:
-    """Return the triggers of an ``EventTriggerList``, in its order."""
+def parse_triggers(document: XmlNode | None, *, numbered: bool = False) -> tuple[Trigger, ...]:
+    """Return the triggers of an ``EventTriggerList``, in its order.
+
+    ``numbered``: their ids are their places in the list, as Hikvision's CGI numbers them
+    (``4``), and say nothing of the channel.
+    """
     if document is None:
         return ()
     return tuple(
-        trigger for node in document.walk("EventTrigger") if (trigger := parse_trigger(node)) is not None
+        trigger
+        for node in document.walk("EventTrigger")
+        if (trigger := parse_trigger(node, numbered=numbered)) is not None
     )
 
 
-def parse_trigger(node: XmlNode | None) -> Trigger | None:
-    """Return an ``EventTrigger``; None without one, or when it names no event."""
+def parse_trigger(node: XmlNode | None, *, numbered: bool = False) -> Trigger | None:
+    """Return an ``EventTrigger``; None without one, or when it names no event.
+
+    ``numbered`` as in :func:`parse_triggers`.
+    """
     event = "" if node is None else (node.text("eventType") or "").lower()
     if node is None or not event:
         return None
     methods = frozenset(method.value.lower() for method in node.walk("notificationMethod") if method.value)
-    return Trigger(EventSource(event, _channel(node)), methods)
+    return Trigger(EventSource(event, _channel(node, numbered=numbered)), methods)
 
 
-def _channel(node: XmlNode) -> int:
+def _channel(node: XmlNode, *, numbered: bool) -> int:
     """Return the channel a trigger names, in the first of ``CHANNEL_ELEMENTS`` it has.
 
-    Without any, the number its id ends with (``VMD-2``): some firmwares write it only there;
-    else 1.
+    Without any, the number its id ends with (``VMD-2``): some firmwares write it only there,
+    unless the triggers are only ``numbered``; else 1.
     """
     named = next((number for element in CHANNEL_ELEMENTS if (number := node.numeric(element))), None)
     if named is not None:
         return named
+    if numbered:
+        return 1
     _, _, suffix = (node.text("id") or "").rpartition("-")
     return (int(suffix) if suffix.isdecimal() else 0) or 1
 

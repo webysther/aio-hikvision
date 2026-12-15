@@ -71,13 +71,14 @@ Mehr als 650 dieser Tests lassen die Clients der anderen Projekte und diese Bibl
 
 | Weg | Extra | Für |
 |---|---|---|
-| HTTP und HTTPS (ISAPI und die älteren Pfade von Kameras ohne sie) | `isapi` | alles außer den Anrufen und Live-Video |
+| HTTP und HTTPS (ISAPI) | `isapi` | alles außer den Anrufen und Live-Video |
+| HTTP, mit den Pfaden aus der Zeit vor ISAPI (CGI) | `cgi` | ältere Kameras ohne ISAPI: wer sie sind, ihre Bewegungserkennung und ihre Ereignisse |
 | RTSP | `rtsp` | Live-Video für Browser |
 | SIP und RTP | `sip` | die Anrufe der Türstationen |
 | Port 8000, der des SDK von Hikvision, ohne das SDK | `sdk` | Geräte, die ISAPI über HTTP nicht erreicht, Klingeln und Mitteilungen |
 | Die Cloud von Hikvision, mit dem Konto der Hik-Connect-App | `cloud` | Geräte außerhalb deines Netzwerks |
 
-Es spricht weder ONVIF noch ISUP (EHome) noch CGI, das Hikvision 2022 eingestellt hat, und sucht keine Geräte im Netzwerk (SADP). Ein Teil wurde nie an einem echten Gerät ausprobiert: [hilf uns, deines zu unterstützen](#hilf-uns-dein-gerät-zu-unterstützen).
+Es spricht weder ONVIF noch ISUP (EHome) noch [PSIA](#das-extra-cgi) und sucht keine Geräte im Netzwerk (SADP). Ein Teil wurde nie an einem echten Gerät ausprobiert: [hilf uns, deines zu unterstützen](#hilf-uns-dein-gerät-zu-unterstützen).
 
 ## Erste Schritte
 
@@ -754,10 +755,46 @@ sein Extra verwendet wird, löst `MissingExtra` aus, das sagt, was zu installier
 | `sip` | aiosipua | die Anrufe von Türstationen |
 | `rtp` | audioop-lts | RTP und G.711: der Ton von Anrufen |
 | `crypto` | cryptography | verschlüsselte Program Streams von Aufzeichnungen |
+| `cgi` | `[isapi]` | ältere Kameras, die CGI von Hikvision und kein ISAPI haben ([zuerst lesen](#das-extra-cgi)) |
 | `sdk` | cryptography | ISAPI und Schnappschüsse über Port 8000, den des SDK von Hikvision: nur für das, was ISAPI über HTTP nicht erreicht ([zuerst lesen](#das-extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | ein Gerät, das dein Netzwerk nicht erreicht, über die Cloud von Hikvision, mit Benutzer und Passwort der Hik-Connect-App ([zuerst lesen](#das-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | das Video eines Anrufs, mit aiortc empfangen (`VideoSource.AIORTC`; `VideoSource.PYAV` braucht nur PyAV); der RTP-Parser von aiortc (`RtpParser.AIORTC`) |
 | `all` | alles | |
+
+### Das Extra `cgi`
+
+> [!WARNING]
+> - Nutze `cgi` nur für eine Kamera, die ISAPI nicht unterstützt.
+> - Aktualisiere zuerst die Firmware der Kamera und prüfe, ob sie ISAPI jetzt unterstützt.
+> - Hikvision hat [CGI in seinen IP-Kameras im Juni 2022
+>   eingestellt](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf):
+>   neue Projekte sollten ISAPI nutzen.
+> - Eine so alte Kamera nimmt vielleicht nur die Anmeldung mit Basic an, und über HTTP kann jeder im
+>   Netzwerk das Passwort lesen. `connect()` lehnt sie ab, außer mit `allow_basic_over_http=True`.
+
+CGI ist das, was ISAPI war, bevor es sein Präfix bekam: dieselben Ressourcen, ohne `/ISAPI` davor. Es
+gibt nichts auszuwählen: Hat eine Kamera kein ISAPI, sucht `connect()` ihr CGI und nutzt es, und
+`hik.device.link.cgi` ist dann `True`. Es wurde nur mit simulierten Geräten getestet:
+[sag uns](https://github.com/webysther/aio-hikvision/issues), ob es mit deiner Kamera funktioniert.
+
+| CGI-Pfad | Was du bekommst |
+|---|---|
+| `/System/deviceInfo` | wer die Kamera ist: `hik.name`, `hik.model`, `hik.firmware` |
+| `/MotionDetection/<n>` | ihre Bewegungserkennung, gelesen und geändert: `hik.camera.switch(Detection.MOTION, on=True)` |
+| `/Event/triggers` | die Ereignisse, die sie melden kann |
+| `/Event/notification/alertStream` | die Ereignisse, sobald sie passieren: `hik.events` |
+
+![Von PSIA über das SDK und CGI zu ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.de.svg)
+
+Warum etwas so Altes unterstützen? Eine Kamera, die noch funktioniert, sollte nicht zu Müll werden, weil
+ihre API veraltet ist. Diesen Grund nennt auch Home Assistant dafür, Geräte über
+[Infrarot](https://www.home-assistant.io/blog/2026/04/01/release-20264/) und
+[Funk](https://www.home-assistant.io/blog/2026/05/06/release-20265/) zu steuern: die Lebensdauer
+vorhandener Geräte zu verlängern und Elektroschrott zu verringern.
+
+> [!NOTE]
+> PSIA, noch älter, wird nicht unterstützt: Keines der Projekte, denen aiohikvision folgt, nutzt es. Wenn
+> deine Kamera nichts Neueres hat, [öffne ein Issue](https://github.com/webysther/aio-hikvision/issues) und frag danach.
 
 ### Das Extra `sdk`
 

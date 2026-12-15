@@ -66,13 +66,14 @@ Of those tests, more than 650 run the other projects' own clients and this libra
 
 | Way in | Extra | For |
 |---|---|---|
-| HTTP and HTTPS (ISAPI, and the older paths of cameras without it) | `isapi` | everything but the calls and live video |
+| HTTP and HTTPS (ISAPI) | `isapi` | everything but the calls and live video |
+| HTTP, with the paths of before ISAPI (CGI) | `cgi` | older cameras without ISAPI: who they are, their motion detection and events |
 | RTSP | `rtsp` | live video for browsers |
 | SIP and RTP | `sip` | the calls of door stations |
 | SDK | `sdk` | devices ISAPI does not reach over HTTP, ringing and notices |
 | Hikvision's cloud, with the account of the Hik-Connect app | `cloud` | devices out of your network |
 
-It does not speak ONVIF, ISUP (EHome) nor CGI, which Hikvision ended in 2022, and does not search the network for devices (SADP). Part of it was never tried on a real device: [help us cover yours](#help-us-cover-your-device).
+It does not speak ONVIF, ISUP (EHome) nor [PSIA](#the-cgi-extra), and does not search the network for devices (SADP). Part of it was never tried on a real device: [help us cover yours](#help-us-cover-your-device).
 
 ## First steps
 
@@ -749,10 +750,46 @@ its extra raises `MissingExtra`, which says what to install.
 | `sip` | aiosipua | the calls of door stations |
 | `rtp` | audioop-lts | RTP and G.711: the sound of calls |
 | `crypto` | cryptography | encrypted program streams of recordings |
+| `cgi` | `[isapi]` | older cameras that have Hikvision's CGI and no ISAPI ([read this first](#the-cgi-extra)) |
 | `sdk` | cryptography | ISAPI and snapshots through port 8000, the one of Hikvision's SDK: only for what ISAPI over HTTP does not reach ([read this first](#the-sdk-extra)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | a device your network does not reach, through Hikvision's cloud, with the user and password of the Hik-Connect app ([read this first](#the-cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
 | `all` | everything | |
+
+### The `cgi` extra
+
+> [!WARNING]
+> - Use `cgi` only for a camera that does not support ISAPI.
+> - First update the firmware of the camera, and check whether it supports ISAPI now.
+> - Hikvision [ended CGI in its IP cameras in June
+>   2022](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf):
+>   new projects should use ISAPI.
+> - A camera this old may log in with Basic only, and over HTTP anyone on the network can read the
+>   password. `connect()` refuses it unless you pass `allow_basic_over_http=True`.
+
+CGI is what ISAPI was before it had its prefix: the same resources, without `/ISAPI` in front.
+There is nothing to choose: when a camera has no ISAPI, `connect()` looks for its CGI and uses it, and
+`hik.device.link.cgi` is then `True`. It was tested against doubles only: [tell us](https://github.com/webysther/aio-hikvision/issues)
+if it works on your camera.
+
+| CGI path | What you get |
+|---|---|
+| `/System/deviceInfo` | who the camera is: `hik.name`, `hik.model`, `hik.firmware` |
+| `/MotionDetection/<n>` | its motion detection, read and changed: `hik.camera.switch(Detection.MOTION, on=True)` |
+| `/Event/triggers` | the events it can tell |
+| `/Event/notification/alertStream` | the events as they happen: `hik.events` |
+
+![From PSIA, through the SDK and CGI, to ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.svg)
+
+Why support something this old? A camera that still works should not become waste because its API did.
+It is the reason Home Assistant gives for controlling devices by
+[infrared](https://www.home-assistant.io/blog/2026/04/01/release-20264/) and by
+[radio](https://www.home-assistant.io/blog/2026/05/06/release-20265/): to "extend the life of
+existing devices and reduce electronic waste".
+
+> [!NOTE]
+> PSIA, older still, is not supported: none of the projects aiohikvision follows uses it. If your
+> camera has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues) and ask for it.
 
 ### The `sdk` extra
 

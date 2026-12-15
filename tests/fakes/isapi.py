@@ -31,6 +31,22 @@ SESSION_ID = "1d2c3b4a"
 SESSION_CHALLENGE = "c0ffee"
 SESSION_SALT = "5a17"
 SESSION_ITERATIONS = 100
+ALERT_STREAMS = frozenset({"/ISAPI/Event/notification/alertStream", "/Event/notification/alertStream"})
+"""The alert stream, by its ISAPI path and by the one of Hikvision's CGI."""
+INFO = "/ISAPI/System/deviceInfo"
+MOTION = "/ISAPI/System/Video/inputs/channels/1/motionDetection"
+# Made up, in the documented form: numbered in the order of the list, the channel nowhere
+CGI_TRIGGERS = """<EventTriggerList version="1.0" xmlns="http://www.hikvision.com/ver10/XMLSchema">
+<EventTrigger><id>1</id><eventType>IO</eventType><inputIOPortID>1</inputIOPortID>
+<EventTriggerNotificationList><EventTriggerNotification><id>1</id><notificationMethod>HTTP</notificationMethod>
+</EventTriggerNotification></EventTriggerNotificationList></EventTrigger>
+<EventTrigger><id>2</id><eventType>VMD</eventType>
+<EventTriggerNotificationList><EventTriggerNotification><id>1</id><notificationMethod>HTTP</notificationMethod>
+</EventTriggerNotification></EventTriggerNotificationList></EventTrigger>
+<EventTrigger><id>3</id><eventType>shelteralarm</eventType>
+<EventTriggerNotificationList><EventTriggerNotification><id>1</id><notificationMethod>IO</notificationMethod>
+</EventTriggerNotification></EventTriggerNotificationList></EventTrigger>
+</EventTriggerList>"""
 _PARAM = re.compile(r'(\w+)=(?:"([^"]*)"|([^\s,]+))')
 
 
@@ -92,6 +108,20 @@ class FakeIsapiDevice:
         self._index = {
             path: (meta["status"], (folder / meta["file"]).read_text()) for path, meta in index.items()
         }
+
+    def only_cgi(self) -> FakeIsapiDevice:
+        """Make it a camera of before ISAPI: its documents by their CGI paths, and no ISAPI path."""
+        self.documents = {
+            "/System/deviceInfo": self._index[INFO][1],
+            "/MotionDetection/1": self._index[MOTION][1],
+            "/Event/triggers": CGI_TRIGGERS,
+        }
+        # 0.4 of hikvision asks for the motion detection with a trailing slash
+        self.aliases = {"/MotionDetection/1/": "/MotionDetection/1"}
+        self.overrides = {
+            path: (404, "") for path in (*self._index, *ALERT_STREAMS) if path.startswith("/ISAPI/")
+        }
+        return self
 
     # --------------------------------------------------------------- auth
 
@@ -177,7 +207,7 @@ class FakeIsapiDevice:
         if denied is not None:
             return denied
         path = self._resolve(self.aliases.get(request.path_qs, request.path_qs))
-        if request.path == "/ISAPI/Event/notification/alertStream" and path not in self.overrides:
+        if request.path in ALERT_STREAMS and path not in self.overrides:
             return await self._stream(request)
         if request.path in self.responders:
             body = (await request.read()).decode("utf-8", "replace")  # a picture's file is not text

@@ -31,9 +31,9 @@ PROJECT: Final = "hikvision"
 PROFILES: Final = ("camera_g2", "camera_g3", "camera_noio", "nvr", "door_station")
 """The fake devices, each with a deviceInfo and a motion detection of channel 1."""
 MOTION: Final = "/ISAPI/System/Video/inputs/channels/1/motionDetection"
-LEGACY: Final = {"/System/deviceInfo": "/ISAPI/System/deviceInfo", "/MotionDetection/1": MOTION}
+CGI: Final = {"/System/deviceInfo": "/ISAPI/System/deviceInfo", "/MotionDetection/1": MOTION}
 """The paths of before ISAPI that hikvision uses, and the ISAPI path each answers as."""
-LEGACY_04: Final = {**LEGACY, "/MotionDetection/1/": MOTION}
+CGI_04: Final = {**CGI, "/MotionDetection/1/": MOTION}
 """0.4 asks for the motion detection with a trailing slash."""
 
 
@@ -56,8 +56,8 @@ def variants() -> list[Any]:
     """Return hikvision's ways of reaching a device: the release, its options and the fake's paths."""
     return [
         pytest.param("2.0.4", {}, {}, id="2.0.4"),
-        pytest.param("2.0.4", {"strict_isapi": False}, LEGACY, id="2.0.4-legacy-paths"),
-        pytest.param("0.4", {}, LEGACY_04, id="0.4"),
+        pytest.param("2.0.4", {"strict_isapi": False}, CGI, id="2.0.4-cgi"),
+        pytest.param("0.4", {}, CGI_04, id="0.4"),
     ]
 
 
@@ -89,7 +89,7 @@ async def test_basic_authentication(serve: Serve, release: str, options: dict[st
     Before: ``CreateDevice(..., digest_auth=False)``; 0.4 knows only Basic. After: ``connect(...,
     allow_basic_over_http=True)``.
     """
-    fake = FakeIsapiDevice("camera_g2", basic=True, digest=False, aliases=LEGACY_04)
+    fake = FakeIsapiDevice("camera_g2", basic=True, digest=False, aliases=CGI_04)
     server = await serve(fake)
     device = await create(release, server.port, fake, **options)
     name = await asyncio.to_thread(device.get_about, "deviceName")
@@ -158,29 +158,24 @@ async def test_name_model_serial_firmware(
         assert str(hik.firmware).split(" build")[0] == firmware
 
 
-@row(PROJECT, "The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`)")
+@row(PROJECT, "Hikvision's CGI, the paths without `/ISAPI` of older cameras")
 @pytest.mark.parametrize("release", ["2.0.4", "0.4"])
-async def test_the_paths_of_before_isapi(serve: Serve, release: str) -> None:
-    """A camera that serves only the paths of before ISAPI: both read who it is and switch its motion.
+async def test_a_camera_with_cgi_alone(serve: Serve, release: str) -> None:
+    """A camera that has only CGI: both read who it is and switch its motion.
 
     Before: ``CreateDevice(..., strict_isapi=False)``, or 0.4.
     After: ``aiohikvision.connect(...)`` as for any camera, then ``hik.camera.detections()`` and
-    ``hik.camera.switch(Detection.MOTION, on=...)``. Differs: the library finds those paths by
-    itself (``hik.device.link.legacy_paths`` is then True), and gives only who the camera is and
-    its motion detection.
+    ``hik.camera.switch(Detection.MOTION, on=...)``. Differs: the library finds CGI by
+    itself (``hik.device.link.cgi`` is then True), and gives its events too.
     """
-    fake = FakeIsapiDevice("camera_g2", basic=release == "0.4")
-    info = fake._index["/ISAPI/System/deviceInfo"][1]
-    fake.documents = {"/System/deviceInfo": info, "/MotionDetection/1": fake._index[MOTION][1]}
-    fake.aliases = {"/MotionDetection/1/": "/MotionDetection/1"}  # 0.4's trailing slash
-    fake.overrides = {path: (404, "") for path in fake._index if path.startswith("/ISAPI/")}
+    fake = FakeIsapiDevice("camera_g2", basic=release == "0.4").only_cgi()
     server = await serve(fake)
     device = await create(release, server.port, fake, **({} if release == "0.4" else {"strict_isapi": False}))
     name = await asyncio.to_thread(device.get_about, "deviceName")
     enabled = await asyncio.to_thread(device.is_motion_detection_enabled)
     async with connect(fake, server) as hik:
-        assert hik.device.link.legacy_paths
-        assert hik.device.summary()[1].startswith("Paths: those of before ISAPI")
+        assert hik.device.link.cgi
+        assert hik.device.summary()[1].startswith("No ISAPI, only CGI")
         assert hik.name == name == "Back Fence"
         assert hik.camera is not None
         assert await hik.camera.detections() == {Detection.MOTION: enabled}

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 990" width="880" height="990" role="img" aria-label="Cómo se suceden las API de Hikvision: primero llegó PSIA; después el SDK, que habla por el puerto 8000 en vez de HTTP y lleva dentro peticiones CGI e ISAPI, y el CGI, las mismas rutas que PSIA sin el prefijo; ambos están migrando a ISAPI, la de hoy. aiohikvision tiene un extra para cada una, menos PSIA, que se añade si alguien la pide.">
+  <defs>
+    <linearGradient id="today" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3242b"/>
+      <stop offset="1" stop-color="#8a0d12"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 40px; font-weight: 700; fill: #ffffff; }
+    .sub { font-size: 20px; fill: #9a9a9e; }
+    .name { font-size: 30px; font-weight: 700; fill: #ffffff; }
+    .detail { font-size: 19px; fill: #a8a8ad; }
+    .light { font-size: 19px; fill: #ffffff; }
+    .label { font-size: 19px; font-weight: 600; fill: #d4d4d8; }
+    .code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 19px; fill: #f2f2f3; }
+    .box { fill: #2c2c2f; stroke: #3d3d41; stroke-width: 1.5; }
+    .asked { fill: none; stroke: #77777c; stroke-width: 2; stroke-dasharray: 10 8; }
+    .tunnel { fill: #1c1c1e; stroke: #d4d4d8; stroke-width: 2; stroke-dasharray: 6 6; }
+    .pill { fill: #1c1c1e; }
+    .line { stroke: #d4d4d8; stroke-width: 5; fill: none; }
+    .head { fill: #d4d4d8; }
+  </style>
+
+  <rect width="880" height="990" rx="28" fill="#1c1c1e"/>
+  <text class="title" x="440" y="76">De PSIA a ISAPI</text>
+  <text class="sub" x="440" y="114">Las API de los dispositivos Hikvision, y el extra de cada una</text>
+  <rect class="asked" x="60" y="152" width="760" height="170" rx="16"/>
+  <text class="name" x="440" y="196">PSIA</text>
+  <text class="detail" x="440" y="228">el estándar del que partieron las cámaras</text>
+  <text class="code" x="440" y="262">GET /PSIA/System/deviceInfo</text>
+  <text class="label" x="440" y="298">¿La necesitas? Abre una issue</text>
+  <line class="line" x1="640" y1="322" x2="640" y2="386"/>
+  <path class="head" d="M627 384 L653 384 L640 404 Z"/>
+  <text class="label" x="500" y="368">sin el prefijo</text>
+  <rect class="box" x="60" y="408" width="360" height="250" rx="16"/>
+  <text class="name" x="240" y="454">SDK</text>
+  <text class="detail" x="240" y="486">puerto 8000, no HTTP</text>
+  <rect class="tunnel" x="110" y="504" width="260" height="46" rx="23"/>
+  <text class="code" x="180" y="534">CGI</text>
+  <text class="code" x="300" y="534">ISAPI</text>
+  <text class="detail" x="240" y="580">lleva dentro sus peticiones</text>
+  <rect class="pill" x="105" y="600" width="270" height="42" rx="21"/>
+  <text class="code" x="240" y="628">aiohikvision[sdk]</text>
+  <rect class="box" x="460" y="408" width="360" height="250" rx="16"/>
+  <text class="name" x="640" y="454">CGI</text>
+  <text class="detail" x="640" y="486">HTTP, sin prefijo</text>
+  <text class="code" x="640" y="534">GET /System/deviceInfo</text>
+  <text class="detail" x="640" y="580">retirado en 2022</text>
+  <rect class="pill" x="505" y="600" width="270" height="42" rx="21"/>
+  <text class="code" x="640" y="628">aiohikvision[cgi]</text>
+  <line class="line" x1="240" y1="658" x2="240" y2="734"/>
+  <path class="head" d="M227 732 L253 732 L240 752 Z"/>
+  <line class="line" x1="640" y1="658" x2="640" y2="734"/>
+  <path class="head" d="M627 732 L653 732 L640 752 Z"/>
+  <text class="label" x="440" y="710">migrando a ISAPI</text>
+  <rect x="60" y="756" width="760" height="190" rx="16" fill="url(#today)"/>
+  <text class="name" x="440" y="802">ISAPI</text>
+  <text class="light" x="440" y="834">HTTP y HTTPS: usa esta siempre que el dispositivo la tenga</text>
+  <text class="code" x="440" y="868">GET /ISAPI/System/deviceInfo</text>
+  <rect class="pill" x="305" y="888" width="270" height="42" rx="21"/>
+  <text class="code" x="440" y="916">aiohikvision[isapi]</text>
+</svg>

@@ -34,6 +34,7 @@ from aiohikvision.auth.session import (
     login_document,
     session_cookie,
 )
+from aiohikvision.cgi.paths import CGI_PROBE_PATH, cgi_path
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import (
     AuthHiccup,
@@ -53,7 +54,6 @@ from aiohikvision.isapi.wire.faults import (
     is_lock,
     read_status,
 )
-from aiohikvision.isapi.wire.legacy import LEGACY_PROBE_PATH, legacy_path
 from aiohikvision.isapi.wire.scrub import LOG_SCRUBBER, scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
 
@@ -278,8 +278,8 @@ class IsapiLink:
         self._session_login = session_login
         self._allow_basic_over_http = allow_basic_over_http
         self._warned_basic_over_http = False
-        # A camera of before ISAPI: the paths that have a legacy name are sent by it.
-        self._legacy = False
+        # A device of before ISAPI: the paths that CGI has are sent by their name there.
+        self._cgi = False
         self._blocked: HikvisionError | None = None
         # Monotonic time a lockout lifts (None: the block is permanent, like bad credentials).
         self._blocked_until: float | None = None
@@ -326,14 +326,15 @@ class IsapiLink:
         return self._signer.scheme if self._signer else None
 
     @property
-    def legacy_paths(self) -> bool:
-        """Whether the device serves the paths of before ISAPI (:mod:`~aiohikvision.isapi.wire.legacy`)."""
-        return self._legacy
+    def cgi(self) -> bool:
+        """Whether the device has no ISAPI, and is spoken to by Hikvision's CGI (:mod:`aiohikvision.cgi`)."""
+        return self._cgi
 
-    def _announce_legacy_paths(self) -> None:
-        """Say once that the link keeps to the legacy paths."""
+    def _announce_cgi(self) -> None:
+        """Say once that the link speaks CGI."""
         _LOGGER.info(
-            "%s serves the paths of before ISAPI only: who it is and its motion detection",
+            "%s has no ISAPI, only Hikvision's older CGI: who it is, its motion detection and its"
+            " events. A newer firmware may bring ISAPI",
             self.endpoint.host,
         )
 
@@ -381,6 +382,10 @@ class IsapiLink:
             raise AuthHiccup("pausing after a refused request")
 
     # ------------------------------------------------------------ transport
+
+    def _sent_path(self, path: str) -> str:
+        """The path a request goes by: its CGI name on a device of before ISAPI."""
+        return cgi_path(path) if self._cgi else path
 
     def _url(self, path: str) -> URL:
         """The URL of a path, kept as written: ids in it are already escaped (``parsers.ids``)."""
@@ -435,11 +440,11 @@ class IsapiLink:
                 return
             status, headers, payload = await self._raw("GET", PROBE_PATH, {}, None, self._read_timeout)
             if status == 404:
-                legacy = await self._raw("GET", LEGACY_PROBE_PATH, {}, None, self._read_timeout)
-                if legacy[0] in (200, 401):
-                    self._legacy = True
-                    self._announce_legacy_paths()
-                    status, headers, payload = legacy
+                cgi = await self._raw("GET", CGI_PROBE_PATH, {}, None, self._read_timeout)
+                if cgi[0] in (200, 401):
+                    self._cgi = True
+                    self._announce_cgi()
+                    status, headers, payload = cgi
             ctype = headers.get("Content-Type", "")
             if status == 200:
                 head = payload.lstrip()[:64].lower()
@@ -597,12 +602,12 @@ class IsapiLink:
                     method, path, payload, content_type, limits, alone=not waits_for_someone
                 )
             except Unsupported:
-                if method != "GET" or path != PROBE_PATH or self._legacy:
+                if method != "GET" or path != PROBE_PATH or self._cgi:
                     raise
-                legacy = await self._legacy_instead(payload, content_type, limits)
-                if legacy is None:
+                cgi = await self._cgi_instead(payload, content_type, limits)
+                if cgi is None:
                     raise  # the ISAPI path's absence stands
-                reply = legacy
+                reply = cgi
         except HikvisionError as err:
             self._note_failure(method, path, err)
             raise
@@ -638,24 +643,24 @@ class IsapiLink:
             async with self._write_lock:
                 return await self._authorized(method, path, payload, content_type, limits)
 
-    async def _legacy_instead(
+    async def _cgi_instead(
         self, payload: bytes | None, content_type: str, limits: aiohttp.ClientTimeout
     ) -> Reply | None:
-        """Ask who the device is by the legacy path, after the ISAPI one was missing.
+        """Ask who the device is by CGI, after the ISAPI path was missing.
 
         A device that asks for authentication before it looks the path up answers the probe
-        with a challenge, so the missing ISAPI path shows only now. When the legacy path is
-        there, the link keeps to the legacy paths; else None, and nothing changes.
+        with a challenge, so the missing ISAPI path shows only now. When CGI answers, the
+        link keeps to it; else None, and nothing changes.
         """
-        self._legacy = True
+        self._cgi = True
         try:
             reply = await self._send("GET", PROBE_PATH, payload, content_type, limits)
         except HikvisionError as err:
-            self._legacy = False
-            _LOGGER.debug("No legacy path either: %s", detail(err))
+            self._cgi = False
+            _LOGGER.debug("No CGI either: %s", detail(err))
             return None
         self.unsupported.discard(PROBE_PATH)
-        self._announce_legacy_paths()
+        self._announce_cgi()
         return reply
 
     def _note_failure(self, method: str, path: str, err: HikvisionError) -> None:
@@ -699,8 +704,8 @@ class IsapiLink:
             if payload is not None:
                 headers["Content-Type"] = content_type
             signed = self._signed_state()
-            # Sent by its legacy name, but known (served, unsupported, timed) by its own.
-            sent = legacy_path(path) if self._legacy else path
+            # Sent by its CGI name, but known (served, unsupported, timed) by its own.
+            sent = self._sent_path(path)
             if self._signer is not None:
                 headers[self._signer.header] = self._signer.authorization(method, sent)
             try:
@@ -969,12 +974,13 @@ class IsapiLink:
                 if payload is not None:
                     headers["Content-Type"] = content_type
                 signed = self._signed_state()
+                sent = self._sent_path(path)
                 if self._signer is not None:
-                    headers[self._signer.header] = self._signer.authorization(method, path)
+                    headers[self._signer.header] = self._signer.authorization(method, sent)
                 try:
                     response = await self._session.request(
                         method,
-                        self._url(path),
+                        self._url(sent),
                         headers=headers,
                         data=payload,
                         timeout=timeout,

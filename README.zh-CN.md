@@ -68,13 +68,14 @@ pip install "aiohikvision[isapi]"
 
 | 途径 | Extra | 用途 |
 |---|---|---|
-| HTTP 和 HTTPS（ISAPI，以及没有它的摄像机的旧路径） | `isapi` | 除呼叫和实时视频外的一切 |
+| HTTP 和 HTTPS（ISAPI） | `isapi` | 除呼叫和实时视频外的一切 |
+| HTTP，使用 ISAPI 之前的路径（CGI） | `cgi` | 没有 ISAPI 的旧摄像机：设备信息、移动侦测和事件 |
 | RTSP | `rtsp` | 面向浏览器的实时视频 |
 | SIP 和 RTP | `sip` | 门口机的呼叫 |
 | 8000 端口，即海康威视 SDK 的端口，无需 SDK | `sdk` | ISAPI 无法经 HTTP 到达的设备、响铃和通知 |
 | 海康威视的云，使用 Hik-Connect 应用的账户 | `cloud` | 你网络之外的设备 |
 
-它不支持 ONVIF、ISUP（EHome）以及海康威视已于 2022 年停用的 CGI，也不会在网络中搜索设备（SADP）。其中一部分从未在真实设备上试过：[帮助我们支持你的设备](#帮助我们支持你的设备)。
+它不支持 ONVIF、ISUP（EHome）和 [PSIA](#cgi-extra)，也不会在网络中搜索设备（SADP）。其中一部分从未在真实设备上试过：[帮助我们支持你的设备](#帮助我们支持你的设备)。
 
 ## 第一步
 
@@ -679,10 +680,35 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 | `sip`    | aiosipua                    | 门口机的通话                                                                                                                              |
 | `rtp`    | audioop-lts                 | RTP 和 G.711：通话的声音                                                                                                                  |
 | `crypto` | cryptography                | 录像的加密节目流                                                                                                                          |
+| `cgi` | `[isapi]` | 有海康威视 CGI 而没有 ISAPI 的旧摄像机（[请先阅读](#cgi-extra)） |
 | `sdk` | cryptography | 通过 8000 端口（海康威视 SDK 的端口）使用 ISAPI 和快照：仅用于通过 HTTP 的 ISAPI 无法实现的情况（[请先阅读](#sdk-extra)） |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | 您的网络无法到达的设备：通过海康威视的云，使用 Hik-Connect 应用的用户名和密码（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `all`    | 全部                        |                                                                                                                                           |
+
+### `cgi` extra
+
+> [!WARNING]
+> - 仅在摄像机不支持 ISAPI 时才使用 `cgi`。
+> - 请先更新摄像机固件，并检查它是否已支持 ISAPI。
+> - 海康威视[已于 2022 年 6 月在其网络摄像机中停用 CGI](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)：新项目应使用 ISAPI。
+> - 这么旧的摄像机可能只接受 Basic 登录，而通过 HTTP 时，网络中的任何人都能读到密码。除非传入 `allow_basic_over_http=True`，否则 `connect()` 会拒绝这种登录。
+
+CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/ISAPI`。无需做任何选择：当摄像机没有 ISAPI 时，`connect()` 会查找并使用它的 CGI，此时 `hik.device.link.cgi` 为 `True`。它只在模拟设备上测试过：如果在你的摄像机上能用，请[告诉我们](https://github.com/webysther/aio-hikvision/issues)。
+
+| CGI 路径 | 你能得到什么 |
+|---|---|
+| `/System/deviceInfo` | 摄像机的设备信息：`hik.name`, `hik.model`, `hik.firmware` |
+| `/MotionDetection/<n>` | 它的移动侦测，可读取和修改：`hik.camera.switch(Detection.MOTION, on=True)` |
+| `/Event/triggers` | 它能上报的事件 |
+| `/Event/notification/alertStream` | 实时发生的事件：`hik.events` |
+
+![从 PSIA，经由 SDK 和 CGI，到 ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.zh-CN.svg)
+
+为什么要支持这么旧的东西？一台仍能工作的摄像机，不应仅仅因为它的 API 过时就变成垃圾。Home Assistant 支持通过[红外](https://www.home-assistant.io/blog/2026/04/01/release-20264/)和[射频](https://www.home-assistant.io/blog/2026/05/06/release-20265/)控制设备，也是出于同样的理由：延长现有设备的寿命，减少电子垃圾。
+
+> [!NOTE]
+> 更早的 PSIA 不受支持：aiohikvision 关注的项目都没有使用它。如果你的摄像机没有更新的接口，请[提交 issue](https://github.com/webysther/aio-hikvision/issues)提出需求。
 
 ### `sdk` extra
 

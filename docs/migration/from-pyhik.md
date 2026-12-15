@@ -193,6 +193,7 @@ They describe the library in the same commit as this page: what the
 | HTTPS with the device's own certificate | `HikCamera("https://host", port, ..., verify_ssl=...)`, `ISAPIClient(..., ssl=True, verify_ssl=...)` | `connect(..., https=True, ssl_context=context)` |
 | Stops before the device locks the account | `HikCamera` sets `auth_failed` and its stream slows down after two refusals | `connect()` raises `BadCredentials` after one refusal, or `LockedOut`, whose `retry_after` says when the device opens again |
 | Raw ISAPI request | `client.request_raw("GET", path)` (`.content`) | `await hik.device.link.call("GET", path)` (`.body`), or `read_xml()` to parse it |
+| Hikvision's CGI, the paths without `/ISAPI` of older cameras | `HikCamera(host, port, user, password)` | `aiohikvision.connect(host, user, password, port=port)`, as for any camera |
 
 ### The device
 
@@ -268,6 +269,7 @@ They describe the library in the same commit as this page: what the
 Where the same call does not give the same thing:
 
 - **Basic authentication**: a device that offers only Basic over plain HTTP raises `InsecureAuth` and is sent no password, which would cross the network in clear text, unless `allow_basic_over_http=True`. This is by design.
+- **Hikvision's CGI, the paths without `/ISAPI` of older cameras**: pyHik asks for each ISAPI path first, then for the older one; the library decides once, by who the camera is (`hik.device.link.cgi` is then True), and also switches its motion detection. CGI numbers the triggers, and pyHik takes that number for the channel: the motion of a camera with one alarm input, its trigger 2, is on channel 2 there, which the alert stream never names; the library puts it on channel 1.
 - **Name, model, serial, firmware**: `str(hik.firmware)` is the version and its build ("V5.7.3 build 220112"), which pyHik keeps apart.
 - **A stable id for unique IDs**: the library's id is its own (Identity.stable_id); the unique IDs made from pyHik's live on in Home Assistant core, which migrates them. This is by design.
 - **What the device can do, in short**: a count is None where pyHik gives 0, for a device that does not list its ports.

@@ -56,6 +56,9 @@ isapi = [
   "defusedxml>=0.7.1",
   "yarl>=1.9",
 ]
+# Hikvision's CGI, of the cameras of before ISAPI: the same requests by their older paths, so it
+# installs nothing more
+cgi = ["aiohikvision[isapi]"]
 # G.711 on audioop-lts (Home Assistant ships it); live video on PyAV (FFmpeg)
 rtp = ["audioop-lts>=0.2.1"]
 rtsp = ["av>=19"]
@@ -75,7 +78,7 @@ sdk = ["aiohikvision[isapi]", "cryptography>=42"]
 # Hikvision's cloud, by an account of the Hik-Connect app or of Hik-Connect for Teams: the RSA of
 # the app's login, and the encryption of its video and messages
 cloud = ["aiohikvision[isapi]", "cryptography>=42"]
-all = ["aiohikvision[isapi,rtp,rtsp,sip,video,crypto,sdk,cloud]"]
+all = ["aiohikvision[isapi,cgi,rtp,rtsp,sip,video,crypto,sdk,cloud]"]
 
 [project.urls]
 Homepage = "https://github.com/webysther/aio-hikvision"
@@ -158,6 +161,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/assets/**" = ["ALL"]
 "scripts/door_server.py" = ["INP001"] # a script, not a package
 "scripts/parity_report.py" = ["INP001"]
+"docs/images/apis.py" = ["INP001"]
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
 # Inherited from Hikvision Bridge (aiohikvision.isapi, the services that came from its device
 # model, and its fake device): checked by mypy

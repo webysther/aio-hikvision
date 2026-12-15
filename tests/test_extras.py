@@ -58,6 +58,7 @@ def test_the_core_needs_no_dependency() -> None:
         (["aiohttp"], "__import__('aiohikvision.parsers')", "isapi"),
         (["aiohttp"], "__import__('aiohikvision.services')", "isapi"),
         (["aiohttp"], "__import__('aiohikvision.client')", "isapi"),
+        (["yarl"], "__import__('aiohikvision.cgi')", "cgi"),
         (["aiosipua"], "__import__('aiohikvision.sip')", "sip"),
         (["av"], "aiohikvision.LiveHub", "rtsp"),
         (["audioop"], "aiohikvision.RtpPacket", "rtp"),

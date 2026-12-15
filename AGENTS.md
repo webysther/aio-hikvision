@@ -136,6 +136,11 @@ src/aiohikvision/
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
   auth/          digest.py: HTTP digest, for ISAPI (from Hikvision Bridge);
                  session.py: the web session login (SessionSigner, the hashed answer)
+  cgi/           paths.py: Hikvision's CGI, the API of before ISAPI (the same resources without
+                 the prefix): the name there of each path the link sends so once
+                 /ISAPI/System/deviceInfo is missing and /System/deviceInfo answers
+                 (IsapiLink.cgi). Only the paths the projects of docs/coverage.md
+                 use; its trigger ids are places in a list, never a channel      [cgi]
   sdk/           ISAPI through port 8000, the one of Hikvision's SDK, in Python and with no
                  file of the SDK (none may enter the repository nor a release): frames.py
                  (the bytes, pure; AES is in _aes.py, shared with cloud/), session.py (login, command, logout),
@@ -201,10 +206,7 @@ src/aiohikvision/
                  AudioChunk, the codec strings of H.264 and H.265 (pure)
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML; codes.py, the error codes of
-                 a ResponseStatus, generated; legacy.py, the paths of before
-                 ISAPI a camera without /ISAPI serves, which the link sends by
-                 their legacy name once /ISAPI/System/deviceInfo is missing;
-                 carried.py CarriedLink, what the links of sdk/ and cloud/ share)
+                 a ResponseStatus, generated; carried.py CarriedLink, what the links of sdk/ and cloud/ share)
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
@@ -223,7 +225,9 @@ scripts/         door_server.py (the library as a door's SIP server, from a
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
-                 a call over SIP, for players without the RTSP sound)
+                 a call over SIP, for players without the RTSP sound);
+                 images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
+                 CGI and ISAPI, in each language: run it after changing it
 ```
 
 The public API is what `aiohikvision/__init__.py` exports in `__all__`, plus
@@ -262,6 +266,7 @@ Each part is an extra, and the default install has no dependency:
 | `sip` | `[rtp]`, aiosipua | `sip/` |
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
 | `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
+| `cgi` | `[isapi]` | `cgi/`: older cameras without ISAPI; it adds no dependency, so `isapi` alone has it too |
 | `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK, and what only that port does |
 | `cloud` | `[isapi]`, cryptography | `cloud/`: a device through Hikvision's cloud, with an account of the Hik-Connect app (or of Hik-Connect for Teams) |
 | `all` | everything | |

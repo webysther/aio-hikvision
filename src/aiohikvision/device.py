@@ -150,7 +150,7 @@ class Device:
     def summary(self) -> list[str]:
         """Return how the library recognised the device, in a few lines for a log.
 
-        Who it is; whether it serves only the paths of before ISAPI; the domains it shows and
+        Who it is; whether it has only CGI, of before ISAPI; the domains it shows and
         how the library covers each; the behaviours that are not the defaults, with what decided
         them and where it was seen.
         """
@@ -159,8 +159,8 @@ class Device:
             f"Recognised {identity.model} {identity.firmware} on {self.link.endpoint.host}"
             f" (type {identity.device_type or '?'}, hardware {identity.hardware or '?'})"
         ]
-        if self.link.legacy_paths:
-            lines.append("Paths: those of before ISAPI, only who it is and its motion detection")
+        if self.link.cgi:
+            lines.append("No ISAPI, only CGI: who it is, its motion detection and its events")
         if not self.capabilities.tree:
             lines.append("Domains: unknown, the device sent no capabilities: each service asks it")
         else:

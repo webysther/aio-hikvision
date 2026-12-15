@@ -10,6 +10,7 @@ it:
 
 - ``aiohikvision[isapi]``: :class:`HikvisionClient` and :class:`Device`, the HTTP API of
   every device (``aiohikvision.isapi``);
+- ``aiohikvision[cgi]``: the cameras of before ISAPI, by Hikvision's CGI (``aiohikvision.cgi``);
 - ``aiohikvision[rtp]``: RTP and G.711, the sound of calls (``aiohikvision.rtp``);
 - ``aiohikvision[rtsp]``: the live video of the streams, for WebCodecs players, read with PyAV
   (``aiohikvision.rtsp``: :class:`LiveHub`), and the video of a call read with PyAV

@@ -72,13 +72,14 @@ pip install "aiohikvision[isapi]"
 
 | الطريق | Extra | لأجل |
 |---|---|---|
-| HTTP وHTTPS ‏(ISAPI، والمسارات القديمة للكاميرات التي لا تدعمها) | `isapi` | كل شيء عدا المكالمات والفيديو المباشر |
+| HTTP وHTTPS ‏(ISAPI) | `isapi` | كل شيء عدا المكالمات والفيديو المباشر |
+| HTTP، بمسارات ما قبل ISAPI ‏(CGI) | `cgi` | الكاميرات القديمة من دون ISAPI: ما هي، واكتشاف الحركة فيها وأحداثها |
 | RTSP | `rtsp` | الفيديو المباشر للمتصفحات |
 | SIP وRTP | `sip` | مكالمات أجهزة الباب |
 | المنفذ 8000، منفذ SDK الخاص بـ Hikvision، من دون الـ SDK | `sdk` | الأجهزة التي لا تصل إليها ISAPI عبر HTTP، والرنين والإشعارات |
 | سحابة Hikvision، بحساب تطبيق Hik-Connect | `cloud` | الأجهزة خارج شبكتك |
 
-لا تدعم ONVIF ولا ISUP ‏(EHome) ولا CGI الذي أنهته Hikvision في 2022، ولا تبحث عن الأجهزة في الشبكة (SADP). لم يُجرَّب جزء منها قط على جهاز حقيقي: [ساعدنا على دعم جهازك](#ساعدنا-على-دعم-جهازك).
+لا تدعم ONVIF ولا ISUP ‏(EHome) ولا [PSIA](#cgi-extra)، ولا تبحث عن الأجهزة في الشبكة (SADP). لم يُجرَّب جزء منها قط على جهاز حقيقي: [ساعدنا على دعم جهازك](#ساعدنا-على-دعم-جهازك).
 
 ## الخطوات الأولى
 
@@ -753,10 +754,48 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `sip` | aiosipua | مكالمات أجهزة الباب |
 | `rtp` | audioop-lts | RTP وG.711: صوت المكالمات |
 | `crypto` | cryptography | تدفقات البرنامج المشفّرة للتسجيلات |
+| `cgi` | `[isapi]` | الكاميرات القديمة التي فيها CGI الخاص بـ Hikvision وليس فيها ISAPI ([اقرأ هذا أولًا](#cgi-extra)) |
 | `sdk` | cryptography | ISAPI واللقطات عبر المنفذ 8000، منفذ SDK الخاص بـ Hikvision: فقط لما لا يصل إليه ISAPI عبر HTTP ([اقرأ هذا أولًا](#الـ-extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#الـ-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `all` | كل شيء | |
+
+<a id="cgi-extra"></a>
+
+### الـ extra ‏`cgi`
+
+> [!WARNING]
+> - استخدم `cgi` فقط لكاميرا لا تدعم ISAPI.
+> - حدّث أولًا البرنامج الثابت للكاميرا، وتحقّق مما إذا صارت تدعم ISAPI.
+> - [أنهت Hikvision دعم CGI في كاميرات IP في يونيو
+>   2022](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf):
+>   على المشاريع الجديدة أن تستخدم ISAPI.
+> - قد لا تقبل كاميرا بهذا القِدم إلا تسجيل الدخول Basic، وعبر HTTP يستطيع أي شخص في الشبكة قراءة كلمة
+>   المرور. يرفضه `connect()` ما لم تمرّر `allow_basic_over_http=True`.
+
+‏CGI هو ما كانت عليه ISAPI قبل أن تحصل على بادئتها: الموارد نفسها، من دون `/ISAPI` في البداية. لا يوجد ما
+تختاره: عندما لا تدعم الكاميرا ISAPI، يبحث `connect()` عن CGI فيها ويستخدمه، وعندها تكون قيمة
+`hik.device.link.cgi` هي `True`. وقد اختُبر على أجهزة محاكاة فقط:
+[أخبرنا](https://github.com/webysther/aio-hikvision/issues) إن كان يعمل على كاميرتك.
+
+| مسار CGI | ما تحصل عليه |
+|---|---|
+| `/System/deviceInfo` | ما هي الكاميرا: `hik.name`, `hik.model`, `hik.firmware` |
+| `/MotionDetection/<n>` | اكتشاف الحركة فيها، قراءةً وتغييرًا: `hik.camera.switch(Detection.MOTION, on=True)` |
+| `/Event/triggers` | الأحداث التي تستطيع الإبلاغ عنها |
+| `/Event/notification/alertStream` | الأحداث لحظة وقوعها: `hik.events` |
+
+![من PSIA إلى ISAPI مرورًا بالـ SDK وCGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.ar.svg)
+
+لماذا ندعم شيئًا بهذا القِدم؟ لا ينبغي أن تتحول كاميرا ما زالت تعمل إلى نفايات لأن واجهتها البرمجية
+قديمة. وهذا هو السبب الذي يذكره Home Assistant للتحكم في الأجهزة عبر
+[الأشعة تحت الحمراء](https://www.home-assistant.io/blog/2026/04/01/release-20264/) وعبر
+[الترددات الراديوية](https://www.home-assistant.io/blog/2026/05/06/release-20265/): إطالة عمر
+الأجهزة الموجودة وتقليل النفايات الإلكترونية.
+
+> [!NOTE]
+> أما PSIA، وهي أقدم من ذلك، فغير مدعومة: لا يستخدمها أي من المشاريع التي تتابعها aiohikvision. إن لم
+> يكن في كاميرتك ما هو أحدث، [فافتح issue](https://github.com/webysther/aio-hikvision/issues) واطلبها.
 
 <a id="sdk-extra"></a>
 
