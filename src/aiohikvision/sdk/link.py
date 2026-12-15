@@ -296,7 +296,7 @@ class SdkLink(IsapiLink):
         """
         limits = self._read_timeout
         async with self._turn(command, changes=changes):
-            for attempt in range(2):
+            for attempt in range(2):  # pragma: no branch  # the second attempt always leaves it
                 status, answer, channel = await open_channel(
                     self.endpoint,
                     self._logged_in(),

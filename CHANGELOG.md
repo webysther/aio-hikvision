@@ -33,16 +33,16 @@ All notable changes to aiohikvision. The format follows
   rest of the library works on it as over HTTP, snapshots, events and talking included (the port's own
   commands), but downloads and files, which raise `Unsupported`. It is Python only,
   without any file of the SDK: the traffic of the SDK was read, and tests were written until the
-  library reached the same result. Reads, snapshots, motion and the alarm channel were checked on a
-  DS-KD8003 (V3.7.3); the rest was not tried on a real device yet, and the log says so. The README
+  library reached the same result. Reads, snapshots, motion and the alarm channel, a door opened with
+  a card included, were checked on a DS-KD8003 (V3.7.3); the rest was not tried on a real device yet, and the log says so. The README
   says when to use it (update the firmware first: Hikvision no longer recommends its SDK for new
   projects) and lists what only the SDK has. `python -m aiohikvision report <address> --sdk` writes the report of such a device.
 - What an intercom does through port 8000 only, with `connect(..., sdk=True)`:
   - `hik.indoor_station.ring()` rings an indoor station, and `ring.wait()` says what the household does;
   - `hik.indoor_station.notify(title, text, picture=…)` shows a notice on its screen;
   - `hik.door_station.alarms()` tells every alarm of an intercom as it happens (SOS, smart lock, a door
-    forced or left open, a ring) and each door opened. An alarm says when it happened: a DS-KD8003 also
-    sends some of hours ago;
+    forced or left open, a ring), each card shown and each door opened, with the picture taken then.
+    Each says when it happened: a DS-KD8003 also sends some of hours ago, or of the day before;
   - `hik.events` has the motion of a door station without an event stream, and its ring (`doorbell`);
     a ring of before it connected is left out;
   - `hik.door_station.talk()` and opening a door work where the device has no ISAPI request for them, as

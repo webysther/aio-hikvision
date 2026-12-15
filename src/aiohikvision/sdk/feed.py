@@ -76,7 +76,7 @@ class PortFeed(AlarmFeed):
             await self._set_state(connected=True, fault=None)
             started, before = time.monotonic(), self.stats.frames
             try:
-                async for alarm in alarms:
+                async for alarm in alarms:  # pragma: no branch  # only a fault ends it
                     self.stats.last_frame = time.monotonic()
                     for frame in frames_of(alarm):
                         self._deliver(frame, connected_at)

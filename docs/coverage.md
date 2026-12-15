@@ -159,9 +159,10 @@ known to have tried says so in the log the first time it is used, and is sent al
 
 Most needed first:
 
-1. **The card and face passes of the access control as they happen, through port 8000**
-   (Hikvision-Addons). The alarm channel sends them in a frame whose layout is not known yet: it
-   comes as a `RawAlarm`, as do the device's own documents (the SDK's ISAPI alarm). The access log
+1. **The card and face passes of an access controller as they happen, through port 8000**
+   (Hikvision-Addons). Those of a door station are read (a card was, on a DS-KD8003). An access
+   controller sends its own in a frame whose layout is not known yet: it comes as a `RawAlarm`, as
+   do the device's own documents (the SDK's ISAPI alarm). The access log
    (`door.read_access_events()`) and, over HTTP, the alert stream have the same events.
 2. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).

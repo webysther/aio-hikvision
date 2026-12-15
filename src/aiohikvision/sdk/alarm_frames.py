@@ -266,7 +266,11 @@ _ACCESS_OF_OPENING: Final[dict[int, AccessKind]] = {
 
 @dataclass(frozen=True, slots=True)
 class IntercomRecord:
-    """Something a video intercom writes down: a door opened, someone identified, a card shown."""
+    """Something a video intercom writes down: a door opened, someone identified, a card shown.
+
+    Look at its ``time``: a DS-KD8003 (V3.7.3) also sent the opening of a door of the day before. A card that
+    opens a door brings two: ``AUTHENTICATED``, then ``UNLOCKED``.
+    """
 
     code: int
     """Which one, as it came: a :class:`RecordCode`, or a number this library does not know."""
@@ -281,7 +285,8 @@ class IntercomRecord:
     recognized: bool | None = None
     """Whether the person was let through; None for another record than ``AUTHENTICATED``, or unsaid."""
     contact: int | None = None
-    """The state of the door's contact, as it came: no document says what its values mean."""
+    """The state of the door's contact, as it came: no document says what its values mean. A DS-KD8003
+    (V3.7.3) sent 1 as its door opened."""
     picture: bytes | None = field(default=None, repr=False)
     """The picture taken then, most often a JPEG of who was there; None without one."""
 

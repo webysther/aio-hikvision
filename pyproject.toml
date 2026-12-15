@@ -201,6 +201,8 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["aiohikvision"]
 branch = true
+# The default of Python 3.14 (sysmon) misses branches that the one of 3.13 reports
+core = "ctrace"
 # Paths from the repository root, as the coverage badge of CI (coverage.yml) reads them
 relative_files = true
 

@@ -350,8 +350,9 @@ Connect with `aiohikvision.connect(host, username, password, sdk=True)`. Two thi
 
 - Ringing, notices and talking this way were compared with what the SDK sends, and not tried on a
   real device yet: the log says so the first time, and we would like to hear how it went.
-- A door station may send alarms of hours ago among the new ones: look at `alarm.time`.
-  `hik.events` drops a ring of before it connected.
+- A door station may send alarms and door openings of hours ago, even of the day before, among the
+  new ones: look at `alarm.time` before acting on one. `hik.events` drops a ring of before it
+  connected.
 
 Prefer HTTP for a device that has it, and update its firmware first: Hikvision no longer
 recommends its SDK for new projects.
@@ -362,8 +363,9 @@ Keep the add-on, or run both, if you need one of these:
 
 - **Be one more extension of an indoor station**, as the Asterisk guide does: the library
   is the server a door station registers with, and registers nowhere itself.
-- **The `acs_alarm` trigger as the SDK sends it**: through port 8000 that alarm comes as a
-  `RawAlarm`, not read. The access log has the same events, a few seconds later.
+- **The `acs_alarm` trigger of an access controller**: through port 8000 that alarm comes as a
+  `RawAlarm`, not read. The access log has the same events, a few seconds later. A door station
+  tells its cards another way, which is read: an `IntercomRecord`, checked on a DS-KD8003.
 
 These are the integration's to make, not the library's: the MQTT entities and their
 discovery, the device triggers, the `stdin` commands, the snapshot files, and replaying

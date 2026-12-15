@@ -557,7 +557,23 @@ picture command and listening to the alarm channel only.
 - **It sends alarms of before:** in 100 seconds came two "door opened by force" (code `0x1AE`, type
   23), of almost two hours earlier, the older one last. Its clock was right, and the channel was asked
   for in real time, without the alarms kept while nobody listened. Opened again later, for a minute,
-  it brought none.
+  it brought none; opened once more, it sent a whole card opening of the evening before, newest
+  first, 70 seconds after it opened and without the pictures.
+- **A card that opens the door sends seven frames**, 1 to 4 seconds after what they tell (code
+  `0x1AE` an alarm, `0x1AF` a record; the times are the door's):
+
+  | Time | Frame | What it is |
+  |---|---|---|
+  | +0 s | `0x1AE` type 0 | Not documented |
+  | +0 s | `0x1AF` type 8 | Door contact, with the value 1 |
+  | +0 s | `0x1AF` type 3 | Someone identified: let through, with the card's number and a JPEG of about 80 kB |
+  | +1 s | `0x1AF` type 1 | Door 1 opened by card, with the card's number and another JPEG |
+  | +2 s | `0x1AE` type 0 | Not documented; perhaps the lock, opening and then closing |
+  | +7 s | `0x1AE` type 6 | Door 1 not closed |
+  | +9 s | `0x1AE` type 23 | Door 1 opened by force |
+
+  The last two are those the access log has after every opening when no contact is wired to the door
+  ([Access event log](#access-event-log)): "opened by force" is no sign of a break-in there.
 - **100 seconds without any other command do not end the session.**
 
 ## Still open
