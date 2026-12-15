@@ -504,7 +504,8 @@ async def test_video_is_received_by_the_selected_backend(video_source: VideoSour
 
         sequence = 0
         timestamp = 0
-        async with asyncio.timeout(3):
+        # Half a second here; a shared CI runner once took over 3 s to open PyAV's decoder
+        async with asyncio.timeout(10):
             while not any(isinstance(item, VideoChunk) for item in server.video_items):
                 for payload in (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"):
                     sequence += 1

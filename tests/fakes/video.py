@@ -68,7 +68,8 @@ def write_file(path: Path, video: str, audio: str | None = None, *, count: int =
     with av.open(str(path), "w", format="nut") as container:
         picture = container.add_stream(video, rate=RATE)
         assert isinstance(picture, av.VideoStream)
-        picture.width, picture.height, picture.pix_fmt = (
+        # On the codec's context: PyAV 19.1 deprecates these on the stream
+        picture.codec_context.width, picture.codec_context.height, picture.codec_context.pix_fmt = (
             WIDTH,
             HEIGHT,
             "yuvj420p" if video == "mjpeg" else "yuv420p",

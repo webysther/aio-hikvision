@@ -38,7 +38,7 @@ pip install "aiohikvision[isapi]"
 | [pyHik](https://github.com/mezz64/pyHik) | مكتبة تكامل `hikvision` في نواة Home Assistant | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant | 100% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 83% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 85% |
 

@@ -30,7 +30,7 @@ For a Home Assistant integration, pass Home Assistant's aiohttp session as
 | `hikvision.api.CreateDevice(host, port, username, password, is_https)` run in an executor | `async with aiohikvision.connect(host, username, password, session=, port=, https=, ssl_context=, trusted=) as hik`, or `hik = await aiohikvision.connect(...)` then `await hik.close()`. A missing port is 80, or 443 with `https=True`. |
 | `CreateDevice(sensitivity_level=)` (2.0) | No argument. The motion sensitivity is a setting of its own, left as the device has it: see [the motion XML](#the-motion-xml). |
 | `CreateDevice(digest_auth=)` (2.0) | No argument. The link takes the strongest scheme the device offers: digest (SHA-256 before MD5), Basic only when nothing else is offered and only over HTTPS. See [authentication](#authentication-and-https). |
-| `CreateDevice(strict_isapi=)` (2.0) | No argument: every path is under `/ISAPI`. The older paths without it are **Not in 0.2.11**. |
+| `CreateDevice(strict_isapi=)` (2.0) | No argument. After 0.2.11 the link finds the older paths by itself when `/ISAPI/System/deviceInfo` is missing and `/System/deviceInfo` answers (`hik.device.link.legacy_paths`); in 0.2.11 every path is under `/ISAPI`. |
 | The probe in `CreateDevice` (`get_version()` and `is_motion_detection_enabled()`) | `connect()` reads, with GET only, the identity, the capabilities, the cameras and their streams, the event sources and the ports. A device that is down or refuses the account raises there. `await hik.check()` asks again later. |
 | `get_version()` | `hik.firmware`, a `Firmware`: `parts` (`(5, 5, 0)`), `build` and `str(hik.firmware)`, the version and release date as the device wrote them (`V5.5.0 build 170725`). |
 | `get_about(element)` | An attribute of `hik` or of `hik.device.identity`: see [device information](#device-information-get_about). |
@@ -402,8 +402,10 @@ outputs, storage and a diagnostics report (`hik.report()`).
 The following hikvision behaviours have no equivalent in 0.2.11:
 
 - The paths without `/ISAPI` (`/System/deviceInfo`, `/MotionDetection/1/`)
-  that 0.4 always uses and 2.0.4 uses with `strict_isapi=False`. A camera that
-  serves only those raises `Unsupported`.
+  that 0.4 always uses and 2.0.4 uses with `strict_isapi=False`: in 0.2.11 a
+  camera that serves only those raises `Unsupported`. After 0.2.11 the link
+  finds them by itself, and such a camera has its name, model, serial and
+  firmware and its motion detection switch, nothing else.
 - Sending a motion detection document built by the caller
   (`put_motion_detection_xml()`).
 - Raising a sensitivity of 0 as a side effect of switching (2.0's

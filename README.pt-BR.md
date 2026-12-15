@@ -37,7 +37,7 @@ que ainda falta (em inglês).
 | [pyHik](https://github.com/mezz64/pyHik) | A biblioteca do `hikvision` do núcleo do Home Assistant | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Câmeras e gravadores no Home Assistant | 100% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 83% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 85% |
 

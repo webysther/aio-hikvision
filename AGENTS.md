@@ -141,7 +141,9 @@ src/aiohikvision/
                  AudioChunk, the codec strings of H.264 and H.265 (pure)
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML; codes.py, the error codes of
-                 a ResponseStatus, generated)
+                 a ResponseStatus, generated; legacy.py, the paths of before
+                 ISAPI a camera without /ISAPI serves, which the link sends by
+                 their legacy name once /ISAPI/System/deviceInfo is missing)
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the

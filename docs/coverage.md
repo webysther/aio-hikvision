@@ -45,7 +45,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | HTTPS with the device's own certificate | ● | ● | | ● | ● | | ✅ `https=`, `ssl_context=`, `trusted=` |
 | Stops before the device locks the account | ● | | | | | | ✅ `LockedOut`, with the time the device gives |
 | Raw ISAPI request | ● | ● | ● | | | ● | ✅ L2 `device.link`: `read_xml()`, `read_json()`, `write_xml()`, `call()` |
-| The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`) | | | | ● | | | ❌ a camera that serves only those raises `Unsupported`; hikvision 0.4 always uses them |
+| The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`) | | | | ● | | | ✅ after 0.2.11 the link finds them when `/ISAPI/System/deviceInfo` is missing: `hik.name`, `camera.switch(Detection.MOTION, on=)`; `hik.device.link.legacy_paths` |
 | **The device** | | | | | | | |
 | Name, model, serial, firmware | ● | ● | | ● | ● | ● | ✅ `hik.name`, `model`, `serial`, `firmware` |
 | MAC address | ● | ● | ● | | | | ✅ L2 `device.identity.mac` |

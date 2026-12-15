@@ -37,7 +37,7 @@ Python 3.13 или новее.
 | [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции `hikvision` из ядра Home Assistant | 100 % |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant | 100 % |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 100 % |
-| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 83 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 85 % |
 

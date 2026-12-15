@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 import pytest
 
 from aiohikvision import Detection
-from aiohikvision.isapi.wire.faults import InsecureAuth, Unsupported
+from aiohikvision.isapi.wire.faults import InsecureAuth
 from tests.fakes import FakeIsapiDevice
 from tests.parity._harness import connect, load, row, writes, xml_differences
 
@@ -154,29 +154,40 @@ async def test_name_model_serial_firmware(
 
 
 @row(PROJECT, "The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`)")
-@pytest.mark.xfail(
-    raises=Unsupported, reason="gap: a device that serves only the paths of before ISAPI", strict=True
-)
-async def test_the_paths_of_before_isapi(serve: Serve) -> None:
-    """A camera that serves only ``/System/deviceInfo``, as those of before ISAPI: hikvision reads it.
+@pytest.mark.parametrize("release", ["2.0.4", "0.4"])
+async def test_the_paths_of_before_isapi(serve: Serve, release: str) -> None:
+    """A camera that serves only the paths of before ISAPI: both read who it is and switch its motion.
 
     Before: ``CreateDevice(..., strict_isapi=False)``, or 0.4.
-    After: none; the library asks the ISAPI paths only, and such a camera is ``Unsupported``.
+    After: ``aiohikvision.connect(...)`` as for any camera, then ``hik.camera.detections()`` and
+    ``hik.camera.switch(Detection.MOTION, on=...)``; ``hik.device.link.legacy_paths`` is True, and
+    only who it is and its motion detection are there.
     """
-    fake = FakeIsapiDevice("camera_g2")
+    fake = FakeIsapiDevice("camera_g2", basic=release == "0.4")
     info = fake._index["/ISAPI/System/deviceInfo"][1]
-    motion = fake._index[MOTION][1]
-    fake.overrides = {
-        "/System/deviceInfo": (200, info),
-        "/MotionDetection/1": (200, motion),
-        "/ISAPI/System/deviceInfo": (404, ""),
-    }
+    fake.documents = {"/System/deviceInfo": info, "/MotionDetection/1": fake._index[MOTION][1]}
+    fake.aliases = {"/MotionDetection/1/": "/MotionDetection/1"}  # 0.4's trailing slash
+    fake.overrides = {path: (404, "") for path in fake._index if path.startswith("/ISAPI/")}
     server = await serve(fake)
-    device = await create("2.0.4", server.port, fake, strict_isapi=False)
+    device = await create(release, server.port, fake, **({} if release == "0.4" else {"strict_isapi": False}))
     name = await asyncio.to_thread(device.get_about, "deviceName")
-    assert name == "Back Fence"
+    enabled = await asyncio.to_thread(device.is_motion_detection_enabled)
     async with connect(fake, server) as hik:
-        assert hik.name == name
+        assert hik.device.link.legacy_paths
+        assert hik.device.summary()[1].startswith("Paths: those of before ISAPI")
+        assert hik.name == name == "Back Fence"
+        assert hik.camera is not None
+        assert await hik.camera.detections() == {Detection.MOTION: enabled}
+        for on in (not enabled, enabled):
+            # The documents stay: the switch reads back what it wrote
+            start = len(fake.writes)
+            await asyncio.to_thread(device.enable_motion_detection if on else device.disable_motion_detection)
+            middle = len(fake.writes)
+            await hik.camera.switch(Detection.MOTION, on=on)
+            theirs, ours = fake.writes[start:middle], fake.writes[middle:]
+            assert [(method, path) for method, path, _ in theirs] == [("PUT", "/MotionDetection/1")]
+            assert [(method, path) for method, path, _ in ours] == [("PUT", "/MotionDetection/1")]
+            assert xml_differences(theirs[0][2], ours[0][2], namespaces=False) == []
 
 
 @row(PROJECT, "Motion detection on and off")

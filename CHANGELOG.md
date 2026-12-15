@@ -9,7 +9,7 @@ All notable changes to aiohikvision. The format follows
 ### Added
 
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
-  (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (83%), homeassistant_hikvision
+  (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
   (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (85%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
@@ -88,6 +88,13 @@ All notable changes to aiohikvision. The format follows
   writing. `camera.exclusions()` asks alone and returns `DetectionExclusion` values. Only
   cameras whose capabilities say they answer (`isSupportGetmutexFuncErrMsg`) are asked; a
   camera that does not answer is switched as before.
+- Cameras of before ISAPI, which serve `/System/deviceInfo` and `/MotionDetection/<channel>`
+  instead of the `/ISAPI` paths (as hikvision, the library of Home Assistant core's
+  `hikvisioncam`, reads them): when `/ISAPI/System/deviceInfo` is missing and
+  `/System/deviceInfo` answers, the link sends those two by their legacy name from then on.
+  Such a camera connects (was `NotIsapi` or `Unsupported`) with its name, model, serial and
+  firmware, and switches its motion detection with `camera.switch(Detection.MOTION, on=)`;
+  `hik.device.link.legacy_paths` and the device's summary say so.
 - `hik.events.off_after` sets when an event the device stopped posting turns off, for every
   event or per event: a mapping keyed by `EventSource`, event type (`vmd`) or kind
   (`motion`). Other events keep 5 seconds.

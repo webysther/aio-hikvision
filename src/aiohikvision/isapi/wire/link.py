@@ -53,6 +53,7 @@ from aiohikvision.isapi.wire.faults import (
     is_lock,
     read_status,
 )
+from aiohikvision.isapi.wire.legacy import LEGACY_PROBE_PATH, legacy_path
 from aiohikvision.isapi.wire.scrub import LOG_SCRUBBER, scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
 
@@ -268,6 +269,8 @@ class IsapiLink:
         self._session_login = session_login
         self._allow_basic_over_http = allow_basic_over_http
         self._warned_basic_over_http = False
+        # A camera of before ISAPI: the paths that have a legacy name are sent by it.
+        self._legacy = False
         self._blocked: HikvisionError | None = None
         # Monotonic time a lockout lifts (None: the block is permanent, like bad credentials).
         self._blocked_until: float | None = None
@@ -304,6 +307,18 @@ class IsapiLink:
     def auth_scheme(self) -> str | None:
         """``digest``, ``basic`` or ``session``; None before the first request or when the device asks for none."""
         return self._signer.scheme if self._signer else None
+
+    @property
+    def legacy_paths(self) -> bool:
+        """Whether the device serves the paths of before ISAPI (:mod:`~aiohikvision.isapi.wire.legacy`)."""
+        return self._legacy
+
+    def _announce_legacy_paths(self) -> None:
+        """Say once that the link keeps to the legacy paths."""
+        _LOGGER.info(
+            "%s serves the paths of before ISAPI only: who it is and its motion detection",
+            self.endpoint.host,
+        )
 
     def replace_credentials(self, username: str, password: str) -> None:
         """Install new credentials and lift a credential block."""
@@ -402,6 +417,12 @@ class IsapiLink:
                 self._auth_checked = True
                 return
             status, headers, payload = await self._raw("GET", PROBE_PATH, {}, None, self._read_timeout)
+            if status == 404:
+                legacy = await self._raw("GET", LEGACY_PROBE_PATH, {}, None, self._read_timeout)
+                if legacy[0] in (200, 401):
+                    self._legacy = True
+                    self._announce_legacy_paths()
+                    status, headers, payload = legacy
             ctype = headers.get("Content-Type", "")
             if status == 200:
                 head = payload.lstrip()[:64].lower()
@@ -546,22 +567,54 @@ class IsapiLink:
         """
         self.raise_if_blocked()
         payload = body.encode("utf-8") if isinstance(body, str) else body
-        writing = method != "GET"
-        limits = self._write_timeout if writing else self._read_timeout
+        limits = self._write_timeout if method != "GET" else self._read_timeout
         if answer_within is not None:
             limits = aiohttp.ClientTimeout(total=answer_within, connect=self._connect_timeout)
 
         try:
-            async with self._gate:
-                if writing:
-                    async with self._write_lock:
-                        reply = await self._authorized(method, path, payload, content_type, limits)
-                else:
-                    reply = await self._authorized(method, path, payload, content_type, limits)
+            try:
+                reply = await self._send(method, path, payload, content_type, limits)
+            except Unsupported:
+                if method != "GET" or path != PROBE_PATH or self._legacy:
+                    raise
+                legacy = await self._legacy_instead(payload, content_type, limits)
+                if legacy is None:
+                    raise  # the ISAPI path's absence stands
+                reply = legacy
         except HikvisionError as err:
             self._note_failure(method, path, err)
             raise
         self._note_answer(method, path)
+        return reply
+
+    async def _send(
+        self, method: str, path: str, payload: bytes | None, content_type: str, limits: aiohttp.ClientTimeout
+    ) -> Reply:
+        """Send one request in its turn: through the gate, and the write lock for a write."""
+        async with self._gate:
+            if method == "GET":
+                return await self._authorized(method, path, payload, content_type, limits)
+            async with self._write_lock:
+                return await self._authorized(method, path, payload, content_type, limits)
+
+    async def _legacy_instead(
+        self, payload: bytes | None, content_type: str, limits: aiohttp.ClientTimeout
+    ) -> Reply | None:
+        """Ask who the device is by the legacy path, after the ISAPI one was missing.
+
+        A device that asks for authentication before it looks the path up answers the probe
+        with a challenge, so the missing ISAPI path shows only now. When the legacy path is
+        there, the link keeps to the legacy paths; else None, and nothing changes.
+        """
+        self._legacy = True
+        try:
+            reply = await self._send("GET", PROBE_PATH, payload, content_type, limits)
+        except HikvisionError as err:
+            self._legacy = False
+            _LOGGER.debug("No legacy path either: %s", detail(err))
+            return None
+        self.unsupported.discard(PROBE_PATH)
+        self._announce_legacy_paths()
         return reply
 
     def _note_failure(self, method: str, path: str, err: HikvisionError) -> None:
@@ -605,10 +658,12 @@ class IsapiLink:
             if payload is not None:
                 headers["Content-Type"] = content_type
             signed = self._signed_state()
+            # Sent by its legacy name, but known (served, unsupported, timed) by its own.
+            sent = legacy_path(path) if self._legacy else path
             if self._signer is not None:
-                headers[self._signer.header] = self._signer.authorization(method, path)
+                headers[self._signer.header] = self._signer.authorization(method, sent)
             try:
-                status, answer, data = await self._raw(method, path, headers, payload, limits)
+                status, answer, data = await self._raw(method, sent, headers, payload, limits)
             except HikvisionError as err:
                 self.stats.failures += 1
                 self.stats.last_error = type(err).__name__
