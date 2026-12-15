@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Final
 
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.services.intercom.call_signal import CallCommand
-from aiohikvision.services.intercom.call_status import CallStatus
 
 
 class CallPortCommand(IntEnum):

@@ -23,7 +23,7 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     "sip": ("aiosipua",),
     "crypto": ("cryptography",),
     "sdk": ("cryptography",),
-    "cloud": ("aiohttp", "yarl"),
+    "cloud": ("aiohttp", "yarl", "cryptography"),
 }
 """The modules each part needs to import."""
 

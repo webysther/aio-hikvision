@@ -40,6 +40,7 @@ GUIDES: Final = {
     "hikvision": "from-hikvision.md",
     "corvis": "from-homeassistant-hikvision.md",
     "Addons": "from-hikvision-addons.md",
+    "hikconnect": "from-hikconnect.md",
 }
 """The guide of each project, by its column of the feature table, in the table's order."""
 START: Final = "<!-- reference: start. Written by scripts/migration_guides.py: edit the parity tests -->"

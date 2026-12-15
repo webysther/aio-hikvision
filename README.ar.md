@@ -41,6 +41,7 @@ pip install "aiohikvision[isapi]"
 | [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 94% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | الأجهزة عبر سحابة تطبيق Hik-Connect | 100% |
 
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
 بما يقابله في aiohikvision، مع الشيفرة قبل الترحيل وبعده.
@@ -645,6 +646,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 - [من hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md)، للوحات الإنذار AX PRO؛
 - [من homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md)، التكامل المخصّص؛
 - [من Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md)، الإضافة Hikvision Doorbell؛
+- [من hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md)، مكتبة تكامل Hik-Connect؛
 - [لمشاريع الإنترفون](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) في Home Assistant.
 
 ## الإضافات الاختيارية (Extras)
@@ -660,7 +662,7 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `rtp` | audioop-lts | RTP وG.711: صوت المكالمات |
 | `crypto` | cryptography | تدفقات البرنامج المشفّرة للتسجيلات |
 | `sdk` | cryptography | ISAPI واللقطات عبر المنفذ 8000، منفذ SDK الخاص بـ Hikvision: فقط لما لا يصل إليه ISAPI عبر HTTP ([اقرأ هذا أولًا](#sdk-extra)) |
-| `cloud` | aiohttp, yarl, defusedxml | ISAPI عبر سحابة Hikvision، بحساب Hik-Connect for Teams: لجهاز لا تصل إليه شبكتك ([اقرأ هذا أولًا](#cloud-extra)) |
+| `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `all` | كل شيء | |
 
@@ -700,24 +702,53 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 ### الـ extra ‏`cloud`
 
 > [!WARNING]
-> لا نعلم أن أحدًا استخدمه بحساب حقيقي: كُتب وفق ما توثّقه Hikvision واختُبر على سحابة محاكاة. إن كان
-> لديك حساب، [فأخبرنا](https://github.com/webysther/aio-hikvision/issues) هل نجح.
+> لا نعلم أن أحدًا استخدمه بحساب حقيقي: لم يُختبر إلا على سحابات محاكاة. لا توثّق Hikvision الواجهة
+> البرمجية لتطبيق Hik-Connect وقد تغيّرها في أي وقت، ولم نقرأ ما تقوله شروطها عن البرامج الأخرى. استخدم
+> حسابًا أُنشئ لهذا الغرض وشورِكت الأجهزة معه، [وأخبرنا](https://github.com/webysther/aio-hikvision/issues) هل نجح.
 
-تمرّر الواجهة الرسمية لـ Hik-Connect for Teams طلبات ISAPI إلى أجهزة الحساب. وتستخدم مفاتيح ذلك
-الحساب (`appKey` و`secretKey`)، لا اسم المستخدم وكلمة المرور في تطبيق Hik-Connect:
+يصل إلى جهاز لا تصل إليه شبكتك، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect. وتعيد
+`connect_cloud()` الكائن نفسه الذي تعيده `connect()`:
 
 ```python
-async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+async with aiohikvision.CloudAccount(username, password) as account:
     for device in await account.devices():
         async with aiohikvision.connect_cloud(account, device) as hik:
             print(hik.model, hik.firmware)
 ```
 
-لا تمر إلا المستندات: القراءة والتغيير يعملان، أما الأحداث واللقطات والفيديو المباشر والتنزيلات
-والملفات والتحدث فتحتاج إلى شبكة الجهاز. تسمح السحابة لكل حساب بخمسة طلبات في الثانية تتقاسمها
-أجهزته، لذا يستغرق الاتصال بجهاز عدة ثوانٍ.
-`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
-يكتب تقرير جهاز كهذا.
+تعمل القراءة والتغيير واللقطات بهذه الطريقة. أما ما تفعله السحابة بنفسها فتجده في الحساب: الأبواب
+والمكالمات واللقطات والفيديو المباشر والتحدث ومناطق الإنذار عبر `account.at(device)`، والرنين والإنذارات عبر
+`account.messages()`:
+
+```python
+door = account.at(device)
+await door.open_door(1)
+picture = await door.snapshot()
+async for message in account.messages():
+    print(message.kind, message.serial)
+```
+
+- احتفظ بكائن `CloudAccount` واحد لكل حساب: يسجّل الدخول عند أول طلب ويجدّد جلسته. ترفض السحابة حسابًا
+  يسجّل الدخول أكثر من اللازم.
+- عندما يطلب تسجيل الدخول رمز captcha يُرفع الاستثناء `CaptchaNeeded`: اعرض صورة
+  `await account.captcha()` على شخص، ومرّر ما قرأه إلى `await account.answer_captcha(code)`.
+- الجهاز الذي فُعّل فيه تشفير الصور والفيديو يحتاج إلى رمز التحقق المكتوب على ملصقه:
+  `connect_cloud(account, device, verification_code=...)`، وكذلك في `account.at()`.
+- يرسل الحساب خمسة طلبات في الثانية على الأكثر تتقاسمها أجهزته: يستغرق الاتصال بجهاز عدة ثوانٍ.
+- الأحداث (`hik.events`) والتنزيلات والملفات تحتاج إلى شبكة الجهاز.
+
+يختار الوسيط الثالث في `CloudAccount` طريقًا آخر. لدى Hik-Connect for Teams واجهة رسمية تستخدم مفاتيح
+حسابها ولا تمرّر إلا XML وJSON: لا لقطات ولا فيديو ولا صوت ولا رسائل.
+
+```python
+route = aiohikvision.HikConnectTeams(aiohikvision.CloudRegion.EUROPE)
+account = aiohikvision.CloudAccount(app_key, secret_key, route)
+```
+
+ولطريق خاص بك، اكتب صنفًا ينفّذ `aiohikvision.CloudRoute`.
+
+تقرير جهاز كهذا: `python -m aiohikvision report <serial> --cloud --username <user>`،
+أو، بحساب Teams، ‏`--cloud europe --username <appKey>`.
 
 ## التطوير
 
@@ -757,6 +788,8 @@ MIT، باستثناء الأجزاء المشتقة من
 انطلاقًا من اختبارات تصل إلى النتيجة نفسها التي في حركة البيانات المقروءة من الـ SDK. وقد بدأ
 تسجيل الدخول فيه وترويسة أوامره من ملاحظات البروتوكول في
 [hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001، MIT).
+
+الحزمة `aiohikvision.cloud.app` مقتبسة من [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich والمساهمون فيه، MIT)، من آخر commit له بهذا الترخيص، 460a719.
 
 الإجابات التي تنشرها مشاريع أخرى، والمنسوخة للاختبارات في `tests/fixtures/upstream`، تحتفظ بتراخيص MIT الخاصة بها: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic)، و[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola والمساهمون فيه)، و[hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha)؛ ويحتوي كل مجلد على ترخيصه.
 

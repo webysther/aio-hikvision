@@ -16,8 +16,9 @@ it:
 - ``aiohikvision[video]``: the video of a call, received with aiortc (``VideoSource.AIORTC``);
 - ``aiohikvision[sdk]``: ISAPI through port 8000, the one of Hikvision's SDK, in Python and
   without the SDK (``connect(..., sdk=True)``, ``aiohikvision.sdk``);
-- ``aiohikvision[cloud]``: ISAPI through Hikvision's cloud, with an account of Hik-Connect for
-  Teams (:class:`CloudAccount`, :func:`connect_cloud`, ``aiohikvision.cloud``);
+- ``aiohikvision[cloud]``: a device through Hikvision's cloud, by the user and password of the
+  Hik-Connect app or the keys of Hik-Connect for Teams (:class:`CloudAccount`,
+  :func:`connect_cloud`, ``aiohikvision.cloud``);
 - ``aiohikvision[all]``: everything.
 """
 
@@ -40,8 +41,15 @@ from aiohikvision.behaviours import (
 from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, VersionRange, resolve
 from aiohikvision.errors import HikvisionError, MissingExtra, NotImplementedYet, SessionsExhausted
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
-from aiohikvision.models.cloud import CloudDevice, CloudRegion
+from aiohikvision.models.cloud import (
+    CloudDevice,
+    CloudMessage,
+    CloudMessageKind,
+    CloudRegion,
+    HikConnectDevice,
+)
 from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
 from aiohikvision.models.events import EventSource, EventState, Trigger
 from aiohikvision.models.firmware import Firmware
@@ -55,6 +63,10 @@ from aiohikvision.models.system import AlarmServer, Clock, Disk, Holiday, Protoc
 if TYPE_CHECKING:
     from aiohikvision.client import HikvisionClient
     from aiohikvision.cloud.account import CloudAccount
+    from aiohikvision.cloud.app.route import HikConnectApp
+    from aiohikvision.cloud.routes import CloudRoute
+    from aiohikvision.cloud.statuses import CaptchaNeeded, VerificationCodeNeeded
+    from aiohikvision.cloud.teams import HikConnectTeams
     from aiohikvision.device import Device
     from aiohikvision.isapi.wire.faults import (
         BadCredentials,
@@ -86,7 +98,6 @@ if TYPE_CHECKING:
     from aiohikvision.services.detections import DetectionExcluded
     from aiohikvision.services.events import Events
     from aiohikvision.services.intercom import (
-        CallStatus,
         DoorStationHealth,
         DoorStationInfo,
         Intercom,
@@ -127,6 +138,10 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(("HikvisionClient",), ("aiohikvision.client", "isapi")),
     **dict.fromkeys(("Device",), ("aiohikvision.device", "isapi")),
     "CloudAccount": ("aiohikvision.cloud.account", "cloud"),
+    "CloudRoute": ("aiohikvision.cloud.routes", "cloud"),
+    "HikConnectApp": ("aiohikvision.cloud.app.route", "cloud"),
+    "HikConnectTeams": ("aiohikvision.cloud.teams", "cloud"),
+    **dict.fromkeys(("CaptchaNeeded", "VerificationCodeNeeded"), ("aiohikvision.cloud.statuses", "cloud")),
     **dict.fromkeys(
         ("connect", "connect_cloud", "Hikvision", "Camera", "Channel", "Kind", "Supports"),
         ("aiohikvision.patterns.hikvision", "isapi"),
@@ -149,7 +164,6 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     ),
     **dict.fromkeys(
         (
-            "CallStatus",
             "DoorStationHealth",
             "DoorStationInfo",
             "Intercom",
@@ -259,11 +273,15 @@ __all__ = [
     "Camera",
     "Capabilities",
     "Capacity",
+    "CaptchaNeeded",
     "Channel",
     "Clock",
     "CloudAccount",
     "CloudDevice",
+    "CloudMessage",
+    "CloudMessageKind",
     "CloudRegion",
+    "CloudRoute",
     "DecoderConfig",
     "Detection",
     "DetectionExcluded",
@@ -284,6 +302,9 @@ __all__ = [
     "Events",
     "Firmware",
     "Forbidden",
+    "HikConnectApp",
+    "HikConnectDevice",
+    "HikConnectTeams",
     "Hikvision",
     "HikvisionClient",
     "HikvisionError",
@@ -368,6 +389,7 @@ __all__ = [
     "Unreachable",
     "Unsupported",
     "UnsupportedCodec",
+    "VerificationCodeNeeded",
     "VerifyMismatch",
     "VersionRange",
     "VideoAnswer",

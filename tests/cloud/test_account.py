@@ -1,4 +1,4 @@
-"""An account of Hikvision's cloud, on a double of it: keys, token, pace and devices."""
+"""An account of Hik-Connect for Teams, on a double of it: keys, token, pace and devices."""
 
 from __future__ import annotations
 
@@ -16,12 +16,14 @@ from aiohikvision import (
     CloudRegion,
     DeviceRejected,
     Forbidden,
+    HikConnectTeams,
     NotIsapi,
     Unreachable,
 )
-from aiohikvision.cloud import account as account_module
-from aiohikvision.cloud.account import ADDRESSES, DEVICES_PATH, TOKEN_PATH, Pace, address_of
+from aiohikvision.cloud import teams
+from aiohikvision.cloud._requests import Pace
 from aiohikvision.cloud.statuses import RelayRefused
+from aiohikvision.cloud.teams import ADDRESSES, DEVICES_PATH, TOKEN_PATH, address_of
 from aiohikvision.isapi.wire.faults import AuthHiccup, NameNotResolved, TlsUntrusted
 from tests.fakes.cloud import DEVICE_ID, SERIAL, entry
 
@@ -50,7 +52,9 @@ def test_every_region_has_an_address_of_the_cloud() -> None:
     assert address_of("http://127.0.0.1:8080") == "http://127.0.0.1:8080"
 
 
-@pytest.mark.parametrize("region", ["", "mars", "http://cloud.example", "http://192.0.2.1", "ftp://x"])
+@pytest.mark.parametrize(
+    "region", ["", "mars", "http://cloud.example", "http://192.0.2.1", "ftp://x", "https://["]
+)
 def test_an_address_the_keys_would_be_readable_on_is_refused(region: str) -> None:
     """Plain HTTP is for this machine only."""
     with pytest.raises(ValueError, match="https://"):
@@ -67,8 +71,8 @@ async def test_a_token_is_kept_and_renewed(
     account = make_account()
     await asyncio.gather(account.devices(), account.devices())
     assert token_requests(cloud) == 1
-    monkeypatch.setattr(account_module, "RENEW_TOKEN_AFTER", 0.0)
-    account.replace_keys(*account.secrets)
+    monkeypatch.setattr(teams, "RENEW_TOKEN_AFTER", 0.0)
+    account.replace_credentials(*account.secrets)
     await account.log_in()
     await account.log_in()
     assert token_requests(cloud) == 3
@@ -133,8 +137,8 @@ async def test_refused_keys_stop_the_account(
         with pytest.raises(BadCredentials):
             await account.devices()
     assert len(cloud.requests) == 1
-    assert caplog.text.count("refused the keys") == 1
-    account.replace_keys(cloud.app_key, cloud.secret_key)
+    assert caplog.text.count("refused the credentials") == 1
+    account.replace_credentials(cloud.app_key, cloud.secret_key)
     assert len(await account.devices()) == 1
 
 
@@ -152,7 +156,7 @@ async def test_keys_replaced_meanwhile_are_not_stopped(cloud: FakeCloud, make_ac
     account = make_account(secret_key="the-old-secret")  # noqa: S106
     asking = asyncio.create_task(account.log_in())
     await asyncio.sleep(0)
-    account.replace_keys(cloud.app_key, cloud.secret_key)
+    account.replace_credentials(cloud.app_key, cloud.secret_key)
     with pytest.raises(BadCredentials):
         await asking
     assert account.refused is None
@@ -166,7 +170,7 @@ async def test_the_keys_are_never_shown(
     caplog.set_level(logging.DEBUG)
     account = make_account()
     await account.devices()
-    logging.getLogger("aiohikvision.cloud.account").warning(
+    logging.getLogger("aiohikvision.cloud.teams").warning(
         "%s %s hcc.token-1", cloud.app_key, cloud.secret_key
     )
     shown = caplog.text + repr(account)
@@ -187,9 +191,9 @@ async def test_the_keys_are_never_shown(
 )
 def test_the_servers_of_the_cloud_are_trusted(server: str) -> None:
     """The account may live on another server of the cloud."""
-    account = CloudAccount("test-app-key", "test-secret-key", CloudRegion.EUROPE)
-    assert account._server(server).startswith("https://")
-    assert account._server(None) == ADDRESSES[CloudRegion.EUROPE]
+    route = HikConnectTeams(CloudRegion.EUROPE)
+    assert route._server(server).startswith("https://")
+    assert route._server(None) == ADDRESSES[CloudRegion.EUROPE]
 
 
 @pytest.mark.parametrize(
@@ -237,7 +241,7 @@ async def test_the_pages_of_the_list(
     cloud: FakeCloud, make_account: MakeAccount, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every page is read; what is no device is left out."""
-    monkeypatch.setattr(account_module, "DEVICES_A_PAGE", 2)
+    monkeypatch.setattr(teams, "DEVICES_A_PAGE", 2)
     cloud.devices = [entry(str(number), f"K0000000{number}", online=0) for number in range(1, 5)]
     cloud.devices += [{"name": "no id"}]
     devices = await make_account().devices()
@@ -324,13 +328,14 @@ async def test_the_cloud_cannot_be_reached(monkeypatch: pytest.MonkeyPatch) -> N
         (aiohttp.ClientConnectorCertificateError(key, ValueError("self-signed")), TlsUntrusted),
         (TimeoutError(), Unreachable),
     ]
-    async with CloudAccount("test-app-key", "test-secret-key", "https://cloud.example") as account:
+    route = HikConnectTeams("https://cloud.example")
+    async with CloudAccount("test-app-key", "test-secret-key", route) as account:
         for failure, fault in failures:
 
             def fail(*_args: object, _failure: Exception = failure, **_options: object) -> None:
                 raise _failure
 
-            monkeypatch.setattr(account.session, "post", fail)
+            monkeypatch.setattr(account.session, "request", fail)
             with pytest.raises(fault):
                 await account.log_in()
 
@@ -341,7 +346,7 @@ async def test_the_cloud_cannot_be_reached(monkeypatch: pytest.MonkeyPatch) -> N
 async def test_the_requests_of_an_account_are_paced(cloud: FakeCloud, make_account: MakeAccount) -> None:
     """Never more than the cloud allows in a time, whoever asks, the token included."""
     account = make_account()
-    account._pace = Pace(3, 0.3)
+    account.route.pace = Pace(3, 0.3)
     await asyncio.gather(*(account.devices() for _ in range(6)))
     assert len(cloud.times) == 7
     assert all(later - sooner > 0.25 for sooner, later in zip(cloud.times, cloud.times[3:], strict=False))
@@ -352,13 +357,15 @@ async def test_the_requests_of_an_account_are_paced(cloud: FakeCloud, make_accou
 
 async def test_the_session_it_opens_is_its_own(cloud: FakeCloud) -> None:
     """One it opened is closed with it, and one it was given is not."""
-    async with CloudAccount(cloud.app_key, cloud.secret_key, cloud.address) as account:
+    async with CloudAccount(cloud.app_key, cloud.secret_key, HikConnectTeams(cloud.address)) as account:
         await account.log_in()
         session = account.session
     assert session.closed
-    async with CloudAccount(cloud.app_key, cloud.secret_key, cloud.address):
+    async with CloudAccount(cloud.app_key, cloud.secret_key, HikConnectTeams(cloud.address)):
         pass  # nothing asked: none was opened
     async with aiohttp.ClientSession() as given:
-        async with CloudAccount(cloud.app_key, cloud.secret_key, cloud.address, session=given) as account:
+        async with CloudAccount(
+            cloud.app_key, cloud.secret_key, HikConnectTeams(cloud.address), session=given
+        ) as account:
             await account.log_in()
         assert not given.closed

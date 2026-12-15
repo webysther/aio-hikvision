@@ -47,15 +47,28 @@ All notable changes to aiohikvision. The format follows
     a ring of before it connected is left out;
   - `hik.door_station.talk()` and opening a door work where the device has no ISAPI request for them, as
     do the call's status and commands.
-- ISAPI through Hikvision's cloud, for a device out of reach of your network: `CloudAccount(app_key,
-  secret_key, CloudRegion.…)` is an account of Hik-Connect for Teams, with its `devices()`, and
-  `connect_cloud(account, device)` gives the same object as `connect()`, with the new extra
-  `aiohikvision[cloud]`. It is the official API of that product: it takes the keys of a Teams
-  account, not the user and password of the Hik-Connect app. Documents only go through: events,
-  snapshots, live video, downloads, files and talking raise `Unsupported`. The requests of an account keep
-  to the five a second the cloud allows. **It was tested against a double of the cloud only, never
-  with a real account**, and the log says so: tell us whether it worked, with the report of
-  `python -m aiohikvision report <serial> --cloud <region> --username <appKey>`.
+- Devices your network does not reach, through Hikvision's cloud, with the user and password of the
+  Hik-Connect app: `CloudAccount(username, password)`, with its `devices()`, and
+  `connect_cloud(account, device)`, which gives the same object as `connect()`. Reads, changes and
+  snapshots work so. It needs the new extra `aiohikvision[cloud]`. **It was tested against doubles of
+  the cloud only, never with a real account.** Hikvision does not document the API of the app and may
+  change it: the README says what to know first.
+  - `account.at(device)` is what the cloud does with a device: opening a door (`open_door()`), its
+    calls (`read_call()`, `answer_call()`, `reject_call()`, `hang_up()`), `snapshot()`, `live()` (the
+    same pictures `hik.camera.live()` gives), `talk()`, `cameras()`, and the alarm areas of a recorder
+    (`areas`);
+  - `account.messages()` tells the rings, the alarms and the devices gone as they happen;
+  - `verification_code=` reads what a device with "Image and Video Encryption" sends;
+    `VerificationCodeNeeded` when it is missing or wrong;
+  - `CaptchaNeeded` when the login asks for one: `account.captcha()` and `account.answer_captcha(code)`.
+- The way an account takes through the cloud is the third argument of `CloudAccount`:
+  `HikConnectApp()` by default; `HikConnectTeams(CloudRegion.…)`, the official API of Hik-Connect for
+  Teams, by its appKey and secretKey, which relays XML and JSON only
+  (the log says once that nobody is known to have tried it); or a class of yours that
+  implements `CloudRoute`. Either keeps to five requests a second.
+- `python -m aiohikvision report <serial> --cloud --username <user>` writes the report of a device
+  reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
+- The coverage page and the README have hikconnect, at 100%, with a guide to migrate from it.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 847 documented writes no service implements, each with what

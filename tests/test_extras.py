@@ -66,6 +66,7 @@ def test_the_core_needs_no_dependency() -> None:
         (["cryptography"], "__import__('aiohikvision.services.crypto')", "crypto"),
         (["cryptography"], "__import__('aiohikvision.sdk')", "sdk"),
         (["aiohttp"], "aiohikvision.CloudAccount", "cloud"),
+        (["cryptography"], "aiohikvision.HikConnectApp", "cloud"),
     ],
 )
 def test_a_part_without_its_extra_says_how_to_install_it(missing: list[str], code: str, extra: str) -> None:

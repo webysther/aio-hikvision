@@ -7,7 +7,7 @@ from aiohikvision.models._coded import CodedEnum, coded
 
 @coded(IDLE=1, RINGING=2, ON_CALL=3)
 class CallStatus(CodedEnum):
-    """Where a door station's call stands, as ``/ISAPI/VideoIntercom/callStatus`` says."""
+    """Where a door station's call stands: ``/ISAPI/VideoIntercom/callStatus`` says it, and the cloud."""
 
     IDLE = "idle"
     RINGING = "ringing"

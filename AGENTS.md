@@ -90,7 +90,7 @@ src/aiohikvision/
                  changed (ImageConflict);
                  signals, park, readers, scenes, eptz, temperature_range; the
                  sources no capability shows are asked of each camera,
-                 PICTURE_SOURCES), intercom/ Intercom and CallStatus (with the
+                 PICTURE_SOURCES), intercom/ Intercom (with the
                  door station's capabilities, inputs, outputs, two-way audio
                  and access log; indoor.py Indoor, an indoor station: Scene, alarm,
                  Relay; call_signal.py CallCommand, callSignal; plans.py Plans, the
@@ -134,8 +134,8 @@ src/aiohikvision/
   auth/          digest.py: HTTP digest, for ISAPI (from Hikvision Bridge);
                  session.py: the web session login (SessionSigner, the hashed answer)
   sdk/           ISAPI through port 8000, the one of Hikvision's SDK, in Python and with no
-                 file of the SDK (none may enter the repository nor a release): aes.py
-                 and frames.py (the bytes, pure), session.py (login, command, logout),
+                 file of the SDK (none may enter the repository nor a release): frames.py
+                 (the bytes, pure; AES is in _aes.py, shared with cloud/), session.py (login, command, logout),
                  link.py SdkLink, an IsapiLink whose _raw sends a command (a
                  picture has its own); what only the port does, each with its bytes in
                  *_frames.py: intercom.py (notice, opening a door), calls.py (ringing an
@@ -145,14 +145,22 @@ src/aiohikvision/
                  services/_port.py, importing them where they are sent;
                  HikvisionClient ends its session on the device when it closes.
                  tests/fakes/sdk.py is the device's side                    [sdk]
-  cloud/         ISAPI through Hikvision's cloud, the official API of Hik-Connect for Teams:
-                 account.py CloudAccount (keys, token, the five requests a second every
-                 device of it shares, the servers it trusts), link.py CloudLink, an
-                 IsapiLink whose _raw has a request relayed; the keys are the cloud's, so
-                 link.credentials raises Unsupported: no RTSP address, nothing that asks for
-                 the device's password; statuses.py (the fault of a refusal). Written from
-                 the documented API, never tried with a real account: say so wherever it
-                 is mentioned. tests/fakes/cloud.py is the cloud's side              [cloud]
+  cloud/         a device through Hikvision's cloud. account.py CloudAccount (the credentials, and the
+                 route it takes: a strategy); routes.py CloudRoute, what a route does (log in, list the
+                 devices, relay ISAPI; the rest raises Unsupported unless it has it); teams.py
+                 HikConnectTeams, the official API of Hik-Connect for Teams (from its documentation);
+                 app/ HikConnectApp, the default, the API of the app, undocumented, adapted from
+                 hikconnect (MIT, up to 460a719; its later commits are AGPL-3.0: never read code from
+                 them): login.py, device.py AppDevice (doors, calls, snapshots), areas.py, live.py,
+                 talk.py, push.py, and their bytes without I/O in pictures.py, messages.py,
+                 envelope.py, cipher.py, demux.py, push_frames.py; link.py CloudLink, an IsapiLink
+                 whose _raw has the route relay a request; the credentials are the cloud's, so
+                 link.credentials raises Unsupported: no RTSP address, nothing that asks for the
+                 device's password; statuses.py (the fault of a refusal); _requests.py (the five
+                 requests a second every device of an account shares). Never tried with a real
+                 account: say so wherever it is mentioned. tests/fakes/cloud.py (Teams),
+                 app_cloud.py and app_servers.py (the app: its API, and its servers of video,
+                 sound and messages) are the cloud's side                             [cloud]
   uncovered.py   the documented writes no service implements yet, each with what it does
                  (UNCOVERED, find(), offered()): Device.not_yet() raises NotImplementedYet for
                  one, the report lists those a device offers. The likeliest have a method in their
@@ -248,7 +256,7 @@ Each part is an extra, and the default install has no dependency:
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
 | `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
 | `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK, and what only that port does |
-| `cloud` | `[isapi]` | `cloud/`: ISAPI through Hikvision's cloud, with an account of Hik-Connect for Teams |
+| `cloud` | `[isapi]`, cryptography | `cloud/`: a device through Hikvision's cloud, with an account of the Hik-Connect app (or of Hik-Connect for Teams) |
 | `all` | everything | |
 
 A subpackage that needs an extra calls `_extras.require("<extra>")` in its
@@ -289,12 +297,13 @@ uv sync --group parity && uv run pytest -m parity   # the other projects, agains
 The parity tests (`tests/parity`, deselected by default) run the clients of pyHik,
 hikvision (2.0.4 and 0.4), homeassistant_hikvision, hikaxpro, hikvision_next and the
 Hikvision Doorbell add-on (its SDK stood in for: only its ISAPI requests reach the device)
-against `FakeIsapiDevice` on a socket, one test per row of `docs/coverage.md` (the `row`
+against `FakeIsapiDevice` on a socket, and that of hikconnect against `FakeAppCloud`, one test per row of `docs/coverage.md` (the `row`
 marker; an xfail says "by design" or "gap"), and compare what each reads and writes
 with the library. They import the projects from clones in `PARITY_SOURCES` (`/code` by
 default; hikvision 0.4 as `hikvision-0.4`, the tag `0.4` of the same repository) and
 skip a project whose clone or dependency is missing. hikvision_next has no license: its code
-and answers are only read from the clone, never copied here. `scripts/parity_report.py` gives
+and answers are only read from the clone, never copied here; hikconnect's clone stays at
+460a719, its last MIT commit. `scripts/parity_report.py` gives
 each project's percentage from their results; `parity.yml` runs them in CI.
 
 When a change is meant to fix a failing project command, run that exact command

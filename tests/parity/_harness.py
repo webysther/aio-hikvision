@@ -38,11 +38,11 @@ SOURCES: Final = Path(os.environ.get("PARITY_SOURCES", "/code"))
 """The folder holding the projects' clones, one folder each, named as their repositories."""
 COVERAGE: Final = Path(__file__).parents[2] / "docs" / "coverage.md"
 """The feature table each parity test names a row of."""
-PROJECTS: Final = ("pyHik", "next", "AX PRO", "hikvision", "corvis", "Addons")
+PROJECTS: Final = ("pyHik", "next", "AX PRO", "hikvision", "corvis", "Addons", "hikconnect")
 """The project columns of the feature table, in its order."""
 STREAM_WAIT: Final = 5.0
 """Seconds an alert stream of the fake device takes at most to bring its first event, with room."""
-_ROW: Final = re.compile(r"^\|\s*([^|*\s][^|]*?)\s*\|((?:[^|]*\|){6})")
+_ROW: Final = re.compile(rf"^\|\s*([^|*\s][^|]*?)\s*\|((?:[^|]*\|){{{len(PROJECTS)}}})")
 
 
 @cache
@@ -53,7 +53,7 @@ def feature_rows() -> dict[str, frozenset[str]]:
         match = _ROW.match(line)
         if match is None or match[1] in {"Feature", "Project"} or set(match[1]) <= {"-", ":"}:
             continue
-        marks = [cell.strip() for cell in match[2].split("|")[:6]]
+        marks = [cell.strip() for cell in match[2].split("|")[: len(PROJECTS)]]
         rows[match[1]] = frozenset(
             project for project, mark in zip(PROJECTS, marks, strict=True) if mark in {"●", "🟡"}
         )

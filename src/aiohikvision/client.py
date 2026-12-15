@@ -145,17 +145,21 @@ class HikvisionClient:
         self._sdk_links.append(link)
         return device
 
-    async def connect_cloud(self, account: CloudAccount, device: CloudDevice | str) -> Device:
-        """Connect to a device through Hikvision's cloud, with an account of Hik-Connect for Teams.
+    async def connect_cloud(
+        self, account: CloudAccount, device: CloudDevice | str, *, verification_code: str | None = None
+    ) -> Device:
+        """Connect to a device through Hikvision's cloud, with an account that has it.
 
         ``device`` is one of ``account.devices()``, or the serial number or the id of one. Documents
         only go through (:mod:`aiohikvision.cloud`), with the session of the account and at its pace:
-        it takes several seconds. Needs ``aiohikvision[cloud]``, and was never tried with a real account.
+        it takes several seconds. ``verification_code`` (on the label of the device) reads the pictures
+        of one that encrypts them. Needs ``aiohikvision[cloud]``, and was never tried with a real account.
         """
         from aiohikvision.cloud.link import CloudLink  # noqa: PLC0415  # needs [cloud]
 
         found = await account.find(device) if isinstance(device, str) else device
-        return await Device.from_link(CloudLink(account, found), rules=self.rules, overrides=self.overrides)
+        link = CloudLink(account, found, verification_code=verification_code)
+        return await Device.from_link(link, rules=self.rules, overrides=self.overrides)
 
     async def close(self) -> None:
         """Close the session the client opened; a session it was given stays open.

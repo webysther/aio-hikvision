@@ -15,8 +15,8 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from aiohikvision._aes import BLOCK
 from aiohikvision.isapi.wire.faults import NameNotResolved, NotIsapi, Unreachable
-from aiohikvision.sdk.aes import BLOCK
 from aiohikvision.sdk.frames import (
     ANSWER_HEADER,
     CHALLENGE_ENCRYPTED,

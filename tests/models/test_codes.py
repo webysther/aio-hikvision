@@ -13,7 +13,7 @@ from aiohikvision.models.alarm_panel import Arming, Connection, PeripheralKind, 
 from aiohikvision.models.alarm_panel_config import ArmStage, PanelDeviceKind, PanelPart, Permission
 from aiohikvision.models.areas import CrossingDirection, PictureRegion
 from aiohikvision.models.biometrics import FingerprintFault, FingerprintType
-from aiohikvision.models.cloud import CloudRegion
+from aiohikvision.models.cloud import AreaMode, CloudMessageKind, CloudRegion, CloudTalkMode
 from aiohikvision.models.counting import (
     CountingMethod,
     CountingState,
@@ -56,6 +56,7 @@ from aiohikvision.models.storage import (
     StorageMode,
 )
 from aiohikvision.models.streaming import AudioCodec, StreamKind, VideoCodec
+from aiohikvision.models.talk import TalkCodec
 from aiohikvision.models.thermal import (
     AlarmCondition,
     DistanceUnit,
@@ -339,6 +340,40 @@ RELEASED = {
     CloudCalls: {"DEFAULT": 1, "TEAM": 2, "PERSONAL": 3},
     CallCamera: {"OWN": 1, "ADDED": 2},
     CloudRegion: {"SINGAPORE": 1, "EUROPE": 2, "SOUTH_AMERICA": 3, "NORTH_AMERICA": 4, "RUSSIA": 5},
+    CloudTalkMode: {"FULL_DUPLEX": 1, "PUSH_TO_TALK": 3},
+    AreaMode: {"DISARMED": 0, "ARMED": 1, "ARMED_SILENTLY": 2},
+    CloudMessageKind: {"CALL": 1, "ALARM": 2, "OFFLINE": 3, "STATUS": 4, "OTHER": 5},
+    TalkCodec: {
+        "G722": 0,
+        "G711_ULAW": 1,
+        "G711_ALAW": 2,
+        "G723": 3,
+        "MP1L2": 4,
+        "MP2L2": 5,
+        "G726": 6,
+        "AAC": 7,
+        "G726_A": 8,
+        "G726_16": 9,
+        "G729": 10,
+        "ADPCM": 11,
+        "AMR_NB": 12,
+        "RAW_DATA8": 13,
+        "RAW_UDATA16": 14,
+        "MP2L2_32": 15,
+        "MP2L2_64": 16,
+        "AAC_32": 17,
+        "AAC_64": 18,
+        "OPUS_8": 19,
+        "OPUS_16": 20,
+        "OPUS_48": 21,
+        "G729_A": 22,
+        "G729_B": 23,
+        "PCM": 24,
+        "MP3": 25,
+        "AC3": 26,
+        "G726_32": 27,
+        "RAW": 99,
+    },
     DoorPlanMode: {"NORMAL": 1, "REMAIN_OPEN": 2, "REMAIN_CLOSED": 3, "SLEEP": 4, "INVALID": 5},
     ReaderMode: {
         "CARD": 1,
@@ -591,7 +626,8 @@ def test_the_codes_never_change(values: type[CodedEnum]) -> None:
     assert {member.name: member.code for member in values} == RELEASED[values]
     for member in values:
         assert values.from_code(member.code) is member
-    assert values.from_code(0) is None
+    if 0 not in RELEASED[values].values():  # the cloud numbers some of its own from 0
+        assert values.from_code(0) is None
 
 
 def test_every_value_needs_its_own_code() -> None:

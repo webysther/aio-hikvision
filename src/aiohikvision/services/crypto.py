@@ -21,7 +21,7 @@ BLOCK = 16
 PACK_START = b"\x00\x00\x01\xba"
 START_CODE = b"\x00\x00\x01"
 PTS_WRAP = 1 << 33
-_H264_PROFILES = frozenset({44, 66, 77, 83, 86, 88, 100, 110, 118, 122, 128, 144, 244})
+H264_PROFILES = frozenset({44, 66, 77, 83, 86, 88, 100, 110, 118, 122, 128, 144, 244})
 
 
 def cipher_key(code: str) -> bytes:
@@ -271,4 +271,4 @@ class ProgramStream:
         if self.codec == "hevc" and self._nal_type == 32:
             self.key_fits = block[2:4] == b"\xff\xff"  # VPS reserved bits
         elif self.codec == "h264" and self._nal_type == 7:
-            self.key_fits = block[0] in _H264_PROFILES
+            self.key_fits = block[0] in H264_PROFILES

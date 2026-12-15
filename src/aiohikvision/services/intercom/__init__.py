@@ -34,6 +34,9 @@ from typing import TYPE_CHECKING
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import Unsupported
+from aiohikvision.models.calls import (
+    CallStatus as CallStatus,  # noqa: TC001  # re-exported: its public home since 0.1
+)
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
@@ -45,9 +48,6 @@ from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom._port import read_call_status
 from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
 from aiohikvision.services.intercom.call_buttons import CallButtons
-from aiohikvision.services.intercom.call_status import (
-    CallStatus as CallStatus,  # noqa: TC001  # re-exported: its public home since 0.1
-)
 from aiohikvision.services.intercom.inputs import Input
 from aiohikvision.services.intercom.lifts import Lifts
 from aiohikvision.services.intercom.limits import IntercomSetting, read_limits

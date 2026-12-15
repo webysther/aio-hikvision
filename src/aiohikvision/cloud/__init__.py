@@ -1,25 +1,29 @@
-"""ISAPI through Hikvision's cloud, for a device out of reach of the network: Hik-Connect for Teams.
+"""A device through Hikvision's cloud, for one out of reach of the network.
 
-The official API of that product relays ISAPI requests to the devices of an account, so the rest
-of the library works on it as on HTTP::
+An account of the cloud has devices, and relays ISAPI requests to them, so the rest of the library
+works on one as on HTTP. The way there is a strategy, a :class:`~aiohikvision.cloud.routes.CloudRoute`
+the account is given; without one it takes the simplest for a person, the user and password of the
+Hik-Connect app::
 
-    async with aiohikvision.CloudAccount(app_key, secret_key, CloudRegion.EUROPE) as account:
+    async with aiohikvision.CloudAccount("me@example.com", "password") as account:
         for device in await account.devices():
             async with aiohikvision.connect_cloud(account, device) as hik:
                 print(hik.model, hik.firmware)
 
-It takes the keys of a Teams account, not the user and password of the Hik-Connect app, and relays
-documents only: no event stream, no live video, no two-way audio. The cloud allows an account five
-requests a second, which every device of it shares: a device takes several seconds to connect. Use
-it when nothing closer reaches the device.
+- :class:`~aiohikvision.cloud.app.route.HikConnectApp`, the default: the cloud as the app uses it. It
+  also opens doors, takes pictures, plays live video, talks and tells what happens
+  (``account.at(device)``, ``account.messages()``). Hikvision does not document it: it may change any day;
+- :class:`~aiohikvision.cloud.teams.HikConnectTeams`: the official API of Hik-Connect for Teams, with the
+  keys of an account of that product. Documents only go through it;
+- one of your own, for another way to the same devices.
 
-**It was written from what Hikvision documents and tested against a double of the cloud: nobody is
-known to have used it with a real account.**
+**Neither was tried with a real account by this library**: both are tested against doubles of the cloud.
 
-- ``account``: :class:`~aiohikvision.cloud.account.CloudAccount`, its token, its pace, its devices;
+- ``account``: :class:`~aiohikvision.cloud.account.CloudAccount`, whom the cloud knows and its devices;
 - ``link``: :class:`~aiohikvision.cloud.link.CloudLink`, the
   :class:`~aiohikvision.isapi.wire.link.IsapiLink` that sends its requests so;
-- ``statuses``: what a refusal of the cloud means.
+- ``statuses``: what a refusal of the cloud means;
+- ``app``: the cloud of the app.
 """
 
 from __future__ import annotations

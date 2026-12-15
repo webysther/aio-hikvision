@@ -10,9 +10,9 @@
 The password is read from ``AIOHIKVISION_PASSWORD`` or ``DEVICE_PASSWORD`` (as ``.env.example``
 names it), or asked for: never from the command line, where the shell's history keeps it.
 
-``report`` reaches a device through Hikvision's cloud too, with the keys of an account of
-Hik-Connect for Teams: ``report <serial number> --cloud europe --username <appKey>``, its
-``secretKey`` given as the password.
+``report`` reaches a device through Hikvision's cloud too: ``report <serial number> --cloud
+--username <user>`` with an account of the Hik-Connect app, or ``--cloud europe --username
+<appKey>`` with the keys of one of Hik-Connect for Teams, its ``secretKey`` given as the password.
 """
 
 from __future__ import annotations
@@ -39,6 +39,8 @@ if TYPE_CHECKING:
 
 PASSWORD_VARIABLE: Final = "AIOHIKVISION_PASSWORD"  # noqa: S105  # the name of a variable
 DEFAULT_ACCOUNT: Final = "admin"
+CLOUD_OF_THE_APP: Final = "app"
+"""The ``--cloud`` without a region."""
 DEVICE_PASSWORD_VARIABLE: Final = "DEVICE_PASSWORD"  # noqa: S105  # the one of .env.example
 
 
@@ -58,11 +60,13 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--username", default=DEFAULT_ACCOUNT, help="the account (default: admin)")
     report.add_argument(
         "--cloud",
-        choices=list(CloudRegion),
+        nargs="?",
+        const=CLOUD_OF_THE_APP,
+        choices=[CLOUD_OF_THE_APP, *CloudRegion],
         metavar="REGION",
-        help="reach it through Hik-Connect for Teams (aiohikvision[cloud]): the host is its serial number, "
-        "the account an appKey and the password its secretKey; "
-        f"where the account was made: {', '.join(CloudRegion)}",
+        help="reach it through Hikvision's cloud (aiohikvision[cloud]), the host being its serial number: "
+        "with the user and password of the Hik-Connect app, or, given the region of an account of "
+        f"Hik-Connect for Teams ({', '.join(CloudRegion)}), with its appKey and secretKey",
     )
     report.add_argument("--output", type=Path, help="the file to write (default: named after the model)")
     live.add_argument("--stream", default="101", help="the stream: 101 main, 102 sub (default: 101)")
@@ -71,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     through_cloud = args.command == "report" and args.cloud
     if through_cloud and args.username == DEFAULT_ACCOUNT:
-        parser.error("--cloud needs the appKey of the account: --username <appKey>")
+        parser.error("--cloud needs the account of the cloud: --username <user, or appKey>")
     password = (
         os.environ.get(PASSWORD_VARIABLE)
         or os.environ.get(DEVICE_PASSWORD_VARIABLE)
@@ -109,14 +113,16 @@ async def run_report(
 
 
 async def run_cloud_report(
-    serial: str, app_key: str, secret_key: str, region: str, *, output: Path | None
+    serial: str, username: str, password: str, region: str, *, output: Path | None
 ) -> int:
-    """Read a device through the cloud, as :func:`run_report` does."""
+    """Read a device through the cloud, as :func:`run_report` does; ``app`` is the one of the app."""
     require("cloud")
     from aiohikvision.cloud.account import CloudAccount  # noqa: PLC0415  # needs aiohikvision[cloud]
+    from aiohikvision.cloud.teams import HikConnectTeams  # noqa: PLC0415
     from aiohikvision.patterns.hikvision import connect_cloud  # noqa: PLC0415
 
-    async with CloudAccount(app_key, secret_key, region) as account:
+    route = None if region == CLOUD_OF_THE_APP else HikConnectTeams(region)
+    async with CloudAccount(username, password, route) as account:
         return await _report_of(connect_cloud(account, serial), output=output)
 
 

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Self
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 
-from aiohikvision.cloud.account import DEVICES_PATH, RELAY_PATH, TOKEN_PATH
+from aiohikvision.cloud.teams import DEVICES_PATH, RELAY_PATH, TOKEN_PATH
 from tests.fakes.isapi import FakeIsapiDevice
 
 if TYPE_CHECKING:

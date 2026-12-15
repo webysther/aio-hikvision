@@ -38,6 +38,7 @@ pip install "aiohikvision[isapi]"
 | [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 94% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | 通过 Hik-Connect 应用的云访问设备 | 100% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
 
@@ -574,6 +575,7 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 - [从 hikaxpro 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md)，用于 AX PRO 报警主机；
 - [从 homeassistant_hikvision 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md)，即该自定义集成；
 - [从 Hikvision-Addons 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md)，即 Hikvision Doorbell 加载项；
+- [从 hikconnect 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md)，即 Hik-Connect 集成所用的库；
 - Home Assistant 的[对讲项目指南](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
 
 ## Extras
@@ -588,7 +590,7 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 | `rtp`    | audioop-lts                 | RTP 和 G.711：通话的声音                                                                                                                  |
 | `crypto` | cryptography                | 录像的加密节目流                                                                                                                          |
 | `sdk` | cryptography | 通过 8000 端口（海康威视 SDK 的端口）使用 ISAPI 和快照：仅用于通过 HTTP 的 ISAPI 无法实现的情况（[请先阅读](#sdk-extra)） |
-| `cloud` | aiohttp, yarl, defusedxml | 通过海康威视的云使用 ISAPI，需要 Hik-Connect for Teams 账户：用于您的网络无法到达的设备（[请先阅读](#cloud-extra)） |
+| `cloud` | aiohttp, yarl, defusedxml, cryptography | 您的网络无法到达的设备：通过海康威视的云，使用 Hik-Connect 应用的用户名和密码（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `all`    | 全部                        |                                                                                                                                           |
 
@@ -615,18 +617,43 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 ### `cloud` extra
 
 > [!WARNING]
-> 据我们所知，还没有人用真实账户使用过它：它根据海康威视的文档编写，并用模拟的云进行测试。如果您有账户，请[告诉我们](https://github.com/webysther/aio-hikvision/issues)它是否有效。
+> 据我们所知，还没有人用真实账户使用过它：它只用模拟的云测试过。海康威视没有公开 Hik-Connect 应用的 API 文档，随时可能更改它；我们也没有读过其条款对其他程序的规定。请使用专门创建的账户，把设备共享给它，并[告诉我们](https://github.com/webysther/aio-hikvision/issues)它是否有效。
 
-Hik-Connect for Teams 的官方 API 会把 ISAPI 请求转发给账户中的设备。它使用该账户的密钥（`appKey` 和 `secretKey`），而不是 Hik-Connect 应用的用户名和密码：
+它用 Hik-Connect 应用的用户名和密码访问您的网络无法到达的设备。`connect_cloud()` 返回与 `connect()` 相同的对象：
 
 ```python
-async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+async with aiohikvision.CloudAccount(username, password) as account:
     for device in await account.devices():
         async with aiohikvision.connect_cloud(account, device) as hik:
             print(hik.model, hik.firmware)
 ```
 
-只有文档可以通过：读取和更改可用，而事件、快照、实时视频、下载、文件和对讲需要设备所在的网络。云允许每个账户每秒五个请求，由其所有设备共享，因此连接一台设备需要几秒钟。`python -m aiohikvision report <serial> --cloud europe --username <appKey>` 会写出此类设备的报告。
+读取、更改和快照都可以这样使用。云自身提供的功能在账户上：用 `account.at(device)` 开门、处理呼叫、获取快照、实时视频、对讲和管理报警区域，用 `account.messages()` 接收响铃和报警：
+
+```python
+door = account.at(device)
+await door.open_door(1)
+picture = await door.snapshot()
+async for message in account.messages():
+    print(message.kind, message.serial)
+```
+
+- 每个账户只保留一个 `CloudAccount`：它在第一次请求时登录，并自动续期会话。登录过于频繁的账户会被云拒绝。
+- 登录要求验证码图片时会抛出 `CaptchaNeeded`：把 `await account.captcha()` 的图片给人看，再把读到的内容交给 `await account.answer_captcha(code)`。
+- 开启了图像和视频加密的设备需要其标签上的验证码：`connect_cloud(account, device, verification_code=...)`，`account.at()` 也一样。
+- 每个账户每秒最多发送五个请求，由其所有设备共享：连接一台设备需要几秒钟。
+- 事件（`hik.events`）、下载和文件需要设备所在的网络。
+
+`CloudAccount` 的第三个参数用来选择另一种途径。Hik-Connect for Teams 有官方 API，它使用该账户的密钥，并且只转发 XML 和 JSON：没有快照、视频、声音和消息。
+
+```python
+route = aiohikvision.HikConnectTeams(aiohikvision.CloudRegion.EUROPE)
+account = aiohikvision.CloudAccount(app_key, secret_key, route)
+```
+
+如需自己的途径，请编写一个实现 `aiohikvision.CloudRoute` 的类。
+
+此类设备的报告： `python -m aiohikvision report <serial> --cloud --username <user>`；使用 Teams 账户时则为 `--cloud europe --username <appKey>`。
 
 ## 开发
 
@@ -646,5 +673,7 @@ MIT，但源自
 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)，并为本库做了修改：ISAPI 层（`aiohikvision.isapi.wire`）、摘要认证（`aiohikvision.auth.digest`）、来自它设备模型的内容（`aiohikvision.services.settings` 及 `aiohikvision.models.settings`，`aiohikvision.services.intercom` 中读取能力和门禁日志的部分，`aiohikvision.services` 的 `.write`、`.health`、`.linkage`、`.crypto`、`.privacy`，`.detections` 的移动侦测区域和 `.media` 的录像时钟，`aiohikvision.models.media` 的 PTZ 移动，`aiohikvision.parsers.ids` 和 `.vocabulary`，`aiohikvision.media.program_stream`），以及在测试中，伪造的 ISAPI 设备及其回答（`tests/fakes/isapi.py`、`tests/fakes/fixtures`）和 `aiohikvision.isapi` 及这些服务的测试。Hikvision 是其所有者的商标；本项目与其没有关联。
 
 `aiohikvision.sdk` 不含海康威视 SDK 的任何文件，也不需要它们：它根据测试编写，这些测试得到的结果与从 SDK 读取的流量相同。其登录和命令头部始于 [hikvision-rs](https://github.com/pccr10001/hikvision-rs)（pccr10001，MIT）的协议笔记。
+
+`aiohikvision.cloud.app` 包改编自 [hikconnect](https://github.com/tomasbedrich/hikconnect)（Tomas Bedrich 及其贡献者，MIT），取自其采用该许可证的最后一个提交 460a719。
 
 其他项目发布的回答复制到 `tests/fixtures/upstream` 供测试使用，保留各自的 MIT 许可证：[pyHik](https://github.com/mezz64/pyHik)（John Mihalic）、[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons)（Fabio Pergola 及其贡献者）和 [hikaxpro](https://github.com/petrleocompel/hikaxpro)（smartha）；每个文件夹都附有其许可证。

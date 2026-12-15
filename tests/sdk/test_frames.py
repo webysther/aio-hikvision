@@ -11,7 +11,7 @@ import struct
 
 import pytest
 
-from aiohikvision.sdk.aes import encrypt_block
+from aiohikvision._aes import encrypt_block
 from aiohikvision.sdk.frames import (
     Answer,
     Challenge,

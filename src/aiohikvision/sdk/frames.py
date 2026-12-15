@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Final
 
-from aiohikvision.sdk.aes import BLOCK, encrypt_block
+from aiohikvision._aes import BLOCK, encrypt_block
 
 LENGTH_SIZE: Final = 4
 """Bytes of the length every frame starts with."""

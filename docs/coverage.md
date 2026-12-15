@@ -1,6 +1,6 @@
 # Feature coverage
 
-This page lists what six Hikvision projects for Python and Home Assistant do, and what
+This page lists what seven Hikvision projects for Python and Home Assistant do, and what
 aiohikvision offers for each of those features. It shows what a project would gain or lose by
 moving to aiohikvision, and what the library still lacks. The README's table gives the
 percentage of each project; the
@@ -15,6 +15,7 @@ before and after.
 | [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.4 (2020) | MIT |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors | 2021-07-06 | MIT |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | The library of the Hik-Connect integration: devices through the cloud of the Hik-Connect app, by the user and password of a person | 3.5.2, commit 460a719 of 2026-12-10 | MIT up to that commit; AGPL-3.0 from the next one, which changes the license only |
 
 The table compares them with aiohikvision after 0.2.11 (unreleased). A ● marks what a project does (🟡 when it
 does it only in part). The last column shows aiohikvision: ✅ covered, 🟡 in part, ❌ not
@@ -24,12 +25,14 @@ returns.
 A project's percentage in the README counts its own features: each ✅ counts as 1, each 🟡
 as half, each ❌ as 0, divided by the number of its features.
 
-The parity tests (`pytest -m parity`) measure the rows of the six projects: each project's
+The parity tests (`pytest -m parity`) measure the rows of the seven projects: each project's
 own client and aiohikvision run against the same fake device, and what they read and write is
 compared. Hikvision-Addons runs without Hikvision's SDK, which the tests stand in for by
 passing its ISAPI requests on to the fake device. The ring and the notice it hands the SDK are
 compared with what aiohikvision sends through port 8000; a visitor's ring, motion alerts,
-talking and whether the device answers are not measured.
+talking and whether the device answers are not measured. hikconnect and aiohikvision run against
+the same double of the cloud, its servers of video, sound and messages included: neither reaches
+Hikvision's, so a row says that both do the same, not that the cloud of today still takes it.
 `scripts/parity_report.py` gives the measured percentage. It is lower than the table's where a
 difference is by design: the add-on answers a door station through the SDK (aiohikvision over
 SIP) and numbers the door's passwords otherwise; pyHik's ids (aiohikvision has its own; Home Assistant core migrates the unique IDs made from
@@ -39,95 +42,107 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 
 ## The table
 
-| Feature | pyHik | next | AX PRO | hikvision | corvis | Addons | aiohikvision |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| **Connection** | | | | | | | |
-| Asynchronous (asyncio) | | ● | | | ● | | ✅ aiohttp, with Home Assistant's session (`session=`) |
-| Digest authentication | ● | ● | | ● | | | ✅ the strongest algorithm offered |
-| Basic authentication | ● | ● | | ● | ● | | ✅ only when the device offers no digest. Over plain HTTP the device's web session login comes first; without one it raises `InsecureAuth`, unless `connect(allow_basic_over_http=True)`, which sends Basic and warns once that the password travels readable |
-| Web session login (`sessionLogin`, SHA-256 challenge, cookie) | | | ● | | | | ✅ for a device that offers no usable HTTP authentication, or with `connect(session_login=True)`; logs in again when the session expires |
-| HTTPS with the device's own certificate | ● | ● | | ● | ● | | ✅ `https=`, `ssl_context=`, `trusted=` |
-| Stops before the device locks the account | ● | | | | | | ✅ `LockedOut`, with the time the device gives |
-| Raw ISAPI request | ● | ● | ● | | | ● | ✅ L2 `device.link`: `read_xml()`, `read_json()`, `write_xml()`, `call()` |
-| The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`) | | | | ● | | | ✅ after 0.2.11 the link finds them when `/ISAPI/System/deviceInfo` is missing: `hik.name`, `camera.switch(Detection.MOTION, on=)`; `hik.device.link.legacy_paths` |
-| **The device** | | | | | | | |
-| Name, model, serial, firmware | ● | ● | | ● | ● | ● | ✅ `hik.name`, `model`, `serial`, `firmware` |
-| MAC address | ● | ● | ● | | | | ✅ L2 `device.identity.mac` |
-| A stable id for unique IDs | ● | ● | | | | | ✅ `hik.id` |
-| Camera or recorder | ● | ● | | | ● | | ✅ `hik.kind`, which also knows door stations |
-| What the device can do, in short | ● | ● | | | | | ✅ `hik.supports`; in full, L2 `device.capabilities` |
-| Reboot | ● | ● | | | | ● | ✅ `hik.reboot()` |
-| An anonymized dump to report a device | ● | ● | | | | | ✅ `hik.report()`, `python -m aiohikvision report` |
-| **Cameras and streams** | | | | | | | |
-| The channels of a camera or recorder | ● | ● | | | ● | | ✅ `hik.cameras`, `hik.channels()` |
-| A recorder's IP cameras: model and serial | ● | ● | | | | | ✅ `channel.source`, with their firmware, address and whether they are online |
-| A DVR's analog channels | ● | ● | | | | | ✅ `hik.channels()` (`channel.local`) |
-| Each channel's streams (main, sub, third, transcoded) | ● | ● | | | | | ✅ `camera.streams`, `main`, `sub` |
-| Snapshot | ● | ● | | | | ● | ✅ `camera.snapshot()` |
-| Snapshot at a given size | ● | ● | | | | ● | ✅ L2 `device.streaming.snapshot(width=, height=)`; a camera that refuses the size gives its own |
-| Snapshot relayed by the recorder, and a retry when the device is busy | | ● | | | | | ✅ in `camera.snapshot()` |
-| RTSP address on the port the device reports | | ● | | | | | ✅ `camera.stream_url()`, `credentials=False` to log it |
-| RTSP port given by hand | ● | ● | | | | | ✅ `connect(rtsp_port=)` replaces the port the device reports in every stream address and live session |
-| Whether video encryption is on | ● | | | | | | ✅ `hik.video_encryption()`; encrypted recordings are decrypted (`ProgramStream`, `[crypto]`) |
-| **Events** | | | | | | | |
-| The alert stream | ● | | | | ● | | ✅ `hik.events.watch()`, `run()` |
-| JSON alerts | ● | | | | | | ✅ |
-| Alerts posted to a notification host (push) | ● | ● | | | | | ✅ `events.push(body, content_type)` |
-| Read the notification host | ● | ● | | | | | ✅ L2 `device.events.alarm_servers()` |
-| Set the notification host | | ● | | | | | ✅ L2 `device.events.set_alarm_server()` |
-| Which events the device notifies | ● | ● | | | | | ✅ `events.sources` |
-| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | ● | ● | | | ● | | ✅ 58 kinds (`source.kind`) |
-| Event types: video mismatch, bad video, attended or unattended baggage, recording failure | ● | | | | ● | | ✅ kinds `video_mismatch`, `bad_video`, `attended_baggage`, `unattended_baggage`, `recording_failure` |
-| Duration alerts, read as the event they carry | | ● | | | | | ✅ |
-| Detection target, target type, region | | ● | | | | | ✅ `state.target`; the region in L2's frames (`device.events.feed()`) |
-| An event turns off when the device stops posting it | ● | | | | ● | | ✅ after 5 s, or `hik.events.off_after` for every event, by type, kind or source |
-| A callback when an event changes | ● | | | | ● | | ✅ `events.subscribe()` |
-| **Detections** | | | | | | | |
-| Motion detection on and off | ● | ● | | ● | | | ✅ `camera.switch(Detection.MOTION, on=)` |
-| Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss | ● | ● | | | | | ✅ `camera.detections()`, `camera.switch()` |
-| PIR on and off | | ● | | | | | ✅ `Detection.PIR` |
-| Thermometry on and off | | ● | | | | | ✅ `camera.switch(Detection.THERMOMETRY, on=)`, only where the capabilities show `ThermalCap/isSupportThermometry` |
-| Detections that exclude each other, checked before switching on (`mutexFunction`) | | ● | | | | | ✅ `camera.switch()` raises `DetectionExcluded`, naming them; `camera.exclusions()` asks alone, and `camera.analysis()` which kind of analysis runs, on a camera that runs one at a time |
-| **Inputs and outputs** | | | | | | | |
-| Alarm inputs and relay outputs, those of a recorder's cameras too | ● | ● | | | | | ✅ `hik.ports` |
-| Whether each is active | ● | ● | | | | | ✅ `hik.io_states()` (the device's list, in one request) |
-| Switch an output | ● | ● | | | | | ✅ `hik.set_output(port, on=)` |
-| Arm or disarm an input | ● | | | | | | ✅ L2 `device.io.arm()`, `armed()` |
-| **Picture** | | | | | | | |
-| Image settings: their ranges, values, and a change, through a recorder too | ● | | | | | | ✅ `camera.image()`, `set_image()` |
-| Conflicting settings resolved (WDR, HLC, BLC, defog), linked selects, per-feature fallback | ● | | | | | | ✅ `camera.set_image()` switches off what the camera's refusal names and returns it; a choice written with its switch; the section's resource, else the whole document |
-| Custom text written over the video | | 🟡 | | | | | ✅ `camera.text_overlays()`, `camera.set_text_overlay()` (door stations: the date and name overlays, `door.write_setting()`) |
-| **Recording and storage** | | | | | | | |
-| Disks and NAS: status, capacity, free space | ● | ● | | | | | ✅ `hik.disks()`, with the folder a NAS shares (`disk.path`) |
-| Holiday mode | ● | ● | | | | | ✅ L2 `device.system.holidays()`, `set_holiday()`; `hik.supports.holidays` |
-| Days with recordings, search, download | ● | | | | | | ✅ `camera.recorded_days()`, `recordings()`, `download()` |
-| **Door and indoor stations** | | | | | | | |
-| A visitor rings | | | | | | ● | ✅ over SIP: `CallServer`; through port 8000, `hik.events` (`doorbell`) tells it without answering |
-| Call status | | | | | | ● | ✅ `door.call_status()` |
-| The device of the call | | | | | | ● | ✅ `door.read_caller()` |
-| Answer, reject, hang up | | | | | | ● | 🟡 over SIP for door stations (`calls.answer()`, `reject()`, `hangup()`); ✅ `hik.indoor_station.answer_call()`, `reject_call()`, `hang_up()` on indoor stations (`callSignal`, which door stations ignore) |
-| Open a door; how many doors | | | | | | ● | ✅ `door.open_door()`, `door.info.doors`; from an indoor station, L2 `device.indoor.open_door()` |
-| A door station's motion alerts | | | | | | ● | ✅ `hik.events` (kind `motion`), from the alert stream or through port 8000 |
-| Speaker and talk volumes | | | | | | ● | ✅ `door.read_settings()`, `write_setting()` |
-| Motion sensitivity | | | | | | | ✅ a setting of `door.read_settings()` |
-| Call button backlight | | | | | | ● | ✅ the `button_backlight` setting |
-| Talk through the door's speaker, and play a sound on it | | | | | | ● | ✅ `door.talk()`: `send()`, `play()` (G.711) |
-| Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | ✅ `door.read_access_events()` |
-| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | ✅ the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); every intercom alarm as it happens, the smart lock and SOS ones too, through port 8000 (`door.alarms()`), or afterwards over HTTP, from the device's log (L2 `device.logs.entries()`, `entry.alarm`) |
-| Persons and their cards: read, add, change, remove | | | | | | ● | ✅ `door.people` |
-| Door passwords: which are set, set one, remove | | | | | | ● | ✅ `door.read_door_passwords()`, `set_door_password()`, `remove_door_passwords()` |
-| Whether the device answers | | | | | | ● | ✅ `hik.check()`, `Unreachable` |
-| Ring an indoor station | | | | | | ● | ✅ `hik.indoor_station.ring()`, through port 8000 (`connect(sdk=True)`); not tried on a real device yet |
-| A notice, with text and a picture, on an indoor station | | | | | | ● | ✅ `hik.indoor_station.notify()`, through port 8000 (`connect(sdk=True)`); not tried on a real device yet |
-| An indoor station's scene (at home, out, asleep, custom) | | | | | | ● | ✅ `hik.indoor_station.read_scene()`, `set_scene()` |
-| An indoor station's alarm on and off, and its state | | | | | | ● | ✅ `hik.indoor_station.read_alarm()`, `set_alarm(armed=)` |
-| An indoor station's relays | | | | | | ● | ✅ `hik.indoor_station.read_relays()`, `set_relay()` |
-| Register as an extension of an indoor station's SIP server (its Asterisk guide) | | | | | | ● | ❌ |
-| **Alarm panel (AX PRO)** | | | | | | | |
-| Arm away, arm home, disarm, per subsystem and with a code | | | ● | | | | ✅ `hik.alarm_panel.arm_away()`, `arm_stay()`, `disarm()`: one partition or all, with `code=`; also `clear_alarm()` |
-| Subsystem and area status | | | ● | | | | ✅ `hik.alarm_panel.partitions()`, or all at once in `status()` |
-| Zones: status, bypass, end a bypass | | | ● | | | | ✅ `hik.alarm_panel.zones()`, `bypass()`, `end_bypass()` |
-| Panel, sirens, keypads, repeaters, outputs, batteries | | | ● | | | | ✅ `hik.alarm_panel.status()`: the peripherals, the panel's batteries, mains power, networks and cloud |
+| Feature | pyHik | next | AX PRO | hikvision | corvis | Addons | hikconnect | aiohikvision |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| **Connection** | | | | | | | | |
+| Asynchronous (asyncio) | | ● | | | ● | | ● | ✅ aiohttp, with Home Assistant's session (`session=`) |
+| Digest authentication | ● | ● | | ● | | | | ✅ the strongest algorithm offered |
+| Basic authentication | ● | ● | | ● | ● | | | ✅ only when the device offers no digest. Over plain HTTP the device's web session login comes first; without one it raises `InsecureAuth`, unless `connect(allow_basic_over_http=True)`, which sends Basic and warns once that the password travels readable |
+| Web session login (`sessionLogin`, SHA-256 challenge, cookie) | | | ● | | | | | ✅ for a device that offers no usable HTTP authentication, or with `connect(session_login=True)`; logs in again when the session expires |
+| HTTPS with the device's own certificate | ● | ● | | ● | ● | | | ✅ `https=`, `ssl_context=`, `trusted=` |
+| Stops before the device locks the account | ● | | | | | | | ✅ `LockedOut`, with the time the device gives |
+| Raw ISAPI request | ● | ● | ● | | | ● | | ✅ L2 `device.link`: `read_xml()`, `read_json()`, `write_xml()`, `call()` |
+| The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`) | | | | ● | | | | ✅ after 0.2.11 the link finds them when `/ISAPI/System/deviceInfo` is missing: `hik.name`, `camera.switch(Detection.MOTION, on=)`; `hik.device.link.legacy_paths` |
+| **The device** | | | | | | | | |
+| Name, model, serial, firmware | ● | ● | | ● | ● | ● | | ✅ `hik.name`, `model`, `serial`, `firmware` |
+| MAC address | ● | ● | ● | | | | | ✅ L2 `device.identity.mac` |
+| A stable id for unique IDs | ● | ● | | | | | | ✅ `hik.id` |
+| Camera or recorder | ● | ● | | | ● | | | ✅ `hik.kind`, which also knows door stations |
+| What the device can do, in short | ● | ● | | | | | | ✅ `hik.supports`; in full, L2 `device.capabilities` |
+| Reboot | ● | ● | | | | ● | | ✅ `hik.reboot()` |
+| An anonymized dump to report a device | ● | ● | | | | | | ✅ `hik.report()`, `python -m aiohikvision report` |
+| **Cameras and streams** | | | | | | | | |
+| The channels of a camera or recorder | ● | ● | | | ● | | | ✅ `hik.cameras`, `hik.channels()` |
+| A recorder's IP cameras: model and serial | ● | ● | | | | | | ✅ `channel.source`, with their firmware, address and whether they are online |
+| A DVR's analog channels | ● | ● | | | | | | ✅ `hik.channels()` (`channel.local`) |
+| Each channel's streams (main, sub, third, transcoded) | ● | ● | | | | | | ✅ `camera.streams`, `main`, `sub` |
+| Snapshot | ● | ● | | | | ● | | ✅ `camera.snapshot()` |
+| Snapshot at a given size | ● | ● | | | | ● | | ✅ L2 `device.streaming.snapshot(width=, height=)`; a camera that refuses the size gives its own |
+| Snapshot relayed by the recorder, and a retry when the device is busy | | ● | | | | | | ✅ in `camera.snapshot()` |
+| RTSP address on the port the device reports | | ● | | | | | | ✅ `camera.stream_url()`, `credentials=False` to log it |
+| RTSP port given by hand | ● | ● | | | | | | ✅ `connect(rtsp_port=)` replaces the port the device reports in every stream address and live session |
+| Whether video encryption is on | ● | | | | | | | ✅ `hik.video_encryption()`; encrypted recordings are decrypted (`ProgramStream`, `[crypto]`) |
+| **Events** | | | | | | | | |
+| The alert stream | ● | | | | ● | | | ✅ `hik.events.watch()`, `run()` |
+| JSON alerts | ● | | | | | | | ✅ |
+| Alerts posted to a notification host (push) | ● | ● | | | | | | ✅ `events.push(body, content_type)` |
+| Read the notification host | ● | ● | | | | | | ✅ L2 `device.events.alarm_servers()` |
+| Set the notification host | | ● | | | | | | ✅ L2 `device.events.set_alarm_server()` |
+| Which events the device notifies | ● | ● | | | | | | ✅ `events.sources` |
+| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | ● | ● | | | ● | | | ✅ 58 kinds (`source.kind`) |
+| Event types: video mismatch, bad video, attended or unattended baggage, recording failure | ● | | | | ● | | | ✅ kinds `video_mismatch`, `bad_video`, `attended_baggage`, `unattended_baggage`, `recording_failure` |
+| Duration alerts, read as the event they carry | | ● | | | | | | ✅ |
+| Detection target, target type, region | | ● | | | | | | ✅ `state.target`; the region in L2's frames (`device.events.feed()`) |
+| An event turns off when the device stops posting it | ● | | | | ● | | | ✅ after 5 s, or `hik.events.off_after` for every event, by type, kind or source |
+| A callback when an event changes | ● | | | | ● | | | ✅ `events.subscribe()` |
+| **Detections** | | | | | | | | |
+| Motion detection on and off | ● | ● | | ● | | | | ✅ `camera.switch(Detection.MOTION, on=)` |
+| Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss | ● | ● | | | | | | ✅ `camera.detections()`, `camera.switch()` |
+| PIR on and off | | ● | | | | | | ✅ `Detection.PIR` |
+| Thermometry on and off | | ● | | | | | | ✅ `camera.switch(Detection.THERMOMETRY, on=)`, only where the capabilities show `ThermalCap/isSupportThermometry` |
+| Detections that exclude each other, checked before switching on (`mutexFunction`) | | ● | | | | | | ✅ `camera.switch()` raises `DetectionExcluded`, naming them; `camera.exclusions()` asks alone, and `camera.analysis()` which kind of analysis runs, on a camera that runs one at a time |
+| **Inputs and outputs** | | | | | | | | |
+| Alarm inputs and relay outputs, those of a recorder's cameras too | ● | ● | | | | | | ✅ `hik.ports` |
+| Whether each is active | ● | ● | | | | | | ✅ `hik.io_states()` (the device's list, in one request) |
+| Switch an output | ● | ● | | | | | | ✅ `hik.set_output(port, on=)` |
+| Arm or disarm an input | ● | | | | | | | ✅ L2 `device.io.arm()`, `armed()` |
+| **Picture** | | | | | | | | |
+| Image settings: their ranges, values, and a change, through a recorder too | ● | | | | | | | ✅ `camera.image()`, `set_image()` |
+| Conflicting settings resolved (WDR, HLC, BLC, defog), linked selects, per-feature fallback | ● | | | | | | | ✅ `camera.set_image()` switches off what the camera's refusal names and returns it; a choice written with its switch; the section's resource, else the whole document |
+| Custom text written over the video | | 🟡 | | | | | | ✅ `camera.text_overlays()`, `camera.set_text_overlay()` (door stations: the date and name overlays, `door.write_setting()`) |
+| **Recording and storage** | | | | | | | | |
+| Disks and NAS: status, capacity, free space | ● | ● | | | | | | ✅ `hik.disks()`, with the folder a NAS shares (`disk.path`) |
+| Holiday mode | ● | ● | | | | | | ✅ L2 `device.system.holidays()`, `set_holiday()`; `hik.supports.holidays` |
+| Days with recordings, search, download | ● | | | | | | | ✅ `camera.recorded_days()`, `recordings()`, `download()` |
+| **Door and indoor stations** | | | | | | | | |
+| A visitor rings | | | | | | ● | | ✅ over SIP: `CallServer`; through port 8000, `hik.events` (`doorbell`) tells it without answering |
+| Call status | | | | | | ● | | ✅ `door.call_status()` |
+| The device of the call | | | | | | ● | | ✅ `door.read_caller()` |
+| Answer, reject, hang up | | | | | | ● | | 🟡 over SIP for door stations (`calls.answer()`, `reject()`, `hangup()`); ✅ `hik.indoor_station.answer_call()`, `reject_call()`, `hang_up()` on indoor stations (`callSignal`, which door stations ignore) |
+| Open a door; how many doors | | | | | | ● | | ✅ `door.open_door()`, `door.info.doors`; from an indoor station, L2 `device.indoor.open_door()` |
+| A door station's motion alerts | | | | | | ● | | ✅ `hik.events` (kind `motion`), from the alert stream or through port 8000 |
+| Speaker and talk volumes | | | | | | ● | | ✅ `door.read_settings()`, `write_setting()` |
+| Motion sensitivity | | | | | | | | ✅ a setting of `door.read_settings()` |
+| Call button backlight | | | | | | ● | | ✅ the `button_backlight` setting |
+| Talk through the door's speaker, and play a sound on it | | | | | | ● | | ✅ `door.talk()`: `send()`, `play()` (G.711) |
+| Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | | ✅ `door.read_access_events()` |
+| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | | ✅ the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); every intercom alarm as it happens, the smart lock and SOS ones too, through port 8000 (`door.alarms()`), or afterwards over HTTP, from the device's log (L2 `device.logs.entries()`, `entry.alarm`) |
+| Persons and their cards: read, add, change, remove | | | | | | ● | | ✅ `door.people` |
+| Door passwords: which are set, set one, remove | | | | | | ● | | ✅ `door.read_door_passwords()`, `set_door_password()`, `remove_door_passwords()` |
+| Whether the device answers | | | | | | ● | | ✅ `hik.check()`, `Unreachable` |
+| Ring an indoor station | | | | | | ● | | ✅ `hik.indoor_station.ring()`, through port 8000 (`connect(sdk=True)`); not tried on a real device yet |
+| A notice, with text and a picture, on an indoor station | | | | | | ● | | ✅ `hik.indoor_station.notify()`, through port 8000 (`connect(sdk=True)`); not tried on a real device yet |
+| An indoor station's scene (at home, out, asleep, custom) | | | | | | ● | ● | ✅ `hik.indoor_station.read_scene()`, `set_scene()` |
+| An indoor station's alarm on and off, and its state | | | | | | ● | ● | ✅ `hik.indoor_station.read_alarm()`, `set_alarm(armed=)` |
+| An indoor station's relays | | | | | | ● | ● | ✅ `hik.indoor_station.read_relays()`, `set_relay()` |
+| Register as an extension of an indoor station's SIP server (its Asterisk guide) | | | | | | ● | | ❌ |
+| **Alarm panel (AX PRO)** | | | | | | | | |
+| Arm away, arm home, disarm, per subsystem and with a code | | | ● | | | | | ✅ `hik.alarm_panel.arm_away()`, `arm_stay()`, `disarm()`: one partition or all, with `code=`; also `clear_alarm()` |
+| Subsystem and area status | | | ● | | | | | ✅ `hik.alarm_panel.partitions()`, or all at once in `status()` |
+| Zones: status, bypass, end a bypass | | | ● | | | | | ✅ `hik.alarm_panel.zones()`, `bypass()`, `end_bypass()` |
+| Panel, sirens, keypads, repeaters, outputs, batteries | | | ● | | | | | ✅ `hik.alarm_panel.status()`: the peripherals, the panel's batteries, mains power, networks and cloud |
+| **Through Hikvision's cloud** | | | | | | | | |
+| Log in with the user and password of the Hik-Connect app | | | | | | | ● | ✅ `CloudAccount(username, password)`; the keys of Hik-Connect for Teams too, with another route |
+| A login that asks for a captcha | | | | | | | ● | ✅ `CaptchaNeeded`, then `account.captcha()`, `answer_captcha()` |
+| The devices of the account: whether each is online, its addresses, its updates | | | | | | | ● | ✅ `account.devices()` |
+| A device's cameras, as the account has them | | | | | | | ● | ✅ `account.at(device).cameras()` |
+| Open a door through the cloud | | | | | | | ● | ✅ `account.at(device).open_door()` |
+| Calls through the cloud: state, who rings, answer, reject, hang up | | | | | | | ● | ✅ `account.at(device)`: `read_call()`, `answer_call()`, `reject_call()`, `hang_up()` |
+| Snapshot through the cloud, encrypted ones too | | | | | | | ● | ✅ `account.at(device).snapshot()`; `camera.snapshot()` after `connect_cloud()` |
+| Live video through the cloud, encrypted by the device too | | | | | | | ● | ✅ `account.at(device).live()` |
+| Two-way audio through the cloud | | | | | | | ● | ✅ `account.at(device).talk()` |
+| Rings, alarms and devices gone, as the cloud tells them | | | | | | | ● | ✅ `account.messages()` |
+| The alarm areas of the app: read, arm, make, change, remove | | | | | | | ● | ✅ `account.at(device).areas` |
 
 hikvision_next writes its overlay text through its raw ISAPI action, in a blueprint, so it
 counts as partial. corvis also says in its README that it monitors CPU, memory and disks, but
@@ -137,7 +152,7 @@ the add-on does, not how.
 
 ## What only aiohikvision does
 
-None of the six projects does what follows, so no percentage counts it. All of it is on level 2
+None of the seven projects does what follows, so no percentage counts it. All of it is on level 2
 (`hik.device`), tested against the documents devices answer with. A door station's part was read
 on a DS-KD8003; the rest was not tried on a device yet. A write neither we nor another project is
 known to have tried says so in the log the first time it is used, and is sent all the same.
@@ -219,9 +234,8 @@ These stay out on purpose:
 - **Hikvision's SDK**, which the add-on bundles: aiohikvision reaches the same over ISAPI and
   SIP, in Python, under MIT. For a device that answers on the SDK's port only (8000), the same
   ISAPI requests travel through it (`aiohikvision[sdk]`), without any file of the SDK.
-- **The cloud of the Hik-Connect app.** Its API is not documented. The official one, of
-  Hik-Connect for Teams, relays ISAPI requests (`aiohikvision[cloud]`, never tried with a real
-  account); its video, its messages and its alarm areas are not covered.
+- **The video, the messages and the alarm areas of Hik-Connect for Teams.** Through that product,
+  the official one, ISAPI requests are relayed and nothing else; the cloud of the app has them.
 
 Some features are only on level 2: the snapshot size, the notification host, holidays and
 arming an input. If integrations need them often, each could get a level-3 verb.

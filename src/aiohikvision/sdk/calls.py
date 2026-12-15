@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Final, Self
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unreachable
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.sdk.call_frames import (
     END_OF_RING,
     KEEPALIVE_ANSWER,
@@ -37,7 +38,6 @@ from aiohikvision.sdk.call_frames import (
 )
 from aiohikvision.sdk.statuses import fault_of
 from aiohikvision.services.intercom.call_signal import CallCommand
-from aiohikvision.services.intercom.call_status import CallStatus
 
 if TYPE_CHECKING:
     from types import TracebackType

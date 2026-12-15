@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import re
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
+from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.codes import ERROR_CODES
 from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected, Forbidden, Unreachable
-
-if TYPE_CHECKING:
-    from aiohikvision.errors import HikvisionError
 
 OK: Final = "0"
 """The ``errorCode`` of a request that was done."""
@@ -44,6 +42,26 @@ _DEVICE_SAID: Final = re.compile(r"THD_ISAPI_(0x[0-9A-Fa-f]+)")
 """A refusal of the device itself, with the number of ISAPI for it."""
 
 
+class CaptchaNeeded(BadCredentials):
+    """The cloud lets the account in only with the code a person reads from a picture.
+
+    ``await account.captcha()`` gives the picture, ``await account.answer_captcha(code)`` logs in.
+    Nothing is asked of the cloud meanwhile.
+    """
+
+    translation_key = "captcha_needed"
+
+
+class VerificationCodeNeeded(HikvisionError):  # noqa: N818  # named for what is missing
+    """The device encrypts its pictures ("Image and Video Encryption"), and they cannot be read.
+
+    Its verification code is missing, or is not the one given: it is on the label of the device,
+    or was chosen when the device was linked to Hik-Connect.
+    """
+
+    translation_key = "verification_code_needed"
+
+
 class RelayRefused(DeviceRejected):
     """The cloud did not do what it was asked, for a reason of its own."""
 
@@ -51,7 +69,7 @@ class RelayRefused(DeviceRejected):
         """Keep the code; its HTTP status is the one of a gateway that failed."""
         super().__init__(message, HTTPStatus.BAD_GATEWAY)
         self.code = code
-        """The ``errorCode`` of the cloud."""
+        """The code the cloud gave (``errorCode``, or ``code`` in the cloud of the app)."""
 
 
 def fault_of(code: str, said: str | None) -> HikvisionError:

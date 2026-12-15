@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, Unsupported
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.services._port import through_port
 from aiohikvision.services.intercom import call_signal, capabilities
-from aiohikvision.services.intercom.call_status import CallStatus
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink

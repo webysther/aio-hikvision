@@ -35,6 +35,7 @@ Python 3.13 or newer.
 | [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 94% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
@@ -641,6 +642,7 @@ These guides map what each one uses to aiohikvision, with the code before and af
 - [from hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), for AX PRO alarm panels;
 - [from homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), the custom integration;
 - [from Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), the Hikvision Doorbell add-on;
+- [from hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md), the library of the Hik-Connect integration;
 - [for the intercom projects](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) of Home Assistant.
 
 ## Extras
@@ -656,7 +658,7 @@ its extra raises `MissingExtra`, which says what to install.
 | `rtp` | audioop-lts | RTP and G.711: the sound of calls |
 | `crypto` | cryptography | encrypted program streams of recordings |
 | `sdk` | cryptography | ISAPI and snapshots through port 8000, the one of Hikvision's SDK: only for what ISAPI over HTTP does not reach ([read this first](#the-sdk-extra)) |
-| `cloud` | aiohttp, yarl, defusedxml | ISAPI through Hikvision's cloud, with an account of Hik-Connect for Teams: for a device your network does not reach ([read this first](#the-cloud-extra)) |
+| `cloud` | aiohttp, yarl, defusedxml, cryptography | a device your network does not reach, through Hikvision's cloud, with the user and password of the Hik-Connect app ([read this first](#the-cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
 | `all` | everything | |
 
@@ -692,26 +694,55 @@ What exists only through the SDK, and whether `sdk` does it:
 ### The `cloud` extra
 
 > [!WARNING]
-> Nobody is known to have used it with a real account: it was written from what Hikvision
-> documents, and tested against a double of the cloud. If you have an account,
-> [tell us](https://github.com/webysther/aio-hikvision/issues) whether it worked.
+> Nobody is known to have used it with a real account: it was tested against doubles of the cloud
+> only. Hikvision does not document the API of the Hik-Connect app and may change it at any time, and
+> we have not read what its terms say about other programs. Use an account made for this, with the
+> devices shared with it, and [tell us](https://github.com/webysther/aio-hikvision/issues) whether it worked.
 
-The official API of Hik-Connect for Teams relays ISAPI requests to the devices of an account. It
-takes the keys of that account (`appKey` and `secretKey`), not the user and password of the
-Hik-Connect app:
+It reaches a device your network does not, with the user and password of the Hik-Connect app.
+`connect_cloud()` gives the same object as `connect()`:
 
 ```python
-async with aiohikvision.CloudAccount(app_key, secret_key, aiohikvision.CloudRegion.EUROPE) as account:
+async with aiohikvision.CloudAccount(username, password) as account:
     for device in await account.devices():
         async with aiohikvision.connect_cloud(account, device) as hik:
             print(hik.model, hik.firmware)
 ```
 
-Only documents go through: reads and changes work, but events, snapshots, live video, downloads,
-files and talking need the network of the device. The cloud allows an account five requests a
-second, shared by its devices, so connecting to one takes several seconds.
-`python -m aiohikvision report <serial> --cloud europe --username <appKey>`
-writes the report of such a device.
+Reads, changes and snapshots work this way. What the cloud does by itself is on the account: doors,
+calls, snapshots, live video, talking and alarm areas with `account.at(device)`, and the rings and
+alarms with `account.messages()`:
+
+```python
+door = account.at(device)
+await door.open_door(1)
+picture = await door.snapshot()
+async for message in account.messages():
+    print(message.kind, message.serial)
+```
+
+- Keep one `CloudAccount` for each account: it logs in at its first request and renews its session.
+  The cloud refuses an account that logs in too often.
+- When the login asks for a captcha, `CaptchaNeeded` is raised: show the picture of
+  `await account.captcha()` to a person, and give what they read to `await account.answer_captcha(code)`.
+- A device with "Image and Video Encryption" on needs the verification code of its label:
+  `connect_cloud(account, device, verification_code=...)`, and the same with `account.at()`.
+- An account sends five requests a second at most, shared by its devices: connecting to one takes
+  several seconds.
+- Events (`hik.events`), downloads and files need the network of the device.
+
+The third argument of `CloudAccount` takes another route. Hik-Connect for Teams has an official API,
+which takes the keys of its account and relays XML and JSON only: no snapshots, video, sound or messages.
+
+```python
+route = aiohikvision.HikConnectTeams(aiohikvision.CloudRegion.EUROPE)
+account = aiohikvision.CloudAccount(app_key, secret_key, route)
+```
+
+For a route of your own, write a class that implements `aiohikvision.CloudRoute`.
+
+The report of such a device: `python -m aiohikvision report <serial> --cloud --username <user>`,
+or, with a Teams account, `--cloud europe --username <appKey>`.
 
 ## Development
 
@@ -751,5 +782,7 @@ affiliated with it.
 tests that reach the same result as the traffic read from the SDK. Its login and the header of
 its commands started from the protocol notes of
 [hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT).
+
+The package `aiohikvision.cloud.app` is adapted from [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich and its contributors, MIT), from its last commit under that license, 460a719.
 
 The answers other projects publish, copied for the tests in `tests/fixtures/upstream`, keep their MIT licenses: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola and its contributors) and [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); each folder holds its license.

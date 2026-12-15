@@ -636,16 +636,21 @@ def connect_cloud(
     account: CloudAccount,
     device: CloudDevice | str,
     *,
+    verification_code: str | None = None,
     rules: Iterable[Rule] = (),
     overrides: BehaviourPatch | None = None,
 ) -> Connecting:
     """Connect to a device through Hikvision's cloud; use it as what :func:`connect` gives.
 
-    ``account`` is one of Hik-Connect for Teams (``aiohikvision[cloud]``), and ``device`` one of
+    ``account`` is a :class:`~aiohikvision.CloudAccount` (``aiohikvision[cloud]``), and ``device`` one of
     ``account.devices()``, or the serial number or the id of one. Reads and changes work as on the
-    network; the event stream, live video, downloads, files and two-way audio do not go through.
+    network; the event stream, live video, downloads, files and two-way audio do not go through ISAPI:
+    ``account.at(device)`` and ``account.messages()`` have those of the Hik-Connect app.
+    ``verification_code`` (on the label of the device) reads the pictures of one that encrypts them.
     Closing the device leaves the account open. Never tried with a real account: say whether it
     worked. ``rules`` and ``overrides`` are those of :func:`connect`.
     """
     client = HikvisionClient(account.session, rules=rules, overrides=overrides)
-    return Connecting(client, lambda: client.connect_cloud(account, device))
+    return Connecting(
+        client, lambda: client.connect_cloud(account, device, verification_code=verification_code)
+    )

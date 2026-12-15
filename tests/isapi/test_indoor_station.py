@@ -20,13 +20,13 @@ from aiohikvision import Device, Domain
 from aiohikvision.isapi.wire.faults import DeviceRejected, NotIsapi
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.models.capabilities import Capabilities, CapabilityTree
 from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.patterns.indoor_station import IndoorStation
 from aiohikvision.report import COVERAGE, REPORT_PATHS, Coverage
 from aiohikvision.services.intercom import call_signal
 from aiohikvision.services.intercom.call_signal import CallCommand
-from aiohikvision.services.intercom.call_status import CallStatus
 from aiohikvision.services.intercom.indoor import (
     ALARM_PATH,
     MAX_RELAY_PAGES,

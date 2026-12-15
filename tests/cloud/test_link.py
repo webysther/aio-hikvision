@@ -21,7 +21,7 @@ from aiohikvision import (
     Unsupported,
 )
 from aiohikvision.__main__ import PASSWORD_VARIABLE, main
-from aiohikvision.cloud import account as account_module
+from aiohikvision.cloud import routes, teams
 from aiohikvision.cloud.link import CloudLink
 from aiohikvision.cloud.statuses import RelayRefused, device_status_of
 from aiohikvision.isapi.wire.feed import stream_missing
@@ -94,7 +94,7 @@ def test_a_report_through_the_cloud_needs_its_keys(capsys: pytest.CaptureFixture
     """The account of a device is no key: nothing is asked of the cloud with it."""
     with pytest.raises(SystemExit):
         main(["report", SERIAL, "--cloud", "europe"])
-    assert "--username <appKey>" in capsys.readouterr().err
+    assert "--username <user, or appKey>" in capsys.readouterr().err
 
 
 async def test_a_report_through_the_cloud(
@@ -102,8 +102,8 @@ async def test_a_report_through_the_cloud(
 ) -> None:
     """``python -m aiohikvision report --cloud`` reads the device so, and shows no key."""
     monkeypatch.setenv(PASSWORD_VARIABLE, cloud.secret_key)
-    monkeypatch.setitem(account_module.ADDRESSES, CloudRegion.EUROPE, cloud.address)
-    monkeypatch.setattr(account_module, "PACE_WINDOW", 0.0)
+    monkeypatch.setitem(teams.ADDRESSES, CloudRegion.EUROPE, cloud.address)
+    monkeypatch.setattr(routes, "PACE_WINDOW", 0.0)
     output = tmp_path / "report.json"
     argv = ["report", SERIAL, "--cloud", "europe", "--username", cloud.app_key, "--output", str(output)]
     assert await asyncio.to_thread(main, argv) == 0
@@ -261,7 +261,10 @@ async def test_what_the_cloud_does_not_carry(cloud: FakeCloud, link: CloudLink) 
 
 
 async def test_a_picture_is_no_document(cloud: FakeCloud, link: CloudLink) -> None:
-    """What comes of one is not handed on as if it were."""
-    with pytest.raises(Unsupported, match="no document"):
+    """One is not asked for, and what comes of another file is not handed on as a document."""
+    with pytest.raises(Unsupported, match="Hik-Connect for Teams has no pictures"):
         await link.read_bytes("/ISAPI/Streaming/channels/101/picture")
-    assert cloud.relayed == [("GET", "/ISAPI/Streaming/channels/101/picture")]
+    assert not cloud.relayed
+    cloud.answers[PATH] = "\x00\x01 no document"
+    with pytest.raises(Unsupported, match="no document"):
+        await link.read_bytes(PATH)

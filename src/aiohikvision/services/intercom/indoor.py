@@ -46,8 +46,8 @@ if TYPE_CHECKING:
 
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.isapi.wire.xmlview import XmlNode
+    from aiohikvision.models.calls import CallStatus
     from aiohikvision.sdk.calls import Ring
-    from aiohikvision.services.intercom.call_status import CallStatus
 
 INTERCOM_CAPABILITIES_PATH: Final = "/ISAPI/VideoIntercom/capabilities"
 SCENE_PATH: Final = "/ISAPI/VideoIntercom/scene/nowMode"

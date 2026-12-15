@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.sdk.call_frames import (
     END_OF_RING,
     KEEPALIVE_ANSWER,
@@ -18,7 +19,6 @@ from aiohikvision.sdk.call_frames import (
     ring_signal,
 )
 from aiohikvision.services.intercom.call_signal import CallCommand
-from aiohikvision.services.intercom.call_status import CallStatus
 
 APARTMENT = Apartment(
     project=0x0101, building=0x0102, entrance=0x0103, floor=-2, room=0x0104, number=0x0105, unit=0x66

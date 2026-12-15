@@ -13,6 +13,7 @@ import pytest
 import aiohikvision
 from aiohikvision import EventSource, TalkEnd, Unreachable, Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.sdk.alarm_frames import AlarmCommand, NoticeCode
 from aiohikvision.sdk.alarms import IntercomNotice
 from aiohikvision.sdk.call_frames import CallPortCommand
@@ -21,7 +22,6 @@ from aiohikvision.sdk.intercom_frames import IntercomCommand
 from aiohikvision.sdk.voice_frames import VoiceCodec, VoiceCommand
 from aiohikvision.services.intercom import Intercom
 from aiohikvision.services.intercom.call_signal import CallCommand
-from aiohikvision.services.intercom.call_status import CallStatus
 from aiohikvision.services.intercom.indoor import Indoor
 from tests.fakes import FakeIsapiDevice, FakeSdkDevice
 from tests.sdk.test_alarm_frames import device_alarm, frame, notice

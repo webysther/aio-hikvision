@@ -12,8 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from aiohikvision.models.calls import CallStatus
 from aiohikvision.services.intercom._json import block, integer, text
-from aiohikvision.services.intercom.call_status import CallStatus
 from aiohikvision.services.intercom.capabilities import canonical_call_status
 
 if TYPE_CHECKING:
