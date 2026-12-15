@@ -146,6 +146,10 @@ These stay out on purpose:
 
 - **What an integration does on unload.** hikvision_next resets the notification host when it
   is removed. That belongs to the integration: aiohikvision gives it `set_alarm_server()`.
+- **Hikvision's CGI protocol.** aiohikvision speaks ISAPI. Hikvision ended CGI in its IP
+  cameras in June 2022 and points integrations to ISAPI or ONVIF:
+  [official notice](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)
+  (PDF).
 - **Hikvision's SDK** (port 8000), which the add-on bundles: aiohikvision reaches the same
   over ISAPI and SIP, in Python, under MIT.
 
