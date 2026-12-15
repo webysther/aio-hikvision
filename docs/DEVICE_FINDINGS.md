@@ -488,6 +488,24 @@ Measured on 2026-12-15 with one login (V3.7.3), then reads only.
   read signed with it alone answers (`deviceInfo`, `System/status`, `System/time`). No
   `SessionTag` header was needed.
 
+## Port 8000
+
+The port of Hikvision's SDK, measured on 2026-12-15 (V3.7.3) with GET only, through
+`aiohikvision.sdk`.
+
+- **It answers the same ISAPI documents as the web server.** Of 52 paths, 30 came back identical,
+  17 are missing on both, and 3 differ: `System/status` changes by itself, and
+  `System/capabilities` and `Security/capabilities` lack a few nodes here.
+- **Two are refused here only:** the pictures of the streams (`Streaming/channels/101/picture`,
+  `invalidOperation`), and `VideoIntercom/SubModules/1/Configurations/capabilities?format=json`,
+  which fails with `deviceError` after 13 s.
+- **It is as fast as HTTP:** 11 ms a request (median; 10 ms over HTTP), after a login of 33 ms.
+  Each command takes a connection of its own, and 8 at once all answer.
+- **The port's own picture command works** (`0x030009`: channel, size, quality): a 1920x1080 JPEG of
+  about 325 kB in 150 ms, the same whatever size and quality are asked for. Channel 2 gets status `0x07`.
+- **The session ends with a logout.** A command sent after it gets status `0x1e`.
+- **The client's address and MAC address are not checked:** made-up ones are accepted.
+
 ## Still open
 
 - **Calls to the door:** which change of the mirrored INVITE the door needs. This can be tested

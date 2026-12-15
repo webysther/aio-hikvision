@@ -600,6 +600,7 @@ def connect(
     session_login: bool = False,
     allow_basic_over_http: bool = False,
     rtsp_port: int | None = None,
+    sdk: bool = False,
     rules: Iterable[Rule] = (),
     overrides: BehaviourPatch | None = None,
 ) -> Connecting:
@@ -614,6 +615,10 @@ def connect(
     it is about ISAPI only, as FFmpeg answers whatever challenge the device's RTSP makes.
     ``rtsp_port`` replaces the RTSP port the device reports, for one behind port forwarding or a
     proxy: every stream address and live session uses it.
+    ``sdk`` sends the same requests through port 8000, the one of Hikvision's SDK, for a device
+    whose web server is off or out of reach (``aiohikvision[sdk]``, no file of the SDK): reads
+    and changes work, snapshots too; the event stream, downloads, files and two-way audio do
+    not. Close the device, so that its session ends there too. Over HTTP whenever the device answers.
     """
     client = HikvisionClient(session, rules=rules, overrides=overrides)
     options = {
@@ -624,5 +629,6 @@ def connect(
         "session_login": session_login,
         "allow_basic_over_http": allow_basic_over_http,
         "rtsp_port": rtsp_port,
+        "sdk": sdk,
     }
     return Connecting(client, host, username, password, options)

@@ -63,6 +63,7 @@ def test_the_core_needs_no_dependency() -> None:
         (["audioop"], "aiohikvision.RtpPacket", "rtp"),
         (["audioop"], "__import__('aiohikvision.media.g711')", "rtp"),
         (["av"], "__import__('aiohikvision.rtsp')", "rtsp"),
+        (["cryptography"], "__import__('aiohikvision.sdk')", "sdk"),
     ],
 )
 def test_a_part_without_its_extra_says_how_to_install_it(missing: list[str], code: str, extra: str) -> None:

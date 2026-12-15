@@ -199,8 +199,9 @@ These stay out on purpose:
   cameras in June 2022 and points integrations to ISAPI or ONVIF:
   [official notice](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)
   (PDF).
-- **Hikvision's SDK** (port 8000), which the add-on bundles: aiohikvision reaches the same
-  over ISAPI and SIP, in Python, under MIT.
+- **Hikvision's SDK**, which the add-on bundles: aiohikvision reaches the same over ISAPI and
+  SIP, in Python, under MIT. For a device that answers on the SDK's port only (8000), the same
+  ISAPI requests travel through it (`aiohikvision[sdk]`), without any file of the SDK.
 
 Some features are only on level 2: the snapshot size, the notification host, holidays and
 arming an input. If integrations need them often, each could get a level-3 verb.

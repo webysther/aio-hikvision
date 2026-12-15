@@ -660,8 +660,39 @@ sein Extra verwendet wird, löst `MissingExtra` aus, das sagt, was zu installier
 | `sip` | aiosipua | die Anrufe von Türstationen |
 | `rtp` | audioop-lts | RTP und G.711: der Ton von Anrufen |
 | `crypto` | cryptography | verschlüsselte Program Streams von Aufzeichnungen |
+| `sdk` | cryptography | ISAPI und Schnappschüsse über Port 8000, den des SDK von Hikvision: nur für das, was ISAPI über HTTP nicht erreicht ([zuerst lesen](#das-extra-sdk)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | das Video eines Anrufs, mit aiortc empfangen (`VideoSource.AIORTC`; `VideoSource.PYAV` braucht nur PyAV); der RTP-Parser von aiortc (`RtpParser.AIORTC`) |
 | `all` | alles | |
+
+### Das Extra `sdk`
+
+> [!WARNING]
+> - Nutze `sdk` nur für ein Gerät, das ISAPI über HTTP nicht unterstützt, oder für etwas, das
+>   es nur über das SDK gibt (unten aufgelistet).
+> - Aktualisiere zuerst die Firmware des Geräts und prüfe, ob es ISAPI jetzt unterstützt.
+> - Hikvision veröffentlicht sein SDK noch, empfiehlt es für neue Projekte aber nicht mehr: es
+>   [empfiehlt die Integration über seine
+>   API](https://pro-av.hikvision.com/en/support/tools/hitools/clf4633a00e385d6ea/).
+
+`connect(host, username, password, sdk=True)` sendet dieselben ISAPI-Anfragen über Port 8000:
+Lesen, Ändern und Schnappschüsse funktionieren wie über HTTP. Die Firmware muss ISAPI haben,
+auch wenn sie es nicht über HTTP anbietet. Der Ereignisstrom, Downloads, Dateien und die
+Zwei-Wege-Audioverbindung brauchen HTTP. Es ist reines Python, ohne eine Datei des SDK: der
+Datenverkehr des SDK wurde gelesen, und es wurden Tests geschrieben, bis die Bibliothek
+dasselbe sendete und dieselben Antworten bekam. Lesen und Schnappschüsse wurden an einem echten
+DS-KD8003 (V3.7.3) geprüft; Änderungen wurden noch an keinem echten Gerät ausprobiert, und das
+Log sagt es.
+
+Was es nur über das SDK gibt, und ob `sdk` es schon kann:
+
+| Nur über das SDK | Mit `sdk` |
+|---|---|
+| Ein Gerät, das nur auf Port 8000 antwortet | Ja |
+| Eine Innenstation klingeln lassen | Noch nicht |
+| Ein Hinweis mit Text und Bild auf einer Innenstation | Noch nicht |
+| Die Alarme einer Sprechanlage, sobald sie auftreten: SOS, Smart Lock… | Noch nicht |
+| Die Bewegung einer Türstation ohne Ereignisstrom | Noch nicht |
+| Über eine Türstation ohne Zwei-Wege-Audio per ISAPI sprechen | Noch nicht |
 
 ## Entwicklung
 
@@ -696,5 +727,10 @@ Bewegungsregionen von `.detections` und die Aufzeichnungsuhr von `.media`, die P
 mit seinen Antworten (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) und die Tests von
 `aiohikvision.isapi` und dieser Services. Hikvision ist eine Marke ihres Eigentümers; dieses Projekt ist nicht
 mit ihr verbunden.
+
+`aiohikvision.sdk` enthält keine Datei des SDK von Hikvision und braucht keine: es entstand
+aus Tests, die zum selben Ergebnis kommen wie der vom SDK gelesene Datenverkehr. Die Anmeldung
+und der Kopf der Befehle gingen von den Protokollnotizen von
+[hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT) aus.
 
 Die Antworten anderer Projekte, für die Tests nach `tests/fixtures/upstream` kopiert, behalten ihre MIT-Lizenzen: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola und seine Mitwirkenden) und [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); jeder Ordner enthält seine Lizenz.

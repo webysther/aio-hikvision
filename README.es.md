@@ -660,8 +660,38 @@ su extra lanza `MissingExtra`, que indica qué instalar.
 | `sip` | aiosipua | las llamadas de los videoporteros |
 | `rtp` | audioop-lts | RTP y G.711: el sonido de las llamadas |
 | `crypto` | cryptography | flujos de programa cifrados de las grabaciones |
+| `sdk` | cryptography | ISAPI y capturas por el puerto 8000, el del SDK de Hikvision: solo para lo que ISAPI por HTTP no alcanza ([lee esto antes](#el-extra-sdk)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | el vídeo de una llamada, recibido con aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` solo necesita PyAV); el analizador RTP de aiortc (`RtpParser.AIORTC`) |
 | `all` | todo | |
+
+### El extra `sdk`
+
+> [!WARNING]
+> - Usa `sdk` solo para un dispositivo que no admite ISAPI por HTTP, o para algo que solo
+>   existe mediante el SDK (listado abajo).
+> - Antes, actualiza el firmware del dispositivo y comprueba si ya admite ISAPI.
+> - Hikvision sigue publicando su SDK, pero ya no lo recomienda para proyectos nuevos:
+>   [recomienda integrarse mediante su
+>   API](https://pro-av.hikvision.com/en/support/tools/hitools/clf4633a00e385d6ea/).
+
+`connect(host, username, password, sdk=True)` envía las mismas peticiones ISAPI por el puerto
+8000: las lecturas, los cambios y las capturas funcionan como por HTTP. El firmware debe tener
+ISAPI, aunque no lo ofrezca por HTTP. El flujo de eventos, las descargas, los archivos y el
+audio bidireccional necesitan HTTP. Es solo Python, sin ningún archivo del SDK: se leyó el
+tráfico del SDK y se escribieron pruebas hasta que la biblioteca envió lo mismo y recibió las
+mismas respuestas. Las lecturas y las capturas se comprobaron en un DS-KD8003 (V3.7.3) real;
+los cambios aún no se han probado en un dispositivo real, y el registro lo avisa.
+
+Lo que solo existe mediante el SDK, y si `sdk` ya lo hace:
+
+| Solo mediante el SDK | Con `sdk` |
+|---|---|
+| Un dispositivo que solo responde por el puerto 8000 | Sí |
+| Llamar a una unidad interior | Todavía no |
+| Un aviso, con texto e imagen, en una unidad interior | Todavía no |
+| Las alarmas de un intercomunicador en el momento: SOS, cerradura inteligente… | Todavía no |
+| El movimiento de un videoportero sin flujo de eventos | Todavía no |
+| Hablar por un videoportero sin audio bidireccional por ISAPI | Todavía no |
 
 ## Desarrollo
 
@@ -696,5 +726,10 @@ regiones de movimiento de `.detections` y el reloj de las grabaciones de `.media
 con sus respuestas (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) y las pruebas de
 `aiohikvision.isapi` y de esos servicios. Hikvision es una marca de su propietario; este proyecto no está
 afiliado a ella.
+
+`aiohikvision.sdk` no contiene ningún archivo del SDK de Hikvision ni lo necesita: se
+escribió a partir de pruebas que llegan al mismo resultado que el tráfico leído del SDK. Su
+inicio de sesión y la cabecera de sus comandos partieron de las notas de protocolo de
+[hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT).
 
 Las respuestas que publican otros proyectos, copiadas para las pruebas en `tests/fixtures/upstream`, mantienen sus licencias MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola y sus colaboradores) y [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); cada carpeta incluye su licencia.

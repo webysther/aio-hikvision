@@ -14,6 +14,8 @@ it:
 - ``aiohikvision[sip]``: the SIP calls of door stations (``aiohikvision.sip``, see
   docs/ADR-0001-hybrid-call.md);
 - ``aiohikvision[video]``: the video of a call, received with aiortc (``VideoSource.AIORTC``);
+- ``aiohikvision[sdk]``: ISAPI through port 8000, the one of Hikvision's SDK, in Python and
+  without the SDK (``connect(..., sdk=True)``, ``aiohikvision.sdk``);
 - ``aiohikvision[all]``: everything.
 """
 

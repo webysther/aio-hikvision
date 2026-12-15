@@ -230,6 +230,9 @@ class LinkStats:
 class IsapiLink:
     """Serialises access to one device and owns its authentication state."""
 
+    carries_streams = True
+    """Whether :meth:`open_stream` reaches the device: not through port 8000 (:mod:`aiohikvision.sdk`)."""
+
     def __init__(
         self,
         session: aiohttp.ClientSession,
@@ -308,7 +311,7 @@ class IsapiLink:
 
     @property
     def auth_scheme(self) -> str | None:
-        """``digest``, ``basic`` or ``session``; None before the first request or when the device asks for none."""
+        """``digest``, ``basic``, ``session`` or ``sdk``; None before the first request or when the device asks for none."""
         return self._signer.scheme if self._signer else None
 
     @property
@@ -893,6 +896,11 @@ class IsapiLink:
             raise
         except Forbidden:
             if self._absent(path, optional):
+                self.unsupported.add(path.split("?", maxsplit=1)[0])
+                return None
+            raise
+        except DeviceRejected as err:
+            if self._absent(path, optional) and err.status in (400, 500, 501):
                 self.unsupported.add(path.split("?", maxsplit=1)[0])
                 return None
             raise

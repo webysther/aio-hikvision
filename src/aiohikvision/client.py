@@ -36,6 +36,7 @@ if TYPE_CHECKING:
 
     from aiohikvision.behaviours import BehaviourPatch
     from aiohikvision.behaviours.rules import Rule
+    from aiohikvision.sdk.link import SdkLink
 
 HTTP_PORT = 80
 HTTPS_PORT = 443
@@ -60,6 +61,8 @@ class HikvisionClient:
         """Use a session, or open one when needed."""
         self._session = session
         self._own_session = session is None
+        # The links whose session on the device ends with the client
+        self._sdk_links: list[SdkLink] = []
         self.rules = tuple(rules)
         self.overrides = overrides
 
@@ -83,6 +86,7 @@ class HikvisionClient:
         session_login: bool = False,
         allow_basic_over_http: bool = False,
         rtsp_port: int | None = None,
+        sdk: bool = False,
     ) -> Device:
         """Connect to a device and read who it is, what it can do and how it behaves.
 
@@ -94,8 +98,15 @@ class HikvisionClient:
         ``allow_basic_over_http``: send basic authentication over plain HTTP to a device that
         offers nothing better, password readable on the network (a warning says so), instead
         of refusing it. ``rtsp_port``: the RTSP port to use instead of the one the device
-        reports, for a device reached through port forwarding or a proxy.
+        reports, for a device reached through port forwarding or a proxy. ``sdk``: send the
+        requests through port 8000, the one of Hikvision's SDK, instead of the web server
+        (``aiohikvision[sdk]``); ``port`` is then that one, the options of HTTP say nothing,
+        and :meth:`close` ends the session it opens on the device.
         """
+        if sdk:
+            return await self._connect_through_sdk_port(
+                host, username, password, port=port, trusted=trusted, rtsp_port=rtsp_port
+            )
         link = IsapiLink(
             self.session,
             Endpoint(host, port or (HTTPS_PORT if https else HTTP_PORT), "https" if https else "http"),
@@ -108,8 +119,38 @@ class HikvisionClient:
         )
         return await Device.from_link(link, rules=self.rules, overrides=self.overrides, rtsp_port=rtsp_port)
 
+    async def _connect_through_sdk_port(
+        self,
+        host: str,
+        username: str,
+        password: str,
+        *,
+        port: int | None,
+        trusted: bool,
+        rtsp_port: int | None,
+    ) -> Device:
+        """Connect through port 8000, ending the session on the device if that fails."""
+        from aiohikvision.sdk.link import SDK_PORT, SdkLink  # noqa: PLC0415  # needs [sdk]
+
+        link = SdkLink(self.session, Endpoint(host, port or SDK_PORT), username, password, trusted=trusted)
+        try:
+            device = await Device.from_link(
+                link, rules=self.rules, overrides=self.overrides, rtsp_port=rtsp_port
+            )
+        except BaseException:
+            await link.close()
+            raise
+        self._sdk_links.append(link)
+        return device
+
     async def close(self) -> None:
-        """Close the session the client opened; a session it was given stays open."""
+        """Close the session the client opened; a session it was given stays open.
+
+        Those it opened on devices through port 8000 end too.
+        """
+        links, self._sdk_links = self._sdk_links, []
+        for link in links:
+            await link.close()
         if self._own_session and self._session is not None:
             await self._session.close()
             self._session = None

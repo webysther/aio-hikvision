@@ -601,11 +601,13 @@ PROBE_TIMEOUT = 15.0
 
 
 async def stream_missing(link: IsapiLink, path: str = STREAM_PATH) -> bool:
-    """True only when the firmware has no event stream at all (it answers 404).
+    """True only when the firmware has no event stream at all (it answers 404), or the link carries none.
 
     Busy, refused or silent streams count as present: the feed keeps retrying those.
     The wait is bounded, since the stream request has no read timeout and setup awaits it.
     """
+    if not link.carries_streams:
+        return True
     try:
         async with asyncio.timeout(PROBE_TIMEOUT), link.open_stream(path):
             return False

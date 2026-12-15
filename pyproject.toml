@@ -52,7 +52,9 @@ sip = [
   "aiosipua==0.7.1",
 ]
 crypto = ["aiohikvision[isapi]", "cryptography>=42"]
-all = ["aiohikvision[isapi,rtp,rtsp,sip,video,crypto]"]
+# ISAPI through port 8000, the one of Hikvision's SDK: the RSA of its login (no file of the SDK)
+sdk = ["aiohikvision[isapi]", "cryptography>=42"]
+all = ["aiohikvision[isapi,rtp,rtsp,sip,video,crypto,sdk]"]
 
 [project.urls]
 Homepage = "https://github.com/webysther/aio-hikvision"

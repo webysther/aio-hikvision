@@ -43,6 +43,9 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("host", help="the address of the device")
         command.add_argument("--port", type=int, help="its HTTP(S) port (80, or 443 with --https)")
         command.add_argument("--https", action="store_true", help="reach it over HTTPS")
+        command.add_argument(
+            "--sdk", action="store_true", help="reach it through port 8000 (aiohikvision[sdk])"
+        )
         command.add_argument("--username", default="admin", help="the account (default: admin)")
     report.add_argument("--output", type=Path, help="the file to write (default: named after the model)")
     live.add_argument("--stream", default="101", help="the stream: 101 main, 102 sub (default: 101)")
@@ -54,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         or os.environ.get(DEVICE_PASSWORD_VARIABLE)
         or getpass.getpass(f"Password of {args.username}: ")
     )
-    options = {"port": args.port, "https": args.https}
+    options = {"port": args.port, "https": args.https, "sdk": args.sdk}
     if args.command == "live":
         return asyncio.run(
             run_live(
@@ -65,7 +68,14 @@ def main(argv: list[str] | None = None) -> int:
 
 
 async def run_report(
-    host: str, username: str, password: str, *, port: int | None, https: bool, output: Path | None
+    host: str,
+    username: str,
+    password: str,
+    *,
+    port: int | None,
+    https: bool,
+    output: Path | None,
+    sdk: bool = False,
 ) -> int:
     """Read a device, print what the library makes of it, and write its report."""
     require("isapi")
@@ -73,7 +83,7 @@ async def run_report(
     from aiohikvision.patterns.hikvision import connect  # noqa: PLC0415  # needs aiohikvision[isapi]
 
     try:
-        async with connect(host, username, password, port=port, https=https) as hik:
+        async with connect(host, username, password, port=port, https=https, sdk=sdk) as hik:
             report = await hik.report()
     except HikvisionError as err:
         print(f"The device could not be read: {type(err).__name__} {err}", file=sys.stderr)
@@ -106,6 +116,7 @@ async def run_live(
     audio: bool,
     port: int | None,
     https: bool,
+    sdk: bool = False,
 ) -> int:
     """Play a stream for ``seconds``, then print how it came."""
     require("isapi")
@@ -114,7 +125,7 @@ async def run_live(
 
     tally = LiveTally()
     try:
-        async with connect(host, username, password, port=port, https=https) as hik:
+        async with connect(host, username, password, port=port, https=https, sdk=sdk) as hik:
             if hik.camera is None:
                 print(f"{hik.model} has no camera", file=sys.stderr)
                 return 1

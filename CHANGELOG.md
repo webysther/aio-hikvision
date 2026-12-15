@@ -8,6 +8,15 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- ISAPI through port 8000, the one of Hikvision's SDK, for a device that does not support it over
+  HTTP: `connect(host, username, password, sdk=True)`, with the new extra `aiohikvision[sdk]`. The
+  rest of the library works on it as over HTTP, snapshots included (the port's own command), but the
+  event stream, downloads, files and two-way audio, which raise `Unsupported`. It is Python only,
+  without any file of the SDK: the traffic of the SDK was read, and tests were written until the
+  library reached the same result. Reads and snapshots were checked on a DS-KD8003 (V3.7.3); changes
+  were not tried on a real device yet, and the log says so. The README says when to use it (update
+  the firmware first: Hikvision no longer recommends its SDK for new projects) and lists what only
+  the SDK has. `python -m aiohikvision report <address> --sdk` writes the report of such a device.
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 855 documented writes no service implements, each with what
   it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,
@@ -278,6 +287,8 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- An optional JSON document a device fails to give (HTTP 400, 500 or 501) is taken as missing, as an
+  XML one was: one failing path no longer takes `read_settings()` of a door station down.
 - A door station whose capabilities show neither `isSupportSnapshot` nor `VideoCap` now has
   its streaming service (`device.streaming`) and its camera (`hik.camera`, with the streams
   `/ISAPI/Streaming/channels` lists): its calls imply streaming, so the domain is unknown

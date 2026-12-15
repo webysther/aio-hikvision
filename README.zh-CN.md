@@ -587,8 +587,29 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 | `sip`    | aiosipua                    | 门口机的通话                                                                                                                              |
 | `rtp`    | audioop-lts                 | RTP 和 G.711：通话的声音                                                                                                                  |
 | `crypto` | cryptography                | 录像的加密节目流                                                                                                                          |
+| `sdk` | cryptography | 通过 8000 端口（海康威视 SDK 的端口）使用 ISAPI 和快照：仅用于通过 HTTP 的 ISAPI 无法实现的情况（[请先阅读](#sdk-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `all`    | 全部                        |                                                                                                                                           |
+
+### `sdk` extra
+
+> [!WARNING]
+> - 仅在设备不支持通过 HTTP 使用 ISAPI，或需要只有 SDK 才有的功能（见下表）时才使用 `sdk`。
+> - 请先更新设备固件，并检查设备是否已支持 ISAPI。
+> - 海康威视仍在发布其 SDK，但不再推荐新项目使用它：它[建议通过其 API 集成](https://pro-av.hikvision.com/en/support/tools/hitools/clf4633a00e385d6ea/)。
+
+`connect(host, username, password, sdk=True)` 通过 8000 端口发送同样的 ISAPI 请求：读取、修改和快照与通过 HTTP 时一样。固件必须具备 ISAPI，即使它不通过 HTTP 提供。事件流、下载、文件和双向音频需要 HTTP。它只用 Python，不含 SDK 的任何文件：我们读取了 SDK 的流量，并编写测试，直到本库发送相同的内容并得到相同的回答。读取和快照已在真实的 DS-KD8003（V3.7.3）上核对；修改尚未在真实设备上试过，日志会说明这一点。
+
+只有 SDK 才有的功能，以及 `sdk` 是否已支持：
+
+| 只有 SDK 才有 | 使用 `sdk` |
+|---|---|
+| 只在 8000 端口应答的设备 | 是 |
+| 呼叫室内机 | 尚未支持 |
+| 在室内机上显示带文字和图片的通知 | 尚未支持 |
+| 对讲设备的实时报警：SOS、智能锁…… | 尚未支持 |
+| 没有事件流的门口机的移动侦测 | 尚未支持 |
+| 通过没有 ISAPI 双向音频的门口机讲话 | 尚未支持 |
 
 ## 开发
 
@@ -606,5 +627,7 @@ uv run ruff check . && uv run ruff format --check .
 MIT，但源自
 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)（作者 yannik2480 及其贡献者）的部分除外，这些部分保留其
 [Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)，并为本库做了修改：ISAPI 层（`aiohikvision.isapi.wire`）、摘要认证（`aiohikvision.auth.digest`）、来自它设备模型的内容（`aiohikvision.services.settings` 及 `aiohikvision.models.settings`，`aiohikvision.services.intercom` 中读取能力和门禁日志的部分，`aiohikvision.services` 的 `.write`、`.health`、`.linkage`、`.crypto`、`.privacy`，`.detections` 的移动侦测区域和 `.media` 的录像时钟，`aiohikvision.models.media` 的 PTZ 移动，`aiohikvision.parsers.ids` 和 `.vocabulary`，`aiohikvision.media.program_stream`），以及在测试中，伪造的 ISAPI 设备及其回答（`tests/fakes/isapi.py`、`tests/fakes/fixtures`）和 `aiohikvision.isapi` 及这些服务的测试。Hikvision 是其所有者的商标；本项目与其没有关联。
+
+`aiohikvision.sdk` 不含海康威视 SDK 的任何文件，也不需要它们：它根据测试编写，这些测试得到的结果与从 SDK 读取的流量相同。其登录和命令头部始于 [hikvision-rs](https://github.com/pccr10001/hikvision-rs)（pccr10001，MIT）的协议笔记。
 
 其他项目发布的回答复制到 `tests/fixtures/upstream` 供测试使用，保留各自的 MIT 许可证：[pyHik](https://github.com/mezz64/pyHik)（John Mihalic）、[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons)（Fabio Pergola 及其贡献者）和 [hikaxpro](https://github.com/petrleocompel/hikaxpro)（smartha）；每个文件夹都附有其许可证。

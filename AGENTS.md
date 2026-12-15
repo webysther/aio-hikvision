@@ -1,7 +1,6 @@
 # AGENTS.md: aiohikvision
 
 Guidance for AI coding agents and contributors working on this repository.
-`CLAUDE.md` imports this file.
 
 aiohikvision is an async Python library (asyncio) for Hikvision devices: ISAPI
 (cameras, recorders, door stations), RTP and the SIP calls of video door
@@ -131,6 +130,13 @@ src/aiohikvision/
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
   auth/          digest.py: HTTP digest, for ISAPI (from Hikvision Bridge);
                  session.py: the web session login (SessionSigner, the hashed answer)
+  sdk/           ISAPI through port 8000, the one of Hikvision's SDK, in Python and with no
+                 file of the SDK (none may enter the repository nor a release): aes.py
+                 and frames.py (the bytes, pure), session.py (login, command, logout),
+                 link.py SdkLink, an IsapiLink whose _raw sends a command (a
+                 picture has its own);
+                 HikvisionClient ends its session on the device when it closes.
+                 tests/fakes/sdk.py is the device's side                    [sdk]
   uncovered.py   the documented writes no service implements yet, each with what it does
                  (UNCOVERED, find(), offered()): Device.not_yet() raises NotImplementedYet for
                  one, the report lists those a device offers. The likeliest have a method in their
@@ -224,6 +230,7 @@ Each part is an extra, and the default install has no dependency:
 | `sip` | `[rtp]`, aiosipua | `sip/` |
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
 | `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
+| `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK |
 | `all` | everything | |
 
 A subpackage that needs an extra calls `_extras.require("<extra>")` in its

@@ -5,12 +5,14 @@
 - ``isapi``: an ISAPI device over HTTP with digest authentication, serving the anonymized
   answers of real devices in ``fixtures/`` (``door_station`` is a DS-KD8003).
 - ``talk``: the two-way audio endpoint, whose upload an HTTP test server cannot serve.
+- ``sdk``: a device's port 8000, the one of Hikvision's SDK, serving the same answers.
 - ``rtsp``: a camera's RTSP server playing synthetic H.264 that the test pushes.
 """
 
 from tests.fakes.door import FULL_OFFER, G711_OFFER, FakeCall, FakeDoorStation
 from tests.fakes.isapi import FakeIsapiDevice
 from tests.fakes.rtsp import FakeRtspServer
+from tests.fakes.sdk import FakeSdkDevice
 from tests.fakes.talk import FakeTalkDevice
 
 __all__ = [
@@ -20,5 +22,6 @@ __all__ = [
     "FakeDoorStation",
     "FakeIsapiDevice",
     "FakeRtspServer",
+    "FakeSdkDevice",
     "FakeTalkDevice",
 ]

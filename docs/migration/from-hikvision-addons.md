@@ -9,7 +9,7 @@ The two reach a device differently:
 
 | | The add-on | aiohikvision |
 |---|---|---|
-| Protocol | Hikvision's SDK, port 8000, with ISAPI tunnelled through it | ISAPI over HTTP, port 80 or 443 |
+| Protocol | Hikvision's SDK, port 8000, with ISAPI tunnelled through it | ISAPI over HTTP, port 80 or 443; or through port 8000, without the SDK (`[sdk]`) |
 | A visitor's ring | The SDK's alarm channel, or a poll of the call status | The door station calls your machine over SIP |
 | Talking | The SDK's voice channel | ISAPI two-way audio, or the SIP call |
 | Runs on | amd64 and aarch64, with the SDK's libraries | Wherever Python runs |
@@ -326,8 +326,11 @@ aiohikvision knows no ISAPI or SIP way to do them:
   access log.
 - **Be one more extension of an indoor station**, as the Asterisk guide does: the library
   is the server a door station registers with, and registers nowhere itself.
-- **A device that answers on port 8000 only.** With its web page or ISAPI turned off, the
-  library gets `Unreachable`, or `NotIsapi`.
+
+A device that answers on port 8000 only, with its web server turned off, is reached with
+`aiohikvision.connect(host, username, password, sdk=True)` (`aiohikvision[sdk]`): reads,
+changes and snapshots work; the event stream, downloads, files and two-way audio need HTTP. Update its
+firmware first: it may support ISAPI over HTTP now.
 
 These are the integration's to make, not the library's: the MQTT entities and their
 discovery, the device triggers, the `stdin` commands, the snapshot files, and replaying
