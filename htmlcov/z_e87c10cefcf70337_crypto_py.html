@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_e87c10cefcf70337_detections_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-15 16:48 +0000
+            created at 2026-12-15 17:30 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -105,7 +105,7 @@
     <p class="run"><span class="n"><a id="t21" href="#t21">21</a></span><span class="t"><span class="nam">PACK_START</span> <span class="op">=</span> <span class="str">b&quot;\x00\x00\x01\xba&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t22" href="#t22">22</a></span><span class="t"><span class="nam">START_CODE</span> <span class="op">=</span> <span class="str">b&quot;\x00\x00\x01&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t23" href="#t23">23</a></span><span class="t"><span class="nam">PTS_WRAP</span> <span class="op">=</span> <span class="num">1</span> <span class="op">&lt;&lt;</span> <span class="num">33</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t24" href="#t24">24</a></span><span class="t"><span class="nam">_H264_PROFILES</span> <span class="op">=</span> <span class="nam">frozenset</span><span class="op">(</span><span class="op">{</span><span class="num">44</span><span class="op">,</span> <span class="num">66</span><span class="op">,</span> <span class="num">77</span><span class="op">,</span> <span class="num">83</span><span class="op">,</span> <span class="num">86</span><span class="op">,</span> <span class="num">88</span><span class="op">,</span> <span class="num">100</span><span class="op">,</span> <span class="num">110</span><span class="op">,</span> <span class="num">118</span><span class="op">,</span> <span class="num">122</span><span class="op">,</span> <span class="num">128</span><span class="op">,</span> <span class="num">144</span><span class="op">,</span> <span class="num">244</span><span class="op">}</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t24" href="#t24">24</a></span><span class="t"><span class="nam">H264_PROFILES</span> <span class="op">=</span> <span class="nam">frozenset</span><span class="op">(</span><span class="op">{</span><span class="num">44</span><span class="op">,</span> <span class="num">66</span><span class="op">,</span> <span class="num">77</span><span class="op">,</span> <span class="num">83</span><span class="op">,</span> <span class="num">86</span><span class="op">,</span> <span class="num">88</span><span class="op">,</span> <span class="num">100</span><span class="op">,</span> <span class="num">110</span><span class="op">,</span> <span class="num">118</span><span class="op">,</span> <span class="num">122</span><span class="op">,</span> <span class="num">128</span><span class="op">,</span> <span class="num">144</span><span class="op">,</span> <span class="num">244</span><span class="op">}</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t25" href="#t25">25</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t26" href="#t26">26</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t27" href="#t27">27</a></span><span class="t"><span class="key">def</span> <span class="nam">cipher_key</span><span class="op">(</span><span class="nam">code</span><span class="op">:</span> <span class="nam">str</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">bytes</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
@@ -355,7 +355,7 @@
     <p class="run"><span class="n"><a id="t271" href="#t271">271</a></span><span class="t">        <span class="key">if</span> <span class="nam">self</span><span class="op">.</span><span class="nam">codec</span> <span class="op">==</span> <span class="str">&quot;hevc&quot;</span> <span class="key">and</span> <span class="nam">self</span><span class="op">.</span><span class="nam">_nal_type</span> <span class="op">==</span> <span class="num">32</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t272" href="#t272">272</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">key_fits</span> <span class="op">=</span> <span class="nam">block</span><span class="op">[</span><span class="num">2</span><span class="op">:</span><span class="num">4</span><span class="op">]</span> <span class="op">==</span> <span class="str">b&quot;\xff\xff&quot;</span>  <span class="com"># VPS reserved bits</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t273" href="#t273">273</a></span><span class="t">        <span class="key">elif</span> <span class="nam">self</span><span class="op">.</span><span class="nam">codec</span> <span class="op">==</span> <span class="str">&quot;h264&quot;</span> <span class="key">and</span> <span class="nam">self</span><span class="op">.</span><span class="nam">_nal_type</span> <span class="op">==</span> <span class="num">7</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t274" href="#t274">274</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">key_fits</span> <span class="op">=</span> <span class="nam">block</span><span class="op">[</span><span class="num">0</span><span class="op">]</span> <span class="key">in</span> <span class="nam">_H264_PROFILES</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t274" href="#t274">274</a></span><span class="t">            <span class="nam">self</span><span class="op">.</span><span class="nam">key_fits</span> <span class="op">=</span> <span class="nam">block</span><span class="op">[</span><span class="num">0</span><span class="op">]</span> <span class="key">in</span> <span class="nam">H264_PROFILES</span>&nbsp;</span><span class="r"></span></p>
 </main>
 <footer>
     <div class="content">
@@ -365,7 +365,7 @@
             <a class="nav" href="z_e87c10cefcf70337_detections_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-15 16:48 +0000
+            created at 2026-12-15 17:30 +0000
         </p>
     </div>
 </footer>

@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_cf610201b82c9f51_indoor_station_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-15 16:48 +0000
+            created at 2026-12-15 17:30 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -720,19 +720,24 @@
     <p class="run run2"><span class="n"><a id="t636" href="#t636">636</a></span><span class="t">    <span class="nam">account</span><span class="op">:</span> <span class="nam">CloudAccount</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t637" href="#t637">637</a></span><span class="t">    <span class="nam">device</span><span class="op">:</span> <span class="nam">CloudDevice</span> <span class="op">|</span> <span class="nam">str</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t638" href="#t638">638</a></span><span class="t">    <span class="op">*</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t639" href="#t639">639</a></span><span class="t">    <span class="nam">rules</span><span class="op">:</span> <span class="nam">Iterable</span><span class="op">[</span><span class="nam">Rule</span><span class="op">]</span> <span class="op">=</span> <span class="op">(</span><span class="op">)</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t640" href="#t640">640</a></span><span class="t">    <span class="nam">overrides</span><span class="op">:</span> <span class="nam">BehaviourPatch</span> <span class="op">|</span> <span class="key">None</span> <span class="op">=</span> <span class="key">None</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t641" href="#t641">641</a></span><span class="t"><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Connecting</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t642" href="#t642">642</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Connect to a device through Hikvision&#x27;s cloud; use it as what :func:`connect` gives.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t643" href="#t643">643</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t644" href="#t644">644</a></span><span class="t"><span class="str">    ``account`` is one of Hik-Connect for Teams (``aiohikvision[cloud]``), and ``device`` one of</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t645" href="#t645">645</a></span><span class="t"><span class="str">    ``account.devices()``, or the serial number or the id of one. Reads and changes work as on the</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t646" href="#t646">646</a></span><span class="t"><span class="str">    network; the event stream, live video, downloads, files and two-way audio do not go through.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t647" href="#t647">647</a></span><span class="t"><span class="str">    Closing the device leaves the account open. Never tried with a real account: say whether it</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t648" href="#t648">648</a></span><span class="t"><span class="str">    worked. ``rules`` and ``overrides`` are those of :func:`connect`.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t649" href="#t649">649</a></span><span class="t"><span class="str">    &quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t650" href="#t650">650</a></span><span class="t">    <span class="nam">client</span> <span class="op">=</span> <span class="nam">HikvisionClient</span><span class="op">(</span><span class="nam">account</span><span class="op">.</span><span class="nam">session</span><span class="op">,</span> <span class="nam">rules</span><span class="op">=</span><span class="nam">rules</span><span class="op">,</span> <span class="nam">overrides</span><span class="op">=</span><span class="nam">overrides</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t651" href="#t651">651</a></span><span class="t">    <span class="key">return</span> <span class="nam">Connecting</span><span class="op">(</span><span class="nam">client</span><span class="op">,</span> <span class="key">lambda</span><span class="op">:</span> <span class="nam">client</span><span class="op">.</span><span class="nam">connect_cloud</span><span class="op">(</span><span class="nam">account</span><span class="op">,</span> <span class="nam">device</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t639" href="#t639">639</a></span><span class="t">    <span class="nam">verification_code</span><span class="op">:</span> <span class="nam">str</span> <span class="op">|</span> <span class="key">None</span> <span class="op">=</span> <span class="key">None</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t640" href="#t640">640</a></span><span class="t">    <span class="nam">rules</span><span class="op">:</span> <span class="nam">Iterable</span><span class="op">[</span><span class="nam">Rule</span><span class="op">]</span> <span class="op">=</span> <span class="op">(</span><span class="op">)</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t641" href="#t641">641</a></span><span class="t">    <span class="nam">overrides</span><span class="op">:</span> <span class="nam">BehaviourPatch</span> <span class="op">|</span> <span class="key">None</span> <span class="op">=</span> <span class="key">None</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t642" href="#t642">642</a></span><span class="t"><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Connecting</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t643" href="#t643">643</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Connect to a device through Hikvision&#x27;s cloud; use it as what :func:`connect` gives.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t644" href="#t644">644</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t645" href="#t645">645</a></span><span class="t"><span class="str">    ``account`` is a :class:`~aiohikvision.CloudAccount` (``aiohikvision[cloud]``), and ``device`` one of</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t646" href="#t646">646</a></span><span class="t"><span class="str">    ``account.devices()``, or the serial number or the id of one. Reads and changes work as on the</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t647" href="#t647">647</a></span><span class="t"><span class="str">    network; the event stream, live video, downloads, files and two-way audio do not go through ISAPI:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t648" href="#t648">648</a></span><span class="t"><span class="str">    ``account.at(device)`` and ``account.messages()`` have those of the Hik-Connect app.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t649" href="#t649">649</a></span><span class="t"><span class="str">    ``verification_code`` (on the label of the device) reads the pictures of one that encrypts them.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t650" href="#t650">650</a></span><span class="t"><span class="str">    Closing the device leaves the account open. Never tried with a real account: say whether it</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t651" href="#t651">651</a></span><span class="t"><span class="str">    worked. ``rules`` and ``overrides`` are those of :func:`connect`.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t652" href="#t652">652</a></span><span class="t"><span class="str">    &quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t653" href="#t653">653</a></span><span class="t">    <span class="nam">client</span> <span class="op">=</span> <span class="nam">HikvisionClient</span><span class="op">(</span><span class="nam">account</span><span class="op">.</span><span class="nam">session</span><span class="op">,</span> <span class="nam">rules</span><span class="op">=</span><span class="nam">rules</span><span class="op">,</span> <span class="nam">overrides</span><span class="op">=</span><span class="nam">overrides</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t654" href="#t654">654</a></span><span class="t">    <span class="key">return</span> <span class="nam">Connecting</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t655" href="#t655">655</a></span><span class="t">        <span class="nam">client</span><span class="op">,</span> <span class="key">lambda</span><span class="op">:</span> <span class="nam">client</span><span class="op">.</span><span class="nam">connect_cloud</span><span class="op">(</span><span class="nam">account</span><span class="op">,</span> <span class="nam">device</span><span class="op">,</span> <span class="nam">verification_code</span><span class="op">=</span><span class="nam">verification_code</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t656" href="#t656">656</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
 </main>
 <footer>
     <div class="content">
@@ -742,7 +747,7 @@
             <a class="nav" href="z_cf610201b82c9f51_indoor_station_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-15 16:48 +0000
+            created at 2026-12-15 17:30 +0000
         </p>
     </div>
 </footer>
