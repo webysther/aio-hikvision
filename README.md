@@ -14,6 +14,8 @@
 | src/aiohikvision/auth/session.py                         |       70 |        0 |       16 |        0 |     100% |           |
 | src/aiohikvision/behaviours/\_\_init\_\_.py              |       75 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/behaviours/rules.py                     |      168 |        0 |       46 |        0 |     100% |           |
+| src/aiohikvision/cgi/\_\_init\_\_.py                     |        3 |        0 |        0 |        0 |     100% |           |
+| src/aiohikvision/cgi/paths.py                            |       12 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/client.py                               |       52 |        0 |        8 |        0 |     100% |           |
 | src/aiohikvision/cloud/\_\_init\_\_.py                   |        3 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/cloud/\_requests.py                     |       49 |        0 |        4 |        0 |     100% |           |
@@ -45,8 +47,7 @@
 | src/aiohikvision/isapi/wire/codes.py                     |       18 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/faults.py                    |      136 |        0 |       32 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/feed.py                      |      619 |        0 |      168 |        0 |     100% |           |
-| src/aiohikvision/isapi/wire/legacy.py                    |       12 |        0 |        4 |        0 |     100% |           |
-| src/aiohikvision/isapi/wire/link.py                      |      650 |        0 |      182 |        0 |     100% |           |
+| src/aiohikvision/isapi/wire/link.py                      |      653 |        0 |      182 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/scrub.py                     |       64 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/xmlview.py                   |      187 |        0 |       66 |        0 |     100% |           |
 | src/aiohikvision/media/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |     100% |           |
@@ -105,7 +106,7 @@
 | src/aiohikvision/parsers/cloud.py                        |      106 |        0 |       16 |        0 |     100% |           |
 | src/aiohikvision/parsers/counting.py                     |      194 |        0 |       38 |        0 |     100% |           |
 | src/aiohikvision/parsers/detections.py                   |       51 |        0 |       12 |        0 |     100% |           |
-| src/aiohikvision/parsers/events.py                       |       47 |        0 |       10 |        0 |     100% |           |
+| src/aiohikvision/parsers/events.py                       |       49 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/parsers/faces.py                        |      217 |        0 |       42 |        0 |     100% |           |
 | src/aiohikvision/parsers/hosts.py                        |       21 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/parsers/identity.py                     |       19 |        0 |        4 |        0 |     100% |           |
@@ -176,7 +177,7 @@
 | src/aiohikvision/services/counting.py                    |      151 |        0 |       26 |        0 |     100% |           |
 | src/aiohikvision/services/crypto.py                      |      188 |        0 |       72 |        0 |     100% |           |
 | src/aiohikvision/services/detections.py                  |      142 |        0 |       50 |        0 |     100% |           |
-| src/aiohikvision/services/events.py                      |      175 |        0 |       42 |        0 |     100% |           |
+| src/aiohikvision/services/events.py                      |      176 |        0 |       42 |        0 |     100% |           |
 | src/aiohikvision/services/faces.py                       |      191 |        0 |       42 |        0 |     100% |           |
 | src/aiohikvision/services/health.py                      |       72 |        0 |       20 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/\_\_init\_\_.py       |      252 |        0 |       30 |        0 |     100% |           |
@@ -255,7 +256,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      196 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **25507** |    **0** | **4302** |    **0** | **100%** |           |
+| **TOTAL**                                                | **25516** |    **0** | **4304** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
