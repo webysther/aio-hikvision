@@ -37,6 +37,18 @@ All notable changes to aiohikvision. The format follows
   - `lines()` reads every line; `set_p2p()`, `p2p_numbers()`, `add_p2p_number()`, `change_p2p_number()` and
     `remove_p2p_numbers()` are for calling an address without a server;
   - `codecs()`, `codec_options()` and `set_codecs()`: the sound codecs of a call, G.711 alone by default.
+- Being an extension of another SIP server: `calls.register(account)`, on the `CallServer` the door
+  stations call. The calls to that number ring, are answered and hang up as a door station's. It
+  registers again by itself when the server was away, and `extension.state` says where it is:
+  - `ExtensionAccount(server, number, password)` for Asterisk, FreePBX, VoIP Stack or any other;
+  - `indoor_extension(address, password)` for a Hikvision indoor station, which keeps ringing too. Add the
+    extension on it first (number 5, serial number `Q12345678`). Tested against a double, not on
+    an indoor station yet;
+  - `calls.send_digit(call.id, "#")` presses a key of the phone, which asks an indoor station to open the door.
+- Through port 8000 (`sdk=True`), the events of an access controller as they happen: who was let through
+  and how, the doors, the alarms (`AccessRecord`, with its door, reader, card, employee number and
+  picture), and the events a device sends there as ISAPI describes them (`DocumentAlarm`). `hik.events`
+  has both; of an `AccessRecord`, not who it was. They are read where Hikvision's SDK reads them; no device sent one yet.
 - A door station without the remote door control opens its door by its video intercom
   (`remoteOpenDoor`), when `open_door()` is refused as unsupported.
 - `patch_json_and_verify(unread=…)`: members a device takes and never gives back, such as a password.

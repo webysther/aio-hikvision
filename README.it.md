@@ -40,7 +40,7 @@ con ciò che manca ancora (in inglese).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'allarme AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Il rilevamento del movimento di una telecamera | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Il flusso degli allarmi in Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Citofoni e postazioni interne: l'add-on Hikvision Doorbell | 96% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Citofoni e postazioni interne: l'add-on Hikvision Doorbell | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Dispositivi attraverso il cloud dell'app Hik-Connect | 100% |
 
 [Migrare ad aiohikvision](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#migrare-ad-aiohikvision) associa ciò che
@@ -516,6 +516,20 @@ video=VideoAnswer.RECEIVE)` (quella chiamata), e scegli cosa la riceve:
 un `LiveHub` (`DecoderConfig`, poi `VideoChunk` dall'ultima immagine chiave, fino alla fine
 della chiamata), oppure prendi ogni elemento con `on_video(call, item)`. Un video che non può
 partire lascia la chiamata risposta senza di esso (`call.receives_video`).
+
+Al contrario, il server delle chiamate può essere un interno di un altro server SIP, le cui chiamate
+squillano allora allo stesso modo. Il citofono resta com'è, e una postazione interna Hikvision continua a squillare:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # interno 5 di una postazione interna
+extension = calls.register(ExtensionAccount(server, "200", password))  # di Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` dice se il server lo ha accettato. Le postazioni interne chiedono di aggiungervi prima
+l'interno; questo è stato provato con una controfigura, non ancora con una vera.
+
 `scripts/door_server.py` esegue la libreria come server di un citofono reale, da un
 terminale. Ciò che fa il citofono, misurato, è in
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -660,6 +674,8 @@ dispositivo, e rileggono ciò che hanno scritto.
 | `await calls.reject(call_id, code)` | La rifiuta; con 486 la porta mostra "occupato" |
 | `await calls.hangup(call_id)` | Chiude una chiamata a cui si è risposto (BYE) |
 | `calls.current(door)` | La chiamata di un citofono che non è terminata |
+| `calls.register(account, on_change=)` | Lo rende un interno di un altro server SIP, anche di una postazione interna: le sue chiamate squillano qui; `unregister(extension)` lo toglie |
+| `calls.send_digit(call_id, "#")` | Preme un tasto del telefono durante una chiamata a cui si è risposto: `#` chiede a una postazione interna di aprire la porta |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; perché è terminata (`EndReason`) |
 | `call.push(frame)` | Invia alla porta un frame G.711 da 20 ms del microfono (`[rtp]`) |
 | `call.watch()` | Uno spettatore del video della porta sulla chiamata, come quello di `camera.live()` |

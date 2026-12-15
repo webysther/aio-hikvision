@@ -35,7 +35,7 @@ Python 3.13 or newer.
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 96% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
@@ -508,6 +508,20 @@ video=VideoAnswer.RECEIVE)` (that call), and choose what receives it:
 a `LiveHub` (`DecoderConfig`, then `VideoChunk`s from the last key picture, ending with the
 call), or take every item with `on_video(call, item)`. A video that cannot start leaves the
 call answered without it (`call.receives_video`).
+
+The other way round, the call server can be an extension of another SIP server, whose calls to it
+then ring the same way. The door station stays as it is, and a Hikvision indoor station keeps ringing too:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # extension 5 of an indoor station
+extension = calls.register(ExtensionAccount(server, "200", password))  # of Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` says whether the server took it. Indoor stations ask that you add the extension on
+them first; this was tested against a double, not on a real one yet.
+
 `scripts/door_server.py` runs the library as the server of a real door station, from
 a terminal. What the door station does, measured, is in
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -652,6 +666,8 @@ back what they wrote.
 | `await calls.reject(call_id, code)` | Refuses it; with 486 the door shows "busy" |
 | `await calls.hangup(call_id)` | Hangs up an answered call (BYE) |
 | `calls.current(door)` | The call of a door station that has not ended |
+| `calls.register(account, on_change=)` | Makes it an extension of another SIP server, an indoor station included: its calls ring here; `unregister(extension)` leaves it |
+| `calls.send_digit(call_id, "#")` | Presses a key of the phone during an answered call: `#` asks an indoor station to open the door |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; why it ended (`EndReason`) |
 | `call.push(frame)` | Sends a 20 ms G.711 frame of the microphone to the door (`[rtp]`) |
 | `call.watch()` | A viewer of the door's video over the call, as `camera.live()`'s |

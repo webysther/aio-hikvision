@@ -22,19 +22,21 @@ import json
 import struct
 import warnings
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final
 from unittest.mock import MagicMock
+from xml.etree import ElementTree as ET
 
 import pytest
 from aiohttp import web
 
 import aiohikvision
+from aiohikvision import CallServer, ExtensionState, Transport, indoor_extension
 from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.acs_codes import acs_code
-from aiohikvision.sdk.alarm_frames import AlarmCommand, IntercomNotice, NoticeCode
+from aiohikvision.sdk.alarm_frames import AccessRecord, AlarmCommand, IntercomNotice, NoticeCode
 from aiohikvision.sdk.call_frames import CallPortCommand
 from aiohikvision.sdk.frames import Status
 from aiohikvision.sdk.intercom_frames import IntercomCommand
@@ -43,9 +45,11 @@ from aiohikvision.services.intercom.call_signal import CALL_SIGNAL_PATH
 from aiohikvision.services.intercom.indoor import ALARM_PATH, SCENE_PATH, Scene
 from aiohikvision.services.intercom.pins import CONFIG_PATH
 from tests.fakes import FakeIsapiDevice, FakeSdkDevice
+from tests.fakes.sip_server import FakeSipServer
 from tests.isapi.test_door_station_people import DELETE, SETUP, Directory, Passwords, at
 from tests.isapi.test_indoor_station import indoor_station
 from tests.parity._harness import connect, load, row, writes, xml_differences
+from tests.sdk.test_access_frames import access
 from tests.sdk.test_alarm_frames import notice
 
 if TYPE_CHECKING:
@@ -70,6 +74,8 @@ MODULES: Final = ("sdk", "config", "doorbell", "mqtt", "mqtt_input", "user_manag
 DEPENDENCIES: Final = ("requests", "loguru", "goodconf", "pydantic", "ha_mqtt_discoverable", "paho.mqtt")
 REFUSED: Final = 23
 """The SDK's error for what a device does not support."""
+SECRET: Final = "REDACTED-1"  # noqa: S105
+"""An invented password."""
 PICTURE: Final = b"\xff\xd8\xff\xe0" + bytes(200) + b"\xff\xd9"
 """A picture long enough for the add-on, which takes one under 100 bytes for an error."""
 
@@ -600,6 +606,34 @@ def test_access_events(major: str, name: str, kind: AccessKind) -> None:
     assert kind_of(number, minor) is kind
 
 
+@row(PROJECT, "Access events: card, password, exit button, remote, held or forced open, tamper")
+async def test_access_events_as_they_happen() -> None:
+    """Both tell them as they happen, with their door, card and person.
+
+    Before: an ``acs_alarm`` trigger, with its ``employee_id`` and ``card_no``. After: ``async for alarm in
+    alarms`` of ``AlarmChannel(hik.device.link)`` (``alarm.access``, ``alarm.door``, ``alarm.card``,
+    ``alarm.employee``, ``alarm.picture``), or ``hik.events`` without who it was, through port 8000
+    (``connect(..., sdk=True)``). Differs: the number and the card stay out of the log.
+    """
+    minor = {name: code for code, name in names_of("AcsAlarmInfoMajorEvent").items()}["LEGAL_CARD_PASS"]
+    sent = access((5, minor), {64: b"12345", 104: struct.pack(">I", 1), 136: struct.pack(">I", 7)})
+
+    async def report(_body: bytes, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        writer.write(FakeSdkDevice.frame(Status.OK) + sent)
+        await reader.read()
+
+    fake = FakeIsapiDevice("door_station")
+    async with FakeSdkDevice(fake) as device:
+        device.channels[AlarmCommand.OPEN] = report
+        account = (fake.username, fake.password)
+        async with aiohikvision.connect("127.0.0.1", *account, port=device.port, sdk=True) as hik:
+            assert hik.door_station is not None
+            async with hik.door_station.alarms() as alarms:
+                heard = await anext(alarms)
+    assert isinstance(heard, AccessRecord)
+    assert (heard.access, heard.door, heard.card, heard.employee) == (AccessKind.CARD, 1, "12345", "7")
+
+
 PASSES: Final = "Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…)"
 
 
@@ -1033,14 +1067,42 @@ async def test_a_notice_on_an_indoor_station(serve: Serve, tmp_path: Path) -> No
 
 
 @row(PROJECT, "Register as an extension of an indoor station's SIP server (its Asterisk guide)")
-def test_register_as_an_extension_of_an_indoor_station() -> None:
-    """The add-on documents it for Asterisk, outside its code; the library's SIP server only takes calls.
+async def test_register_as_an_extension_of_an_indoor_station(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both send the same account to the same server, and say the same of the device.
 
-    Before: an Asterisk set up as its guide says, as one more extension of the indoor station.
-    After: nothing.
+    Before: ``hikvision_register.py`` with an Asterisk behind it, as its guide says. After: ``extension =
+    calls.register(indoor_extension(address, password))``, ``calls`` being a ``CallServer``: the calls of
+    the indoor station ring there, and ``calls.send_digit(call.id, "#")`` presses the key that opens the
+    door. Differs: the library registers again by itself when the indoor station was away, and needs no
+    Asterisk.
     """
-    addon()
-    pytest.xfail("the library's SIP side registers with no server: devices register with it")
+    script = load("Hikvision-Addons", "hikvision_register", under="asterisk", requires=("requests",))
+    monkeypatch.setattr(script, "threading", MagicMock())  # its threads never end
+    session = script.SIPSession("127.0.0.1", "10000000005", "127.0.0.1", SECRET, account_port=0)
+    session.sipsocket.close()
+    session.send_sip_register()
+    theirs = session.register_packet
+
+    other = FakeSipServer(user="10000000005", password=SECRET)
+    port = await other.start()
+    account = indoor_extension("127.0.0.1", SECRET)
+    calls = CallServer(Transport(local_addr=("127.0.0.1", 0)), advertise="127.0.0.1")
+    await calls.start()
+    states: asyncio.Queue[ExtensionState] = asyncio.Queue()
+    calls.register(replace(account, port=port), on_change=lambda each: states.put_nowait(each.state))
+    assert [await asyncio.wait_for(states.get(), 5) for _ in range(2)][-1] is ExtensionState.REGISTERED
+    await calls.stop()
+    other.stop()
+    first = other.requests[0]
+
+    assert f"<sip:{account.number}@127.0.0.1:{account.port}>" in theirs.get_by_name("To")
+    assert first.get_header("to") == f"<sip:{account.number}@127.0.0.1:{port}>"
+    assert first.get_header("expires") == theirs.get_by_name("Expires")
+    assert first.get_header("content-type") == theirs.get_by_name("Content-Type")
+    ours, sent = (ET.fromstring(body) for body in (first.text, theirs.body))  # noqa: S314  # both our own
+    assert [ours.tag, *(node.tag for node in ours)] == [sent.tag, *(node.tag for node in sent)]
+    for name in ("version", "regDevSerial"):
+        assert ours.findtext(name) == sent.findtext(name)
 
 
 @row(PROJECT, "An indoor station's scene (at home, out, asleep, custom)")

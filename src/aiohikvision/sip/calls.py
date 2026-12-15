@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from aiosipua import IncomingCall, SipUAS
+from aiosipua import IncomingCall, SipUAC, SipUAS
 from aiosipua.header_codec import parse_address, parse_uri
 from aiosipua.sdp_negotiate import negotiate_sdp
 from aiosipua.sdp_video import negotiate_video_sdp
@@ -28,6 +28,7 @@ from aiohikvision.errors import MissingExtra
 from aiohikvision.rtp.pacing import AudioSender
 from aiohikvision.rtp.packets import VIDEO_CLOCK_RATE, ParseRtp, RtpParser
 from aiohikvision.rtp.receiver import RtpReceiver
+from aiohikvision.sip.extension import Extension, Outgoing
 from aiohikvision.sip.messages import SERVER, response
 from aiohikvision.sip.profiles import SipPeerProfile
 from aiohikvision.sip.video_options import VideoAnswer, VideoCallSession, VideoSource
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
     from aiohikvision.sip.call_video import (
         CallVideo,  # noqa: TC004  # a dataclass does not evaluate postponed annotations
     )
+    from aiohikvision.sip.extension import ExtensionAccount
     from aiohikvision.sip.registrar import Registrar
     from aiohikvision.sip.transport import Transport
 
@@ -55,6 +57,10 @@ KEPT_ENDED_CALLS = 20
 G711 = (0, 8)
 RTCP_ADDRESS_FIELDS: Final = 4
 _LOCK_NUM = re.compile(rb"<lockNum>\s*(\d+)\s*</lockNum>")
+DIGITS: Final = "0123456789*#ABCD"
+"""The keys of a phone."""
+DIGIT_MILLISECONDS: Final = 160
+"""How long a key is said to be pressed: as a phone's quick press."""
 _DIRECTIONS = ("sendrecv", "sendonly", "recvonly", "inactive")
 
 
@@ -157,7 +163,8 @@ class Call:
 class CallServer:
     """The callee of door stations: it rings, and answers, rejects and hangs up on command.
 
-    One call per door at a time: a second INVITE from a door that is in a call gets 486.
+    One call per door at a time: a second INVITE from a door that is in a call gets 486. It can also
+    be an extension of another SIP server (:meth:`register`), and takes its calls as a door's.
     """
 
     def __init__(
@@ -216,6 +223,9 @@ class CallServer:
         if registrar is not None:
             registrar.attach(self._uas)
         self.calls: dict[str, Call] = {}
+        self.extensions: list[Extension] = []
+        """The extensions registered with other servers (:meth:`register`)."""
+        self._outgoing = Outgoing(transport)
         self.profiles: dict[str, SipPeerProfile] = profiles if profiles is not None else {}
         self._tasks: set[asyncio.Task[None]] = set()
         # Calls whose answer is under way: a second answer (another phone) is refused.
@@ -230,8 +240,41 @@ class CallServer:
             port = udp.get_extra_info("sockname")[1]
         self._uas.advertised_addr = (self.advertise, port)
 
+    def register(
+        self, account: ExtensionAccount, *, on_change: Callable[[Extension], None] | None = None
+    ) -> Extension:
+        """Be an extension of another SIP server, whose calls to it then ring here.
+
+        Once the server is started. It registers in its own time, and stays registered until
+        :meth:`unregister` or :meth:`stop`: ``on_change`` hears of every change of its ``state``.
+        """
+        if self.transport._udp_transport is None:  # noqa: SLF001
+            msg = "start the call server before registering with another"
+            raise RuntimeError(msg)
+        extension = Extension(account, self.transport, self._client(), on_change=on_change)
+        if account.device is not None:
+            self._outgoing.documents[extension.call_id] = account.device.document
+        self.extensions.append(extension)
+        extension.start()
+        return extension
+
+    def _client(self) -> SipUAC:
+        """Return what sends our own requests and hears their answers, made when first needed."""
+        if self._uas.uac is None:
+            self._uas.uac = SipUAC(
+                self._outgoing,  # type: ignore[arg-type]  # all a UAC uses of a transport
+                advertised_addr=self._uas.advertised_addr,
+            )
+        return self._uas.uac
+
+    async def unregister(self, extension: Extension) -> None:
+        """Leave the server of an extension: its calls no longer come."""
+        self.extensions.remove(extension)
+        await extension.stop()
+        self._outgoing.documents.pop(extension.call_id, None)
+
     async def stop(self) -> None:
-        """Hang up what is answered, refuse what rings, and stop listening."""
+        """Hang up what is answered, refuse what rings, leave other servers, and stop listening."""
         for call in list(self.calls.values()):
             if call.state is CallState.ENDED:
                 continue
@@ -240,9 +283,11 @@ class CallServer:
             elif call.state is CallState.RINGING and call._incoming is not None:  # noqa: SLF001
                 call._incoming.reject(480, "Temporarily Unavailable")  # noqa: SLF001
             await self._end(call, EndReason.STOPPED)
+        await asyncio.gather(*(self.unregister(extension) for extension in list(self.extensions)))
         if self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
         await self._uas.stop()
+        self._uas.uac = None  # it has the address we had
 
     def current(self, door: str) -> Call | None:
         """Return the call of a door station that has not ended, if any."""
@@ -369,6 +414,26 @@ class CallServer:
         await self._end(call, EndReason.HUNG_UP)
         return call
 
+    def send_digit(self, call_id: str, digit: str) -> None:
+        """Press a key of the phone during an answered call (SIP INFO): ``#`` asks to open the door.
+
+        For a call of another server (:meth:`register`): an indoor station then opens the door of who
+        calls, says the Asterisk guide of the Hikvision Doorbell add-on; never tried on one here. Nothing
+        says whether it did. A door station of your own is opened by ``hik.door_station.open_door()``.
+        """
+        if len(digit) != 1 or digit not in DIGITS:
+            msg = f"a key is one of {DIGITS}"
+            raise ValueError(msg)
+        incoming = self._live(call_id, CallState.ANSWERED)._incoming  # noqa: SLF001
+        if incoming is None:
+            return
+        self._client().send_info(
+            incoming.dialog,
+            f"Signal={digit}\r\nDuration={DIGIT_MILLISECONDS}\r\n",
+            "application/dtmf-relay",
+            incoming.source_addr,
+        )
+
     def _sound_of(
         self, call: Call, media_host: str, payload_type: int, profile: SipPeerProfile
     ) -> RtpReceiver | None:
@@ -494,7 +559,8 @@ class CallServer:
         if known is not None and known.state is not CallState.ENDED and known._incoming is not None:  # noqa: SLF001
             self._repeated_invite(known, known._incoming)  # noqa: SLF001
             return
-        if self.current(door) is not None:
+        callee = parse_uri(incoming.invite.uri).user or ""
+        if self._busy(door, callee):
             _LOGGER.info("Door station %s called again during a call: busy", door)
             incoming.reject(486)
             return
@@ -502,7 +568,7 @@ class CallServer:
         call = Call(
             id=incoming.call_id,
             door=door,
-            callee=parse_uri(incoming.invite.uri).user or "",
+            callee=callee,
             caller=caller.display_name or caller.uri.user or door,
             _incoming=incoming,
         )
@@ -510,6 +576,14 @@ class CallServer:
         incoming.ringing()
         _LOGGER.info("Door station %s calls %s", door, call.callee)
         self._notify(call)
+
+    def _busy(self, door: str, callee: str) -> bool:
+        """Tell whether a door is in a call; another server has one for each extension."""
+        several = door in self.transport.servers.values()
+        return any(
+            call.door == door and call.state is not CallState.ENDED and (not several or call.callee == callee)
+            for call in self.calls.values()
+        )
 
     def _repeated_invite(self, call: Call, original: IncomingCall) -> None:
         """Keep a call on its first INVITE when the door sends that INVITE again.

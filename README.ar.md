@@ -41,7 +41,7 @@ pip install "aiohikvision[isapi]"
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 96% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | الأجهزة عبر سحابة تطبيق Hik-Connect | 100% |
 
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
@@ -512,6 +512,20 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 `LiveHub` (`DecoderConfig`، ثم `VideoChunk`s من آخر صورة مفتاحية، وتنتهي مع
 المكالمة)، أو خذ كل عنصر بـ `on_video(call, item)`. والفيديو الذي لا يمكن أن يبدأ يترك
 المكالمة مجابًا عليها بدونه (`call.receives_video`).
+
+وبالعكس، يمكن لخادم المكالمات أن يكون تحويلة لدى خادم SIP آخر، فترنّ مكالماته
+بالطريقة نفسها. يبقى جهاز الباب كما هو، وتظل المحطة الداخلية من Hikvision ترنّ أيضًا:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # extension 5 of an indoor station
+extension = calls.register(ExtensionAccount(server, "200", password))  # of Asterisk, FreePBX, VoIP Stack
+```
+
+يبيّن `extension.state` هل قبلها الخادم. وتطلب المحطات الداخلية أن تضيف التحويلة
+إليها أولًا؛ وقد اختُبر هذا مع بديل، ولم يُجرَّب بعد على محطة حقيقية.
+
 يشغّل `scripts/door_server.py` المكتبة بوصفها خادم جهاز باب حقيقي، من
 الطرفية. وما يفعله جهاز الباب، مقيسًا، موجود في
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -656,6 +670,8 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `await calls.reject(call_id, code)` | يرفضها؛ ومع 486 يعرض الباب "مشغول" |
 | `await calls.hangup(call_id)` | ينهي مكالمة تم الرد عليها (BYE) |
 | `calls.current(door)` | مكالمة جهاز الباب التي لم تنتهِ |
+| `calls.register(account, on_change=)` | يجعله تحويلة لدى خادم SIP آخر، ومنه المحطة الداخلية: ترنّ مكالماته هنا؛ و`unregister(extension)` يلغيها |
+| `calls.send_digit(call_id, "#")` | يضغط زرًا من أزرار الهاتف أثناء مكالمة تم الرد عليها: `#` يطلب من المحطة الداخلية فتح الباب |
 | `call.state`, `end_reason` | `CallState.RINGING` و`ANSWERED` و`ENDED`؛ ولماذا انتهت (`EndReason`) |
 | `call.push(frame)` | يرسل إطار G.711 مدته 20 ms من الميكروفون إلى الباب (`[rtp]`) |
 | `call.watch()` | مشاهد لفيديو الباب عبر المكالمة، مثل مشاهد `camera.live()` |

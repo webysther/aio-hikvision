@@ -40,7 +40,7 @@ que aún falta (en inglés).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La central de alarma AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La detección de movimiento de una cámara | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 96% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Dispositivos por la nube de la aplicación Hik-Connect | 100% |
 
 [Migrar a ella](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#migrar-a-ella) relaciona lo que
@@ -513,6 +513,20 @@ video=VideoAnswer.RECEIVE)` (esa llamada), y elige qué la recibe:
 un `LiveHub` (`DecoderConfig`, y luego `VideoChunk`s desde la última imagen clave, terminando con la
 llamada), o recibe cada elemento con `on_video(call, item)`. Un vídeo que no puede iniciarse deja la
 llamada atendida sin él (`call.receives_video`).
+
+Al revés, el servidor de llamadas puede ser una extensión de otro servidor SIP, cuyas llamadas suenan
+entonces igual. El videoportero queda como está, y una unidad interior de Hikvision sigue sonando también:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # extensión 5 de una unidad interior
+extension = calls.register(ExtensionAccount(server, "200", password))  # de Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` dice si el servidor la aceptó. Las unidades interiores piden que añadas antes la
+extensión en ellas; esto se probó con un doble, aún no con una real.
+
 `scripts/door_server.py` ejecuta la biblioteca como servidor de un videoportero real, desde
 un terminal. Lo que hace el videoportero, medido, está en
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -657,6 +671,8 @@ vuelven a leer lo que escribieron.
 | `await calls.reject(call_id, code)` | La rechaza; con 486 la puerta muestra "ocupado" |
 | `await calls.hangup(call_id)` | Cuelga una llamada atendida (BYE) |
 | `calls.current(door)` | La llamada de un videoportero que no ha terminado |
+| `calls.register(account, on_change=)` | Lo convierte en una extensión de otro servidor SIP, incluida una unidad interior: sus llamadas suenan aquí; `unregister(extension)` la retira |
+| `calls.send_digit(call_id, "#")` | Pulsa una tecla del teléfono durante una llamada atendida: `#` pide a una unidad interior que abra la puerta |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; por qué terminó (`EndReason`) |
 | `call.push(frame)` | Envía una trama G.711 de 20 ms del micrófono a la puerta (`[rtp]`) |
 | `call.watch()` | Un espectador del vídeo de la puerta durante la llamada, como el de `camera.live()` |

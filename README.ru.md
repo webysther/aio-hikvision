@@ -40,7 +40,7 @@ Python 3.13 или новее.
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 96 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 100 % |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Устройства через облако приложения Hik-Connect | 100 % |
 
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
@@ -522,6 +522,20 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 завершением вместе с вызовом), или забирайте каждый элемент через `on_video(call, item)`.
 Видео, которое не удалось запустить, оставляет вызов отвеченным без него
 (`call.receives_video`).
+
+И наоборот, сервер вызовов может быть внутренним номером другого SIP-сервера, и вызовы оттуда звонят
+так же. Вызывная панель остаётся как есть, а абонентская панель Hikvision тоже продолжает звонить:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # номер 5 абонентской панели
+extension = calls.register(ExtensionAccount(server, "200", password))  # Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` говорит, принял ли его сервер. Абонентские панели требуют сначала добавить на них
+этот номер; проверено на имитации, на настоящей панели ещё нет.
+
 `scripts/door_server.py` запускает библиотеку как сервер настоящей вызывной панели, из
 терминала. Что делает вызывная панель, по измерениям, описано в
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -666,6 +680,8 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `await calls.reject(call_id, code)` | Отклоняет его; с 486 панель показывает «занято» |
 | `await calls.hangup(call_id)` | Завершает отвеченный вызов (BYE) |
 | `calls.current(door)` | Незавершённый вызов вызывной панели |
+| `calls.register(account, on_change=)` | Делает его внутренним номером другого SIP-сервера, в том числе абонентской панели: её вызовы звонят здесь; `unregister(extension)` снимает регистрацию |
+| `calls.send_digit(call_id, "#")` | Нажимает клавишу телефона во время отвеченного вызова: `#` просит абонентскую панель открыть дверь |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; почему он завершился (`EndReason`) |
 | `call.push(frame)` | Отправляет на панель 20-мс кадр G.711 с микрофона (`[rtp]`) |
 | `call.watch()` | Зритель видео панели по вызову, как у `camera.live()` |

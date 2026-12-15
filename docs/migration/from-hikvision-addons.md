@@ -234,6 +234,8 @@ async def watch_door(hik) -> None:
         await asyncio.sleep(10)
 ```
 
+With `sdk=True` they come as they happen, as with the add-on: see [through port 8000](#through-port-8000).
+
 | The add-on's trigger | `event.kind` |
 |---|---|
 | `minor_legal_card_pass` | `AccessKind.CARD` |
@@ -346,10 +348,14 @@ async def listen(hik) -> None:
                     print("door", door, "opened:", alarm.access)
 ```
 
-Connect with `aiohikvision.connect(host, username, password, sdk=True)`. Two things to know:
+Connect with `aiohikvision.connect(host, username, password, sdk=True)`. Three things to know:
 
 - Ringing, notices and talking this way were compared with what the SDK sends, and not tried on a
   real device yet: the log says so the first time, and we would like to hear how it went.
+- An access controller's events (`AccessRecord`: `alarm.access`, `alarm.door`, `alarm.card`,
+  `alarm.employee`, `alarm.picture`) and the add-on's `isapi_alarm` (`DocumentAlarm`: `alarm.event`) are
+  read as the SDK reads them, and no device sent us one yet. `AlarmChannel(hik.device.link)`, of
+  `aiohikvision.sdk.alarms`, listens to a device that is no door station.
 - A door station may send alarms and door openings of hours ago, even of the day before, among the
   new ones: look at `alarm.time` before acting on one. `hik.events` drops a ring of before it
   connected.
@@ -357,15 +363,29 @@ Connect with `aiohikvision.connect(host, username, password, sdk=True)`. Two thi
 Prefer HTTP for a device that has it, and update its firmware first: Hikvision no longer
 recommends its SDK for new projects.
 
+## As one more extension of an indoor station
+
+**Before.** Asterisk, as the add-on's guide says, with `hikvision_register.py`.
+
+**After.** The call server itself. Add the extension on the indoor station first, as that guide does in
+iVMS-4200: number 5, serial number `Q12345678`.
+
+```python
+from aiohikvision import CallServer, Transport, indoor_extension
+
+
+async def join(indoor_ip: str, password: str, my_ip: str, changed) -> CallServer:
+    calls = CallServer(Transport(local_addr=("0.0.0.0", 5060)), advertise=my_ip, on_change=changed)
+    await calls.start()
+    calls.register(indoor_extension(indoor_ip, password))
+    return calls  # changed(call) hears each ring: calls.answer(call.id), calls.send_digit(call.id, "#")
+```
+
+Keep port 5060: an old indoor station sends its calls there whatever the extension says. With an
+Asterisk of your own, register with it instead: `ExtensionAccount(server, "200", password)`. This was
+tested against a double, not on an indoor station yet: we would like to hear how it goes.
+
 ## What has no equivalent
-
-Keep the add-on, or run both, if you need one of these:
-
-- **Be one more extension of an indoor station**, as the Asterisk guide does: the library
-  is the server a door station registers with, and registers nowhere itself.
-- **The `acs_alarm` trigger of an access controller**: through port 8000 that alarm comes as a
-  `RawAlarm`, not read. The access log has the same events, a few seconds later. A door station
-  tells its cards another way, which is read: an `IntercomRecord`, checked on a DS-KD8003.
 
 These are the integration's to make, not the library's: the MQTT entities and their
 discovery, the device triggers, the `stdin` commands, the snapshot files, and replaying
@@ -418,6 +438,7 @@ They describe the library in the same commit as this page: what the
 | Talk through the door's speaker, and play a sound on it | the broadcast button (`doorbell.start_voice_forwarding(path)`) | `talk = await door.talk(on_end)`, then `await talk.play(sound)` or `talk.send(frame)`; in an answered call, `call.push(frame)`. It goes over HTTP, or over the port's own voice with `connect(..., sdk=True)` |
 | Access events: card, password, exit button, remote, held or forced open, tamper | the trigger's name (`major_event minor_legal_card_pass`) | `acs_code(major, minor).name`, of `aiohikvision.parsers.acs_codes` |
 |  | an `acs_alarm` trigger | `await door.read_access_events()` (`event.kind`: `AccessKind.CARD`, `EXIT_BUTTON`, `FORCED_OPEN`…) |
+|  | an `acs_alarm` trigger, with its `employee_id` and `card_no` | `async for alarm in alarms` of `AlarmChannel(hik.device.link)` (`alarm.access`, `alarm.door`, `alarm.card`, `alarm.employee`, `alarm.picture`), or `hik.events` without who it was, through port 8000 (`connect(..., sdk=True)`) |
 | Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | an `acs_alarm` trigger (`minor_face_verify_pass`) | `await door.read_access_events()` (`event.kind`: `AccessKind.FACE`, `FINGERPRINT`, `DURESS`, `FIRE_INPUT`, `MODULE_TAMPER`…) |
 |  | a `video_intercom_alarm` trigger (`sos`, `smart_lock_door_prying_alarm`, `smart_lock_low_battery_alarm`…) | `async with door.alarms() as alarms`, then `async for alarm in alarms` (`alarm.code`: `NoticeCode.SOS`, `LOCK_FORCED`, `LOCK_LOW_BATTERY`…), through port 8000 (`connect(..., sdk=True)`) |
 | Persons and their cards: read, add, change, remove | the users sensor | `await door.people.persons()`, `await door.people.cards()` |
@@ -433,7 +454,7 @@ They describe the library in the same commit as this page: what the
 | An indoor station's scene (at home, out, asleep, custom) | the at home, go out, go to bed and custom buttons | `await hik.indoor_station.set_scene(Scene.OUT)` (`AT_HOME`, `ASLEEP`, `CUSTOM`); `await hik.indoor_station.read_scene()` reads it |
 | An indoor station's alarm on and off, and its state | the set up and close alarm buttons | `await hik.indoor_station.set_alarm(armed=True)`; `await hik.indoor_station.read_alarm()` reads it |
 | An indoor station's relays | the relay's switch (`doorbell.unlock_com(0)`, `doorbell.lock_com(0)`) | `await hik.indoor_station.set_relay(0, on=True)`; `hik.indoor_station.info.relays` has their numbers, from 0 |
-| Register as an extension of an indoor station's SIP server (its Asterisk guide) | an Asterisk set up as its guide says, as one more extension of the indoor station | nothing |
+| Register as an extension of an indoor station's SIP server (its Asterisk guide) | `hikvision_register.py` with an Asterisk behind it, as its guide says | `extension = calls.register(indoor_extension(address, password))`, `calls` being a `CallServer`: the calls of the indoor station ring there, and `calls.send_digit(call.id, "#")` presses the key that opens the door |
 
 ### What changes when you move
 
@@ -446,6 +467,7 @@ Where the same call does not give the same thing:
 - **Talk through the door's speaker, and play a sound on it**: the library takes G.711 sound only; decoding a file is the caller's, where the add-on reads any file or address.
 - **Access events: card, password, exit button, remote, held or forced open, tamper**: the custom types, which mean what an installer chose, have no name.
 - **Access events: card, password, exit button, remote, held or forced open, tamper**: the library reads the access log, so the caller asks for it every few seconds; the first read only marks where the log stands.
+- **Access events: card, password, exit button, remote, held or forced open, tamper**: the number and the card stay out of the log.
 - **Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…)**: `alarm.time` says when, as a door station may send some of hours ago; over HTTP the device's log has them, read when asked (`hik.device.logs.entries(start, end)`).
 - **Door passwords: which are set, set one, remove**: the add-on writes the locks as `[1]`, the library a flag per lock (`[1, 0]`), as the door station's web page does; and a password already set raises `ValueError`: remove it first.
 - **Door passwords: which are set, set one, remove**: the add-on writes the first public passwords one place further, so one it saved as `public1` may be `public2` for the door station, and for the library.
@@ -453,12 +475,7 @@ Where the same call does not give the same thing:
 - **Door passwords: which are set, set one, remove**: a DS-KD8003 refuses an empty password, the add-on's removal; it has a request to remove one.
 - **Ring an indoor station**: the library says what the household does (`ANSWER`, `REJECT`…), and opens no voice by itself.
 - **A notice, with text and a picture, on an indoor station**: the picture is bytes; reading a file or an address is the caller's.
-
-### Without an equivalent
-
-What aiohikvision does not do:
-
-- **Register as an extension of an indoor station's SIP server (its Asterisk guide)**: the library's SIP side registers with no server: devices register with it.
+- **Register as an extension of an indoor station's SIP server (its Asterisk guide)**: the library registers again by itself when the indoor station was away, and needs no Asterisk.
 
 ### Not compared by a test
 

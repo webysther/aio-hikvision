@@ -21,7 +21,7 @@ def is_keepalive(data: bytes) -> bool:
 
 @dataclass
 class Transport(UdpSipTransport):
-    """A UDP SIP transport that only hears the door stations it knows.
+    """A UDP SIP transport that only hears the door stations it knows, and the servers we register with.
 
     - Keepalives are counted and dropped. aiosipua would otherwise log a parse error, with a
       traceback, three times a minute.
@@ -31,6 +31,10 @@ class Transport(UdpSipTransport):
 
     allowed_hosts: set[str] = field(default_factory=set)
     """The addresses of the door stations; change it as they come and go."""
+
+    servers: dict[str, str] = field(default_factory=dict)
+    """The addresses of the servers our extensions register with, by the Call-ID of their REGISTERs.
+    They are heard too; :class:`~aiohikvision.sip.extension.Extension` keeps them."""
 
     on_keepalive: Callable[[tuple[str, int]], None] | None = None
     """Called with the address of a door station on each keepalive: it is alive."""
@@ -45,13 +49,13 @@ class Transport(UdpSipTransport):
     keepalives: int = field(default=0, init=False)
     """How many keepalives of the door stations were dropped (and handed to ``on_keepalive``)."""
     dropped: int = field(default=0, init=False)
-    """How many datagrams were dropped because their host is not in ``allowed_hosts``."""
+    """How many datagrams were dropped because their host is in neither ``allowed_hosts`` nor ``servers``."""
 
     def _dispatch(self, data: bytes, addr: tuple[str, int]) -> None:
         """Drop the datagrams of unknown hosts and the keepalives; hand the rest to aiosipua."""
         # aiosipua 0.7 has no hook before parsing: this private method is the one every
         # datagram goes through (hence the pinned version)
-        if addr[0] not in self.allowed_hosts:
+        if addr[0] not in self.allowed_hosts and addr[0] not in self.servers.values():
             self.dropped += 1
             _LOGGER.debug("Dropped %d bytes from %s, not a door station", len(data), addr[0])
             if self.on_dropped is not None:

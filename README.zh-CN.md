@@ -38,7 +38,7 @@ pip install "aiohikvision[isapi]"
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 96% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | 通过 Hik-Connect 应用的云访问设备 | 100% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
@@ -444,6 +444,18 @@ asyncio.run(main())
 `rtp_parser` 选择由谁读取它的 RTP：`RtpParser.STDLIB`（默认，标准库）或 `RtpParser.AIORTC`（aiortc 的解析器，需要 `video` extra）。它们的值是字符串，所以应用可以把这个选择作为选项提供出来。
 若要通过该通话而不是 RTSP 接收门口机的 H.264 画面，请设置 `video=VideoAnswer.RECEIVE`（每次通话），或用 `answer(call_id,
 video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接收：`video_source=VideoSource.AIORTC`（默认，`video` extra）或 `VideoSource.PYAV`（只需 PyAV，`rtsp` extra）。用 `async with call.watch() as view` 读取，它是 `LiveHub` 的一个观看者（先是 `DecoderConfig`，然后是从最近关键帧起的 `VideoChunk`，随通话结束而结束），或者用 `on_video(call, item)` 接收每一项。无法启动的视频会让通话在没有视频的情况下被应答（`call.receives_video`）。
+
+反过来，通话服务器也可以作为另一台 SIP 服务器的分机，打给它的呼叫会以同样的方式振铃。门口机保持原样，海康威视室内机也照常振铃：
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # 室内机的 5 号分机
+extension = calls.register(ExtensionAccount(server, "200", password))  # Asterisk、FreePBX、VoIP Stack 的分机
+```
+
+`extension.state` 说明服务器是否接受了它。室内机要求你先在其上添加该分机；这只用模拟服务器测试过，尚未在真实室内机上试过。
+
 `scripts/door_server.py` 在终端中把库作为真实门口机的服务器运行。门口机的行为及其实测结果见
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md)：
 把它的 VoIP 线路指向你的服务器，并把它的 SIP 音频设为只用 G.711。
@@ -586,6 +598,8 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `await calls.reject(call_id, code)`                                | 拒绝它；用 486 时门口机显示“忙线”                                                                                 |
 | `await calls.hangup(call_id)`                                      | 挂断一个已应答的通话（BYE）                                                                                       |
 | `calls.current(door)`                                              | 某个门口机尚未结束的通话                                                                                          |
+| `calls.register(account, on_change=)` | 使其成为另一台 SIP 服务器（包括室内机）的分机：打给它的呼叫在这里振铃；`unregister(extension)` 退出 |
+| `calls.send_digit(call_id, "#")` | 在已接通的通话中按下电话键：`#` 请求室内机开门 |
 | `call.state`, `end_reason`                                         | `CallState.RINGING`、`ANSWERED`、`ENDED`；结束的原因（`EndReason`）                                               |
 | `call.push(frame)`                                                 | 把麦克风的一帧 20 ms G.711 发给门口机（`[rtp]`）                                                                  |
 | `call.watch()`                                                     | 通话中门口机视频的观看者，与 `camera.live()` 的一样                                                               |

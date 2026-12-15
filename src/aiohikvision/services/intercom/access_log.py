@@ -480,6 +480,17 @@ class AccessEvent:
     entry has no time."""
 
 
+def access_kind_of(major: int, minor: int) -> AccessKind | None:
+    """Return what the codes of an access event tell a person; None for the rest (:func:`access_event_of`)."""
+    codes = (major, minor)
+    if codes == VALID_CARD:
+        return AccessKind.CARD
+    if (kind := _KIND_OF_PASS.get(codes) or _KIND_OF_ALARM.get(codes)) is not None:
+        return kind
+    event = DoorEvent.of(major, minor)
+    return _KIND_OF_DOOR_EVENT.get(event) if event is not None else None
+
+
 def access_event_of(frame: FeedFrame) -> AccessEvent | None:
     """Return what a frame of the access log, or of the alert stream, tells a person; None for the rest.
 
@@ -490,18 +501,7 @@ def access_event_of(frame: FeedFrame) -> AccessEvent | None:
     """
     major, minor = _to_int(frame.extra.get("major")), _to_int(frame.extra.get("minor"))
     door = _to_int(frame.extra.get("door"))
-    kind: AccessKind | None
-    if major is None or minor is None:
-        kind = None
-    elif (major, minor) == VALID_CARD:
-        kind = AccessKind.CARD
-    elif (major, minor) in _KIND_OF_PASS:
-        kind = _KIND_OF_PASS[(major, minor)]
-    elif (major, minor) in _KIND_OF_ALARM:
-        kind = _KIND_OF_ALARM[(major, minor)]
-    else:
-        event = DoorEvent.of(major, minor)
-        kind = _KIND_OF_DOOR_EVENT.get(event) if event is not None else None
+    kind = None if major is None or minor is None else access_kind_of(major, minor)
     return AccessEvent(kind, door, frame.device_time) if kind is not None else None
 
 

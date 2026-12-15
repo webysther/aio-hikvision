@@ -115,7 +115,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Motion sensitivity | | | | | | | | ✅ a setting of `door.read_settings()` |
 | Call button backlight | | | | | | ● | | ✅ the `button_backlight` setting |
 | Talk through the door's speaker, and play a sound on it | | | | | | ● | | ✅ `door.talk()`: `send()`, `play()` (G.711) |
-| Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | | ✅ `door.read_access_events()` |
+| Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | | ✅ `door.read_access_events()`; as they happen, over the alert stream or through port 8000, `hik.events` (`access_event_of`), an access controller's included |
 | Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | | ✅ the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); every intercom alarm as it happens, the smart lock and SOS ones too, through port 8000 (`door.alarms()`), or afterwards over HTTP, from the device's log (L2 `device.logs.entries()`, `entry.alarm`) |
 | Persons and their cards: read, add, change, remove | | | | | | ● | | ✅ `door.people` |
 | Door passwords: which are set, set one, remove | | | | | | ● | | ✅ `door.read_door_passwords()`, `set_door_password()`, `remove_door_passwords()` |
@@ -125,7 +125,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | An indoor station's scene (at home, out, asleep, custom) | | | | | | ● | ● | ✅ `hik.indoor_station.read_scene()`, `set_scene()` |
 | An indoor station's alarm on and off, and its state | | | | | | ● | ● | ✅ `hik.indoor_station.read_alarm()`, `set_alarm(armed=)` |
 | An indoor station's relays | | | | | | ● | ● | ✅ `hik.indoor_station.read_relays()`, `set_relay()` |
-| Register as an extension of an indoor station's SIP server (its Asterisk guide) | | | | | | ● | | ❌ |
+| Register as an extension of an indoor station's SIP server (its Asterisk guide) | | | | | | ● | | ✅ over SIP: `calls.register(indoor_extension(address, password))`, and with any other SIP server (`ExtensionAccount`); not tried on an indoor station yet |
 | **Alarm panel (AX PRO)** | | | | | | | | |
 | Arm away, arm home, disarm, per subsystem and with a code | | | ● | | | | | ✅ `hik.alarm_panel.arm_away()`, `arm_stay()`, `disarm()`: one partition or all, with `code=`; also `clear_alarm()` |
 | Subsystem and area status | | | ● | | | | | ✅ `hik.alarm_panel.partitions()`, or all at once in `status()` |
@@ -172,15 +172,15 @@ known to have tried says so in the log the first time it is used, and is sent al
 
 ## What aiohikvision still lacks
 
-Most needed first:
+Nothing those projects do is missing, but two things they do were never tried on the device they are
+for, and a report of how it goes is welcome:
 
-1. **The card and face passes of an access controller as they happen, through port 8000**
-   (Hikvision-Addons). Those of a door station are read (a card was, on a DS-KD8003). An access
-   controller sends its own in a frame whose layout is not known yet: it comes as a `RawAlarm`, as
-   do the device's own documents (the SDK's ISAPI alarm). The access log
-   (`door.read_access_events()`) and, over HTTP, the alert stream have the same events.
-2. **Registering with an indoor station's SIP server** as one of its extensions
-   (Hikvision-Addons' Asterisk guide).
+1. **The events of an access controller as they happen, through port 8000** (`AccessRecord`, of
+   `hik.events` or the alarm channel) and the events a device sends there as ISAPI describes them
+   (`DocumentAlarm`). They are read where Hikvision's SDK reads them, measured on loopback; a door
+   station sends neither.
+2. **Being an extension of an indoor station's SIP server** (`calls.register(indoor_extension(…))`):
+   its REGISTER says what Hikvision-Addons' Asterisk guide says, and was accepted by a double only.
 
 A door station is covered beyond what those projects do: every documented resource of its video
 intercom (`/ISAPI/VideoIntercom/`) has its reads and writes here, and those a DS-KD8003 answers

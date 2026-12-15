@@ -40,7 +40,7 @@ avec ce qui manque encore (en anglais).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | La centrale d'alarme AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | La détection de mouvement d'une caméra | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 96 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 100 % |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Les appareils par le cloud de l'application Hik-Connect | 100 % |
 
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
@@ -513,6 +513,20 @@ video=VideoAnswer.RECEIVE)` (cet appel), et choisissez ce qui la reçoit :
 `LiveHub` (`DecoderConfig`, puis des `VideoChunk` à partir de la dernière image clé, jusqu'à la fin de
 l'appel), ou prenez chaque élément avec `on_video(call, item)`. Une vidéo qui ne peut pas démarrer laisse
 l'appel décroché sans elle (`call.receives_video`).
+
+À l'inverse, le serveur d'appels peut être un poste d'un autre serveur SIP, dont les appels sonnent alors
+de la même façon. Le portier vidéo reste tel quel, et un moniteur intérieur Hikvision continue de sonner aussi :
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # poste 5 d'un moniteur intérieur
+extension = calls.register(ExtensionAccount(server, "200", password))  # d'Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` dit si le serveur l'a accepté. Les moniteurs intérieurs demandent d'y ajouter d'abord
+le poste ; cela a été testé avec une doublure, pas encore sur un vrai.
+
 `scripts/door_server.py` exécute la bibliothèque comme serveur d'un vrai portier vidéo, depuis
 un terminal. Ce que fait le portier vidéo, mesuré, est dans
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md) :
@@ -657,6 +671,8 @@ relisent ce qu'elles ont écrit.
 | `await calls.reject(call_id, code)` | Le refuse ; avec 486 le portier affiche « occupé » |
 | `await calls.hangup(call_id)` | Raccroche un appel décroché (BYE) |
 | `calls.current(door)` | L'appel d'un portier vidéo qui n'est pas terminé |
+| `calls.register(account, on_change=)` | En fait un poste d'un autre serveur SIP, moniteur intérieur compris : ses appels sonnent ici ; `unregister(extension)` le retire |
+| `calls.send_digit(call_id, "#")` | Appuie sur une touche du téléphone pendant un appel décroché : `#` demande à un moniteur intérieur d'ouvrir la porte |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED` ; pourquoi il s'est terminé (`EndReason`) |
 | `call.push(frame)` | Envoie une trame G.711 de 20 ms du microphone au portier (`[rtp]`) |
 | `call.watch()` | Un spectateur de la vidéo du portier pendant l'appel, comme celui de `camera.live()` |

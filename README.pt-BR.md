@@ -40,7 +40,7 @@ que ainda falta (em inglês).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
 | [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 96% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Dispositivos pela nuvem do aplicativo Hik-Connect | 100% |
 
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
@@ -512,6 +512,20 @@ video=VideoAnswer.RECEIVE)` (essa chamada), e escolha o que a recebe:
 um `LiveHub` (`DecoderConfig`, depois `VideoChunk`s a partir do último quadro-chave, terminando com a
 chamada), ou receba cada item com `on_video(call, item)`. Um vídeo que não consegue começar deixa a
 chamada atendida sem ele (`call.receives_video`).
+
+No sentido inverso, o servidor de chamadas pode ser um ramal de outro servidor SIP, cujas chamadas passam
+a tocar do mesmo jeito. O porteiro fica como está, e uma estação interna da Hikvision continua tocando também:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # ramal 5 de uma estação interna
+extension = calls.register(ExtensionAccount(server, "200", password))  # do Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` diz se o servidor o aceitou. As estações internas pedem que você adicione o ramal
+nelas antes; isso foi testado com um dublê, ainda não com uma de verdade.
+
 `scripts/door_server.py` executa a biblioteca como servidor de um porteiro real, a partir de
 um terminal. O que o porteiro faz, medido, está em
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -656,6 +670,8 @@ leem de volta o que escreveram.
 | `await calls.reject(call_id, code)` | Recusa-a; com 486 o porteiro mostra "ocupado" |
 | `await calls.hangup(call_id)` | Desliga uma chamada atendida (BYE) |
 | `calls.current(door)` | A chamada de um porteiro que não terminou |
+| `calls.register(account, on_change=)` | Torna-o um ramal de outro servidor SIP, inclusive de uma estação interna: as chamadas dele tocam aqui; `unregister(extension)` o retira |
+| `calls.send_digit(call_id, "#")` | Aperta uma tecla do telefone durante uma chamada atendida: `#` pede a uma estação interna que abra a porta |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; por que terminou (`EndReason`) |
 | `call.push(frame)` | Envia ao porteiro um quadro G.711 de 20 ms do microfone (`[rtp]`) |
 | `call.watch()` | Um espectador do vídeo do porteiro na chamada, como o de `camera.live()` |

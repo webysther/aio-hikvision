@@ -8,15 +8,29 @@ itself.
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import detail
-from aiohikvision.isapi.wire.feed import AlarmFeed, FeedFrame, Session, SessionEnd
+from aiohikvision.isapi.wire.feed import (
+    AlarmFeed,
+    FeedFrame,
+    Session,
+    SessionEnd,
+    frame_from_json,
+)
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.parsers.system import TIME, parse_clock
-from aiohikvision.sdk.alarms import AlarmChannel, DeviceAlarm, IntercomNotice, NoticeCode
+from aiohikvision.sdk.alarms import (
+    AccessRecord,
+    AlarmChannel,
+    DeviceAlarm,
+    DocumentAlarm,
+    IntercomNotice,
+    NoticeCode,
+)
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.feed import FrameHandler, StateHandler
@@ -28,13 +42,41 @@ _LOGGER = scrubbed_logger(__name__)
 _RING: Final = "doorbell"
 """The event of a pressed call button, as the alert stream names it."""
 _IO: Final = "io"
+_ACCESS: Final = "AccessControllerEvent"
+"""The event of an access controller, as the alert stream names it."""
 
 
-def frames_of(alarm: PortAlarm) -> list[FeedFrame]:
+def _frame_of_access(alarm: AccessRecord, ahead: timedelta) -> FeedFrame | None:
+    """Return the event the alert stream would have for an access controller's, without who it was."""
+    frame = frame_from_json(
+        {
+            "eventType": _ACCESS,
+            "majorEventType": alarm.major,
+            "subEventType": alarm.minor,
+            "doorNo": alarm.door,
+        }
+    )
+    if frame is None or alarm.time is None:
+        return frame
+    return replace(frame, device_time=alarm.time + ahead if alarm.utc else alarm.time)
+
+
+def frames_of(alarm: PortAlarm, ahead: timedelta = timedelta(0)) -> list[FeedFrame]:
     """Return the events of an alarm: one for each channel or input; none for what is no event.
 
-    A ring carries its time, by the device's clock read as UTC; a device's alarm has none.
+    A ring, an access controller's event and a document carry their time, by the device's clock read as
+    UTC; a device's alarm has none. ``ahead`` is how far that clock, read so, is from UTC.
     """
+    if isinstance(alarm, AccessRecord):
+        frame = _frame_of_access(alarm, ahead)
+        return [] if frame is None else [frame]
+    if isinstance(alarm, DocumentAlarm):
+        event = alarm.event
+        if event.heartbeat:
+            return []
+        stamp = event.device_time
+        # What the device's clock shows, as in the other alarms: its zone would make it look hours old
+        return [event if stamp is None else replace(event, device_time=stamp.replace(tzinfo=UTC))]
     if isinstance(alarm, DeviceAlarm):
         return [
             FeedFrame(source.type, "active", port_id=str(source.channel))
@@ -78,7 +120,7 @@ class PortFeed(AlarmFeed):
             try:
                 async for alarm in alarms:  # pragma: no branch  # only a fault ends it
                     self.stats.last_frame = time.monotonic()
-                    for frame in frames_of(alarm):
+                    for frame in frames_of(alarm, self.clock_offset):
                         self._deliver(frame, connected_at)
             except HikvisionError as err:
                 # It worked until now: opened again after the first delay, not after a longer one

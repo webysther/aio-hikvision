@@ -40,7 +40,7 @@ Funktion, mit dem, was noch fehlt (auf Englisch).
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Die Alarmzentrale AX PRO | 100 % |
 | [hikvision](https://github.com/fbradyirl/hikvision) | Die Bewegungserkennung einer Kamera | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Der Alarmstream in Home Assistant | 100 % |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 96 % |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 100 % |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Geräte über die Cloud der Hik-Connect-App | 100 % |
 
 [Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) ordnet das, was
@@ -513,6 +513,20 @@ video=VideoAnswer.RECEIVE)` (dieser Anruf) und wähle, was es empfängt:
 `LiveHub` (`DecoderConfig`, dann `VideoChunk`s ab dem letzten Schlüsselbild, endend mit dem
 Anruf), oder nimm jedes Element mit `on_video(call, item)`. Ein Video, das nicht starten kann, lässt den
 Anruf ohne es beantwortet (`call.receives_video`).
+
+Umgekehrt kann der Anrufserver auch eine Nebenstelle eines anderen SIP-Servers sein, dessen Anrufe dann
+genauso klingeln. Die Türstation bleibt, wie sie ist, und eine Innenstation von Hikvision klingelt weiter mit:
+
+```python
+from aiohikvision import ExtensionAccount, indoor_extension
+
+extension = calls.register(indoor_extension(indoor_ip, password))  # Nebenstelle 5 einer Innenstation
+extension = calls.register(ExtensionAccount(server, "200", password))  # von Asterisk, FreePBX, VoIP Stack
+```
+
+`extension.state` sagt, ob der Server sie angenommen hat. Innenstationen verlangen, dass du die
+Nebenstelle zuerst auf ihnen anlegst; getestet wurde das an einem Nachbau, noch nicht an einer echten.
+
 `scripts/door_server.py` führt die Bibliothek als Server einer echten Türstation aus, von
 einem Terminal. Was die Türstation tut, gemessen, steht in
 [docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
@@ -657,6 +671,8 @@ zurück, was sie geschrieben haben.
 | `await calls.reject(call_id, code)` | Weist ihn ab; mit 486 zeigt die Tür „besetzt“ |
 | `await calls.hangup(call_id)` | Beendet einen beantworteten Anruf (BYE) |
 | `calls.current(door)` | Der Anruf einer Türstation, der nicht beendet ist |
+| `calls.register(account, on_change=)` | Macht ihn zur Nebenstelle eines anderen SIP-Servers, auch einer Innenstation: dessen Anrufe klingeln hier; `unregister(extension)` meldet sie ab |
+| `calls.send_digit(call_id, "#")` | Drückt während eines beantworteten Anrufs eine Telefontaste: `#` bittet eine Innenstation, die Tür zu öffnen |
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; warum er endete (`EndReason`) |
 | `call.push(frame)` | Sendet einen 20-ms-G.711-Frame des Mikrofons an die Tür (`[rtp]`) |
 | `call.watch()` | Ein Betrachter des Videos der Tür über den Anruf, wie der von `camera.live()` |

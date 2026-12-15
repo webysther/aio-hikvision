@@ -143,7 +143,9 @@ src/aiohikvision/
                  picture has its own); what only the port does, each with its bytes in
                  *_frames.py: intercom.py (notice, opening a door), calls.py (ringing an
                  indoor station, the call's status and commands), voice.py VoiceTalk,
-                 alarms.py AlarmChannel, feed.py PortFeed (hik.events over the port);
+                 alarms.py AlarmChannel (alarm_frames.py; access_frames.py, an access
+                 controller's events; document_frames.py, those sent as ISAPI describes
+                 them), feed.py PortFeed (hik.events over the port);
                  statuses.py (the fault of a status). The services reach them through
                  services/_port.py, importing them where they are sent;
                  HikvisionClient ends its session on the device when it closes.
@@ -174,7 +176,9 @@ src/aiohikvision/
   sip/           transport.py Transport (only the configured doors; drops
                  their jaK keepalives), registrar.py Registrar, calls.py
                  CallServer and Call (ring, answer, reject, hang up; every
-                 command names its call), profiles.py SipPeerProfile (how a
+                 command names its call), extension.py Extension (the other way
+                 round: the call server registers with another SIP server, an indoor
+                 station or a PBX, whose calls ring as a door's), profiles.py SipPeerProfile (how a
                  peer wants its calls, from its device's behaviours),
                  messages.py; a call's video, imported only when received:
                  video.py (aiortc) or video_pyav.py (PyAV only), chosen by

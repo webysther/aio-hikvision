@@ -11,6 +11,8 @@
                     ...  # motion, an alarm input: alarm.sources
                 case IntercomRecord(code=RecordCode.UNLOCKED):
                     ...  # alarm.door, alarm.access
+                case AccessRecord(access=AccessKind.FACE):
+                    ...  # an access controller let someone through: alarm.door
 
 The client answers no alarm: Hikvision's SDK acknowledges none of these. Opening again is the caller's: what
 happens while the channel is closed is not told later.
@@ -27,8 +29,10 @@ from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.sdk.alarm_frames import (
     OPEN_REQUEST,
     PLAIN_OPEN_REQUEST,
+    AccessRecord,
     AlarmCommand,
     DeviceAlarm,
+    DocumentAlarm,
     IntercomNotice,
     IntercomRecord,
     NoticeCode,
@@ -178,8 +182,10 @@ class AlarmChannel:
 __all__ = [
     "EXCHANGE_EVERY",
     "SILENT_FOR",
+    "AccessRecord",
     "AlarmChannel",
     "DeviceAlarm",
+    "DocumentAlarm",
     "IntercomNotice",
     "IntercomRecord",
     "NoticeCode",

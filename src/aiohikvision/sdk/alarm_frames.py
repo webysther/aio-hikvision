@@ -4,10 +4,12 @@ Numbers are big-endian. The request is the one Hikvision's SDK (6.1) sends on lo
 alarms are read where the SDK reads the fields it hands its caller. Nothing here reads or writes a socket.
 
 A frame of the channel is its length, a number that tells which alarm it is (:class:`AlarmCode`), and the
-alarm. Those of a video intercom (:class:`IntercomNotice`, :class:`IntercomRecord`) and the events of a
-device (:class:`DeviceAlarm`) are read; every other one is handed on as it came (:class:`RawAlarm`).
-Of who it was, only what a record says opened the door is read (the number of a card), and it stays out of
-the ``repr``; names and apartments are never read.
+alarm. Those of a video intercom (:class:`IntercomNotice`, :class:`IntercomRecord`), the events of a device
+(:class:`DeviceAlarm`), those of an access controller
+(:class:`~aiohikvision.sdk.access_frames.AccessRecord`) and those sent as ISAPI describes them
+(:class:`~aiohikvision.sdk.document_frames.DocumentAlarm`) are read; every other one is handed on as it came
+(:class:`RawAlarm`). Of who it was, only what a record says opened the door is read (the number of a card, or
+of an employee), and it stays out of the ``repr``; names and apartments are never read.
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from typing import Final
 
 from aiohikvision.models.events import EventSource
 from aiohikvision.models.logs import DoorOpening, IntercomAlarm
+from aiohikvision.sdk.access_frames import AccessRecord, is_access_record, read_access_record
+from aiohikvision.sdk.document_frames import DocumentAlarm, read_document
 from aiohikvision.services.intercom.access_log import AccessKind
 
 
@@ -37,6 +41,12 @@ class AlarmCode(IntEnum):
 
     DEVICE = 0x68
     """An event of the device: motion, an alarm input, a disk (``COMM_ALARM_V30``)."""
+    ACCESS = 0x190
+    """An event of an access controller (``COMM_ALARM_ACS``)."""
+    DOCUMENT = 0x195
+    """An event as ISAPI describes it, with its pictures (``COMM_ISAPI_ALARM``)."""
+    DOCUMENT_TOO = 0x1A8
+    """The same: the SDK hands both on as one."""
     INTERCOM_NOTICE = 0x1AE
     """An alarm or a call of a video intercom (``COMM_ALARM_VIDEO_INTERCOM``)."""
     INTERCOM_RECORD = 0x1AF
@@ -306,7 +316,7 @@ class IntercomRecord:
         return None if self.method is None else _ACCESS_OF_OPENING.get(self.method)
 
 
-PortAlarm = DeviceAlarm | IntercomNotice | IntercomRecord | RawAlarm
+PortAlarm = DeviceAlarm | IntercomNotice | IntercomRecord | AccessRecord | DocumentAlarm | RawAlarm
 """Anything the alarm channel brings."""
 
 # ----------------------------------------------------------------- reading
@@ -422,10 +432,8 @@ def read_alarm(frame: bytes) -> PortAlarm | None:
 
     It never raises: an alarm that is unknown, or too short to be what it says, is a :class:`RawAlarm`.
     """
-    if len(frame) <= _FRAME_HEAD.size:
-        return None
-    _, code = _FRAME_HEAD.unpack_from(frame)
     body = frame[_FRAME_HEAD.size :]
+    code = _FRAME_HEAD.unpack_from(frame)[1] if body else 0
     if not code:
         return None
     if code == AlarmCode.DEVICE and len(body) >= _TYPE_SIZE:
@@ -434,16 +442,21 @@ def read_alarm(frame: bytes) -> PortAlarm | None:
         return _read_notice(body)
     if code == AlarmCode.INTERCOM_RECORD and len(body) >= INTERCOM_SIZE:
         return _read_record(body)
-    return RawAlarm(code, body)
+    if code == AlarmCode.ACCESS and is_access_record(body):
+        return read_access_record(body)
+    document = read_document(body) if code in (AlarmCode.DOCUMENT, AlarmCode.DOCUMENT_TOO) else None
+    return document or RawAlarm(code, body)
 
 
 __all__ = [
     "INTERCOM_SIZE",
     "OPEN_REQUEST",
     "PLAIN_OPEN_REQUEST",
+    "AccessRecord",
     "AlarmCode",
     "AlarmCommand",
     "DeviceAlarm",
+    "DocumentAlarm",
     "IntercomNotice",
     "IntercomRecord",
     "NoticeCode",

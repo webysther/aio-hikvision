@@ -132,6 +132,13 @@ if TYPE_CHECKING:
     from aiohikvision.services.streaming import Streaming
     from aiohikvision.services.write import VerifyMismatch, patch_and_verify, patch_json_and_verify
     from aiohikvision.sip.calls import Call, CallError, CallServer, CallState, EndReason
+    from aiohikvision.sip.extension import (
+        Extension,
+        ExtensionAccount,
+        ExtensionState,
+        RegisteredDevice,
+        indoor_extension,
+    )
     from aiohikvision.sip.profiles import SipPeerProfile
     from aiohikvision.sip.registrar import Registrar, Registration
     from aiohikvision.sip.transport import Transport, is_keepalive
@@ -229,6 +236,10 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
     **dict.fromkeys(
         ("CallError", "CallServer", "CallState", "Call", "EndReason"), ("aiohikvision.sip.calls", "sip")
     ),
+    **dict.fromkeys(
+        ("Extension", "ExtensionAccount", "ExtensionState", "RegisteredDevice", "indoor_extension"),
+        ("aiohikvision.sip.extension", "sip"),
+    ),
     **dict.fromkeys(("Registrar", "Registration"), ("aiohikvision.sip.registrar", "sip")),
     **dict.fromkeys(("Transport", "is_keepalive"), ("aiohikvision.sip.transport", "sip")),
     **dict.fromkeys(("SipPeerProfile",), ("aiohikvision.sip.profiles", "sip")),
@@ -307,6 +318,9 @@ __all__ = [
     "EventSource",
     "EventState",
     "Events",
+    "Extension",
+    "ExtensionAccount",
+    "ExtensionState",
     "Firmware",
     "Forbidden",
     "HikConnectApp",
@@ -352,6 +366,7 @@ __all__ = [
     "ProxyChannel",
     "ReceiverStats",
     "Recording",
+    "RegisteredDevice",
     "Registrar",
     "Registration",
     "Relay",
@@ -411,6 +426,7 @@ __all__ = [
     "__version__",
     "connect",
     "connect_cloud",
+    "indoor_extension",
     "is_keepalive",
     "patch_and_verify",
     "patch_json_and_verify",
