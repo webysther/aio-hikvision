@@ -292,6 +292,18 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 Il dit une fois comment l'appareil a été reconnu, ses flux, et chaque requête qui échoue,
 et rien pour les requêtes qui fonctionnent.
 
+## Aidez-nous à prendre en charge votre appareil
+
+Hikvision fabrique bien plus d'appareils que nous n'en avons. Ce qu'aiohikvision n'a pas pu essayer
+sur un vrai, elle ne prétend pas le faire : elle lève `NotImplementedYet`, qui dit ce qui manque.
+Vous pouvez changer cela, en commençant par le plus simple :
+
+- **Envoyez le rapport de votre appareil** (ci-dessus). Ses lignes marquées `+` sont ce que votre
+  appareil offre et qu'aiohikvision ne sait pas encore faire : dites lesquelles il vous faut.
+- **Essayez une bêta.** Nous l'écrivons, vous nous dites si elle a marché.
+- **Prêtez ou donnez un appareil**, même ancien ou avec une pièce cassée. Dites-le dans l'issue,
+  sans votre adresse : nous convenons en privé de la façon de l'envoyer.
+
 ## Aller plus loin
 
 ### Trois niveaux

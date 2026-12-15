@@ -39,6 +39,8 @@ async def test_a_report_from_the_terminal(
     printed = capsys.readouterr().out
     assert "DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)" in printed
     assert "talk_packet: 40ms (rule)" in printed
+    assert "things aiohikvision cannot do yet:" in printed
+    assert "  + Change the number of a door station or an indoor station." in printed
     assert "attach it to https://github.com/webysther/aio-hikvision/issues/new" in printed
     assert fake.password not in printed
 
@@ -56,6 +58,20 @@ async def test_what_the_terminal_says_of_a_device_it_cannot_read(
     assert status == 1
     assert "BadCredentials" in capsys.readouterr().err
     assert not output.exists()
+
+
+async def test_a_device_that_offers_nothing_more(
+    serve: Serve, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing is asked for a device whose every announced write is covered."""
+    monkeypatch.setattr("aiohikvision.report.offered", lambda _documents: ())
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    output = tmp_path / "report.json"
+    assert not await run_report(
+        "127.0.0.1", fake.username, fake.password, port=server.port, https=False, output=output
+    )
+    assert "cannot do yet" not in capsys.readouterr().out
 
 
 async def test_what_was_not_recognised_is_printed(

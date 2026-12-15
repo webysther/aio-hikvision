@@ -34,7 +34,7 @@ from aiohikvision.behaviours import (
     TriggerSource,
 )
 from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, VersionRange, resolve
-from aiohikvision.errors import HikvisionError, MissingExtra, SessionsExhausted
+from aiohikvision.errors import HikvisionError, MissingExtra, NotImplementedYet, SessionsExhausted
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.detections import Detection, DetectionExclusion
@@ -289,6 +289,7 @@ __all__ = [
     "MissingExtra",
     "NotADoorStation",
     "NotALock",
+    "NotImplementedYet",
     "NotIsapi",
     "Output",
     "OutputUse",

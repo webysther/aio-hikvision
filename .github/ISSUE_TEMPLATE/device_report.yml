@@ -25,6 +25,24 @@ body:
     validations:
       required: true
   - type: textarea
+    id: wanted
+    attributes:
+      label: What you want it to do (optional)
+      description: >-
+        What aiohikvision does not do yet and you need: the lines marked `+` of the report, or the
+        message of a `NotImplementedYet` error
+  - type: checkboxes
+    id: help
+    attributes:
+      label: How you can help (optional)
+      description: >-
+        We have few devices to test on. Never write your address here: how to send a device is
+        agreed in private
+      options:
+        - label: I can test a beta on this device
+        - label: I can lend a device
+        - label: I can donate a device
+  - type: textarea
     id: report
     attributes:
       label: The report

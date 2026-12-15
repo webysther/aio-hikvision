@@ -6,7 +6,8 @@ the library makes of them and what it is missing:
 
 - the domains the device shows, and how this library covers each;
 - its behaviours, and what decided each (a rule, with where it was seen, or the default);
-- the values it did not recognise, and the documents that failed.
+- the values it did not recognise, and the documents that failed;
+- what the device offers and this library cannot do yet (:mod:`aiohikvision.uncovered`).
 
 Attached to an issue (``python -m aiohikvision report`` writes it to a file), it becomes the
 fixture and the rules that support the device. A path containing a word of
@@ -26,6 +27,7 @@ from aiohikvision.isapi.wire.faults import BadCredentials, Forbidden, LockedOut,
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.capabilities import Domain, Support
 from aiohikvision.models.streaming import AudioCodec, VideoCodec
+from aiohikvision.uncovered import UncoveredWrite, offered
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -112,6 +114,11 @@ REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/Event/notification/subscribeEventCap", Domain.EVENTS),
     ("/ISAPI/Smart/capabilities", Domain.SMART),
     ("/ISAPI/ContentMgmt/capabilities", None),
+    ("/ISAPI/Intelligent/capabilities", None),
+    ("/ISAPI/System/Network/capabilities", None),
+    ("/ISAPI/Traffic/capabilities", None),
+    ("/ISAPI/Thermal/capabilities", Domain.THERMAL),
+    ("/ISAPI/SecurityCP/capabilities", Domain.ALARM_PANEL),
     ("/ISAPI/ContentMgmt/Storage", None),
     ("/ISAPI/ContentMgmt/InputProxy/channels", None),
     ("/ISAPI/ContentMgmt/StreamingProxy/channels", None),
@@ -216,6 +223,9 @@ class CapabilityReport:
     """What this library did not recognise, in words: a codec of a stream, a model no rule knows."""
     entries: tuple[ReportEntry, ...] = field(default=())
     """Each document asked for, in the order asked."""
+    not_covered: tuple[UncoveredWrite, ...] = ()
+    """What its capabilities announce and this library cannot do yet. Not all of it: only the writes whose
+    capability flag is known."""
 
     @property
     def failed(self) -> tuple[ReportEntry, ...]:
@@ -232,6 +242,9 @@ class CapabilityReport:
             "behaviours": self.behaviours,
             "unknown": list(self.unknown),
             "failed": [entry.path for entry in self.failed],
+            "not_covered": [
+                {"method": write.method, "path": write.path, "does": write.does} for write in self.not_covered
+            ],
             "documents": [
                 {"path": entry.path, "outcome": entry.outcome, "body": entry.body, "error": entry.error}
                 for entry in self.entries
@@ -299,6 +312,7 @@ async def collect_report(device: Device, *, secrets: Iterable[str] = ()) -> Capa
         },
         unknown=tuple(unknown),
         entries=tuple(entries),
+        not_covered=offered(entry.body for entry in entries if entry.body),
     )
 
 

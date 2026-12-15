@@ -8,6 +8,18 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
+  `aiohikvision.uncovered` lists the 864 documented writes no service implements, each with what
+  it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,
+  with how to get it: the report of the device, an issue, a test, a device to try it on. Nothing
+  is sent to the device. Those that can lose the device, its data or the access to it (a factory
+  reset, a format, a firmware, the accounts) say they were left out on purpose.
+- The report of a device lists what the device offers and aiohikvision cannot do yet
+  (`report.not_covered`, the lines marked `+` of `python -m aiohikvision report`). To know it, it
+  also reads the capabilities of the network, the analyses, the traffic, the thermal camera and
+  the alarm panel.
+- The README says how to help with a device aiohikvision does not cover: its report, the test of
+  a beta, a device lent or donated. The device report form asks for it too.
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
   (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (84%) do, in every language.

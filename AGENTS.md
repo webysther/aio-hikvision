@@ -126,7 +126,11 @@ src/aiohikvision/
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
   auth/          digest.py: HTTP digest, for ISAPI (from Hikvision Bridge);
                  session.py: the web session login (SessionSigner, the hashed answer)
-  errors.py      HikvisionError, MissingExtra; _extras.py require()
+  uncovered.py   the documented writes no service implements yet, each with what it does
+                 (UNCOVERED, find(), offered()): Device.not_yet() raises NotImplementedYet for
+                 one, the report lists those a device offers. Implementing one takes it out of
+                 _uncovered_table.py (generated, never edited by hand)
+  errors.py      HikvisionError, MissingExtra, NotImplementedYet; _extras.py require()
   sip/           transport.py Transport (only the configured doors; drops
                  their jaK keepalives), registrar.py Registrar, calls.py
                  CallServer and Call (ring, answer, reject, hang up; every

@@ -165,6 +165,10 @@ Most needed first:
 3. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).
 
+Beyond those projects, Hikvision documents 864 writes that no service here implements. They are
+listed in `aiohikvision.uncovered`, each with what it does; asking for one raises
+`NotImplementedYet`, and the report of a device says which of them it offers.
+
 These stay out on purpose:
 
 - **What an integration does on unload.** hikvision_next resets the notification host when it

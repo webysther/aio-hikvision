@@ -287,6 +287,18 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 It says once how the device was recognised, its streams, and each request that fails,
 and nothing for the requests that work.
 
+## Help us cover your device
+
+Hikvision makes many more devices than we have. What aiohikvision could not try on a real one
+it does not pretend to do: it raises `NotImplementedYet`, which says what is missing. You can
+change that, from the easiest:
+
+- **Send the report of your device** (above). Its lines marked `+` are what your device offers
+  and aiohikvision cannot do yet: say which ones you need.
+- **Test a beta.** We write it, you tell us whether it worked.
+- **Lend or donate a device**, even an old one or one with a broken part. Say so in the issue,
+  without your address: we agree in private on how to send it.
+
 ## Going further
 
 ### Three levels

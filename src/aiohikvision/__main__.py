@@ -25,12 +25,12 @@ from pathlib import Path
 from typing import Final
 
 from aiohikvision._extras import require
+from aiohikvision.errors import HELP_URL, ISSUE_URL
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
 from aiohikvision.models.streaming import StreamId
 
 PASSWORD_VARIABLE: Final = "AIOHIKVISION_PASSWORD"  # noqa: S105  # the name of a variable
 DEVICE_PASSWORD_VARIABLE: Final = "DEVICE_PASSWORD"  # noqa: S105  # the one of .env.example
-ISSUE_URL: Final = "https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -87,6 +87,11 @@ async def run_report(
         print(f"  {name}: {behaviour['value']} ({behaviour['decided_by']})")
     for note in (*report.unknown, *(f"failed: {entry.path}" for entry in report.failed)):
         print(f"  ! {note}")
+    if report.not_covered:
+        print(f"This device also offers {len(report.not_covered)} things aiohikvision cannot do yet:")
+        for write in report.not_covered:
+            print(f"  + {write.does}")
+        print(f"Your report brings them closer. To test them, or to lend or donate a device: {HELP_URL}")
     print(f"Report written to {target}: read it, then attach it to {ISSUE_URL}")
     return 0
 
