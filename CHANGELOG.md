@@ -8,6 +8,26 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- A door station's whole video intercom: every documented resource of `/ISAPI/VideoIntercom/`, read
+  and written, on `device.intercom` (level 2) and on the intercom of `hik.door_station`. Every read
+  was checked on a DS-KD8003 (V3.7.3), or answers None there. So were changing a button of its touch
+  screen, a week plan of its buttons and its phone book; no other write was tried on a device yet,
+  and the log says so once for each:
+  - `station`: its place in the numbering of a building, the stations and the SIP server it is linked
+    to, how it registers with them (Hikvision's private SIP, its password sent and never read),
+    its protocol, security version and mode, whether its locks are online, whether it passes its
+    settings on, the Hik-Connect service it calls the phones through, its voice. A change that
+    restarts it needs `restart=True`;
+  - `buttons`: its call buttons and the ten its touch screen draws, each with the room it calls and
+    its text; those of a nametag module; and `buttons.plans`, when a button calls a room, calls the
+    management center or opens the door, by week, holidays and templates (`ButtonPlanMode`);
+  - `phone_book`: the numbers it calls for each room, searched, added, changed and removed;
+  - `lifts`: the controller of each lift, and calling one to a floor;
+  - `read_limits(IntercomSetting.…)`: what any of its settings takes (ranges, lengths, options);
+  - `screen.module_picture()`: where it keeps the picture of its sub modules.
+- A door station without the remote door control opens its door by its video intercom
+  (`remoteOpenDoor`), when `open_door()` is refused as unsupported.
+- `patch_json_and_verify(unread=…)`: members a device takes and never gives back, such as a password.
 - ISAPI through port 8000, the one of Hikvision's SDK, for a device that does not support it over
   HTTP: `connect(host, username, password, sdk=True)`, with the new extra `aiohikvision[sdk]`. The
   rest of the library works on it as over HTTP, snapshots included (the port's own command), but the
@@ -18,12 +38,12 @@ All notable changes to aiohikvision. The format follows
   the firmware first: Hikvision no longer recommends its SDK for new projects) and lists what only
   the SDK has. `python -m aiohikvision report <address> --sdk` writes the report of such a device.
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
-  `aiohikvision.uncovered` lists the 855 documented writes no service implements, each with what
+  `aiohikvision.uncovered` lists the 847 documented writes no service implements, each with what
   it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,
   with how to get it: the report of the device, an issue, a test, a device to try it on. Nothing
   is sent to the device. Those that can lose the device, its data or the access to it (a factory
   reset, a format, a firmware, the accounts) say they were left out on purpose.
-- The 49 of those most likely to be asked for have their method already, in the service they belong
+- The 46 of those most likely to be asked for have their method already, in the service they belong
   to: `alarm_panel.switch_siren()`, `recorder_cameras.add()`, `areas.add_line()`,
   `plates.import_lists()`, `network.test_mail()`… Awaiting one raises `NotImplementedYet`; what it
   takes may change once it is written. `docs/coverage.md` lists them.

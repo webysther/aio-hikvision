@@ -1555,20 +1555,6 @@ WRITES: Final[dict[str, dict[str, str]]] = {
     "/ISAPI/Traffic/plateList": {"PUT": "Import the allowed and blocked plates."},
     "/ISAPI/Traffic/signal": {"PUT": "Change the traffic lights."},
     "/ISAPI/Traffic/upgradeByUSB": {"PUT": "Update the firmware from a USB drive."},
-    "/ISAPI/VideoIntercom/Configurations/voice": {"PUT": "Change the voice of a door station."},
-    "/ISAPI/VideoIntercom/deviceCommunication": {
-        "PUT": "Change how the stations of a building reach each other."
-    },
-    "/ISAPI/VideoIntercom/deviceId": {"PUT": "Change the number of a door station or an indoor station."},
-    "/ISAPI/VideoIntercom/relatedDeviceAddress": {
-        "PUT": "Change the addresses of the stations linked to this one."
-    },
-    "/ISAPI/VideoIntercom/remoteOpenDoor": {"PUT": "Open the door over the intercom."},
-    "/ISAPI/VideoIntercom/ring": {"DELETE": "Remove every ring sound."},
-    "/ISAPI/VideoIntercom/ring/ringID/<ID>": {"DELETE": "Remove a ring sound."},
-    "/ISAPI/VideoIntercom/SubModules/<ID>/CallCfg": {
-        "PUT": "Change the nametags and buttons of a sub module."
-    },
 }
 """What each write does, by path and method."""
 
@@ -1774,10 +1760,6 @@ FLAGS: Final[dict[str, tuple[str, ...]]] = {
     "/ISAPI/Traffic/channels/<ID>/picParam/capturePicOverlays": ("isSupportCapturePicOverlays",),
     "/ISAPI/Traffic/plateList": ("isSupportPlateList",),
     "/ISAPI/Traffic/upgradeByUSB": ("isSupportUpgradeByUSB",),
-    "/ISAPI/VideoIntercom/Configurations/voice": ("isSupportVoiceConfiguration",),
-    "/ISAPI/VideoIntercom/deviceCommunication": ("isSupportDeviceCommunication",),
-    "/ISAPI/VideoIntercom/deviceId": ("isSupportDeviceId",),
-    "/ISAPI/VideoIntercom/SubModules/<ID>/CallCfg": ("isSupportCallCfg",),
 }
 """The capability flags that announce a path, for those known."""
 

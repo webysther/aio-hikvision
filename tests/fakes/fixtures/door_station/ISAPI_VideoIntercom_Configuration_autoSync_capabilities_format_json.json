@@ -1,0 +1,7 @@
+{
+	"AutoSync":	{
+		"enabled":	{
+			"@opt":	["true", "false"]
+		}
+	}
+}

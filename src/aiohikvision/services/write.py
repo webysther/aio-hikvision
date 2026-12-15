@@ -120,12 +120,14 @@ async def patch_json_and_verify(
     edits: dict[str, Any],
     *,
     skip_missing: bool = False,
+    unread: dict[str, str] | None = None,
 ) -> None:
     """Read-modify-write a JSON resource ``{root: {...}}`` changing only ``edits``.
 
     A key is a member of the body, or a path to a nested one (``Backlight/brightness``). With
     ``skip_missing`` keys the document does not have are left out (alternative names of one
-    value across firmware versions).
+    value across firmware versions). ``unread`` are members of the body the device takes and never
+    gives back (a password): they are sent, and not checked.
     """
     document = await link.read_json(path)
     body = document.get(root) if isinstance(document, dict) else None
@@ -133,7 +135,7 @@ async def patch_json_and_verify(
         raise Unsupported(f"{path} has no {root}")
     if skip_missing:
         edits = {key: value for key, value in edits.items() if _member(body, key) is not None}
-    if not edits:
+    if not edits and not unread:
         raise Unsupported(f"{path} has nothing to change")
     for key, value in edits.items():
         found = _member(body, key)
@@ -141,6 +143,7 @@ async def patch_json_and_verify(
             raise Unsupported(f"{path} has no {key}")
         holder, name = found
         holder[name] = _as_held(holder[name], value)
+    body |= unread or {}
     await link.call("PUT", path, body=json.dumps(document), content_type="application/json")
     check = await link.read_json(path)
     actual = check.get(root, {}) if isinstance(check, dict) else {}

@@ -1,0 +1,13 @@
+{
+	"ElevatorControlCfg":	{
+		"enable":	false,
+		"interfaceType":	2,
+		"deviceType":	"DS-K2210",
+		"numOfNegFloors":	0,
+		"ServerAddress":	{
+			"addressingFormatType":	"ipaddress",
+			"ipAddress":	""
+		},
+		"serverPort":	0
+	}
+}

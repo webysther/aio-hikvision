@@ -1,9 +1,10 @@
-"""The plans of doors, people and card readers, from the JSON of ``/ISAPI/AccessControl/``.
+"""The plans of doors, people, card readers and call buttons, from their JSON.
 
-The four parts of a plan have one shape for the three families; only the prefix of their names
-and the element that carries a period's mode differ (:class:`Family`). A :class:`Resource` is
-one document, whose last path segment is also its JSON root: how it is read as a model, and
-which element each field of the model is written to.
+The four parts of a plan have one shape for every family; only the names and places of the
+documents and the elements that carry a period's mode differ (:class:`Family`). Those of doors,
+people and readers are under ``/ISAPI/AccessControl/``, those of call buttons under
+``/ISAPI/VideoIntercom/keyCfg/``. A :class:`Resource` is one document: how it is read as a model,
+and which element each field of the model is written to.
 
 Devices are loose with types: a flag may come as ``true`` or ``"true"``, a number as ``3`` or
 ``"3"``, a key with a space after it (``"groupName "``). Each value is read for what it means;
@@ -13,16 +14,19 @@ anything else is None, or left out of a list.
 from __future__ import annotations
 
 import itertools
+import operator
 from calendar import Day
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.models.plans import (
     END_OF_DAY,
     AntiPassback,
+    ButtonPlanMode,
+    ButtonPress,
     DoorPlanMode,
     Following,
     HolidayGroup,
@@ -47,9 +51,13 @@ from aiohikvision.parsers.ids import seg
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-RESOURCE_PATH: Final = "/ISAPI/AccessControl/{name}?format=json"
+    from aiohikvision.models.plans import PlanMode
+
+RESOURCE_PATH: Final = "/ISAPI/{place}?format=json"
 MAX_PERIODS: Final = 8
 """The most periods a day takes: their ``id`` goes from 1 to 8."""
+MAX_BUTTON_PERIODS: Final = 5
+"""The most periods a day takes in a plan of call buttons (a DS-KD8003)."""
 MIN_INTERLOCKED: Final = 2
 """The fewest doors that can be interlocked: one door has no other to wait for."""
 _MIDNIGHT: Final = "24:00:00"
@@ -61,19 +69,37 @@ _DAYS: Final = {day.name.capitalize(): day for day in Day}
 
 @dataclass(frozen=True, slots=True)
 class Family:
-    """Whose plans: doors, people or card readers."""
+    """Whose plans: doors, people, card readers or call buttons."""
 
     prefix: str
     """What the names of its documents start with."""
     mode: str | None = None
     """The element of a period that carries its mode; None when a period has none."""
-    modes: type[DoorPlanMode | ReaderMode] | None = None
+    modes: type[DoorPlanMode | ReaderMode | ButtonPlanMode] | None = None
     """The modes this library knows for it."""
+    place: str | None = None
+    """Where its documents are, by their short names (``weekPlan``), their capabilities under a
+    name of their own; None for those of the access control, named alike."""
+    function: str | None = None
+    """The element that holds, instead of ``mode``, what the device does besides its usual modes."""
+    press: str | None = None
+    """The element that says how the button is pressed; None when nothing is pressed."""
+    max_periods: int = MAX_PERIODS
+    """The most periods a day takes."""
 
 
 DOORS: Final = Family("DoorStatus", "doorStatus", DoorPlanMode)
 PEOPLE: Final = Family("UserRight")
 READERS: Final = Family("Verify", "verifyMode", ReaderMode)
+BUTTONS: Final = Family(
+    "KeyCfg",
+    "callMethod",
+    ButtonPlanMode,
+    place="VideoIntercom/keyCfg",
+    function="customFunctionType",
+    press="keyPress",
+    max_periods=MAX_BUTTON_PERIODS,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,27 +110,36 @@ class Element:
     """The element of the document."""
     encode: Callable[[Any, Any], object] = lambda _held, value: value
     """What is written, from what the device holds and the new value."""
+    same: Callable[[Any, Any], bool] = operator.eq
+    """Whether what reads back is what was written."""
 
 
 @dataclass(frozen=True, slots=True)
 class Resource[M]:
-    """A document of the access control: how to read it, and to change a part of it."""
+    """A document of plans or of rules: how to read it, and to change a part of it."""
 
     name: str
-    """Its last path segment, and the root of its JSON."""
+    """The root of its JSON."""
     read: Callable[[dict[str, Any]], M]
     elements: Mapping[str, Element]
     """The element of each field of the model that can be written."""
+    place: str | None = None
+    """Where it is under ``/ISAPI/``; None for ``AccessControl/`` and its name."""
+    capabilities: str | None = None
+    """The root of its capabilities; None when it is its name."""
+
+    def _path(self, *more: str) -> str:
+        """Return the path of the document, or of what is under it."""
+        return RESOURCE_PATH.format(place="/".join((self.place or f"AccessControl/{self.name}", *more)))
 
     def path(self, number: int | None = None) -> str:
         """Return the path of the document, of one plan, door or reader by its number."""
-        name = self.name if number is None else f"{self.name}/{seg(str(number))}"
-        return RESOURCE_PATH.format(name=name)
+        return self._path() if number is None else self._path(seg(str(number)))
 
     @property
     def capabilities_path(self) -> str:
         """The path of what the device takes in the document."""
-        return RESOURCE_PATH.format(name=f"{self.name}/capabilities")
+        return self._path("capabilities")
 
     def parse(self, document: object) -> M | None:
         """Return the model of a document; None when the device sent none."""
@@ -130,10 +165,25 @@ class Resource[M]:
 # ---------------------------------------------------------------- the four parts of a plan
 
 
+def _part[M](
+    family: Family,
+    part: str,
+    read: Callable[[dict[str, Any]], M],
+    elements: Mapping[str, Element],
+    ending: str = "Cfg",
+) -> Resource[M]:
+    """Return one of the four parts of a family, under the name and at the place it gives it."""
+    if family.place is None:
+        return Resource(f"{family.prefix}{part}{ending}", read, elements)
+    name = f"{family.prefix}{part}"
+    return Resource(name, read, elements, f"{family.place}/{part[0].lower()}{part[1:]}", f"{name}Cap")
+
+
 def week_plan(family: Family) -> Resource[WeekPlan]:
     """Return the week plans of a family."""
-    return Resource(
-        f"{family.prefix}WeekPlanCfg",
+    return _part(
+        family,
+        "WeekPlan",
         lambda body: WeekPlan(_flag(body.get("enable")), _periods(body.get("WeekPlanCfg"), family)),
         {"enabled": Element("enable"), "periods": _periods_element("WeekPlanCfg", family)},
     )
@@ -141,8 +191,9 @@ def week_plan(family: Family) -> Resource[WeekPlan]:
 
 def holiday_plan(family: Family) -> Resource[HolidayPlan]:
     """Return the holiday plans of a family."""
-    return Resource(
-        f"{family.prefix}HolidayPlanCfg",
+    return _part(
+        family,
+        "HolidayPlan",
         lambda body: HolidayPlan(
             _flag(body.get("enable")),
             _date(body.get("beginDate")),
@@ -160,8 +211,9 @@ def holiday_plan(family: Family) -> Resource[HolidayPlan]:
 
 def holiday_group(family: Family) -> Resource[HolidayGroup]:
     """Return the holiday groups of a family."""
-    return Resource(
-        f"{family.prefix}HolidayGroupCfg",
+    return _part(
+        family,
+        "HolidayGroup",
         lambda body: HolidayGroup(
             _flag(body.get("enable")), _text(body.get("groupName")), _numbers(body.get("holidayPlanNo"))
         ),
@@ -175,8 +227,9 @@ def holiday_group(family: Family) -> Resource[HolidayGroup]:
 
 def template(family: Family) -> Resource[PlanTemplate]:
     """Return the templates of a family."""
-    return Resource(
-        f"{family.prefix}PlanTemplate",
+    return _part(
+        family,
+        "PlanTemplate",
         lambda body: PlanTemplate(
             _flag(body.get("enable")),
             _text(body.get("templateName")),
@@ -189,6 +242,7 @@ def template(family: Family) -> Resource[PlanTemplate]:
             "week_plan": Element("weekPlanNo"),
             "holiday_groups": Element("holidayGroupNo", _joined),
         },
+        ending="",
     )
 
 
@@ -196,7 +250,8 @@ def check_periods(periods: Iterable[Period], family: Family, *, week: bool) -> t
     """Return the periods of a plan in order, or raise ``ValueError`` for what no device takes.
 
     Each period begins before it ends and has a weekday in a week plan only, a mode unless the
-    family has none; those of a day are at most :data:`MAX_PERIODS` and do not overlap.
+    family has none, a press only for a call button; those of a day are at most what the family
+    takes, and do not overlap.
     """
     ordered = _in_order(periods)
     for period in ordered:
@@ -206,11 +261,14 @@ def check_periods(periods: Iterable[Period], family: Family, *, week: bool) -> t
         if (period.mode is not None) is not (family.mode is not None):
             msg = "a period needs its mode in a plan of doors or readers, and has none in one of people"
             raise ValueError(msg)
+        if period.press is not None and family.press is None:
+            msg = "only a period of call buttons says how the button is pressed"
+            raise ValueError(msg)
         if period.begin >= period.end:
             msg = "a period must begin before it ends"
             raise ValueError(msg)
-    if any(count > MAX_PERIODS for count in Counter(period.day for period in ordered).values()):
-        msg = f"a day takes at most {MAX_PERIODS} periods"
+    if any(count > family.max_periods for count in Counter(period.day for period in ordered).values()):
+        msg = f"a day takes at most {family.max_periods} periods"
         raise ValueError(msg)
     if any(one.day == two.day and two.begin < one.end for one, two in itertools.pairwise(ordered)):
         msg = "the periods of a day must not overlap"
@@ -223,14 +281,16 @@ def parse_limits(family: Family, documents: Iterable[object]) -> PlanLimits | No
 
     In the order week plans, holiday plans, holiday groups, templates; None when it sent none.
     """
-    names = [part(family).name for part in (week_plan, holiday_plan, holiday_group, template)]
+    parts: tuple[Resource[Any], ...] = tuple(
+        part(family) for part in (week_plan, holiday_plan, holiday_group, template)
+    )
+    names = [part.capabilities or part.name for part in parts]
     found = [_root(_clean(document), name) for document, name in zip(documents, names, strict=True)]
     if all(body is None for body in found):
         return None
     week, holiday, group, following = (body or {} for body in found)
     period = _section(week, "WeekPlanCfg")
-    offered = _section(period, family.mode).get("@opt") if family.mode else None
-    options = offered if isinstance(offered, list) else (_text(offered) or "").split(",")
+    options = [option for name in (family.mode, family.function) if name for option in _options(period, name)]
     return PlanLimits(
         week_plans=_highest(week, "planNo"),
         holiday_plans=_highest(holiday, "planNo"),
@@ -356,8 +416,8 @@ def _periods(held: object, family: Family) -> tuple[Period, ...]:
         begin, end = _time(segment.get("beginTime")), _time(segment.get("endTime"))
         if begin is None or end is None or _flag(entry.get("enable")) is False:
             continue
-        mode = _mode(entry.get(family.mode), family) if family.mode else None
-        found.append(Period(begin, end, mode, _day(entry)))
+        press = _press(entry.get(family.press)) if family.press else None
+        found.append(Period(begin, end, _period_mode(entry, family), _day(entry), press))
     return _in_order(found)
 
 
@@ -388,15 +448,60 @@ def _periods_element(name: str, family: Family) -> Element:
             }
             if period.day is not None:
                 entry["week"] = period.day.name.capitalize()
-            if family.mode is not None:
-                entry[family.mode] = str(period.mode)
+            _write_mode(entry, period, family)
             entries[key] = entry
         return list(entries.values())
 
-    return Element(name, encode)
+    return Element(name, encode, _same_periods)
 
 
-def _mode(value: object, family: Family) -> DoorPlanMode | ReaderMode | str | None:
+def _same_periods(wanted: Iterable[Period], kept: Iterable[Period]) -> bool:
+    """Whether a device kept the periods it was sent.
+
+    A DS-KD8003 takes how the button is pressed and never gives it back: that is a short press. A
+    long one it does not confirm was not kept, or the door could open by a short press unnoticed.
+    """
+    return [_pressed(period) for period in wanted] == [_pressed(period) for period in kept]
+
+
+def _pressed(period: Period) -> Period:
+    """Return a period with its press said."""
+    return replace(period, press=period.press or ButtonPress.SHORT)
+
+
+def _period_mode(entry: dict[str, Any], family: Family) -> PlanMode | None:
+    """Return what happens during a period: what the device does besides its modes wins over them."""
+    besides = _mode(entry.get(family.function), family) if family.function else None
+    return besides or (_mode(entry.get(family.mode), family) if family.mode else None)
+
+
+def _write_mode(entry: dict[str, Any], period: Period, family: Family) -> None:
+    """Write what happens during a period, and how its button is pressed."""
+    if family.mode is None:
+        return
+    mode = str(period.mode)
+    if family.function is not None:
+        entry.pop(family.function, None)
+        if mode == ButtonPlanMode.OPEN_DOOR:  # beside a mode, which the device wants all the same
+            entry[family.function] = mode
+            mode = str(ButtonPlanMode.CALL_NUMBER)
+    entry[family.mode] = mode
+    if family.press is not None:
+        entry[family.press] = str(period.press or ButtonPress.SHORT)
+
+
+def _press(value: object) -> ButtonPress | None:
+    """Return how a button is pressed; None when the device does not say."""
+    return next((press for press in ButtonPress if press.value == _text(value)), None)
+
+
+def _options(body: dict[str, Any], name: str) -> list[object]:
+    """Return the options the capabilities give an element, listed or in a text."""
+    offered = _section(body, name).get("@opt")
+    return offered if isinstance(offered, list) else list((_text(offered) or "").split(","))
+
+
+def _mode(value: object, family: Family) -> PlanMode | None:
     """Return a mode by the device's spelling; its own text when this library does not know it."""
     spelled = (_text(value) or "").strip()
     known = next((mode for mode in family.modes or () if mode.value == spelled), None)

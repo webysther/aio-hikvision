@@ -40,7 +40,7 @@ async def test_a_report_from_the_terminal(
     assert "DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)" in printed
     assert "talk_packet: 40ms (rule)" in printed
     assert "things aiohikvision cannot do yet:" in printed
-    assert "  + Change the number of a door station or an indoor station." in printed
+    assert "  + Change whether the device connects to Hik-Connect." in printed
     assert "attach it to https://github.com/webysther/aio-hikvision/issues/new" in printed
     assert fake.password not in printed
 

@@ -1,0 +1,15 @@
+{
+	"CallCfg":	{
+		"KeyBindings":	{
+			"maxSize":	6,
+			"roomNumber":	{
+				"@min":	1,
+				"@max":	9999
+			},
+			"buttonNumber":	{
+				"@min":	1,
+				"@max":	6
+			}
+		}
+	}
+}

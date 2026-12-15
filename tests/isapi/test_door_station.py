@@ -7,9 +7,10 @@ from typing import TYPE_CHECKING
 
 import aiohttp
 import pytest
+from aiohttp import web
 
 import aiohikvision
-from aiohikvision.isapi.wire.faults import BadCredentials
+from aiohikvision.isapi.wire.faults import BadCredentials, Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.firmware import Firmware
@@ -125,6 +126,28 @@ async def test_opening_a_door(serve, session) -> None:
     method, path, body = device.writes[-1]
     assert (method, path) == ("PUT", "/ISAPI/AccessControl/RemoteControl/door/2")
     assert "<cmd>open</cmd>" in body
+
+
+async def test_a_door_station_without_the_request_to_open(serve, session) -> None:
+    """Over HTTP its video intercom opens door 1; one without that either says it."""
+    device = FakeIsapiDevice("door_station")
+    path = "/ISAPI/AccessControl/RemoteControl/door/1"
+    refusal = (
+        "<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>"
+    )
+    device.responders[path] = lambda _method, _body: web.Response(status=403, text=refusal)
+    device.responders[path.replace("1", "2")] = device.responders[path]
+    door = await station(serve, session, device)
+    await door.open_door(1)
+    assert device.writes[-1][1] == "/ISAPI/VideoIntercom/remoteOpenDoor"
+    assert "<command>unlock</command>" in device.writes[-1][2]
+    sent = len(device.writes)
+    with pytest.raises(Unsupported):  # it opens door 1 only
+        await door.open_door(2)
+    assert len(device.writes) == sent + 1
+    device.responders["/ISAPI/VideoIntercom/remoteOpenDoor"] = device.responders[path]
+    with pytest.raises(Unsupported):
+        await door.open_door(1)
 
 
 async def test_a_door_without_a_lock_does_not_open(serve, session) -> None:

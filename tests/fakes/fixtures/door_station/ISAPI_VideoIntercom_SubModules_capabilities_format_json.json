@@ -1,0 +1,23 @@
+{
+	"SubModules":	{
+		"maxSize":	20,
+		"id":	{
+			"@min":	1,
+			"@max":	20
+		},
+		"moduleType":	{
+			"@opt":	"DS-KD-INFO,DS-KD-KPM,DS-KD-KK,DS-KD-KP,DS-KD-M,DS-KD-E,DS-KD-SG,DS-KD-DIS,DS-1101M,DS-1102M,DS-1103M,DS-1104M,DS-1107M,DS-1108M,DS-1101MK,DS-1102MK,DS-1103MK,DS-1104MK,DS-1107MK,DS-1108MK,DS-KD-TD,DS-KD-TDM,DS-KD-TDE,DS-KD-PMR,DS-KD-ALJ5,DS-KD-AL8,,DS-KD-K12,DS-KD-MFB,DS-KD-MFB/S"
+		},
+		"status":	{
+			"@opt":	"online"
+		},
+		"numOfButtons":	{
+			"@min":	5,
+			"@max":	12
+		},
+		"version":	{
+			"@min":	1,
+			"@max":	20
+		}
+	}
+}

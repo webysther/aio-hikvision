@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CallElevatorCfg  version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+<floorNumber min="-99" max="999"/>
+<authorizedFloorList >
+<number min="-99" max="999"/>
+</authorizedFloorList>
+</CallElevatorCfg>

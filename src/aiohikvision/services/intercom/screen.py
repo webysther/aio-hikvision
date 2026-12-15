@@ -26,7 +26,10 @@ from xml.sax.saxutils import escape
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected
+from aiohikvision.parsers._json import text
+from aiohikvision.parsers.intercom import root
 from aiohikvision.parsers.media import limits, number
+from aiohikvision.services._untried import untried
 from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
@@ -36,6 +39,7 @@ if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
 
 SUB_MODULES = "/ISAPI/VideoIntercom/SubModules?format=json"
+MODULE_PICTURE = "/ISAPI/VideoIntercom/SubModuleMgr/GetSubModulePicture?format=json"
 PUBLISH_CAPABILITIES = "/ISAPI/Publish/capabilities"
 PICTURE_CAPABILITIES = "/ISAPI/Publish/material/1/capabilities"
 PICTURES = "/ISAPI/Publish/MaterialMgr/material"
@@ -258,6 +262,20 @@ class Screen:
     async def sub_modules(self) -> tuple[SubModule, ...]:
         """Return the sub modules plugged into the door station; empty when it lists none."""
         return parse_sub_modules(await self.link.read_json(SUB_MODULES, optional=True))
+
+    @untried
+    async def module_picture(self) -> str | None:
+        """Ask for the picture of its sub modules, and return where it keeps it; None without one.
+
+        The answer is a path on the door station, as it writes it.
+        """
+        reply = await self.link.call(
+            "POST",
+            MODULE_PICTURE,
+            body=json.dumps({"filePathType": "localPath"}),
+            content_type="application/json",
+        )
+        return text((root(reply.json(), "subModulePicture") or {}).get("filePath"))
 
     async def limits(self) -> ScreenLimits | None:
         """Return what its screen saver takes; None when it shows no pictures."""

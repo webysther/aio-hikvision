@@ -1,6 +1,7 @@
 """When doors stand open, people may enter and card readers ask for what, and who enters after whom.
 
-For door stations and access controllers (``/ISAPI/AccessControl/``). The doors, the people
+For door stations and access controllers (``/ISAPI/AccessControl/``); the plans of the call
+buttons of a door station are a :class:`PlanSet` too (``intercom.buttons.plans``). The doors, the people
 and the card readers each have their own week plans, holiday plans, holiday groups and
 templates, numbered from 1 (:class:`PlanSet`), and follow a template: a door or a reader by
 its number (:meth:`FollowedPlanSet.follow`), a person by the ``planTemplateNo`` of each door
@@ -28,7 +29,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.parsers import plans as parse
-from aiohikvision.services._untried import untried
+from aiohikvision.services._untried import say_untried, untried
 from aiohikvision.services.write import VerifyMismatch
 from aiohikvision.uncovered import not_yet
 
@@ -80,10 +81,10 @@ async def _change[M](
         msg = f"{path} no longer has {resource.name}"
         raise VerifyMismatch(msg, 200, "verify", element=resource.name)
     for field in changes:
-        if getattr(kept, field) != getattr(wanted, field):
-            element = resource.elements[field].name
-            msg = f"{element} did not stick"
-            raise VerifyMismatch(msg, 200, "verify", element=element)
+        element = resource.elements[field]
+        if not element.same(getattr(wanted, field), getattr(kept, field)):
+            msg = f"{element.name} did not stick"
+            raise VerifyMismatch(msg, 200, "verify", element=element.name)
     return kept
 
 
@@ -110,11 +111,16 @@ class PlanSet:
         """Read a week plan."""
         return await _read(self.link, parse.week_plan(self.family), number)
 
-    @untried
     async def set_week_plan(
         self, number: int, periods: Iterable[Period], *, enabled: bool = True
     ) -> WeekPlan:
-        """Replace the periods of a week plan, each with its weekday (``weekly`` makes them)."""
+        """Replace the periods of a week plan, each with its weekday (``weekly`` makes them).
+
+        A DS-KD8003 does not give back how a call button is pressed: asking for a long press raises
+        ``VerifyMismatch`` there, though the plan was sent.
+        """
+        if self.family is not parse.BUTTONS:  # the buttons' was tried on a DS-KD8003
+            say_untried("PlanSet.set_week_plan")
         ordered = parse.check_periods(periods, self.family, week=True)
         resource = parse.week_plan(self.family)
         return await _change(self.link, resource, number, enabled=enabled, periods=ordered)

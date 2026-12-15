@@ -1,10 +1,11 @@
-"""When doors stand open, people may enter and card readers ask for what.
+"""When doors stand open, people may enter, card readers ask for what and call buttons do what.
 
 An access controller, or a door station, keeps the same four parts for its doors, for its
 people and for its card readers: week plans (the periods of each weekday), holiday plans (the
 periods of some dates, which win over the week), holiday groups (several holiday plans) and
 templates (one week plan and its holiday groups). A door, a person or a reader follows one
-template. Times are the device's own, without a zone.
+template. A door station keeps them for its call buttons too. Times are the device's own,
+without a zone.
 """
 
 from __future__ import annotations
@@ -108,6 +109,30 @@ class ReaderMode(CodedEnum):
     INVALID = "invalid"
 
 
+@coded(CALL_NUMBER=1, CALL_CENTER=2, OPEN_DOOR=3)
+class ButtonPlanMode(CodedEnum):
+    """What a call button does during a period. The text is the device's own spelling."""
+
+    CALL_NUMBER = "callNumber"
+    """It calls the room of its number."""
+    CALL_CENTER = "manageCenter"
+    """It calls the management center."""
+    OPEN_DOOR = "openLock"
+    """It opens the door, without calling anyone: whoever presses it enters."""
+
+
+@coded(SHORT=1, LONG=2)
+class ButtonPress(CodedEnum):
+    """How a call button is pressed for a period to hold. The text is the device's own spelling."""
+
+    SHORT = "short"
+    LONG = "long"
+
+
+type PlanMode = DoorPlanMode | ReaderMode | ButtonPlanMode | str
+"""What happens during a period; the device's own text for a mode this library does not know."""
+
+
 @dataclass(frozen=True, slots=True)
 class Period:
     """A part of a day in a plan."""
@@ -116,23 +141,26 @@ class Period:
     """From when, in the device's own time."""
     end: time
     """Until when; :data:`END_OF_DAY` for midnight."""
-    mode: DoorPlanMode | ReaderMode | str | None = None
-    """What the door does (:class:`DoorPlanMode`) or the reader asks for (:class:`ReaderMode`);
-    the device's own text for a mode this library does not know. None in a plan of people, who
-    may enter during the period."""
+    mode: PlanMode | None = None
+    """What the door does (:class:`DoorPlanMode`), the reader asks for (:class:`ReaderMode`) or the
+    call button does (:class:`ButtonPlanMode`); the device's own text for a mode this library does
+    not know. None in a plan of people, who may enter during the period."""
     day: Day | None = None
     """The weekday, in a week plan; None in a holiday plan, whose periods hold on all its dates."""
+    press: ButtonPress | None = None
+    """In a plan of call buttons, how the button is pressed: a short press unless it is given."""
 
 
 def weekly(
     begin: time,
     end: time,
-    mode: DoorPlanMode | ReaderMode | str | None = None,
+    mode: PlanMode | None = None,
     *,
     days: Iterable[Day] = tuple(Day),
+    press: ButtonPress | None = None,
 ) -> tuple[Period, ...]:
     """Return the same period on several weekdays, every day by default, for a week plan."""
-    return tuple(Period(begin, end, mode, day) for day in days)
+    return tuple(Period(begin, end, mode, day, press) for day in days)
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,7 +223,7 @@ class PlanLimits:
     templates: int | None = None
     periods: int | None = None
     """How many periods a day takes."""
-    modes: tuple[DoorPlanMode | ReaderMode | str, ...] = ()
+    modes: tuple[PlanMode, ...] = ()
     """The modes a period may take, as the device lists them; empty for people."""
 
 

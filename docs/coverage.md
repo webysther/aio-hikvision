@@ -166,9 +166,26 @@ Most needed first:
 3. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).
 
-Beyond those projects, Hikvision documents 855 writes that no service here implements. They are
+A door station is covered beyond what those projects do: every documented resource of its video
+intercom (`/ISAPI/VideoIntercom/`) has its reads and writes here, and those a DS-KD8003 answers
+besides.
+The writes of the buttons, of their week plans and of the phone book were tried on it; the others were
+never tried on a real device, and the log says so.
+
+| What | Where (L2 `device.intercom`) |
+|---|---|
+| Its place in the building's numbering; the stations it is linked to; how it registers with them (Hikvision's private SIP); its protocol, its security version, its mode | `station.number()`, `links()`, `private_sip()`, `protocol()`, `security_version()`, `work_mode()`, each with its `set_…()` |
+| Whether each lock is online; whether it passes its settings on; which Hik-Connect service it calls; its voice; the camera a call shows; its ring sounds | `station.locks()`, `auto_sync()`, `cloud_calls()`, `voice()`, `show_camera()`, `remove_ring()` |
+| Its call buttons and those its touch screen draws: the room each calls, its text | `buttons.all()`, `on_screen()`, `change()` |
+| The buttons of a nametag module | `buttons.nametags()`, `set_nametags()` |
+| When a button calls a room, calls the center or opens the door | `buttons.plans` (weeks, holidays, templates), `holiday_plans()`, `clear_holiday_plans()` |
+| The phones it calls for each room | `phone_book.entries()`, `add()`, `change()`, `remove()` |
+| The lifts | `lifts.control()`, `set_control()`, `call()` |
+| What any of its settings takes: ranges, lengths, options | `read_limits(IntercomSetting.…)` |
+
+Beyond those projects, Hikvision documents 847 writes that no service here implements. They are
 listed in `aiohikvision.uncovered`, each with what it does; asking for one raises
-`NotImplementedYet`, and the report of a device says which of them it offers. The 49 most likely to
+`NotImplementedYet`, and the report of a device says which of them it offers. The 46 most likely to
 be asked for have their method already, in the service they belong to, which raises the same:
 
 | Service | Methods not implemented yet |
@@ -184,7 +201,6 @@ be asked for have their method already, in the service they belong to, which rai
 | `image` | `restore()`, `rename()` |
 | `ptz` | `return_after_power_cut()` |
 | `streaming` | `set_encryption()` |
-| `intercom` | `name_call_buttons()`, `set_station_number()`, `link_stations()` |
 | `plans` | `link_event()`, `set_remote_password()`, `set_attendance_mode()`, `forget_passages()` |
 | `readers` | `set_spoken_result()` |
 | `network` | `switch_cloud()`, `change_mail()`, `test_mail()`, `change_ftp()`, `test_ftp()` |

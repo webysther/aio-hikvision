@@ -94,7 +94,10 @@ src/aiohikvision/
                  door station's capabilities, inputs, outputs, two-way audio
                  and access log; indoor.py Indoor, an indoor station: Scene, alarm,
                  Relay; call_signal.py CallCommand, callSignal; plans.py Plans, the
-                 weeks of doors, people and readers; biometrics.py, readers.py),
+                 weeks of doors, people and readers; station.py Station, call_buttons.py
+                 CallButtons, phone_book.py PhoneBook, lifts.py Lifts, limits.py
+                 IntercomSetting: the rest of /ISAPI/VideoIntercom/; biometrics.py,
+                 readers.py),
                  areas.py, schedules.py, overlays.py (where detections look, when
                  they are armed, the texts over the picture), recorder cameras and
                  tracks (recorder_cameras.py, recording.py), counting.py, faces.py,

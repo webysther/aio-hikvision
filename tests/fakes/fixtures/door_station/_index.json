@@ -650,5 +650,113 @@
  "/ISAPI/VideoIntercom/PrivilegePasswordCfg/capabilities?format=json": {
   "file": "ISAPI_VideoIntercom_PrivilegePasswordCfg_capabilities_format_json.json",
   "status": 200
+ },
+ "/ISAPI/VideoIntercom/WorkStatus": {
+  "file": "ISAPI_VideoIntercom_WorkStatus.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModules/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModules_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModules/1/CallCfg?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModules_1_CallCfg_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModules/1/CallCfg/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModules_1_CallCfg_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg?type=virtualKey": {
+  "file": "ISAPI_VideoIntercom_keyCfg_type_virtualKey.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/21": {
+  "file": "ISAPI_VideoIntercom_keyCfg_21.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/21/capabilities": {
+  "file": "ISAPI_VideoIntercom_keyCfg_21_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/capabilities": {
+  "file": "ISAPI_VideoIntercom_keyCfg_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayGroup/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayGroup_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callStatus/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_callStatus_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/Configuration/autoSync?format=json": {
+  "file": "ISAPI_VideoIntercom_Configuration_autoSync_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/Configuration/autoSync/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_Configuration_autoSync_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callElevator/capabilities": {
+  "file": "ISAPI_VideoIntercom_callElevator_capabilities.xml",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/Elevators/1/ControlCfg?format=json": {
+  "file": "ISAPI_VideoIntercom_Elevators_1_ControlCfg_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/Elevators/1/ControlCfg/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_Elevators_1_ControlCfg_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/SubModuleMgr/GetSubModulePicture/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_SubModuleMgr_GetSubModulePicture_capabilities_format_json.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callCfg?format=json": {
+  "file": "ISAPI_VideoIntercom_callCfg.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/callCfg/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_callCfg_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/streamSwitch/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_streamSwitch_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayGroup/1?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayGroup_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayPlan?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayPlan.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayPlan/1?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayPlan_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/holidayPlan/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_holidayPlan_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/planTemplate/1?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_planTemplate_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/planTemplate/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_planTemplate_capabilities.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/weekPlan/1?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_weekPlan_1.json",
+  "status": 200
+ },
+ "/ISAPI/VideoIntercom/keyCfg/weekPlan/capabilities?format=json": {
+  "file": "ISAPI_VideoIntercom_keyCfg_weekPlan_capabilities.json",
+  "status": 200
  }
 }

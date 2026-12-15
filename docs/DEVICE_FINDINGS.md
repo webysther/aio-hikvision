@@ -58,6 +58,40 @@ The `customInfo` field of a call button in `keyCfg` (0–32 characters) labels t
 buttons on the touch screen's "Press Button to Call" page. Whether it also renames the physical
 button's call is not tested.
 
+The rest of `/ISAPI/VideoIntercom/`, read on 2026-12-15 (what was written is below, each undone right
+after):
+
+- `keyCfg?type=virtualKey` lists those virtual buttons: ten, ids 21 to 30, each with `callNumber` and
+  `customInfo`, both empty until one is set; each is read at `keyCfg/<id>` too.
+- `keyCfg/weekPlan`, `holidayPlan`, `holidayGroup` and `planTemplate` (JSON) are the week of the
+  buttons: 4 week plans, 64 holiday plans, 4 groups, 4 templates, at most 5 periods a day. A period
+  calls the room or the management center (`callMethod`) or opens the door (`customFunctionType`
+  `openLock`), by a short or a long press (`keyPress`).
+- `SubModules/1/CallCfg` answers six nametag buttons, room 0 (none), though the sub module is a touch
+  screen and has none.
+- `WorkStatus` gives lock 1 online. `Configuration/autoSync` is on, `callCfg` is 0 (the default
+  Hik-Connect service), `securityMode` version 1, `IntercomProtocolType` `Private`, `workMode`
+  `intercomMode`, its only option.
+- `PhoneNumberRecords/phoneSearch` (a POST that only searches) lists the numbers called for each
+  room: at most 30 a page, 4 numbers a room, 2000 entries.
+- `Elevators/<1-4>/ControlCfg` is the controller of each lift (a DS-K2210), off. `callElevator`
+  answers its capabilities (floors -99 to 999) and refuses a GET.
+- Its capabilities announce `isSupportRemoteOpenDoor`, `isSupportPhoneCfg`, `isSupportSendCardCfg`,
+  `isSupportAlarmUploadCfg` and `isSupportDeviceLanguageCfg`, but `remoteOpenDoor`, `phoneCfg`,
+  `sendCardCfg`, `alarmUploadCfg` and `deviceLanguageCfg` answer 404 `notSupport`, as do
+  `Configurations/voice` and `passwordAuthentication`. `ring` answers an empty document.
+
+Written the same day, read back and put back as it was:
+
+- `PUT keyCfg/21`: the text, then the number of a button of the touch screen; empty elements clear
+  both.
+- `PUT keyCfg/weekPlan/4`, which no button followed: the door station takes the periods but never
+  gives `keyPress` back, short or long, so whether it keeps a long press is unknown. A period sent
+  with `enable` false stays listed, switched off; an empty `WeekPlanCfg` removes them all.
+- `POST PhoneNumberRecords` answers the id of the new entry, made of the period, the building, the
+  unit and the room (`10010119998` for room 9998 of 1-1-1, the ones it takes when none is given).
+  `PUT` and `DELETE` on that id work, though its capabilities list only post, delete, get and search.
+
 ## Signalling
 
 A button press sends this INVITE. Calls started from the contact list on the screen look the

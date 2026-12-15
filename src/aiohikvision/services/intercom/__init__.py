@@ -8,6 +8,9 @@ for its indoor station is here, on one authenticated link:
 - what its access log tells: how each door opened, and its alarms (``read_access_events``);
 - who it lets in: its persons and their cards (``Intercom.people``: ``People``), and which of
   its door passwords are set, setting and removing the public ones (``read_door_passwords``);
+- its place in a building's intercom and the stations it is linked to (``Intercom.station``), its
+  call buttons, those its touch screen draws too, and their week (``Intercom.buttons``), the phones
+  it calls for each room (``Intercom.phone_book``) and its lifts (``Intercom.lifts``);
 - the device of a call, in the numbering of a building's intercom (``read_caller``);
 - its VoIP line, which calls an indoor station over SIP, and pointing it at a SIP server;
 - how loaded it is (CPU, open video sessions), and the time it keeps (``read_clock``);
@@ -30,6 +33,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from aiohikvision.errors import HikvisionError
+from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
@@ -38,23 +42,28 @@ from aiohikvision.services.intercom import caller, door_mode, inputs, outputs, o
 from aiohikvision.services.intercom import capabilities as intercom
 from aiohikvision.services.intercom import talk as two_way
 from aiohikvision.services.intercom.access_log import AccessEvent, AccessLog, DoorMode, access_event_of
+from aiohikvision.services.intercom.call_buttons import CallButtons
 from aiohikvision.services.intercom.call_status import (
     CallStatus as CallStatus,  # re-exported: its public home since 0.1
 )
 from aiohikvision.services.intercom.inputs import Input
+from aiohikvision.services.intercom.lifts import Lifts
+from aiohikvision.services.intercom.limits import IntercomSetting, read_limits
 from aiohikvision.services.intercom.outputs import Output, OutputUse
 from aiohikvision.services.intercom.people import People
+from aiohikvision.services.intercom.phone_book import PhoneBook
 from aiohikvision.services.intercom.screen import Screen, SubModule
+from aiohikvision.services.intercom.station import Station
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from aiohikvision.services.settings import Setting, Settings
 from aiohikvision.services.settings import buttons as call_buttons
 from aiohikvision.services.settings import doors as door_params
-from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.models.intercom import FieldLimits
     from aiohikvision.models.settings import SettingValue
     from aiohikvision.models.system import Clock
     from aiohikvision.services.intercom.caller import CallerInfo
@@ -194,6 +203,14 @@ class Intercom:
         """Its access log, which ``read_access_events`` reads on from where it stood."""
         self.people = People(link)
         """The persons it lets in and their cards: searched, added, changed and removed."""
+        self.station = Station(link)
+        """What it is in the building's intercom: its number, the stations it is linked to."""
+        self.buttons = CallButtons(link)
+        """Its call buttons, those its touch screen draws too, and when each does what."""
+        self.phone_book = PhoneBook(link)
+        """The phones it calls for each room."""
+        self.lifts = Lifts(link)
+        """The lifts it calls for a visitor."""
         self.info: DoorStationInfo | None = None
         # How many persons, cards and log entries it can hold: read with the first overview
         self._limits: Limits | None = None
@@ -301,9 +318,17 @@ class Intercom:
         return await self.settings.write(setting, value, current=current)
 
     async def open_door(self, door: int = 1) -> None:
-        """Pulse the lock relay of a door; a door whose output drives no lock raises NotALock."""
+        """Pulse the lock relay of a door; a door whose output drives no lock raises NotALock.
+
+        A door station without the request opens door 1 by its video intercom, if it can.
+        """
         self._check_lock(door)
-        await intercom.remote_open_door(self.link, door)
+        try:
+            await intercom.remote_open_door(self.link, door)
+        except Unsupported:
+            if door != 1:
+                raise
+            await intercom.open_first_door(self.link)
 
     def _check_lock(self, door: int) -> None:
         """Raise NotALock when the door's output is listed and drives something other than a lock."""
@@ -346,6 +371,12 @@ class Intercom:
         """
         frames = await self.access_log.poll()
         return tuple(event for frame in frames if (event := access_event_of(frame)) is not None)
+
+    async def read_limits(
+        self, setting: IntercomSetting, number: int | None = None
+    ) -> dict[str, FieldLimits] | None:
+        """Read what it takes in each field of a setting (``limits.read_limits``); None if it does not say."""
+        return await read_limits(self.link, setting, number)
 
     async def read_door_passwords(self) -> tuple[DoorPassword, ...]:
         """Read which of its door passwords are set (never what they are); empty when it does not say."""
@@ -418,18 +449,6 @@ class Intercom:
     async def remove_ringback(self) -> None:
         """Delete its ringback tone, leaving it with none, and read it back (a write)."""
         await ringback.remove_tone(self.link)
-
-    @not_yet("PUT", "/ISAPI/VideoIntercom/SubModules/<ID>/CallCfg")
-    async def name_call_buttons(self, sub_module: int, *names: str) -> None:
-        """Not implemented yet: change the nametags of the call buttons of a sub module."""
-
-    @not_yet("PUT", "/ISAPI/VideoIntercom/deviceId")
-    async def set_station_number(self, *, building: int, unit: int, floor: int, number: int) -> None:
-        """Not implemented yet: change the station's place in the numbering of a building's intercom."""
-
-    @not_yet("PUT", "/ISAPI/VideoIntercom/relatedDeviceAddress")
-    async def link_stations(self, *, main: str | None = None, center: str | None = None) -> None:
-        """Not implemented yet: change the addresses of the stations this one is linked to."""
 
     async def call_status(self) -> CallStatus | None:
         """Return whether the door station is idle, ringing or in a call; None if it does not say.

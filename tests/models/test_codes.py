@@ -24,11 +24,12 @@ from aiohikvision.models.counting import (
 )
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.faces import AlarmOn, FaceAlertKind, Gender, LibraryKind, Modelling, RecordKind
+from aiohikvision.models.intercom import CallCamera, CloudCalls, IntercomProtocol, LinkedStation, StationKind
 from aiohikvision.models.io import PortKind
 from aiohikvision.models.logs import DoorOpening, IntercomAlarm, LogCategory
 from aiohikvision.models.maintenance import HardwareSwitch, UpgradeState
 from aiohikvision.models.network import Addressing, DialState, PortMappingState, SimState, WifiState
-from aiohikvision.models.plans import DoorPlanMode, ReaderMode
+from aiohikvision.models.plans import ButtonPlanMode, ButtonPress, DoorPlanMode, ReaderMode
 from aiohikvision.models.plates import (
     GateCommand,
     PaintColor,
@@ -314,6 +315,28 @@ RELEASED = {
         "OTHER": 9,
     },
     PortMappingState: {"ACTIVE": 1, "INACTIVE": 2, "CONFLICT": 3, "OTHER": 4},
+    ButtonPlanMode: {"CALL_NUMBER": 1, "CALL_CENTER": 2, "OPEN_DOOR": 3},
+    ButtonPress: {"SHORT": 1, "LONG": 2},
+    StationKind: {
+        "DOOR_STATION": 1,
+        "OUTER_DOOR_STATION": 2,
+        "VILLA_DOOR_STATION": 3,
+        "DOORPHONE": 4,
+        "DOORBELL": 5,
+        "INDOOR_STATION": 6,
+        "MASTER_STATION": 7,
+        "ACCESS_TERMINAL": 8,
+    },
+    LinkedStation: {
+        "MAIN_DOOR_STATION": 1,
+        "INDOOR_STATION": 2,
+        "MASTER_STATION": 3,
+        "SIP_SERVER": 4,
+        "CENTER": 5,
+    },
+    IntercomProtocol: {"PRIVATE": 1, "SIP": 2},
+    CloudCalls: {"DEFAULT": 1, "TEAM": 2, "PERSONAL": 3},
+    CallCamera: {"OWN": 1, "ADDED": 2},
     DoorPlanMode: {"NORMAL": 1, "REMAIN_OPEN": 2, "REMAIN_CLOSED": 3, "SLEEP": 4, "INVALID": 5},
     ReaderMode: {
         "CARD": 1,

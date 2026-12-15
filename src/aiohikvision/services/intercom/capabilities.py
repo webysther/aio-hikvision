@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode
 from aiohikvision.parsers.ids import seg
+from aiohikvision.services._untried import untried
 
 _DOOR_CONTROL_CMD = (
     '<?xml version="1.0" encoding="UTF-8"?>'
@@ -20,6 +21,12 @@ _INDOOR_DOOR_CONTROL = (
     "<channelNo>1</channelNo><cmd>open</cmd><controlType>monitor</controlType></RemoteControlDoor>"
 )
 """How an indoor station is told to open a door of its door station, as while it watches it."""
+_REMOTE_OPEN_DOOR = (
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    '<RemoteOpenDoor version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
+    "<gateWayIndex>1</gateWayIndex><command>unlock</command><controlSrc>aiohikvision</controlSrc></RemoteOpenDoor>"
+)
+"""How a door station without the remote door control is told to open its only door."""
 
 
 @dataclass(slots=True)
@@ -132,6 +139,15 @@ async def remote_open_door(link: IsapiLink, door_no: int = 1) -> None:
     Raises HikvisionError when the door station refuses it.
     """
     await remote_door_command(link, door_no, "open")
+
+
+@untried
+async def open_first_door(link: IsapiLink) -> None:
+    """Open door 1 by the video intercom (``remoteOpenDoor``), for a door station without the remote control.
+
+    It opens no other door. Raises HikvisionError when the door station refuses it.
+    """
+    await link.write_xml("/ISAPI/VideoIntercom/remoteOpenDoor", _REMOTE_OPEN_DOOR)
 
 
 async def remote_door_command(link: IsapiLink, door_no: int, cmd: str) -> None:
