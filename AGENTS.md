@@ -82,16 +82,26 @@ src/aiohikvision/
   services/      one class per domain of ISAPI (system.py System, streaming.py
                  Streaming, events.py Events, io.py IO, detections.py Detections
                  (and DetectionExcluded: the detections in the way of one switched
-                 on, from mutexFunction), storage.py Storage, media.py Recordings, Image, Ptz,
+                 on, from mutexFunction), storage.py Storage, media.py Recordings and
+                 Image, ptz.py Ptz (proxy=True: the cameras a recorder relays),
                  settings/ Settings and Setting (typed: bool, int or an option;
                  one module per source: image, audio, doors, access, speaker,
                  image.change() makes room for a change and returns what else
                  changed (ImageConflict);
-                 signals, park), intercom/ Intercom and CallStatus (with the
+                 signals, park, readers, scenes, eptz, temperature_range; the
+                 sources no capability shows are asked of each camera,
+                 PICTURE_SOURCES), intercom/ Intercom and CallStatus (with the
                  door station's capabilities, inputs, outputs, two-way audio
                  and access log; indoor.py Indoor, an indoor station: Scene, alarm,
-                 Relay; call_signal.py CallCommand, callSignal), alarm_panel.py AlarmPanel (an alarm panel's
-                 state; arming, disarming, clearing alarms, zone bypass), health.py, linkage.py, crypto.py), I/O
+                 Relay; call_signal.py CallCommand, callSignal; plans.py Plans, the
+                 weeks of doors, people and readers; biometrics.py, readers.py),
+                 areas.py, schedules.py, overlays.py (where detections look, when
+                 they are armed, the texts over the picture), recorder cameras and
+                 tracks (recorder_cameras.py, recording.py), counting.py, faces.py,
+                 plates.py, thermal.py (what a camera recognises and measures),
+                 accounts.py, logs.py, network.py (read, never a secret),
+                 alarm_panel.py AlarmPanel (an alarm panel's state; arming, disarming, clearing alarms, zone bypass),
+                 alarm_panel_config.py (its configuration and log), health.py, linkage.py, crypto.py), I/O
                  only; _switch.py flips a document's enabled and writes the rest
                  back untouched; write.py patches and reads back
                  (VerifyMismatch); events.py also holds EventStates, the pure
@@ -99,7 +109,8 @@ src/aiohikvision/
   parsers/       the documents of a domain as models, without I/O; ids.py (ids
                  safe in a path), vocabulary.py (event types), acs_codes.py (the
                  access log's codes, an IntEnum per major type; generated, never
-                 edited by hand), image_conflicts.py (the image features that
+                 edited by hand), log_types.py (the log's major and minor types,
+                 worded; generated too), image_conflicts.py (the image features that
                  exclude each other: Feature, CONFLICTS, the choices written with
                  their switch; pure)                                           [isapi]
   models/        frozen models: identity.py Identity, firmware.py Firmware,
@@ -107,7 +118,8 @@ src/aiohikvision/
                  EventSource, EventState, Trigger, io.py Port, detections.py
                  Detection, DetectionExclusion, system.py Protocol, Holiday, AlarmServer, Disk,
                  media.py Recording, ImageSetting, Preset, TextOverlay, alarm_panel.py
-                 PanelStatus, Partition, Zone, Peripheral,
+                 PanelStatus, Partition, Zone, Peripheral, week.py Weekday,
+                 TimeBlock, WeekSchedule; one module per service,
                  capabilities.py Capabilities (Domain, Support), _coded.py
                  CodedEnum (every value has a numeric code that never changes)
   behaviours/    how devices differ: Behaviours (one named enum per quirk);
@@ -156,7 +168,9 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
                  default, and skipped without one)
 scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal), sip_probe.py (the measuring tool of the findings) and
-                 parity_report.py (each project's percentage, from the parity tests)
+                 parity_report.py (each project's percentage, from the parity tests),
+                 migration_guides.py (the reference of each migration guide, from the
+                 parity tests and coverage.md: run it after changing either)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of

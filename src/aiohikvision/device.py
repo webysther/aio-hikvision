@@ -22,17 +22,34 @@ from aiohikvision.behaviours.rules import KNOWN_RULES, Source, resolve
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.capabilities import Domain, Support
 from aiohikvision.report import COVERAGE, collect_report
+from aiohikvision.services.accounts import Accounts
 from aiohikvision.services.alarm_panel import AlarmPanel
+from aiohikvision.services.alarm_panel_config import AlarmPanelConfig
+from aiohikvision.services.areas import Areas
+from aiohikvision.services.counting import Counting, HeatMap, Queues
 from aiohikvision.services.detections import Detections
 from aiohikvision.services.events import Events
+from aiohikvision.services.faces import Faces
 from aiohikvision.services.intercom import Intercom
+from aiohikvision.services.intercom.biometrics import Biometrics
 from aiohikvision.services.intercom.indoor import Indoor
+from aiohikvision.services.intercom.plans import Plans
+from aiohikvision.services.intercom.readers import Readers
 from aiohikvision.services.io import IO
-from aiohikvision.services.media import Image, Ptz, Recordings
+from aiohikvision.services.logs import Logs
+from aiohikvision.services.media import Image, Recordings
+from aiohikvision.services.network import Network
+from aiohikvision.services.overlays import Overlays
+from aiohikvision.services.plates import Plates
 from aiohikvision.services.privacy import Privacy
+from aiohikvision.services.ptz import Ptz
+from aiohikvision.services.recorder_cameras import RecorderCameras
+from aiohikvision.services.recording import Recorder
+from aiohikvision.services.schedules import Schedules
 from aiohikvision.services.storage import Storage
 from aiohikvision.services.streaming import Streaming
 from aiohikvision.services.system import System
+from aiohikvision.services.thermal import Thermal
 
 _LOGGER = scrubbed_logger(__name__)
 
@@ -75,12 +92,31 @@ class Device:
         self.io = self._service(Domain.IO, IO)
         self.detections = Detections(link, capabilities)
         self.storage = Storage(link)
+        self.recorder = Recorder(link)
+        self.recorder_cameras = RecorderCameras(link)
         self.recordings = Recordings(link, resolved.behaviours)
         self.image = Image(link)
         self.privacy = Privacy(link)
+        self.overlays = Overlays(link)
         self.ptz = self._service(Domain.PTZ, Ptz)
+        self.relayed_ptz = Ptz(link, proxy=True)
+        self.areas = Areas(link)
+        self.schedules = Schedules(link)
+        self.counting = Counting(link)
+        self.queues = Queues(link)
+        self.heat_map = HeatMap(link)
+        self.faces = Faces(link)
+        self.plates = Plates(link, self.recordings)
+        self.thermal = self._service(Domain.THERMAL, Thermal)
+        self.network = Network(link)
+        self.accounts = Accounts(link)
+        self.logs = Logs(link)
+        self.plans = self._service(Domain.ACCESS_CONTROL, Plans)
+        self.biometrics = self._service(Domain.ACCESS_CONTROL, Biometrics)
+        self.readers = self._service(Domain.ACCESS_CONTROL, Readers)
         self.intercom = self._service(Domain.VIDEO_INTERCOM, Intercom)
         self.alarm_panel = self._service(Domain.ALARM_PANEL, AlarmPanel)
+        self.alarm_panel_config = self._service(Domain.ALARM_PANEL, AlarmPanelConfig)
         self.indoor = self._service(Domain.INDOOR_STATION, Indoor)
 
     def _service[S](self, domain: Domain, service: Callable[[IsapiLink], S]) -> S | None:

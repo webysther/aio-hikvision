@@ -121,8 +121,7 @@ async def test_basic_authentication(serve: Serve) -> None:
     """Both log in to a device that offers Basic only, over plain HTTP.
 
     Before: ``HikCamera(...)``, which tries Basic first. After: ``connect(...,
-    allow_basic_over_http=True)``; without it the library refuses (by design: the password would
-    cross the network in clear text), which :func:`test_basic_over_http_needs_the_option` holds.
+    allow_basic_over_http=True)``.
     """
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -134,7 +133,12 @@ async def test_basic_authentication(serve: Serve) -> None:
 
 @row(PROJECT, "Basic authentication")
 async def test_basic_over_http_needs_the_option(serve: Serve) -> None:
-    """By design, the library sends Basic over plain HTTP only when asked to: InsecureAuth without it."""
+    """The library sends Basic over plain HTTP only when asked to.
+
+    Differs: by design: a device that offers only Basic over plain HTTP raises ``InsecureAuth`` and
+    is sent no password, which would cross the network in clear text, unless
+    ``allow_basic_over_http=True``.
+    """
     pyhik()  # measured only where pyHik is cloned, as the rest of the row
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -166,8 +170,8 @@ async def test_stops_before_the_device_locks_the_account(serve: Serve) -> None:
     """With a wrong password, neither drives the account into the device's lock.
 
     Before: ``HikCamera`` sets ``auth_failed`` and its stream slows down after two refusals.
-    After: ``connect()`` raises ``BadCredentials`` after one refusal; ``LockedOut`` says when the
-    device opens again.
+    After: ``connect()`` raises ``BadCredentials`` after one refusal, or ``LockedOut``, whose
+    ``retry_after`` says when the device opens again.
     """
     fake = FakeIsapiDevice("camera_g2")
     fake.password = "another"  # noqa: S105  # the fake's, refusing the projects' password
@@ -210,7 +214,8 @@ async def test_name_model_serial_firmware(serve: Serve, profile: str) -> None:
 
     Before: ``cam.name``, ``cam.device_model``, ``cam.serial_number``, ``cam.firmware_version``
     (and ``firmware_build``); ``client.get_device_name()``… After: ``hik.name``, ``hik.model``,
-    ``hik.serial``, ``hik.firmware`` (the version and its build: "V5.7.3 build 220112").
+    ``hik.serial``, ``hik.firmware``. Differs: ``str(hik.firmware)`` is the version and its build
+    ("V5.7.3 build 220112"), which pyHik keeps apart.
     """
     fake = FakeIsapiDevice(profile)
     server = await serve(fake)
@@ -300,8 +305,8 @@ async def test_what_the_device_can_do_in_short(serve: Serve, profile: str) -> No
     """Both count the same inputs and outputs, and agree on holidays.
 
     Before: ``client.get_capabilities()`` (``num_io_inputs``, ``num_io_outputs``,
-    ``support_holiday_mode``). After: ``hik.supports`` (``inputs``, ``outputs``, ``holidays``),
-    None where pyHik gave 0 (a device that does not list them).
+    ``support_holiday_mode``). After: ``hik.supports`` (``inputs``, ``outputs``, ``holidays``).
+    Differs: a count is None where pyHik gives 0, for a device that does not list its ports.
     """
     fake = FakeIsapiDevice(profile)
     server = await serve(fake)
@@ -554,7 +559,8 @@ async def test_the_alert_stream(serve: Serve, profile: str) -> None:
 async def test_json_alerts(serve: Serve) -> None:
     """Both read an alert sent as JSON on the alert stream.
 
-    Before: the same ``start_stream()``. After: the same ``events``.
+    Before: ``cam.start_stream()``, as for an XML alert. After: ``hik.events.watch()``, as for an
+    XML alert.
     """
 
     def part() -> bytes:
@@ -625,8 +631,9 @@ async def test_which_events_the_device_notifies(serve: Serve, profile: str) -> N
     """Both list the same events, by type and channel, from the device's triggers.
 
     Before: ``cam.current_event_states`` (friendly names, each with its channels). After:
-    ``hik.events.sources`` (``source.type``, ``source.channel``, ``source.kind``). pyHik leaves
-    video loss out (its watchdog) and keeps one entry for the types of one name (tamper).
+    ``hik.events.sources`` (``source.type``, ``source.channel``, ``source.kind``). Differs: pyHik
+    leaves video loss out (its watchdog) and keeps one entry for the types of one name (tamper);
+    the library lists each.
     """
     fake = FakeIsapiDevice(profile)
     server = await serve(fake)
@@ -661,8 +668,9 @@ def recognised(types: list[str]) -> list[str]:
 def test_event_types_motion_tamper_and_more() -> None:
     """The library knows every event type pyHik names, but those of the next row.
 
-    pyHik drops ``duration`` alerts ("Ongoing Events"); the library reads them as the event they
-    carry. Before: ``pyhik.constants.SENSOR_MAP`` (type → friendly name). After: ``source.kind``.
+    Before: ``pyhik.constants.SENSOR_MAP`` (type → friendly name). After: ``source.kind``
+    ("motion"), ``source.type`` ("vmd"). Differs: pyHik drops ``duration`` alerts ("Ongoing
+    Events"); the library reads them as the event they carry.
     """
     sensors = pyhik("constants").SENSOR_MAP
     others = {
@@ -678,7 +686,11 @@ def test_event_types_motion_tamper_and_more() -> None:
 
 @row(PROJECT, "Event types: video mismatch, bad video, attended or unattended baggage, recording failure")
 def test_event_types_video_mismatch_and_more() -> None:
-    """The library knows the rarer event types pyHik names."""
+    """The library knows the rarer event types pyHik names.
+
+    Before: ``pyhik.constants.SENSOR_MAP``. After: ``source.kind`` ("video_mismatch", "bad_video",
+    "attended_baggage", "unattended_baggage", "recording_failure").
+    """
     sensors = pyhik("constants").SENSOR_MAP
     assert (
         recognised(["videomismatch", "badvideo", "attendedbaggage", "unattendedbaggage", "recordingfailure"])
@@ -693,8 +705,8 @@ def test_event_types_video_mismatch_and_more() -> None:
 async def test_an_event_turns_off_when_the_device_stops_posting_it(serve: Serve) -> None:
     """Both turn an event off once the device has not posted it for 5 seconds, not before.
 
-    Before: ``cam.update_stale()``, run with each packet. After: the events turn off by
-    themselves (``hik.events``).
+    Before: ``cam.update_stale()``, run with each packet. After: nothing to call: ``hik.events``
+    turns them off; ``hik.events.off_after`` changes the 5 seconds.
     """
     fake = FakeIsapiDevice("camera_g2")
     server = await serve(fake)
@@ -916,8 +928,9 @@ async def test_arm_or_disarm_an_input(serve: Serve) -> None:
 async def test_image_settings(serve: Serve) -> None:
     """Both read the same image settings, ranges and values; a change is written with the same document.
 
-    The door station's capture has no resource per section: both write the channel's whole
-    document. Before: ``client.get_image_settings(1)`` (``path``, ``value``, ``min_value``, ``max_value``,
+    The door station's capture has no resource per section: both write the channel's whole document.
+
+    Before: ``client.get_image_settings(1)`` (``path``, ``value``, ``min_value``, ``max_value``,
     ``options``), ``client.set_image_setting("Color/brightnessLevel", "40")``. After: ``await
     hik.camera.image()`` (``str(setting)``, ``value``, ``minimum``, ``maximum``, ``options``),
     ``await hik.camera.set_image(setting, 40)``.
@@ -1019,12 +1032,14 @@ async def test_conflicting_settings_resolved(
     """Both switch off what the camera's refusal names, then change; the camera ends the same.
 
     Each also says what else it changed; a linked select (BLC's area) is written with its
-    section's switch. Before: ``client.set_image_setting(path, value)`` and
-    ``set_image_linked_setting(setting, value)`` (``result.also_changed``). After: ``await
-    hik.camera.set_image(setting, value)``, which returns what else changed (the switch of a linked
-    select as well, which pyHik leaves out: not compared). pyHik writes the
-    whole document first and a section only when that is refused, the library a section's own
-    resource: the camera ends in the same state either way.
+    section's switch.
+
+    Before: ``client.set_image_setting(path, value)`` and
+    ``client.set_image_linked_setting(setting, value)`` (``result.also_changed``). After: ``await
+    hik.camera.set_image(setting, value)``, which returns what else changed. Differs: what it
+    returns names the switch of a linked select too, which pyHik leaves out; and the library writes
+    a section's own resource, where pyHik writes the whole document first and a section only when
+    that is refused (the camera ends in the same state).
     """
     theirs = await pyhik_image_change(serve, rules, changes)
     ours = await library_image_change(serve, rules, changes)
@@ -1039,8 +1054,10 @@ async def test_conflicting_settings_resolved(
 async def test_disks_and_nas(serve: Serve, profile: str) -> None:
     """Both read the same disks, with their status, capacity and free space.
 
-    Before: ``client.get_storage_devices()`` (bytes). After: ``await hik.disks()`` (``capacity_mb``,
-    ``free_mb``).
+    Before: ``client.get_storage_devices()`` (``capacity``, ``free_space``). After: ``await
+    hik.disks()`` (``disk.capacity_mb``, ``disk.free_mb``). Differs: the sizes are in megabytes
+    where pyHik's are in bytes; a device without storage gives no disk, where a door station's
+    refusal makes pyHik raise ``ISAPIAuthError``.
     """
     fake = FakeIsapiDevice(profile)
     server = await serve(fake)
@@ -1072,8 +1089,8 @@ async def test_disks_and_nas(serve: Serve, profile: str) -> None:
 async def test_holiday_mode(serve: Serve) -> None:
     """Both read the holidays, and enable one with the same document.
 
-    Before: ``client.get_holidays()``, ``set_holiday_enabled(id, on)``. After: ``await
-    hik.device.system.holidays()``, ``set_holiday(id, enabled=...)``.
+    Before: ``client.get_holidays()``, ``client.set_holiday_enabled(id, on)``. After: ``await
+    hik.device.system.holidays()``, ``await hik.device.system.set_holiday(id, enabled=...)``.
     """
     fake = FakeIsapiDevice("camera_g2", ignore_case=True)
     fake.documents["/ISAPI/System/Holidays"] = HOLIDAYS

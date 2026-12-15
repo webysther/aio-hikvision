@@ -417,3 +417,44 @@ The following hikvision behaviours have no equivalent in 0.2.11:
 These are **Not in 0.2.11**, rather than compatibility shims. Keep any
 required consumer-specific behaviour local and do not rebuild hikvision's XML
 layer on top of `hik.device.link`.
+
+<!-- reference: start. Written by scripts/migration_guides.py: edit the parity tests -->
+
+## Reference: every feature, before and after
+
+The rows come from tests that run the project's own client and aiohikvision against the same fake
+device, and compare what they read and write.
+They describe the library in the same commit as this page: what the
+[changelog](../../CHANGELOG.md) lists as unreleased is not on PyPI yet.
+
+### Connection
+
+| Feature | Before | After |
+|---|---|---|
+| Digest authentication | `CreateDevice(host, port, user, password)` (digest is its default) | `aiohikvision.connect(host, user, password, port=port)` |
+| Basic authentication | `CreateDevice(..., digest_auth=False)`; 0.4 knows only Basic | `connect(..., allow_basic_over_http=True)` |
+| HTTPS with the device's own certificate | `CreateDevice(..., is_https=True)`, the certificate trusted through requests' `REQUESTS_CA_BUNDLE` (hikvision has no option for it) | `connect(..., https=True, ssl_context=context)`, the context trusting that certificate |
+| The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`) | `CreateDevice(..., strict_isapi=False)`, or 0.4 | `aiohikvision.connect(...)` as for any camera, then `hik.camera.detections()` and `hik.camera.switch(Detection.MOTION, on=...)` |
+
+### The device
+
+| Feature | Before | After |
+|---|---|---|
+| Name, model, serial, firmware | `device.get_about("deviceName")`, `"model"`, `"serialNumber"`, `get_version()` | `hik.name`, `hik.model`, `hik.serial`, `hik.firmware` |
+
+### Detections
+
+| Feature | Before | After |
+|---|---|---|
+| Motion detection on and off | `device.is_motion_detection_enabled()`, `enable_motion_detection()`, `disable_motion_detection()` (the first read keeps the documents of both) | `(await hik.camera.detections())[Detection.MOTION]`, `await hik.camera.switch(Detection.MOTION, on=...)` |
+
+### What changes when you move
+
+Where the same call does not give the same thing:
+
+- **Basic authentication**: a device that offers only Basic over plain HTTP raises `InsecureAuth` and is sent no password, which would cross the network in clear text, unless `allow_basic_over_http=True`. This is by design.
+- **The paths of before ISAPI (`/System/deviceInfo`, `/MotionDetection/1/`)**: the library finds those paths by itself (`hik.device.link.legacy_paths` is then True), and gives only who the camera is and its motion detection.
+- **Name, model, serial, firmware**: `str(hik.firmware)` is the version and its build ("V5.7.3 build 220112"), where `get_version()` gives the version alone.
+- **Motion detection on and off**: hikvision takes the namespace out of the document before writing it back, the library keeps it.
+
+<!-- reference: end -->

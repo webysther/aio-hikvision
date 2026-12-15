@@ -28,7 +28,7 @@ from aiohikvision.models.system import ProxyChannel
 from aiohikvision.patterns.door_station import DoorStation
 from aiohikvision.patterns.events import EventMonitor
 from aiohikvision.patterns.indoor_station import IndoorStation
-from aiohikvision.services.media import Ptz
+from aiohikvision.services.ptz import Ptz
 
 if TYPE_CHECKING:
     import ssl

@@ -119,6 +119,8 @@ async def test_a_recorder_reads_the_detection_of_its_camera() -> None:
     ("detection", "path", "document", "area"),
     [
         (Detection.LINE_CROSSING, LINE, _points("Coordinates", (0, 0), (0, 0)), False),
+        # As recorders write a line nobody drew: both ends in one corner
+        (Detection.LINE_CROSSING, LINE, _points("Coordinates", (0, 1000), (0, 1000)), False),
         (Detection.LINE_CROSSING, LINE, _points("Coordinates", (0, 0), (600, 400)), True),
         (Detection.INTRUSION, FIELD, _points("RegionCoordinates", (10, 0)), True),
         (Detection.INTRUSION, FIELD, "", False),

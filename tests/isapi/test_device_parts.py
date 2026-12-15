@@ -400,6 +400,9 @@ def test_documents_written_back() -> None:
     assert switched("<a><enabled> false </enabled><enabled>false</enabled></a>", on=True) == (
         "<a><enabled>true</enabled><enabled>false</enabled></a>"
     )
+    # Its own switch in another word: that of a region inside is not the one to turn
+    worded = "<a><enabled>disable</enabled><region><enabled>false</enabled></region></a>"
+    assert switched(worded, on=True) == worded
 
 
 async def test_a_holiday_whose_elements_have_attributes_is_switched(serve: Serve) -> None:

@@ -288,8 +288,13 @@ def test_the_curated_settings_of_the_picture() -> None:
     values = image.parse_values(
         document(PROJECT, f"image_values_fixed_basic-{CAMERA}.xml"), set(capabilities)
     )
-    # The flip's direction has no value: the picture is not flipped
-    assert set(capabilities) - set(values) == {"flip_direction"}
+    # Without a value now: the flip's direction (the picture is not flipped), and the levels of
+    # the advanced noise reduction (the general one is on)
+    assert set(capabilities) - set(values) == {
+        "flip_direction",
+        "noise_reduction_spatial_level",
+        "noise_reduction_temporal_level",
+    }
     assert values["noise_reduction_level"].value == "40"
     assert values["white_balance"].value == "auto1"
 

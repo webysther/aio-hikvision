@@ -52,21 +52,92 @@ class Kind(StrEnum):
     """An object left behind in a region (``unattendedBaggage``)."""
     RECORDING_FAILURE = "recording_failure"
     """A recording that could not be written."""
+    LOITERING = "loitering"
+    """Someone staying around in a region."""
+    GATHERING = "gathering"
+    """People gathered in a region (``group``)."""
+    FAST_MOVING = "fast_moving"
+    """Something moving fast (``rapidMove``)."""
+    RUNNING = "running"
+    """Someone running."""
+    PARKING = "parking"
+    """A vehicle parked in a region."""
+    ABSENCE = "absence"
+    """Nobody at a post that must be kept (``leavePosition``)."""
+    OVERSTAY = "overstay"
+    """Someone in a region for too long (``retention``)."""
+    PEOPLE_NUMBER = "people_number"
+    """The number of people in a region out of what is allowed (``peopleNumChange``)."""
+    PEOPLE_COUNTING = "people_counting"
+    """People counted as they pass, or in the picture."""
+    CROWD_DENSITY = "crowd_density"
+    """How crowded a region is (``personDensityDetection``)."""
+    QUEUE = "queue"
+    """A queue too long, or too slow."""
+    VIOLENT_MOTION = "violent_motion"
+    """People fighting, or moving violently."""
+    FALL = "fall"
+    """Someone fallen (``failDown``)."""
+    PERSON = "person"
+    """A person detected (``peopleDetection``, ``humanRecognition``)."""
+    MIXED_TARGET = "mixed_target"
+    """People, faces and vehicles captured together (``mixedTargetDetection``)."""
+    STRANGER = "stranger"
+    """A face that is in no library (``whiteFaceContrast``)."""
+    FREQUENT_PERSON = "frequent_person"
+    """Someone seen often (``HFPD``)."""
+    RARE_PERSON = "rare_person"
+    """Someone seen rarely (``LFPD``)."""
+    NO_MASK = "no_mask"
+    """Someone without a face mask."""
+    HARD_HAT = "hard_hat"
+    """Someone without a hard hat (``safetyHelmetDetection``)."""
+    PHONE_USE = "phone_use"
+    """Someone using a phone (``playCellphone``)."""
+    REVERSE_ENTRY = "reverse_entry"
+    """Someone going in by the way out (``reverseEntrance``)."""
+    FIRE = "fire"
+    """A fire, or a fire with smoke."""
+    SMOKE = "smoke"
+    """Smoke alone."""
+    FIRE_LANE = "fire_lane"
+    """The way of the fire engines blocked (``fireEscapeDetection``)."""
+    SHIP = "ship"
+    """A ship passing."""
+    VIBRATION = "vibration"
+    """The device shaken."""
+    TRAFFIC_INCIDENT = "traffic_incident"
+    """Something wrong on a road: a jam, an accident, an obstacle, a pedestrian (``AID``)."""
+    TRAFFIC_VIOLATION = "traffic_violation"
+    """A traffic rule broken: illegal parking, a wrong lane (``TFS``)."""
+    HIGH_TEMPERATURE = "high_temperature"
+    """The device too hot (``highTempAlarm``, ``overheat``)."""
+    POWER = "power"
+    """The power supply faulty: the mains voltage, or the power over Ethernet (``poe``)."""
+    BATTERY = "battery"
+    """The state of the battery (``batteryStatus``)."""
+    CERTIFICATE = "certificate"
+    """A certificate expired, or about to (``certificateRevocation``)."""
+    DATA_USAGE = "data_usage"
+    """The data plan of the device close to its limit (``dataPrealarm``)."""
     OTHER = "other"
     """A type this library does not know, or none given."""
 
 
+# The spellings of each kind, in lower case. What an access controller reports stays ``other`` on
+# purpose: the access log names it (``AccessKind``). So do the data sent at intervals (heat maps,
+# traffic statistics) and the alarms of vehicle recorders and docking stations.
 _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.MOTION: ("vmd", "motiondetection", "motion", "vmdhumanvehicle"),
-    Kind.TAMPER: ("tamperdetection", "shelteralarm", "tamper"),
+    Kind.TAMPER: ("tamperdetection", "shelteralarm", "tamper", "hide"),
     Kind.VIDEO_LOSS: ("videoloss",),
     Kind.SCENE_CHANGE: ("scenechangedetection", "scenechange"),
-    Kind.INTRUSION: ("fielddetection", "intrusion"),
-    Kind.LINE_CROSSING: ("linedetection", "linecrossing"),
+    Kind.INTRUSION: ("fielddetection", "intrusion", "fielddetect", "fileddetect", "radarfielddetection"),
+    Kind.LINE_CROSSING: ("linedetection", "linecrossing", "linedetect", "radarlinedetection"),
     Kind.REGION_ENTRANCE: ("regionentrance",),
     Kind.REGION_EXITING: ("regionexiting",),
     Kind.PIR: ("pir", "pira"),
-    Kind.IO: ("io", "alarminput"),
+    Kind.IO: ("io", "alarminput", "alarmin"),
     Kind.STORAGE: (
         "diskfull",
         "diskerror",
@@ -80,20 +151,81 @@ _SPELLINGS: dict[Kind, tuple[str, ...]] = {
         "highhdtemperature",
         "lowhdtemperature",
         "hdimpact",
+        "raidfailure",
     ),
     Kind.NETWORK: ("nicbroken", "ipconflict"),
     Kind.ILLEGAL_ACCESS: ("illaccess", "illegalaccess"),
-    Kind.FACE: ("facedetection", "facesnap", "facecapture", "facecontrast"),
-    Kind.ANPR: ("anpr", "vehicledetection"),
-    Kind.AUDIO_EXCEPTION: ("audioexception", "audiodetection"),
-    Kind.THERMOMETRY: ("thermometry", "temperaturedetection"),
+    Kind.FACE: (
+        "facedetection",
+        "facesnap",
+        "facecapture",
+        "facecontrast",
+        "alarmresult",
+        "blacklistfacecontrast",
+        # A face found in a library, or not
+        "facecontrastsuccess",
+        "facecontrastfailure",
+    ),
+    Kind.ANPR: ("anpr", "vehicledetection", "vehiclematchresult", "vehiclercogresult", "hvtvehicledetection"),
+    Kind.AUDIO_EXCEPTION: ("audioexception", "audiodetection", "audioloss", "audioabnormal"),
+    Kind.THERMOMETRY: ("thermometry", "temperaturedetection", "temperature", "tma", "tmpa", "tda"),
     Kind.DEFOCUS: ("defocus", "defocusdetection"),
     Kind.DOORBELL: ("doorbell", "ring", "ringcall", "bell"),
-    Kind.VIDEO_MISMATCH: ("videomismatch",),
-    Kind.BAD_VIDEO: ("badvideo",),
+    Kind.VIDEO_MISMATCH: ("videomismatch", "palmismatch"),
+    Kind.BAD_VIDEO: ("badvideo", "videoexception"),
     Kind.ATTENDED_BAGGAGE: ("attendedbaggage",),
     Kind.UNATTENDED_BAGGAGE: ("unattendedbaggage",),
-    Kind.RECORDING_FAILURE: ("recordingfailure",),
+    Kind.RECORDING_FAILURE: ("recordingfailure", "recordexception"),
+    Kind.LOITERING: ("loitering",),
+    Kind.GATHERING: ("group", "groupdetection"),
+    Kind.FAST_MOVING: ("rapidmove",),
+    Kind.RUNNING: ("running",),
+    Kind.PARKING: ("parking",),
+    Kind.ABSENCE: ("leaveposition",),
+    Kind.OVERSTAY: ("retention",),
+    Kind.PEOPLE_NUMBER: ("peoplenumchange",),
+    Kind.PEOPLE_COUNTING: ("peoplecounting", "framespeoplecounting", "counting"),
+    Kind.CROWD_DENSITY: ("persondensitydetection",),
+    Kind.QUEUE: (
+        "personqueuetime",
+        "personqueuecounting",
+        "personqueuedetection",
+        "personqueuedetecton",
+        "personqueuerealtime",
+    ),
+    Kind.VIOLENT_MOTION: ("violentmotion", "fighting"),
+    Kind.FALL: ("faildown", "falldown"),
+    Kind.PERSON: ("peopledetection", "humanrecognition", "targetcapture"),
+    Kind.MIXED_TARGET: ("mixedtargetdetection",),
+    Kind.STRANGER: ("whitefacecontrast", "whitelistfacecontrast"),
+    Kind.FREQUENT_PERSON: ("hfpd",),
+    Kind.RARE_PERSON: ("lfpd",),
+    Kind.NO_MASK: ("nomaskdetection",),
+    Kind.HARD_HAT: ("safetyhelmetdetection", "safetyhelmet"),
+    Kind.PHONE_USE: ("playcellphone",),
+    Kind.REVERSE_ENTRY: ("reverseentrance",),
+    Kind.FIRE: ("firedetection", "smokeandfiredetection"),
+    Kind.SMOKE: ("smokedetection",),
+    Kind.FIRE_LANE: ("fireescapedetection",),
+    Kind.SHIP: ("shipsdetection", "shipsflowdetection"),
+    Kind.VIBRATION: ("vibrationdetection",),
+    Kind.TRAFFIC_INCIDENT: (
+        "aid",
+        "congestion",
+        "trafficjam",
+        "trafficaccident",
+        "roadblock",
+        "construction",
+        "pedestrian",
+        "abandonedobject",
+        "fogdetection",
+    ),
+    Kind.TRAFFIC_VIOLATION: ("tfs", "illegalparking", "parallelparking"),
+    Kind.HIGH_TEMPERATURE: ("hightempalarm", "overheat"),
+    Kind.POWER: ("voltageinstable", "poe", "poepowerexception"),
+    Kind.BATTERY: ("batterystatus",),
+    Kind.CERTIFICATE: ("certificaterevocation",),
+    Kind.DATA_USAGE: ("dataprealarm",),
 }
 
 _LOOKUP: dict[str, Kind] = {
@@ -126,7 +258,19 @@ SMART: frozenset[Kind] = frozenset(
 )
 
 # Kinds that concern the device as a whole rather than one channel.
-DEVICE_WIDE: frozenset[Kind] = frozenset({Kind.STORAGE, Kind.NETWORK, Kind.ILLEGAL_ACCESS, Kind.DOORBELL})
+DEVICE_WIDE: frozenset[Kind] = frozenset(
+    {
+        Kind.STORAGE,
+        Kind.NETWORK,
+        Kind.ILLEGAL_ACCESS,
+        Kind.DOORBELL,
+        Kind.HIGH_TEMPERATURE,
+        Kind.POWER,
+        Kind.BATTERY,
+        Kind.CERTIFICATE,
+        Kind.DATA_USAGE,
+    }
+)
 
 
 def canonical(raw: str | None) -> Kind:

@@ -34,7 +34,7 @@ def capabilities_of(profile: str) -> Capabilities:
         (
             "nvr",
             {Domain.STREAMING, Domain.EVENTS, Domain.IO, Domain.TWO_WAY_AUDIO, Domain.SMART, Domain.PTZ}
-            | {Domain.HOLIDAYS},
+            | {Domain.HOLIDAYS, Domain.THERMAL},
         ),
     ],
 )

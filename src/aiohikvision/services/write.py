@@ -140,15 +140,27 @@ async def patch_json_and_verify(
         if found is None:
             raise Unsupported(f"{path} has no {key}")
         holder, name = found
-        holder[name] = value
+        holder[name] = _as_held(holder[name], value)
     await link.call("PUT", path, body=json.dumps(document), content_type="application/json")
     check = await link.read_json(path)
     actual = check.get(root, {}) if isinstance(check, dict) else {}
     for key, value in edits.items():
         found = _member(actual, key) if isinstance(actual, dict) else None
         kept = found[0][found[1]] if found is not None else None
-        if str(kept) != str(value):
+        if _as_text(kept) != _as_text(value):
             raise VerifyMismatch(f"{key} reads back as {kept!r} instead of {value!r}", 200, "verify")
+
+
+def _as_text(value: object) -> str:
+    """Return a value of a JSON document as text, a flag as ``true`` or ``false`` however it is held."""
+    if isinstance(value, bool) or (isinstance(value, str) and value.lower() in {"true", "false"}):
+        return str(value).lower()
+    return str(value)
+
+
+def _as_held(held: object, value: object) -> object:
+    """Return a flag or a number in the form the device holds it: some write them as text."""
+    return _as_text(value) if isinstance(held, str) and isinstance(value, int) else value
 
 
 def _member(body: dict[str, Any], key: str) -> tuple[dict[str, Any], str] | None:

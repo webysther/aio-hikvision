@@ -45,8 +45,13 @@ CHANNEL_TRIGGERS: Final = {
 CAP_SUFFIX: Final = "TriggerCap"
 """``triggersCap`` lists one ``<type>TriggerCap`` element per event the device can notify."""
 
-CAP_TYPES: Final = {"motiondetection": "vmd", "illacces": "illaccess"}
-"""Capabilities named unlike the events they stand for (as pyHik 0.5.0 found on cameras)."""
+CAP_TYPES: Final = {
+    "motiondetection": "vmd",
+    "illacces": "illaccess",
+    "linedetect": "linedetection",
+    "fileddetect": "fielddetection",
+}
+"""Capabilities named unlike the events they stand for (the first two as pyHik 0.5.0 found on cameras)."""
 
 
 def parse_triggers(document: XmlNode | None) -> tuple[Trigger, ...]:

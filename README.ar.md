@@ -591,6 +591,10 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 | `device.events` | `sources()` و`alarm_servers()` و`set_alarm_server(AlarmServer(...))` |
 | `device.io` | `ports()` و`states()` و`switch()` و`armed()` و`arm()` |
 | `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | خدمة لكل مجال؛ وNone حيث لا يملك الجهاز واحدة |
+| `device.areas`, `schedules`, `overlays` | أين تنظر عمليات كشف الكاميرا، والأسبوع الذي تكون فيه مفعّلة، والتاريخ والاسم فوق الصورة |
+| `device.counting`, `queues`, `heat_map`, `faces`, `plates`, `thermal` | ما تعدّه الكاميرا وتتعرّف عليه وتقيسه: الأشخاص والطوابير والوجوه ولوحات السيارات (والحواجز) ودرجات الحرارة |
+| `device.recorder`, `recorder_cameras`, `logs`, `network`, `accounts` | ما يُسجَّل ومتى، والكاميرات التي يصل إليها المسجّل، وسجل الجهاز وشبكته وحساباته |
+| `device.plans`, `biometrics`, `readers`, `alarm_panel_config` | الخطط الأسبوعية للأبواب والأشخاص، وبصمات الأصابع والوجوه، وقارئات البطاقات؛ وكيفية إعداد لوحة الإنذار |
 | `device.link` | المستوى 1: `read_xml()` و`read_json()` و`read_text()` و`read_bytes()` و`write_xml()` و`call()` |
 | `device.report()`, `summary()` | التقرير المجهَّل الهوية؛ وكيف تم التعرف عليه، للسجل |
 
@@ -624,6 +628,9 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 - [من pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)، تكامل `hikvision` في نواة Home Assistant؛
 - [من عميل ISAPI في hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)؛
 - [من hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md)، تكامل `hikvisioncam` في نواة Home Assistant؛
+- [من hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md)، للوحات الإنذار AX PRO؛
+- [من homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md)، التكامل المخصّص؛
+- [من Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md)، الإضافة Hikvision Doorbell؛
 - [لمشاريع الإنترفون](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) في Home Assistant.
 
 ## الإضافات الاختيارية (Extras)

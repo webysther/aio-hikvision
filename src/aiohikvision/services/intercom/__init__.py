@@ -83,6 +83,7 @@ SETTING_SOURCES = (
     "backlight",
     "overlays",
     "stream",
+    "reader",
 )
 
 

@@ -600,6 +600,10 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 | `device.events` | `sources()`, `alarm_servers()`, `set_alarm_server(AlarmServer(...))` |
 | `device.io` | `ports()`, `states()`, `switch()`, `armed()`, `arm()` |
 | `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | По одному сервису на домен; None там, где у устройства его нет |
+| `device.areas`, `schedules`, `overlays` | Куда смотрят детекторы камеры, в какие часы недели они включены, и дата и имя поверх изображения |
+| `device.counting`, `queues`, `heat_map`, `faces`, `plates`, `thermal` | Что камера считает, распознаёт и измеряет: людей, очереди, лица, номера машин (и шлагбаумы), температуру |
+| `device.recorder`, `recorder_cameras`, `logs`, `network`, `accounts` | Что и когда записывается, камеры, до которых достаёт регистратор, журнал устройства, его сеть и учётные записи |
+| `device.plans`, `biometrics`, `readers`, `alarm_panel_config` | Недельные планы дверей и людей, отпечатки и лица, считыватели карт; как настроена охранная панель |
 | `device.link` | Уровень 1: `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
 | `device.report()`, `summary()` | Анонимизированный отчёт; как оно было распознано, для журнала |
 
@@ -634,6 +638,9 @@ aiohikvision, с кодом до и после:
 - [с pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), интеграции `hikvision` ядра Home Assistant;
 - [с ISAPI-клиента hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md);
 - [с hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md), интеграции `hikvisioncam` ядра Home Assistant;
+- [с hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), для охранных панелей AX PRO;
+- [с homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), пользовательской интеграции;
+- [с Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), дополнения Hikvision Doorbell;
 - [для проектов домофонов](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) Home Assistant.
 
 ## Extras

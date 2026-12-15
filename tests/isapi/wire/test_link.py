@@ -4,6 +4,7 @@ import asyncio
 
 import aiohttp
 import pytest
+from aiohttp import web
 from aiohttp.test_utils import TestServer
 
 from aiohikvision.isapi.wire import faults
@@ -311,3 +312,45 @@ async def test_unparsable_reply_is_a_refusal_only_for_a_bad_status_line(head, fa
             await link.read_bytes("/ISAPI/Streaming/channels/101/picture")
     server.close()
     await server.wait_closed()
+
+
+async def test_a_write_passes_while_another_waits_for_someone(rig, monkeypatch) -> None:
+    """A finger awaited on a reader does not keep the door shut: the other requests go through."""
+    monkeypatch.setattr(link_module, "HANDED_OVER_WITHIN", 0.05)
+    device = FakeIsapiDevice()
+    asked, finger = asyncio.Event(), asyncio.Event()
+    done = "<ResponseStatus><statusCode>1</statusCode></ResponseStatus>"
+
+    async def waits(method: str, body: str) -> web.Response:
+        asked.set()
+        await finger.wait()
+        return web.Response(text=done, content_type="application/xml")
+
+    device.responders["/ISAPI/Example/capture"] = waits
+    device.responders["/ISAPI/Example/open"] = lambda method, body: web.Response(
+        text=done, content_type="application/xml"
+    )
+    link = await rig(device)
+    await link.read_xml("/ISAPI/System/deviceInfo")
+    capture = asyncio.create_task(
+        link.call("POST", "/ISAPI/Example/capture", body="<a/>", waits_for_someone=True)
+    )
+    await asked.wait()
+    async with asyncio.timeout(5):
+        assert (await link.call("PUT", "/ISAPI/Example/open", body="<a/>")).status == 200
+    assert not capture.done()
+    finger.set()
+    assert (await capture).status == 200
+    # Given up before the device has it, and after: the request ends with its caller
+    for wait in (0, 0.2):
+        finger.clear()
+        asked.clear()
+        capture = asyncio.create_task(
+            link.call("POST", "/ISAPI/Example/capture", body="<a/>", waits_for_someone=True)
+        )
+        await asked.wait()
+        await asyncio.sleep(wait)
+        capture.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await capture
+        assert (await link.call("PUT", "/ISAPI/Example/open", body="<a/>")).status == 200

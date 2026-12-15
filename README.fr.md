@@ -591,6 +591,10 @@ relisent ce qu'elles ont écrit.
 | `device.events` | `sources()`, `alarm_servers()`, `set_alarm_server(AlarmServer(...))` |
 | `device.io` | `ports()`, `states()`, `switch()`, `armed()`, `arm()` |
 | `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | Un service par domaine ; None là où l'appareil n'en a pas |
+| `device.areas`, `schedules`, `overlays` | Où regardent les détections d'une caméra, la semaine où elles sont armées, et la date et le nom sur l'image |
+| `device.counting`, `queues`, `heat_map`, `faces`, `plates`, `thermal` | Ce qu'une caméra compte, reconnaît et mesure : personnes, files d'attente, visages, plaques (et barrières), températures |
+| `device.recorder`, `recorder_cameras`, `logs`, `network`, `accounts` | Ce qui est enregistré et quand, les caméras qu'un enregistreur atteint, le journal de l'appareil, son réseau et ses comptes |
+| `device.plans`, `biometrics`, `readers`, `alarm_panel_config` | Les plannings hebdomadaires des portes et des personnes, empreintes et visages, lecteurs de cartes ; la configuration d'une centrale d'alarme |
 | `device.link` | Niveau 1 : `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
 | `device.report()`, `summary()` | Le rapport anonymisé ; comment il a été reconnu, pour un journal |
 
@@ -624,6 +628,9 @@ Ces guides associent ce que chacun utilise à aiohikvision, avec le code avant e
 - [depuis pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), l'intégration `hikvision` du cœur de Home Assistant ;
 - [depuis le client ISAPI de hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md) ;
 - [depuis hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md), l'intégration `hikvisioncam` du cœur de Home Assistant ;
+- [depuis hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), pour les centrales d'alarme AX PRO ;
+- [depuis homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), l'intégration personnalisée ;
+- [depuis Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), le module complémentaire Hikvision Doorbell ;
 - [pour les projets d'interphone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) de Home Assistant.
 
 ## Extras

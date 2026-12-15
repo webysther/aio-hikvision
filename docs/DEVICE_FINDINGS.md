@@ -452,6 +452,26 @@ after.
   `{"passwordTypeList": [numbers], "password": "<the account's password>"}`, as the web page
   sends it.
 
+## Settings, network and logs
+
+Read on the same door station, with GET requests and the log's search only. It has:
+
+- the date and name overlays, with a screen size of their own; motion as a grid of 22 by 15,
+  and the week it is armed in, one period a day;
+- one time server, one serial port, 36 languages, whose capabilities say neither that a change
+  restarts it nor that it changes its firmware; no weekly restart and no hardware switch;
+- one network interface, its SIP lines, one FTP server, Hik-Connect and whether SSH is on;
+- a log of its own (`logSearch`), whose entries are of the type `Information`: persons and cards
+  added, changed and cleared;
+- a card reader that reads cards and fingerprints, with two kinds of card and a security level
+  for fingerprints, and answers that NFC and QR codes are off. It can capture a card and a
+  fingerprint, not a face.
+
+It says how many week plans and templates its people can have, but answers 500 (`deviceError`)
+when plan 1 or template 1 is read: they may be missing until something writes them. It has no
+plans for its doors or readers, no anti-passback, and no regions, recordings, counting, face
+libraries or number plates.
+
 ## Web session login
 
 Measured on 2026-12-15 with one login (V3.7.3), then reads only.

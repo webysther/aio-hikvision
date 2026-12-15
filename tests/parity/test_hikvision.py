@@ -87,8 +87,7 @@ async def test_basic_authentication(serve: Serve, release: str, options: dict[st
     """Both log in to a device that offers Basic only, over plain HTTP.
 
     Before: ``CreateDevice(..., digest_auth=False)``; 0.4 knows only Basic. After: ``connect(...,
-    allow_basic_over_http=True)``; without it the library refuses (by design: the password would
-    cross the network in clear text), which :func:`test_basic_over_http_needs_the_option` holds.
+    allow_basic_over_http=True)``.
     """
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False, aliases=LEGACY_04)
     server = await serve(fake)
@@ -101,7 +100,12 @@ async def test_basic_authentication(serve: Serve, release: str, options: dict[st
 
 @row(PROJECT, "Basic authentication")
 async def test_basic_over_http_needs_the_option(serve: Serve) -> None:
-    """By design, the library sends Basic over plain HTTP only when asked to: InsecureAuth without it."""
+    """The library sends Basic over plain HTTP only when asked to.
+
+    Differs: by design: a device that offers only Basic over plain HTTP raises ``InsecureAuth`` and
+    is sent no password, which would cross the network in clear text, unless
+    ``allow_basic_over_http=True``.
+    """
     api()  # measured only where hikvision is cloned, as the rest of the row
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -138,8 +142,9 @@ async def test_name_model_serial_firmware(
     """Both read the same name, model, serial and firmware version.
 
     Before: ``device.get_about("deviceName")``, ``"model"``, ``"serialNumber"``, ``get_version()``.
-    After: ``hik.name``, ``hik.model``, ``hik.serial``; ``hik.firmware`` is the version and its
-    build ("V5.7.3 build 220112"): ``get_version()`` gave the version alone.
+    After: ``hik.name``, ``hik.model``, ``hik.serial``, ``hik.firmware``. Differs:
+    ``str(hik.firmware)`` is the version and its build ("V5.7.3 build 220112"), where
+    ``get_version()`` gives the version alone.
     """
     fake = FakeIsapiDevice(profile, basic=release == "0.4", aliases=aliases, ignore_case=True)
     server = await serve(fake)
@@ -160,8 +165,9 @@ async def test_the_paths_of_before_isapi(serve: Serve, release: str) -> None:
 
     Before: ``CreateDevice(..., strict_isapi=False)``, or 0.4.
     After: ``aiohikvision.connect(...)`` as for any camera, then ``hik.camera.detections()`` and
-    ``hik.camera.switch(Detection.MOTION, on=...)``; ``hik.device.link.legacy_paths`` is True, and
-    only who it is and its motion detection are there.
+    ``hik.camera.switch(Detection.MOTION, on=...)``. Differs: the library finds those paths by
+    itself (``hik.device.link.legacy_paths`` is then True), and gives only who the camera is and
+    its motion detection.
     """
     fake = FakeIsapiDevice("camera_g2", basic=release == "0.4")
     info = fake._index["/ISAPI/System/deviceInfo"][1]
@@ -198,13 +204,13 @@ async def test_motion_detection_on_and_off(
 ) -> None:
     """Both read whether motion detection is on, and switch it with the same document.
 
-    The document is compared as XML, by local names: hikvision takes the namespace out of
-    what it read before writing it back, which the device takes.
+    The document is compared as XML, by local names.
 
     Before: ``device.is_motion_detection_enabled()``, ``enable_motion_detection()``,
     ``disable_motion_detection()`` (the first read keeps the documents of both).
     After: ``(await hik.camera.detections())[Detection.MOTION]``,
-    ``await hik.camera.switch(Detection.MOTION, on=...)``.
+    ``await hik.camera.switch(Detection.MOTION, on=...)``. Differs: hikvision takes the namespace
+    out of the document before writing it back, the library keeps it.
     """
     fake = FakeIsapiDevice(profile, basic=release == "0.4", aliases=aliases, ignore_case=True)
     server = await serve(fake)

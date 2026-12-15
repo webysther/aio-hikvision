@@ -141,8 +141,7 @@ async def test_basic_authentication(serve: Serve) -> None:
     """Both log in to a device that offers Basic only, over plain HTTP.
 
     Before: ``ISAPIClient(...)``, which takes Basic whenever it is offered. After: ``connect(...,
-    allow_basic_over_http=True)``; without it the library refuses (by design: the password would
-    cross the network in clear text), which :func:`test_basic_over_http_needs_the_option` holds.
+    allow_basic_over_http=True)``.
     """
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -153,7 +152,12 @@ async def test_basic_authentication(serve: Serve) -> None:
 
 @row(PROJECT, "Basic authentication")
 async def test_basic_over_http_needs_the_option(serve: Serve) -> None:
-    """By design, the library sends Basic over plain HTTP only when asked to: InsecureAuth without it."""
+    """The library sends Basic over plain HTTP only when asked to.
+
+    Differs: by design: a device that offers only Basic over plain HTTP raises ``InsecureAuth`` and
+    is sent no password, which would cross the network in clear text, unless
+    ``allow_basic_over_http=True``.
+    """
     isapi()  # measured only where hikvision_next is cloned, as the rest of the row
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -202,7 +206,8 @@ async def test_name_model_serial_firmware(serve: Serve, device: FakeIsapiDevice)
     """Both read the same name, model, serial and firmware version.
 
     Before: ``client.device_info`` (``name``, ``model``, ``serial_no``, ``firmware``). After:
-    ``hik.name``, ``hik.model``, ``hik.serial``, ``hik.firmware`` (with its build).
+    ``hik.name``, ``hik.model``, ``hik.serial``, ``hik.firmware``. Differs: ``str(hik.firmware)``
+    is the version and its build ("V5.7.3 build 220112").
     """
     server = await serve(device)
     async with client(device, server) as theirs, connect(device, server) as hik:
@@ -229,8 +234,8 @@ async def test_a_stable_id_for_unique_ids(serve: Serve, device: FakeIsapiDevice)
     """Both know a device by its serial number, the library's without separators.
 
     Before: ``client.device_info.serial_no`` (the device's identifier; slugified in the unique
-    IDs). After: ``hik.serial`` is the same text, to keep those; ``hik.id`` is it in lower case,
-    letters and digits only.
+    IDs). After: ``hik.serial``, the same text, to keep those; ``hik.id`` for new ones. Differs:
+    ``hik.id`` is the serial in lower case, letters and digits only.
     """
     server = await serve(device)
     async with client(device, server) as theirs, connect(device, server) as hik:
@@ -258,8 +263,8 @@ async def test_what_the_device_can_do_in_short(serve: Serve, device: FakeIsapiDe
     """Both count the same inputs and outputs, and agree on holidays.
 
     Before: ``client.capabilities`` (``input_ports``, ``output_ports``, ``support_holiday_mode``).
-    After: ``hik.supports`` (``inputs``, ``outputs``, ``holidays``), None where hikvision_next gave
-    0 or False (a device that does not say).
+    After: ``hik.supports`` (``inputs``, ``outputs``, ``holidays``). Differs: each is None where
+    hikvision_next gives 0 or False, for a device that does not say.
     """
     server = await serve(device)
     async with client(device, server) as theirs, connect(device, server) as hik:
@@ -302,8 +307,8 @@ async def test_the_channels_of_a_camera_or_recorder(serve: Serve, device: FakeIs
     """Both list the same video channels.
 
     Before: ``client.cameras`` (``.id``). After: ``hik.cameras`` (``.channel``) for a camera's own,
-    ``await hik.channels()`` for a recorder's. A recorder's camera without any stream is no
-    channel of the library's: ``await hik.device.system.proxy_channels()`` has it.
+    ``await hik.channels()`` for a recorder's. Differs: a recorder's camera without any stream is
+    no channel of the library's: ``await hik.device.system.proxy_channels()`` has it.
     """
     server = await serve(device)
     async with client(device, server) as theirs, connect(device, server) as hik:
@@ -323,10 +328,11 @@ async def test_the_channels_of_a_camera_or_recorder(serve: Serve, device: FakeIs
 async def test_a_recorders_ip_cameras_model_and_serial(serve: Serve, device: FakeIsapiDevice) -> None:
     """Both read who each camera behind a recorder is.
 
-    Before: ``client.cameras`` (``name``, ``model``, ``serial_no``, ``firmware``, ``ip_addr``; a serial
-    the recorder lacks or repeats is made up). After: ``await hik.device.system.proxy_channels()``, or
-    ``channel.source`` of ``await hik.channels()`` (``name``, ``model``, ``serial``, ``firmware``,
-    ``address``).
+    Before: ``client.cameras`` (``name``, ``model``, ``serial_no``, ``firmware``, ``ip_addr``). After:
+    ``await hik.device.system.proxy_channels()``, or ``channel.source`` of ``await hik.channels()``
+    (``name``, ``model``, ``serial``, ``firmware``, ``address``). Differs: hikvision_next makes up the
+    serial of a camera whose recorder gives none or repeats one, and writes "Unknown" for a missing
+    model; the library gives what the recorder says, None when it says nothing.
     """
     server = await serve(device)
     async with client(device, server) as theirs, connect(device, server) as hik:
@@ -375,9 +381,10 @@ async def test_a_dvrs_analog_channels(serve: Serve, device: FakeIsapiDevice) -> 
 async def test_each_channels_streams(serve: Serve, device: FakeIsapiDevice) -> None:
     """Both read the same streams of each channel, with their codec, size and sound.
 
-    Before: ``camera.streams`` (``id``, ``codec``, ``width``, ``height``, ``audio``), each asked
-    for by its id, the switched off ones too. After: ``camera.streams`` (``stream.id.isapi``,
-    ``stream.video``, ``stream.audio``), the enabled ones, from one list.
+    Before: ``camera.streams`` (``id``, ``codec``, ``width``, ``height``, ``audio``). After:
+    ``camera.streams`` (``stream.id.isapi``, ``stream.video``, ``stream.audio``). Differs: the
+    library lists the enabled streams, from one request; hikvision_next asks for each by its id,
+    and keeps the switched off ones.
     """
     server = await serve(device)
     async with client(device, server) as theirs, connect(device, server) as hik:
@@ -418,9 +425,9 @@ async def test_snapshot(serve: Serve) -> None:
 async def test_snapshot_at_a_given_size(serve: Serve) -> None:
     """Both ask the device for a picture of a given size with the same request.
 
-    hikvision_next always asks for the stream's own size. Before: ``await
-    client.get_camera_image(stream, width=...)``. After: ``await
-    hik.device.streaming.snapshot(width=..., height=...)``.
+    Before: ``await client.get_camera_image(stream, width=...)``. After: ``await
+    hik.device.streaming.snapshot(width=..., height=...)``. Differs: without a size,
+    hikvision_next asks for the stream's own; the library leaves it to the device.
     """
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
@@ -604,7 +611,7 @@ async def test_which_events_the_device_notifies(serve: Serve, device: FakeIsapiD
 
     Before: ``client.supported_events`` (``id``, ``channel_id`` or ``io_port_id``), the ones notified
     to the surveillance center (``"center"``). After: ``hik.events.sources`` (``source.kind``,
-    ``source.channel``), which also has the event types hikvision_next leaves out.
+    ``source.channel``). Differs: the library also lists the event types hikvision_next leaves out.
     """
     server = await serve(device)
     known = isapi("isapi.const").EVENTS
@@ -627,7 +634,9 @@ async def test_which_events_the_device_notifies(serve: Serve, device: FakeIsapiD
 def test_event_types_motion_tamper_and_more() -> None:
     """The library knows every event type hikvision_next names.
 
-    Before: ``isapi.const.EVENTS``. After: ``source.kind``.
+    Before: the event ids of ``isapi.const.EVENTS`` ("motiondetection"). After: ``source.kind``
+    ("motion"), ``source.type`` ("vmd"). Differs: hikvision_next's ids are its own; keep a map from
+    ``source.kind`` to them where they are part of unique IDs.
     """
     const = isapi("isapi.const")
     names = [*const.EVENTS, *(name.lower() for name in const.EVENTS_ALTERNATE_ID)]
@@ -663,7 +672,8 @@ def compare_alerts(alerts: list[Path]) -> None:
 def test_duration_alerts() -> None:
     """Both read a ``duration`` alert as the event it relates to.
 
-    Before: ``parse_event_notification(xml).event_id``. After: the event in ``hik.events``.
+    Before: ``parse_event_notification(xml).event_id``. After: nothing to do: the event itself turns
+    on in ``hik.events``.
     """
     compare_alerts([path for path in ALERTS if b"<eventType>duration" in path.read_bytes()])
 
@@ -725,8 +735,9 @@ async def compare_detections(
 async def test_motion_detection_on_and_off(serve: Serve, device: FakeIsapiDevice) -> None:
     """Both read whether motion detection is on, and switch it with the same document.
 
-    Before: ``await client.get_event_enabled_state(event)``, ``set_event_enabled_state(channel,
-    event, on)``. After: ``await camera.detections()``, ``await camera.switch(Detection.MOTION, on=...)``.
+    Before: ``await client.get_event_enabled_state(event)``, ``await
+    client.set_event_enabled_state(channel, event, on)``. After: ``await camera.detections()``,
+    ``await camera.switch(Detection.MOTION, on=...)``.
     """
     device.ignore_case = True
     await compare_detections(serve, device, frozenset({Detection.MOTION}))
@@ -735,7 +746,13 @@ async def test_motion_detection_on_and_off(serve: Serve, device: FakeIsapiDevice
 @row(PROJECT, "Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss")
 @pytest.mark.parametrize("device", EVERY_DEVICE, indirect=True)
 async def test_line_crossing_intrusion_and_more(serve: Serve, device: FakeIsapiDevice) -> None:
-    """Both read the same detections as on or off, and switch each with the same document."""
+    """Both read the same detections as on or off, and switch each with the same document.
+
+    Before: ``await client.get_event_enabled_state(event)``, ``await
+    client.set_event_enabled_state(channel, event, on)``. After: ``await camera.detections()``,
+    ``await camera.switch(Detection.LINE_CROSSING, on=...)`` (``INTRUSION``, ``REGION_ENTRANCE``,
+    ``REGION_EXITING``, ``TAMPER``, ``SCENE_CHANGE``, ``VIDEO_LOSS``).
+    """
     device.ignore_case = True
     others = {Detection.MOTION, Detection.PIR, Detection.THERMOMETRY}
     await compare_detections(serve, device, frozenset(set(KINDS.values()) - others))
@@ -744,7 +761,12 @@ async def test_line_crossing_intrusion_and_more(serve: Serve, device: FakeIsapiD
 @row(PROJECT, "PIR on and off")
 @pytest.mark.parametrize("device", EVERY_DEVICE, indirect=True)
 async def test_pir_on_and_off(serve: Serve, device: FakeIsapiDevice) -> None:
-    """Both read whether the PIR sensor is on, and switch it with the same document."""
+    """Both read whether the PIR sensor is on, and switch it with the same document.
+
+    Before: ``await client.get_event_enabled_state(event)``, ``await
+    client.set_event_enabled_state(channel, event, on)``, the event's id "pir". After:
+    ``(await camera.detections()).get(Detection.PIR)``, ``await camera.switch(Detection.PIR, on=...)``.
+    """
     device.ignore_case = True
     await compare_detections(serve, device, frozenset({Detection.PIR}))
 
@@ -752,7 +774,13 @@ async def test_pir_on_and_off(serve: Serve, device: FakeIsapiDevice) -> None:
 @row(PROJECT, "Thermometry on and off")
 @pytest.mark.parametrize("device", EVERY_DEVICE, indirect=True)
 async def test_thermometry_on_and_off(serve: Serve, device: FakeIsapiDevice) -> None:
-    """Both read whether a thermal camera measures temperature, and switch it with the same document."""
+    """Both read whether a thermal camera measures temperature, and switch it with the same document.
+
+    Before: ``await client.get_event_enabled_state(event)``, ``await
+    client.set_event_enabled_state(channel, event, on)``, the event's id "thermometry". After:
+    ``(await camera.detections()).get(Detection.THERMOMETRY)``, ``await
+    camera.switch(Detection.THERMOMETRY, on=...)``.
+    """
     device.ignore_case = True
     await compare_detections(serve, device, frozenset({Detection.THERMOMETRY}))
 
@@ -761,8 +789,9 @@ async def test_thermometry_on_and_off(serve: Serve, device: FakeIsapiDevice) -> 
 async def test_detections_that_exclude_each_other(serve: Serve) -> None:
     """Both ask the device what excludes a detection, with the same question, and write nothing then.
 
-    Before: ``set_event_enabled_state()`` raises ``ISAPISetEventStateMutexError``
-    (``mutex_issues``). After: ``camera.switch()`` raises ``DetectionExcluded`` (``exclusions``).
+    Before: ``client.set_event_enabled_state()`` raises ``ISAPISetEventStateMutexError``
+    (``mutex_issues``). After: ``camera.switch()`` raises ``DetectionExcluded`` (``exclusions``);
+    ``await camera.exclusions(detection)`` asks without switching.
     """
     asked: list[object] = []
     answer = {"MutexFunctionList": [{"mutexFunction": "linedetection", "channelID": [1]}]}
@@ -833,7 +862,7 @@ async def test_whether_each_is_active(serve: Serve, active: bool) -> None:
     """Both read whether an input and an output are active.
 
     Before: ``await client.get_io_port_status("input", 1)``, one request each. After: ``await
-    hik.io_states()``, from the device's list, or port by port when it has none (as here).
+    hik.io_states()``, every port at once, from the device's list, or port by port when it has none.
     """
     fake = FakeIsapiDevice("camera_g2")
     for number, kind in enumerate(("inputs", "outputs")):
@@ -889,7 +918,8 @@ async def test_custom_text_written_over_the_video(serve: Serve) -> None:
     """Both write a text over the picture; hikvision_next the whole list, the library one text of it.
 
     Before: the action ``hikvision_next.isapi_request``, with the list written by hand (its
-    blueprint). After: ``await camera.set_text_overlay(1, text="21 °C", enabled=True)``.
+    blueprint). After: ``await camera.text_overlays()``, ``await camera.set_text_overlay(1, text="21
+    °C", enabled=True)``. Differs: the library writes the one text, and leaves the others alone.
     """
     fake = FakeIsapiDevice("camera_g2")
     server = await serve(fake)
@@ -940,9 +970,10 @@ async def test_disks_and_nas(serve: Serve, device: FakeIsapiDevice) -> None:
 async def test_holiday_mode(serve: Serve) -> None:
     """Both read whether the first holiday is on, and switch it with the same document.
 
-    Switched on, hikvision_next also moves the holiday: a year from today, whatever it was.
-    Before: ``await client.get_holiday_enabled_state()``, ``set_holiday_enabled_state(on)``. After:
-    ``await hik.device.system.holidays()``, ``set_holiday(1, enabled=...)``.
+    Before: ``await client.get_holiday_enabled_state()``, ``await
+    client.set_holiday_enabled_state(on)``. After: ``await hik.device.system.holidays()``, ``await
+    hik.device.system.set_holiday(1, enabled=...)``. Differs: switched on, hikvision_next also moves
+    the holiday, a year from today, whatever it was; the library leaves its dates.
     """
     # As recorders write it: each element with its own attributes, where hikvision_next reads #text
     holidays = HOLIDAYS.replace("<enabled>", '<enabled opt="true,false">').replace(

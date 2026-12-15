@@ -62,6 +62,9 @@ _LOGGER = scrubbed_logger(__name__)
 PROBE_PATH = "/ISAPI/System/deviceInfo"
 # One request at a time: digest nonce counts then reach the device in order.
 MAX_PARALLEL = 1
+# How long a command that waits for a person keeps its turn: enough to reach the device, signed
+# again if it must be, before the next request is signed. Seconds.
+HANDED_OVER_WITHIN = 1.0
 # Devices refuse a valid digest now and then, e.g. when another client of the same account
 # makes them issue a new nonce. Credentials that worked before therefore get a second chance:
 # the first refused call pauses the link, the next refused call blocks it. A real password
@@ -559,11 +562,14 @@ class IsapiLink:
         body: bytes | str | None = None,
         content_type: str = "application/xml; charset=UTF-8",
         answer_within: float | None = None,
+        waits_for_someone: bool = False,
     ) -> Reply:
         """Send one request, handling digest nonce refresh. Raises a HikvisionError on errors.
 
         ``answer_within`` (seconds) replaces the link's own timeout for a request the device
         takes long to answer, such as a picture it processes before it answers.
+        ``waits_for_someone`` lets the other requests pass meanwhile: a command that changes
+        nothing and only waits for a person (a finger on the reader) must not keep a door shut.
         """
         self.raise_if_blocked()
         payload = body.encode("utf-8") if isinstance(body, str) else body
@@ -573,7 +579,9 @@ class IsapiLink:
 
         try:
             try:
-                reply = await self._send(method, path, payload, content_type, limits)
+                reply = await self._send(
+                    method, path, payload, content_type, limits, alone=not waits_for_someone
+                )
             except Unsupported:
                 if method != "GET" or path != PROBE_PATH or self._legacy:
                     raise
@@ -588,9 +596,28 @@ class IsapiLink:
         return reply
 
     async def _send(
-        self, method: str, path: str, payload: bytes | None, content_type: str, limits: aiohttp.ClientTimeout
+        self,
+        method: str,
+        path: str,
+        payload: bytes | None,
+        content_type: str,
+        limits: aiohttp.ClientTimeout,
+        *,
+        alone: bool = True,
     ) -> Reply:
-        """Send one request in its turn: through the gate, and the write lock for a write."""
+        """Send one request in its turn: through the gate, and the write lock for a write.
+
+        One not sent ``alone`` gives its turn up once the device has it (``HANDED_OVER_WITHIN``).
+        """
+        if not alone:
+            async with self._gate:
+                sent = asyncio.create_task(self._authorized(method, path, payload, content_type, limits))
+                try:
+                    await asyncio.wait({sent}, timeout=HANDED_OVER_WITHIN)
+                except asyncio.CancelledError:
+                    sent.cancel()
+                    raise
+            return await sent
         async with self._gate:
             if method == "GET":
                 return await self._authorized(method, path, payload, content_type, limits)

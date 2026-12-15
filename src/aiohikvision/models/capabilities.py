@@ -41,6 +41,7 @@ class Support(CodedEnum):
     HOLIDAYS=9,
     ALARM_PANEL=10,
     INDOOR_STATION=11,
+    THERMAL=12,
 )
 class Domain(CodedEnum):
     """A part of ISAPI a device may offer."""
@@ -67,6 +68,8 @@ class Domain(CodedEnum):
     """An alarm panel's partitions, zones and peripherals (``/ISAPI/SecurityCP``)."""
     INDOOR_STATION = "indoor_station"
     """An indoor station's scene, alarm and relays."""
+    THERMAL = "thermal"
+    """A thermal camera's temperatures, and the rules that watch them."""
 
 
 class Evidence(Enum):
@@ -102,6 +105,7 @@ DOMAIN_EVIDENCE: Final[Mapping[Domain, tuple[tuple[str, Evidence], ...]]] = {
         ("isSupportSceneManage", Evidence.FLAG),
         ("isSupportAlarmControlByPhone", Evidence.FLAG),
     ),
+    Domain.THERMAL: (("ThermalCap", Evidence.SECTION),),
 }
 """The elements (by name, anywhere in the document) that show each domain, the first that does wins."""
 

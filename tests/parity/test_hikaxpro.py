@@ -87,7 +87,8 @@ async def test_web_session_login(serve: Serve) -> None:
     """Both answer the panel's challenge with the same hash, and read it with the cookie it hands out.
 
     Before: ``HikAxPro(host, user, password).connect()``. After: ``aiohikvision.connect(host,
-    user, password, session_login=True)``.
+    user, password, session_login=True)``. Differs: hikaxpro's ``connect()`` returns False when the
+    panel refuses the account; the library raises ``BadCredentials``, or ``LockedOut``.
     """
     fake = panel()
     theirs, hik = await read_panel(fake, serve)
@@ -144,9 +145,13 @@ async def test_arm_away_arm_home_disarm(serve: Serve) -> None:
     """Both arm away, arm home (stay) and disarm with the same requests.
 
     Each for one subsystem and for every one, without a code (no body) and with one
-    (``{"Operate": {"moduleOperateCode": code}}``). Before: ``panel.arm_away(1, code)``,
-    ``arm_home``, ``disarm``. After: ``await hik.alarm_panel.arm_away(1, code=code)``,
-    ``arm_stay``, ``disarm``; None, as hikaxpro's default, is every subsystem.
+    (``{"Operate": {"moduleOperateCode": code}}``).
+
+    Before: ``panel.arm_away(1, code)``, ``panel.arm_home(1, code)``, ``panel.disarm(1, code)``.
+    After: ``await hik.alarm_panel.arm_away(1, code=code)``, ``await
+    hik.alarm_panel.arm_stay(1, code=code)``, ``await hik.alarm_panel.disarm(1, code=code)``; no
+    number is every subsystem, as in hikaxpro. Differs: the code is given by name; nothing is
+    returned, where hikaxpro gives the panel's JSON.
     """
     fake = panel()
     theirs, hik = await read_panel(fake, serve)
@@ -171,7 +176,9 @@ async def test_arm_away_arm_home_disarm(serve: Serve) -> None:
 async def test_subsystem_and_area_status(serve: Serve) -> None:
     """Both read the same subsystems, and the library reads how each is armed.
 
-    Before: ``panel.subsystem_status()`` (the JSON). After: ``await hik.alarm_panel.partitions()``.
+    Before: ``panel.subsystem_status()`` (the JSON). After: ``await hik.alarm_panel.partitions()``
+    (``partition.arming``: ``Arming.DISARMED``, ``STAY``, ``AWAY``, ``ARMING``). Differs: the library
+    calls a subsystem a partition.
     """
     fake = panel()
     theirs, hik = await read_panel(fake, serve)
@@ -190,7 +197,8 @@ async def test_subsystem_and_area_status(serve: Serve) -> None:
 async def test_zones_status(serve: Serve) -> None:
     """Both read the same zones, and whether each is bypassed.
 
-    Before: ``panel.zone_status()`` (the JSON). After: ``await hik.alarm_panel.zones()``.
+    Before: ``panel.zone_status()`` (the JSON). After: ``await hik.alarm_panel.zones()``
+    (``zone.presence``, ``zone.alarm``, ``zone.armed``, ``zone.bypassed``, ``zone.battery``…).
     """
     fake = panel()
     theirs, hik = await read_panel(fake, serve)
@@ -209,11 +217,13 @@ async def test_zones_status(serve: Serve) -> None:
 async def test_zones_bypass(serve: Serve) -> None:
     """Both bypass a zone with the same request, and end the bypass at hikaxpro's path in the end.
 
-    Before: ``panel.bypass_zone(1)``, ``recover_bypass_zone(1)``. After: ``await
-    hik.alarm_panel.bypass(1)``, ``end_bypass(1)``. The library asks ``bypassRecover`` first,
-    the spelling of the other control paths (camel case, the verb first), and hikaxpro's
-    ``Recoverbypass`` only when the panel says it does not know the first: on a panel that knows
-    only hikaxpro's, as this one, both end the bypass with the same request.
+    Before: ``panel.bypass_zone(1)``, ``panel.recover_bypass_zone(1)``. After: ``await
+    hik.alarm_panel.bypass(1)``, ``await hik.alarm_panel.end_bypass(1)``. Differs: to end a bypass
+    the library asks ``bypassRecover`` first, and hikaxpro's ``Recoverbypass`` only when the panel
+    says it does not know the first; a refusal raises, where ``recover_bypass_zone()`` returns
+    False.
+
+    The fake panel knows only hikaxpro's path, so both end the bypass with the same request.
     """
     fake = panel()
     fake.responders["/ISAPI/SecurityCP/control/bypassRecover/1"] = not_supported
@@ -242,8 +252,9 @@ def not_supported(method: str, body: str) -> web.StreamResponse:
 async def test_panel_sirens_keypads_and_more(serve: Serve) -> None:
     """Both read the same peripherals.
 
-    Before: ``panel.peripherals_status()``, ``siren_status()``, ``keypad_status()``… (the JSON).
-    After: ``await hik.alarm_panel.peripherals()``, or all at once in ``status()``.
+    Before: ``panel.peripherals_status()``, ``panel.siren_status()``, ``panel.keypad_status()``… (the
+    JSON). After: ``await hik.alarm_panel.peripherals()`` (``peripheral.kind``), or the whole panel
+    at once in ``await hik.alarm_panel.status()``.
     """
     fake = panel()
     theirs, hik = await read_panel(fake, serve)

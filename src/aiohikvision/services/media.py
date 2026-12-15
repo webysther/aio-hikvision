@@ -1,9 +1,8 @@
-"""What a camera recorded, how its picture is set, what it writes over it, and its PTZ."""
+"""What a camera recorded, how its picture is set, and what it writes over it."""
 
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -13,14 +12,13 @@ from typing import TYPE_CHECKING, Final
 from aiohikvision.behaviours import SearchClock
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported
-from aiohikvision.models.media import PTZ_DIRECTIONS, PtzCapability, Recording
+from aiohikvision.models.media import Recording
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.media import (
     DAYS,
     DOWNLOAD,
     IMAGE,
     PRIVACY_MASK,
-    PTZ,
     RELAYED_IMAGE,
     SEARCH,
     TEXT_OVERLAYS,
@@ -28,16 +26,15 @@ from aiohikvision.parsers.media import (
     days_document,
     download_document,
     isapi_time,
-    move_document,
     parse_days,
     parse_image,
-    parse_presets,
     parse_search,
     parse_text_overlays,
     search_document,
     wall_offset,
 )
 from aiohikvision.services._switch import switch
+from aiohikvision.services.ptz import STEP_SECONDS, Ptz, parse_ptz_capabilities
 from aiohikvision.services.settings.image import change
 from aiohikvision.services.write import patch_and_verify
 
@@ -46,8 +43,7 @@ if TYPE_CHECKING:
 
     from aiohikvision.behaviours import Behaviours
     from aiohikvision.isapi.wire.link import IsapiLink
-    from aiohikvision.isapi.wire.xmlview import XmlNode
-    from aiohikvision.models.media import ImageSetting, Preset, TextOverlay
+    from aiohikvision.models.media import ImageSetting, TextOverlay
 
     Searcher = Callable[[str, datetime, datetime], Awaitable[tuple[Recording, ...]]]
 
@@ -72,10 +68,6 @@ FULL_SEARCH_SECONDS: Final = 600
 """Seconds before refreshing the full span instead of only its newest minutes."""
 SEARCHES_KEPT: Final = 8
 """How many searches are kept to be shared."""
-STEP_SPEED: Final = 50
-"""The speed of a step of ``Ptz.step``, of -100 to 100: half, as the 0.1 buttons moved."""
-STEP_SECONDS: Final = 0.5
-"""How long a step of ``Ptz.step`` moves, as the 0.1 buttons did: a nudge, not a turn."""
 
 
 def basis_of(newest_end: datetime | None, now: datetime, wall: timedelta) -> bool | None:
@@ -472,86 +464,25 @@ class Image:
             await patch_and_verify(self.link, path, edits)
 
 
-def parse_ptz_capabilities(
-    caps: XmlNode | None,
-    presets: XmlNode | None,
-    settings: XmlNode | None = None,
-) -> PtzCapability | None:
-    """Parse continuous movement and presets, excluding disabled or fixed-lens serial PTZ."""
-    if caps is None or caps.flag("enabled") is False:
-        return None
-    if settings is not None and settings.flag("enabled") is False:
-        return None
-    can_pan = settings.flag("panSupport") if settings is not None else None
-    can_tilt = settings.flag("tiltSupport") if settings is not None else None
-    can_zoom = settings.flag("zoomSupport") if settings is not None else None
-    protocol = (settings.text("controlProtocol") or "") if settings is not None else ""
-    pan_tilt = caps.first("ContinuousPanTiltSpace") is not None
-    zoom = caps.first("ContinuousZoomSpace") is not None
-    if can_pan is False and can_tilt is False:
-        pan_tilt = False
-        if protocol.upper() not in ("", "HIKVISION"):
-            zoom = False
-    if can_zoom is False:
-        zoom = False
-    found = PtzCapability(pan_tilt, zoom, parse_presets(presets))
-    return found if found.pan_tilt or found.zoom or found.presets else None
-
-
-class Ptz:
-    """Pan, tilt, zoom and presets of the channels of a device."""
-
-    def __init__(self, link: IsapiLink) -> None:
-        """Talk to the device through its link."""
-        self.link = link
-
-    async def capabilities(self, channel: int = 1) -> PtzCapability | None:
-        """Return continuous movement and the presets a channel offers, if it is PTZ."""
-        base = f"/ISAPI/PTZCtrl/channels/{channel}"
-        caps = await self.link.read_xml(f"{base}/capabilities", optional=True)
-        settings = await self.link.read_xml(base, optional=True)
-        presets = await self.link.read_xml(f"{base}/presets", optional=True)
-        return parse_ptz_capabilities(caps, presets, settings)
-
-    async def presets(self, channel: int = 1) -> tuple[Preset, ...]:
-        """Return the presets set on a channel."""
-        return parse_presets(
-            await self.link.read_xml(f"{PTZ.format(channel=channel)}/presets", optional=True)
-        )
-
-    async def goto(self, preset: int, channel: int = 1) -> None:
-        """Turn a channel to a preset."""
-        await self.link.write_xml(f"{PTZ.format(channel=channel)}/presets/{preset}/goto", "")
-
-    async def move(self, channel: int = 1, *, pan: int = 0, tilt: int = 0, zoom: int = 0) -> None:
-        """Move a channel on until told to stop: each speed from -100 to 100."""
-        await self.link.write_xml(f"{PTZ.format(channel=channel)}/continuous", move_document(pan, tilt, zoom))
-
-    async def stop(self, channel: int = 1) -> None:
-        """Stop a channel's move."""
-        await self.move(channel)
-
-    async def move_for(
-        self, seconds: float, channel: int = 1, *, pan: int = 0, tilt: int = 0, zoom: int = 0
-    ) -> None:
-        """Move a channel for ``seconds``, then stop it: also when the move fails or is cancelled.
-
-        A failing stop is not raised: it would hide why the move ended, and a camera told to
-        move again stops on the next stop.
-        """
-        try:
-            await self.move(channel, pan=pan, tilt=tilt, zoom=zoom)
-            await asyncio.sleep(seconds)
-        finally:
-            with contextlib.suppress(HikvisionError):
-                await self.stop(channel)
-
-    async def step(self, direction: str, channel: int = 1) -> None:
-        """Nudge a channel one step in a direction of ``PtzCapability.directions``.
-
-        It moves at ``STEP_SPEED`` for ``STEP_SECONDS``, then stops: one press of a button.
-        """
-        pan, tilt, zoom = PTZ_DIRECTIONS[direction]
-        await self.move_for(
-            STEP_SECONDS, channel, pan=pan * STEP_SPEED, tilt=tilt * STEP_SPEED, zoom=zoom * STEP_SPEED
-        )
+# The PTZ has a module of its own, services.ptz; Hikvision Bridge takes it from here
+__all__ = [
+    "CHUNK",
+    "CLIENT_ERRORS",
+    "EVENTS_KEPT",
+    "EVENTS_SPAN",
+    "EVENT_SPACING",
+    "EVENT_TOLERANCE",
+    "FULL_SEARCH_SECONDS",
+    "NOW_TOLERANCE",
+    "OFFSET_TTL",
+    "PAST_SEARCH_SECONDS",
+    "RECENT_SEARCH_SECONDS",
+    "SEARCHES_KEPT",
+    "STEP_SECONDS",
+    "Image",
+    "Ptz",
+    "Recordings",
+    "basis_from_events",
+    "basis_of",
+    "parse_ptz_capabilities",
+]

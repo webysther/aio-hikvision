@@ -5,6 +5,11 @@ lists for choices and ``min``/``max`` for levels. Current values come from the c
 document, which only contains the settings of the active modes; a setting whose element is
 missing there is not adjustable right now.
 
+Some sections are only named there, by a flag (``isSupportHdr``) or an empty element: what they
+take is asked of a resource of their own (``.../channels/1/hdr/capabilities``), and so is their
+value when the image document lacks them (:data:`SECTION_CAPABILITIES`). A device that names none
+is asked nothing more.
+
 A change (:func:`change`) goes to the resource of its own section (``.../channels/1/WDR``), so
 that only that section is sent back; a device that does not serve the section, or refuses it,
 is sent the whole image document instead. A change the device refuses because another feature
@@ -16,6 +21,7 @@ section's switch (BLC's area) is written with it. What else changed is returned.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.errors import HikvisionError
@@ -30,7 +36,7 @@ from aiohikvision.parsers.media import image_resource, limits, number
 from aiohikvision.services.write import read_back
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     Edit = Callable[[RawDocument, str], dict[str, str] | None]
     """Changes a document read from the device, its paths below ``prefix`` (``""`` in the
@@ -165,8 +171,318 @@ SETTINGS: tuple[SettingSpec, ...] = (
         "lensDistortionCorrection",
         "enabled",
     ),
+    # The day and night switch, the supplement light
+    _s("day_to_night_sensitivity", SettingKind.SELECT, "IrcutFilter", "IrcutFilter", "dayToNightFilterLevel"),
+    _s(
+        "day_to_night_delay",
+        SettingKind.NUMBER,
+        "IrcutFilter",
+        "IrcutFilter",
+        "dayToNightFilterTime",
+        seconds=True,
+    ),
+    _s("isp_mode", SettingKind.SELECT, "ISPMode", "ISPMode", "mode"),
+    _s("supplement_light_control", SettingKind.SELECT, "SupplementLight", "supplementLight", "mode"),
+    _s(
+        "supplement_light_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "brightnessLimit",
+    ),
+    _s(
+        "supplement_light_unscheduled_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "unscheduledBrightness",
+    ),
+    _s(
+        "white_light_brightness_limit",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "whiteLightbrightnessLimit",
+    ),
+    _s(
+        "white_light_far_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "highWhiteLightBrightness",
+    ),
+    _s(
+        "white_light_near_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "lowWhiteLightBrightness",
+    ),
+    _s(
+        "ir_light_brightness_limit",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "irLightbrightnessLimit",
+    ),
+    _s(
+        "ir_light_far_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "highIrLightBrightness",
+    ),
+    _s(
+        "ir_light_near_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "lowIrLightBrightness",
+    ),
+    # Color and detail
+    _s("hue", SettingKind.NUMBER, "Color", "color", "hueLevel"),
+    _s("gray_scale", SettingKind.SELECT, "Color", "color", "grayScale/grayScaleMode"),
+    _s("gray_range", SettingKind.SELECT, "GrayRange", "grayRange", "grayValueType"),
+    _s("sharpness_mode", SettingKind.SELECT, "Sharpness", "sharpness", "SharpnessMode"),
+    _s(
+        "gamma_correction", SettingKind.SWITCH, "gammaCorrection", "gammaCorrection", "gammaCorrectionEnabled"
+    ),
+    _s(
+        "gamma_correction_level",
+        SettingKind.NUMBER,
+        "gammaCorrection",
+        "gammaCorrection",
+        "gammaCorrectionLevel",
+    ),
+    _s("auto_contrast", SettingKind.SWITCH, "AutoContrast", "autoContrast", "enable"),
+    _s("auto_contrast_level", SettingKind.NUMBER, "AutoContrast", "autoContrast", "level"),
+    _s("local_contrast", SettingKind.SWITCH, "Svce", "svce", "enabled"),
+    _s("local_contrast_level", SettingKind.NUMBER, "Svce", "svce", "svceLevel"),
+    _s("contrast_enhancement_level", SettingKind.NUMBER, "LSE", "lse", "lseLevel"),
+    _s("contrast_enhancement_halo_level", SettingKind.NUMBER, "LSE", "lse", "lseHaloLevel"),
+    _s("contrast_enhancement_trigger", SettingKind.SELECT, "LSE", "lse", "switchMode"),
+    _s("contrast_enhancement_trigger_brightness", SettingKind.NUMBER, "LSE", "lse", "lightLevel"),
+    _s("detail_enhancement", SettingKind.SWITCH, "LSEDetail", "LSEDetail", "enabled"),
+    _s("detail_enhancement_level", SettingKind.NUMBER, "LSEDetail", "LSEDetail", "LSEDetailLevel"),
+    _s("memory_color_enhancement", SettingKind.SWITCH, "MCE", "mce", "enabled"),
+    _s("memory_color_enhancement_level", SettingKind.NUMBER, "MCE", "mce", "mceLevel"),
+    _s(
+        "noise_reduction_spatial_level",
+        SettingKind.NUMBER,
+        "NoiseReduce",
+        "noiseReduce",
+        "AdvancedMode/FrameNoiseReduceLevel",
+    ),
+    _s(
+        "noise_reduction_temporal_level",
+        SettingKind.NUMBER,
+        "NoiseReduce",
+        "noiseReduce",
+        "AdvancedMode/InterFrameNoiseReduceLevel",
+    ),
+    _s("noise_reduction_2d", SettingKind.SWITCH, "NoiseReduce2D", "NoiseReduce2D", "noiseReduce2DEnable"),
+    _s(
+        "noise_reduction_2d_level", SettingKind.NUMBER, "NoiseReduce2D", "NoiseReduce2D", "noiseReduce2DLevel"
+    ),
+    # Scenes of strong or little light
+    _s("wdr_contrast_level", SettingKind.NUMBER, "WDR", "WDR", "WDRContrastLevel"),
+    _s("blc_level", SettingKind.NUMBER, "BLC", "BLC", "BLCLevel"),
+    _s("hdr", SettingKind.SELECT, "Hdr", "hdr", "hdrMode"),
+    _s("hdr_level", SettingKind.SELECT, "Hdr", "hdr", "hdrLevel"),
+    _s("hdr_trigger", SettingKind.SELECT, "Hdr", "hdr", "HdrSwitch/hdrSwitchMode"),
+    _s("dark_enhancement", SettingKind.SWITCH, "DarkEnhance", "DarkEnhance", "darkEnhanceEnabled"),
+    _s("dark_enhancement_level", SettingKind.NUMBER, "DarkEnhance", "DarkEnhance", "darkEnhanceLevel"),
+    _s("bright_enhancement", SettingKind.SWITCH, "BrightEnhance", "brightEnhance", "brightEnhanceEnabled"),
+    _s(
+        "bright_enhancement_level", SettingKind.NUMBER, "BrightEnhance", "brightEnhance", "brightEnhanceLevel"
+    ),
+    _s("electronic_defog", SettingKind.SWITCH, "Defog", "defog", "enabled"),
+    _s("plate_brightness", SettingKind.SWITCH, "PlateBright", "plateBright", "plateBrightEnabled"),
+    _s(
+        "plate_brightness_sensitivity",
+        SettingKind.NUMBER,
+        "PlateBright",
+        "plateBright",
+        "plateBrightSensitivity",
+    ),
+    _s(
+        "plate_brightness_correction",
+        SettingKind.SWITCH,
+        "PlateBright",
+        "plateBright",
+        "correctFactorEnabled",
+    ),
+    _s(
+        "plate_brightness_correction_factor",
+        SettingKind.NUMBER,
+        "PlateBright",
+        "plateBright",
+        "correctFactor",
+    ),
+    # Exposure
+    _s("exposure_level", SettingKind.NUMBER, "Exposure", "exposure", "exposureLevel"),
+    _s("auto_iris_level", SettingKind.NUMBER, "Exposure", "exposure", "autoIrisLevel"),
+    _s("iris_control", SettingKind.SELECT, "Exposure", "exposure", "pIris/pIrisType"),
+    # One of the two, by the exposure mode: pIris-General has a level of its own.
+    _s("iris_level", SettingKind.NUMBER, "Exposure", "exposure", "pIris/IrisLevel", "PIrisGeneral/irisLevel"),
+    _s(
+        "overexposure_suppression_control",
+        SettingKind.SELECT,
+        "Exposure",
+        "exposure",
+        "OverexposeSuppress/Type",
+    ),
+    _s(
+        "overexposure_suppression_distance",
+        SettingKind.NUMBER,
+        "Exposure",
+        "exposure",
+        "OverexposeSuppress/DistanceLevel",
+    ),
+    _s(
+        "overexposure_suppression_near_ir_distance",
+        SettingKind.NUMBER,
+        "Exposure",
+        "exposure",
+        "OverexposeSuppress/shortIRDistanceLevel",
+    ),
+    _s(
+        "overexposure_suppression_far_ir_distance",
+        SettingKind.NUMBER,
+        "Exposure",
+        "exposure",
+        "OverexposeSuppress/longIRDistanceLevel",
+    ),
+    _s("face_exposure", SettingKind.SWITCH, "Exposure", "exposure", "faceExposure/enabled"),
+    _s("face_exposure_sensitivity", SettingKind.NUMBER, "Exposure", "exposure", "faceExposure/sensitivity"),
+    _s("gain", SettingKind.NUMBER, "Gain", "gain", "GainLevel"),
+    _s("slow_shutter", SettingKind.SWITCH, "DSS", "DSS", "enabled"),
+    _s("slow_shutter_mode", SettingKind.SELECT, "DSS", "DSS", "mode"),
+    _s("slow_shutter_factor", SettingKind.SELECT, "DSS", "DSS", "DSSLevel"),
+    _s("slow_shutter_level", SettingKind.NUMBER, "DSS", "DSS", "slowShutterLevel"),
+    # How the picture is turned, mounted and cut
+    _s("scene", SettingKind.SELECT, "Scene", "scene", "mode"),
+    _s("capture_mode", SettingKind.SELECT, "CaptureMode", "capturemode", "mode"),
+    _s("flip_angle", SettingKind.SELECT, "ImageFlip", "imageFlip", "flipAngle"),
+    _s("corridor_mode", SettingKind.SWITCH, "corridor", "corridor", "enabled"),
+    _s("corridor_mirror", SettingKind.SELECT, "corridor", "corridor", "mirror"),
+    _s("eptz", SettingKind.SWITCH, "EPTZ", "EPTZ", "enabled"),
+    _s("eptz_stream", SettingKind.SELECT, "EPTZ", "EPTZ", "streamType"),
+    # The lens
+    _s("focus_mode", SettingKind.SELECT, "FocusConfiguration", "focusConfiguration", "focusStyle"),
+    _s(
+        "focus_minimum_distance",
+        SettingKind.SELECT,
+        "FocusConfiguration",
+        "focusConfiguration",
+        "focusLimited",
+    ),
+    _s("focus_speed", SettingKind.NUMBER, "FocusConfiguration", "focusConfiguration", "focusSpeed"),
+    _s(
+        "focus_sensitivity",
+        SettingKind.NUMBER,
+        "FocusConfiguration",
+        "focusConfiguration",
+        "focusSensitivity",
+    ),
+    _s(
+        "relative_focus_position",
+        SettingKind.NUMBER,
+        "FocusConfiguration",
+        "focusConfiguration",
+        "relativeFocusPos",
+    ),
+    _s(
+        "focus_temperature_compensation",
+        SettingKind.SWITCH,
+        "FocusConfiguration",
+        "focusConfiguration",
+        "temperatureChangeAdaptEnabled",
+    ),
+    _s(
+        "focus_high_temperature_priority",
+        SettingKind.SWITCH,
+        "FocusConfiguration",
+        "focusConfiguration",
+        "highTemperaturePriority",
+    ),
+    _s(
+        "lens_correction_level",
+        SettingKind.SELECT,
+        "LensDistortionCorrection",
+        "lensDistortionCorrection",
+        "level",
+    ),
+    _s(
+        "lens_correction_strength",
+        SettingKind.NUMBER,
+        "LensDistortionCorrection",
+        "lensDistortionCorrection",
+        "accurateLevel",
+    ),
+    _s(
+        "lens_correction_zoom",
+        SettingKind.NUMBER,
+        "LensDistortionCorrection",
+        "lensDistortionCorrection",
+        "zoomedInDistantViewLevel",
+    ),
+    _s(
+        "lens_correction_horizontal_view",
+        SettingKind.NUMBER,
+        "LensDistortionCorrection",
+        "lensDistortionCorrection",
+        "horizontalFOV",
+    ),
+    _s(
+        "lens_correction_vertical_view",
+        SettingKind.NUMBER,
+        "LensDistortionCorrection",
+        "lensDistortionCorrection",
+        "verticalFOV",
+    ),
+    # Thermal pictures (the limits of the temperature range: services.settings.temperature_range)
+    _s("palette", SettingKind.SELECT, "Palettes", "Palettes", "mode"),
+    _s("temperature_range_mode", SettingKind.SELECT, "TempRange", "tempRange", "mode"),
+    # Pictures taken: their largest size, in KB
+    _s("jpeg_size", SettingKind.NUMBER, "JPEGParam", "JPEGParam", "JPEGSize"),
 )
 BY_KEY = {setting.key: setting for setting in SETTINGS}
+
+
+@dataclass(frozen=True, slots=True)
+class OwnCapabilities:
+    """Where what a section takes is described, when the channel's capabilities only name it."""
+
+    flags: tuple[str, ...] = ()
+    """The flags that name it; none: an empty element of the section itself does."""
+    path: str = "/capabilities"
+    """The document that describes it, after the section's resource; empty: the resource itself
+    carries the ranges beside its values."""
+
+
+SECTION_CAPABILITIES: Final[dict[str, OwnCapabilities]] = {
+    "AutoContrast": OwnCapabilities(("isSupportAutoContrast",)),
+    "BrightEnhance": OwnCapabilities(("isSupportBrightEnhance",), ""),
+    "Color": OwnCapabilities(),
+    "DarkEnhance": OwnCapabilities(("isSupportDarkEnhance",)),
+    "Defog": OwnCapabilities(("isSupportDefog",), ""),
+    "FocusConfiguration": OwnCapabilities(),
+    "GrayRange": OwnCapabilities(("isSupportGrayRange",)),
+    "Hdr": OwnCapabilities(("isSupportHdr",)),
+    "JPEGParam": OwnCapabilities(("isSupportJPEGParam",)),
+    "LSE": OwnCapabilities(("isSupportLse",)),
+    "LSEDetail": OwnCapabilities(("isSupportLSEDetail",)),
+    "LensDistortionCorrection": OwnCapabilities(),
+    "MCE": OwnCapabilities(("isSupportMce",)),
+    "PlateBright": OwnCapabilities(("isSupportPlateBright",)),
+    "SupplementLight": OwnCapabilities(),
+    # The flag of svce is spelled both ways.
+    "Svce": OwnCapabilities(("isSupportScve", "isSupportSvce")),
+    "TempRange": OwnCapabilities(),
+}
+"""The sections a device may describe in a resource of their own instead of the channel's
+capabilities. Only those the capabilities name are asked for."""
 
 
 def option_key(option: str) -> str:
@@ -177,16 +493,19 @@ def option_key(option: str) -> str:
     return option.lower() if re.fullmatch(r"[A-Za-z0-9_]+", option) else option
 
 
-def _capability(setting: SettingSpec, node: XmlNode) -> SettingCapability | None:
+def capability_of(setting: SettingSpec, node: XmlNode, *, own: bool = False) -> SettingCapability | None:
     """Return what an element of the capabilities allows a setting; None when it is not adjustable.
 
     A number without ``min`` and ``max`` takes its range from the numbers among its options.
-    A choice of a single option, or a range that is empty, is nothing to adjust.
+    A choice of a single option, or a range that is empty, is nothing to adjust. ``own`` says
+    that the document describes one section alone: there, a switch that lists no options is a
+    plain on and off.
     """
     low, high, options = limits(node)
     if setting.kind == "switch":
         lowered = {o.lower() for o in options}
-        return SettingCapability(setting.key) if {"true", "false"} <= lowered else None
+        offered = {"true", "false"} <= lowered or (own and not options)
+        return SettingCapability(setting.key) if offered else None
     if setting.kind == "select":
         return SettingCapability(setting.key, options=options) if len(options) > 1 else None
     if low is None and options:
@@ -198,21 +517,38 @@ def _capability(setting: SettingSpec, node: XmlNode) -> SettingCapability | None
     return SettingCapability(setting.key, minimum=low, maximum=high)
 
 
-def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]:
-    """Return the settings a channel's image capabilities offer, by key; empty without a document."""
+def parse_capabilities(
+    document: XmlNode | None, sections: Mapping[str, XmlNode] | None = None
+) -> dict[str, SettingCapability]:
+    """Return the settings a channel's image capabilities offer, by key; empty without a document.
+
+    ``sections`` are the sections described in a document of their own, by name: they are read
+    from it.
+    """
     if document is None:
         return {}
     found: dict[str, SettingCapability] = {}
     for setting in SETTINGS:
-        for field in setting.fields:
-            node = document.first(f"{setting.section}/{field}")
-            if node is None:
-                continue
-            capability = _capability(setting, node)
-            if capability is not None:
-                found[setting.key] = capability
-            break
+        own = (sections or {}).get(setting.section)
+        described = own if own is not None else document.first(setting.section)
+        if described is None:
+            continue
+        node = next((each for field in setting.fields if (each := described.first(field)) is not None), None)
+        capability = capability_of(setting, node, own=own is not None) if node is not None else None
+        if capability is not None:
+            found[setting.key] = capability
     return found
+
+
+def value_of(setting: SettingSpec, section: XmlNode | None) -> SettingValue | None:
+    """Return the value of a setting in its section, from the first of its elements there."""
+    if section is None:
+        return None
+    for field in setting.fields:
+        text = section.text(field)
+        if text is not None:
+            return SettingValue(field, text)
+    return None
 
 
 def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict[str, SettingValue]:
@@ -222,24 +558,51 @@ def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict
     """
     if document is None:
         return {}
-    values: dict[str, SettingValue] = {}
-    for setting in SETTINGS:
-        if keys is not None and setting.key not in keys:
-            continue
-        for field in setting.fields:
-            text = document.text(f"{setting.section}/{field}")
-            if text is not None:
-                values[setting.key] = SettingValue(field, text)
-                break
-    return values
+    return {
+        setting.key: value
+        for setting in SETTINGS
+        if (keys is None or setting.key in keys)
+        and (value := value_of(setting, document.first(setting.section))) is not None
+    }
+
+
+def _holds(document: XmlNode, section: str) -> bool:
+    """Whether a document has a section with something in it, not only its name."""
+    node = document.first(section)
+    return node is not None and any(True for _ in node.children())
+
+
+def described_apart(document: XmlNode) -> tuple[str, ...]:
+    """Return the sections a channel's capabilities only name: each is described by its own resource."""
+    return tuple(
+        section
+        for section, own in SECTION_CAPABILITIES.items()
+        if not _holds(document, section)
+        and (document.first(section) is not None or any(document.flag(flag) for flag in own.flags))
+    )
 
 
 async def read_capabilities(link: IsapiLink, channel_id: str) -> dict[str, SettingCapability]:
     """Read the image settings a channel offers (``/ISAPI/Image/channels/<ch>/capabilities``).
 
-    Empty when the device does not serve the resource.
+    The sections it only names are read from their own resource, one request each. Empty when
+    the device does not serve the channel's capabilities.
     """
-    return parse_capabilities(await link.read_xml(CAPS_PATH.format(ch=seg(channel_id)), optional=True))
+    document = await link.read_xml(CAPS_PATH.format(ch=seg(channel_id)), optional=True)
+    if document is None:
+        return {}
+    sections: dict[str, XmlNode] = {}
+    for section in described_apart(document):
+        path = f"{_section_path(channel_id, section)}{SECTION_CAPABILITIES[section].path}"
+        described = await link.read_xml(path, optional=True)
+        if described is not None:
+            sections[section] = described
+    return parse_capabilities(document, sections)
+
+
+def _section_path(channel_id: str, section: str) -> str:
+    """Return the resource of a section of a channel's picture."""
+    return f"{IMAGE_PATH.format(ch=seg(channel_id))}/{image_resource(section)}"
 
 
 async def read_values(
@@ -247,10 +610,27 @@ async def read_values(
 ) -> dict[str, SettingValue] | None:
     """Read the image settings of a channel now (``/ISAPI/Image/channels/<ch>``), by key.
 
-    ``keys`` None reads every setting; None when the device does not serve the resource.
+    ``keys`` None reads every setting of that document. A setting asked for by its key whose
+    section the document leaves out, of those with capabilities of their own, is read from the
+    resource of the section. None when the device does not serve the channel's document.
     """
     document = await link.read_xml(IMAGE_PATH.format(ch=seg(channel_id)), optional=True)
-    return parse_values(document, keys) if document is not None else None
+    if document is None:
+        return None
+    values = parse_values(document, keys)
+    left_out: dict[str, list[SettingSpec]] = {}
+    for setting in SETTINGS:
+        if keys is not None and setting.key in keys and setting.section in SECTION_CAPABILITIES:
+            left_out.setdefault(setting.section, []).append(setting)
+    for section, settings in left_out.items():
+        if _holds(document, section):
+            continue
+        node = await link.read_xml(_section_path(channel_id, section), optional=True)
+        for setting in settings:
+            value = value_of(setting, node)
+            if value is not None:
+                values[setting.key] = value
+    return values
 
 
 async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> tuple[str, ...]:

@@ -12,6 +12,8 @@ from aiohttp import web
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.models.events import EventSource
+from aiohikvision.parsers.events import parse_triggers_cap
 from aiohikvision.parsers.io import parse_armed
 from aiohikvision.parsers.vocabulary import Kind, canonical, kinds_of
 from aiohikvision.services import health
@@ -90,6 +92,28 @@ async def test_a_json_write_to_a_document_without_its_root(serve, session) -> No
     with pytest.raises(Unsupported, match="has no SubModulesCfg"):
         await patch_json_and_verify(link, f"{path}?format=json", "SubModulesCfg", {"brightness": 3})
     assert [write[0] for write in device.writes] == ["GET"]  # nothing written
+
+
+async def test_a_flag_kept_as_text_in_json_is_written_as_text(serve, session) -> None:
+    """Some firmwares write a flag of a JSON document as ``"true"``: it is written back that way."""
+    device = FakeIsapiDevice("door_station")
+    path = "/ISAPI/Example/settings"
+    held = {"Settings": {"enabled": "false", "silent": False, "volume": "3"}}
+
+    def keeps(method: str, body: str) -> web.Response:
+        if method == "PUT":
+            held.update(json.loads(body))
+        return web.Response(text=json.dumps(held), content_type="application/json")
+
+    device.responders[path] = keeps
+    link = await _link(serve, session, device)
+    await patch_json_and_verify(link, path, "Settings", {"enabled": True, "silent": True, "volume": 5})
+    assert held == {"Settings": {"enabled": "true", "silent": True, "volume": "5"}}
+
+
+def test_capabilities_named_unlike_their_events() -> None:
+    document = parse("<EventTriggersCap><LineDetectTriggerCap/><FiledDetectTriggerCap/></EventTriggersCap>")
+    assert parse_triggers_cap(document) == (EventSource("linedetection"), EventSource("fielddetection"))
 
 
 def test_event_names_a_device_leaves_out_or_does_not_know() -> None:

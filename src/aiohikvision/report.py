@@ -77,7 +77,7 @@ NEVER_READ: Final = (
 )
 """Words (in lower case) of the paths a report never reads.
 
-From the ISAPI guide: these GETs act (reboot, calibrate, store a PTZ position, scan the
+These GETs act (reboot, calibrate, store a PTZ position, scan the
 network), or hand out secrets and personal data (configuration exports, the microphone,
 pictures, users, cards, faces, the access log, keys, Wi-Fi, the intercom address).
 """
@@ -166,11 +166,12 @@ COVERAGE: Final[dict[Domain, Coverage]] = {
     Domain.TWO_WAY_AUDIO: Coverage.DOOR_STATION,
     Domain.IO: Coverage.DOOR_STATION,
     Domain.EVENTS: Coverage.DOOR_STATION,
-    Domain.SMART: Coverage.NONE,
-    Domain.PTZ: Coverage.NONE,
-    Domain.HOLIDAYS: Coverage.NONE,
+    Domain.SMART: Coverage.SERVICE,
+    Domain.PTZ: Coverage.SERVICE,
+    Domain.HOLIDAYS: Coverage.SERVICE,
     Domain.ALARM_PANEL: Coverage.SERVICE,
     Domain.INDOOR_STATION: Coverage.INDOOR_STATION,
+    Domain.THERMAL: Coverage.SERVICE,
 }
 """How this library covers each domain today."""
 

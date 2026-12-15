@@ -145,8 +145,13 @@ class Detections:
 
 
 def _has_points(nodes: list[XmlNode]) -> bool:
-    """Tell whether any of these coordinates is away from the origin: an area of all zeros is no area."""
-    return any((node.numeric("positionX", 0) or 0) or (node.numeric("positionY", 0) or 0) for node in nodes)
+    """Tell whether these coordinates draw anything.
+
+    A device writes an area nobody drew as zeros, or as a line with both ends in one corner: the
+    same point over and over.
+    """
+    points = [(node.numeric("positionX", 0) or 0, node.numeric("positionY", 0) or 0) for node in nodes]
+    return any(x or y for x, y in points) and (len(points) == 1 or len(set(points)) > 1)
 
 
 def _interpret(detection: Detection, document: XmlNode, *, enabled: bool) -> DetectionState:
@@ -166,7 +171,7 @@ def _interpret(detection: Detection, document: XmlNode, *, enabled: bool) -> Det
     return DetectionState(enabled, area, tuple(t.strip() for t in targets.split(",") if t.strip()))
 
 
-async def _draws_polygon(link: IsapiLink, path: str, document: XmlNode) -> bool:
+async def draws_polygon(link: IsapiLink, path: str, document: XmlNode) -> bool:
     """Tell whether a motion detection keeps a polygon its grid would erase if written back.
 
     It does when its document says ``grid`` but holds region coordinates and its capabilities
@@ -195,7 +200,7 @@ async def _switch_motion(link: IsapiLink, path: str, *, on: bool) -> None:
     if not raw.set("enabled", "true" if on else "false"):
         message = f"{path} has no element enabled"
         raise Unsupported(message)
-    if await _draws_polygon(link, path, parse(raw.text)):
+    if await draws_polygon(link, path, parse(raw.text)):
         raw.set("regionType", "region")
         grid = raw.get("MotionDetectionLayout/layout/gridMap") or ""
         raw.set("MotionDetectionLayout/layout/gridMap", "0" * len(grid))

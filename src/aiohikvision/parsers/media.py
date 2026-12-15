@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl, urlsplit
 from xml.sax.saxutils import escape
 
 from aiohikvision.models.media import ImageSetting, Preset, Recording, TextOverlay
+from aiohikvision.models.temperature_range import TemperatureRange
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
@@ -31,9 +32,24 @@ PAGE: Final = 50
 """Recordings asked for in one page of a search."""
 QUARTER_HOUR: Final = 900
 """Time zones are whole quarters of an hour: a device's clock is UTC plus some of them."""
-KEPT_NAMES: Final = frozenset({"IrcutFilter"})
-"""Sections whose sub-resource keeps their name as written; the others start in lower case
-unless all capitals (``Color`` → ``color``, ``WDR`` → ``WDR``)."""
+SECTION_RESOURCES: Final = {
+    "CaptureMode": "capturemode",
+    "DarkEnhance": "DarkEnhance",
+    "IrcutFilter": "IrcutFilter",
+    "ISPMode": "ISPMode",
+    "JPEGParam": "JPEGParam",
+    "LSE": "lse",
+    "LSEDetail": "LSEDetail",
+    "MCE": "mce",
+    "NoiseReduce2D": "NoiseReduce2D",
+    "Palettes": "Palettes",
+}
+"""Sections of the picture whose sub-resource is spelled its own way; the others start in lower
+case unless all capitals (``Color`` → ``color``, ``WDR`` → ``WDR``)."""
+MANUAL_RANGE: Final = "manual"
+"""The mode of a thermal picture's temperature range (``TempRange``) whose limits were set."""
+AUTOMATIC_RANGE: Final = "automatic"
+"""The mode of a temperature range the camera chooses by what it sees."""
 
 
 def isapi_time(moment: datetime, offset: timedelta) -> str:
@@ -193,9 +209,29 @@ def limits(node: XmlNode) -> tuple[int | None, int | None, tuple[str, ...]]:
 
 def image_resource(section: str) -> str:
     """Return the sub-resource of a section of the picture: ``Color`` is ``color``."""
-    if section in KEPT_NAMES or section.isupper():
+    if section.isupper() and section not in SECTION_RESOURCES:
         return section
-    return section[0].lower() + section[1:]
+    return SECTION_RESOURCES.get(section, section[0].lower() + section[1:])
+
+
+def parse_temperature_range(document: XmlNode | None) -> TemperatureRange | None:
+    """Return the range of a ``TempRange``; None without a document."""
+    if document is None:
+        return None
+    mode = (document.text("mode") or "").lower()
+    return TemperatureRange(
+        automatic={AUTOMATIC_RANGE: True, MANUAL_RANGE: False}.get(mode),
+        lower=_decimal(document.text("temperatureLowerLimit")),
+        upper=_decimal(document.text("temperatureUpperLimit")),
+    )
+
+
+def _decimal(written: str | None) -> float | None:
+    """Return a number the device wrote; None for nothing, or anything else."""
+    try:
+        return float(written or "")
+    except ValueError:
+        return None
 
 
 def parse_text_overlays(document: XmlNode | None) -> tuple[TextOverlay, ...]:

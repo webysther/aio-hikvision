@@ -612,7 +612,11 @@ def test_the_channel_sources_stay_those_of_cameras() -> None:
         "backlight",
         "overlays",
         "stream",
+        "reader",
     }
+    # Asked of each camera, by whoever wants them: no capability says it has them
+    assert set(adjust.PICTURE_SOURCES) == {"scenes", "eptz"}
+    assert adjust.source_of("scenes") is adjust.PICTURE_SOURCES["scenes"]
     assert adjust.BY_KEY["talk_time"].source == "calls"
     assert adjust.BY_KEY["voip_ring_time"].source == "priority"
     assert adjust.BY_KEY["open_time"].source == "door"

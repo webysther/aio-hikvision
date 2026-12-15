@@ -38,7 +38,7 @@ _STREAMS_PER_CHANNEL: Final = 100
 TIME: Final = "/ISAPI/System/time"
 
 # Its attributes too: recorders write <enabled opt="true,false">
-_ENABLED = re.compile(r"(<enabled(?:\s[^<>]*)?>)\s*(true|false)\s*(</enabled>)", re.IGNORECASE)
+_ENABLED = re.compile(r"(<enabled(?:\s[^<>]*)?>)\s*([^<>]*?)\s*(</enabled>)", re.IGNORECASE)
 
 
 def parse_protocols(document: XmlNode | None) -> tuple[Protocol, ...]:
@@ -135,12 +135,10 @@ def parse_clock(document: XmlNode | None) -> Clock | None:
     mode = document.text("timeMode") if document is not None else None
     if document is None or not mode:
         return None
-    return Clock(
-        mode.strip().lower(), _instant(document.text("localTime")), document.text("timeZone") or None
-    )
+    return Clock(mode.strip().lower(), instant(document.text("localTime")), document.text("timeZone") or None)
 
 
-def _instant(written: str | None) -> datetime | None:
+def instant(written: str | None) -> datetime | None:
     """Read an ISO 8601 time with its offset (``2026-01-01T12:00:00+01:00``); None without one."""
     try:
         instant = datetime.fromisoformat(written.strip()) if written else None
@@ -237,6 +235,18 @@ def parse_disks(document: XmlNode | None) -> tuple[Disk, ...]:
     )
 
 
+def _flip(text: str, value: str) -> str:
+    """Return a document with its first ``enabled`` set to ``true`` or ``false``.
+
+    Unchanged when that one holds another word (``disable``): the next belongs to a part of the
+    document (a region), which is not what is switched.
+    """
+    first = _ENABLED.search(text)
+    if first is None or first.group(2).lower() not in {"true", "false"}:
+        return text
+    return f"{text[: first.end(1)]}{value}{text[first.start(3) :]}"
+
+
 def switched(text: str, *, on: bool, element: str | None = None, number: int | None = None) -> str:
     """Return a document with its first ``enabled`` set, or that of the ``element`` of id ``number``.
 
@@ -244,13 +254,13 @@ def switched(text: str, *, on: bool, element: str | None = None, number: int | N
     """
     value = "true" if on else "false"
     if element is None:
-        return _ENABLED.sub(rf"\g<1>{value}\g<3>", text, count=1)
+        return _flip(text, value)
     block = re.compile(
         rf"<{element}\b[^>]*>(?:(?!</{element}>).)*?<id>\s*{number}\s*</id>.*?</{element}>",
         re.DOTALL,
     )
     return block.sub(
-        lambda found: _ENABLED.sub(rf"\g<1>{value}\g<3>", found.group(0), count=1),
+        lambda found: _flip(found.group(0), value),
         text,
         count=1,
     )

@@ -1,4 +1,4 @@
-"""The code tables: access control event types, response codes, event types."""
+"""The code tables: access control event types, response codes, log types, event types."""
 
 from __future__ import annotations
 
@@ -7,10 +7,18 @@ from typing import TYPE_CHECKING
 import pytest
 
 from aiohikvision.isapi.wire import faults, feed
-from aiohikvision.isapi.wire.codes import ERROR_CODES, sub_status_of
+from aiohikvision.isapi.wire.codes import (
+    ERROR_CODES,
+    MODULE_ERRORS,
+    MODULES,
+    meaning_of,
+    module_of,
+    sub_status_of,
+)
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.acs_codes import MAJORS, AcsAlarm, AcsEvent, AcsException, AcsOperation, acs_code
-from aiohikvision.parsers.vocabulary import Kind, canonical
+from aiohikvision.parsers.log_types import LOG_TYPES, LogMajor, log_major, log_name
+from aiohikvision.parsers.vocabulary import DEVICE_WIDE, SMART, SWITCHABLE, Kind, canonical, kinds_of
 from aiohikvision.services.intercom import access_log as acslog
 
 if TYPE_CHECKING:
@@ -171,6 +179,26 @@ def test_todays_sub_status_sets_are_in_the_table() -> None:
     assert known >= faults._BUSY_SUB
 
 
+def test_a_modules_error_has_its_module_and_its_words() -> None:
+    assert MODULE_ERRORS[0x00200003] == ("userNameLocked", "The account is locked")
+    assert module_of(0x00200003) == "user"
+    assert module_of(0x004000FF) == "network"  # no error of the table, but of the module
+    assert meaning_of(0x00200003) == "The account is locked"
+    assert MODULE_ERRORS[0x0060000A][0] is None  # some have no name
+    assert meaning_of(0x0060000A) == "The camera of the channel is offline"
+    assert meaning_of(0x40000002) == "lowPrivilege"  # a sub status, as it is
+    assert module_of(0x40000002) is None
+    assert (meaning_of(0x12345678), meaning_of(None), module_of(None)) == (None, None, None)
+
+
+def test_a_modules_error_changes_no_fault() -> None:
+    """The two tables share no code, and a module's error is never read as a sub status."""
+    assert not MODULE_ERRORS.keys() & ERROR_CODES.keys()
+    assert {module_of(code) for code in MODULE_ERRORS if code} <= set(MODULES.values())
+    assert sub_status_of(0x00200005) is None  # lowPrivilege among the users' errors
+    assert not faults.DeviceRejected("busy", 503, error_code=0x00F00002).retryable
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -215,8 +243,113 @@ def test_an_error_code_that_is_no_number_is_left_out(raw: str | None) -> None:
         ("highHDTemperature", Kind.STORAGE),
         ("lowHDTemperature", Kind.STORAGE),
         ("hdImpact", Kind.STORAGE),
-        ("PALMismatch", Kind.OTHER),
+        ("PALMismatch", Kind.VIDEO_MISMATCH),
+        ("resolutionMismatch", Kind.OTHER),
     ],
 )
 def test_the_new_event_types(raw: str, kind: Kind) -> None:
     assert canonical(raw) is kind
+
+
+@pytest.mark.parametrize(
+    ("raw", "kind"),
+    [
+        ("loitering", Kind.LOITERING),
+        ("group", Kind.GATHERING),
+        ("rapidMove", Kind.FAST_MOVING),
+        ("running", Kind.RUNNING),
+        ("parking", Kind.PARKING),
+        ("leavePosition", Kind.ABSENCE),
+        ("Retention", Kind.OVERSTAY),
+        ("peopleNumChange", Kind.PEOPLE_NUMBER),
+        ("PeopleCounting", Kind.PEOPLE_COUNTING),
+        ("personDensityDetection", Kind.CROWD_DENSITY),
+        ("personQueueTime", Kind.QUEUE),
+        ("violentMotion", Kind.VIOLENT_MOTION),
+        ("failDown", Kind.FALL),
+        ("peopleDetection", Kind.PERSON),
+        ("mixedTargetDetection", Kind.MIXED_TARGET),
+        ("whiteFaceContrast", Kind.STRANGER),
+        ("whiteListFaceContrast", Kind.STRANGER),
+        ("HFPD", Kind.FREQUENT_PERSON),
+        ("LFPD", Kind.RARE_PERSON),
+        ("noMaskDetection", Kind.NO_MASK),
+        ("safetyHelmetDetection", Kind.HARD_HAT),
+        ("playCellphone", Kind.PHONE_USE),
+        ("reverseEntrance", Kind.REVERSE_ENTRY),
+        ("fireDetection", Kind.FIRE),
+        ("smokeAndFireDetection", Kind.FIRE),
+        ("smokeDetection", Kind.SMOKE),
+        ("fireEscapeDetection", Kind.FIRE_LANE),
+        ("shipsDetection", Kind.SHIP),
+        ("vibrationDetection", Kind.VIBRATION),
+        ("AID", Kind.TRAFFIC_INCIDENT),
+        ("TFS", Kind.TRAFFIC_VIOLATION),
+        ("highTempAlarm", Kind.HIGH_TEMPERATURE),
+        ("poe", Kind.POWER),
+        ("voltageinstable", Kind.POWER),
+        ("batteryStatus", Kind.BATTERY),
+        ("certificateRevocation", Kind.CERTIFICATE),
+        ("dataPrealarm", Kind.DATA_USAGE),
+        # Spellings of kinds that were there
+        ("TMA", Kind.THERMOMETRY),
+        ("TMPA", Kind.THERMOMETRY),
+        ("TDA", Kind.THERMOMETRY),
+        ("alarmResult", Kind.FACE),
+        ("faceContrastSuccess", Kind.FACE),
+        ("vehicleMatchResult", Kind.ANPR),
+        ("vehicleRcogResult", Kind.ANPR),
+        ("videoException", Kind.BAD_VIDEO),
+        ("recordException", Kind.RECORDING_FAILURE),
+        ("hide", Kind.TAMPER),
+        ("radarFieldDetection", Kind.INTRUSION),
+        ("radarLineDetection", Kind.LINE_CROSSING),
+        ("audioLoss", Kind.AUDIO_EXCEPTION),
+        # An access controller's events have names of their own (AccessKind); data sent at
+        # intervals and the alarms of vehicle recorders have none
+        ("AccessControllerEvent", Kind.OTHER),
+        ("cardMatch", Kind.OTHER),
+        ("heatmap", Kind.OTHER),
+        ("TPS", Kind.OTHER),
+        ("rollover", Kind.OTHER),
+    ],
+)
+def test_the_event_types_of_analytics_and_of_the_device_itself(raw: str, kind: Kind) -> None:
+    assert canonical(raw) is kind
+
+
+def test_the_kinds_of_a_list_leave_the_unknown_out() -> None:
+    assert kinds_of(["VMD", "motion", "fireDetection", "somethingNew", ""]) == {Kind.MOTION, Kind.FIRE}
+    assert canonical(None) is Kind.OTHER
+
+
+def test_the_kinds_of_before_keep_their_places() -> None:
+    """Consumers name their entities after these: new kinds do not join them."""
+    assert Kind.LOITERING not in SMART
+    assert Kind.LOITERING not in SWITCHABLE
+    assert {Kind.STORAGE, Kind.NETWORK, Kind.ILLEGAL_ACCESS, Kind.DOORBELL, Kind.BATTERY} <= DEVICE_WIDE
+
+
+def test_each_log_type_is_under_one_major_type() -> None:
+    minors = [minor for types in LOG_TYPES.values() for minor in types]
+    assert len(minors) == len(set(minors))
+    assert set(LOG_TYPES) == set(LogMajor)
+    assert all(text and not text.endswith(".") for types in LOG_TYPES.values() for text in types.values())
+
+
+@pytest.mark.parametrize(
+    ("meta_id", "major", "name"),
+    [
+        ("log.std-cgi.com/Alarm/motDetStart", LogMajor.ALARM, "Motion began"),
+        ("log.std-cgi.com/Operation/remoteReboot", LogMajor.OPERATION, "Restarted over the network"),
+        ("log.std-cgi.com/Infomation/hdFormatStart", LogMajor.INFORMATION, "The formatting of a disk began"),
+        ("log.std-cgi.com/Alarm", LogMajor.ALARM, None),  # a major type alone
+        ("log.std-cgi.com/Exception/somethingNew", LogMajor.EXCEPTION, None),
+        ("ACLoss", LogMajor.EXCEPTION, "Mains power lost"),  # a minor type alone
+        ("somethingNew", None, None),
+        ("", None, None),
+    ],
+)
+def test_a_log_entry_is_named_by_its_meta_id(meta_id: str, major: LogMajor | None, name: str | None) -> None:
+    assert log_major(meta_id) is major
+    assert log_name(meta_id) == name

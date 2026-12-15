@@ -75,7 +75,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Read the notification host | ● | ● | | | | | ✅ L2 `device.events.alarm_servers()` |
 | Set the notification host | | ● | | | | | ✅ L2 `device.events.set_alarm_server()` |
 | Which events the device notifies | ● | ● | | | | | ✅ `events.sources` |
-| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | ● | ● | | | ● | | ✅ 24 kinds (`source.kind`) |
+| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | ● | ● | | | ● | | ✅ 58 kinds (`source.kind`) |
 | Event types: video mismatch, bad video, attended or unattended baggage, recording failure | ● | | | | ● | | ✅ kinds `video_mismatch`, `bad_video`, `attended_baggage`, `unattended_baggage`, `recording_failure` |
 | Duration alerts, read as the event they carry | | ● | | | | | ✅ |
 | Detection target, target type, region | | ● | | | | | ✅ `state.target`; the region in L2's frames (`device.events.feed()`) |
@@ -112,7 +112,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | Call button backlight | | | | | | ● | ✅ the `button_backlight` setting |
 | Talk through the door's speaker, and play a sound on it | | | | | | ● | ✅ `door.talk()`: `send()`, `play()` (G.711) |
 | Access events: card, password, exit button, remote, held or forced open, tamper | | | | | | ● | ✅ `door.read_access_events()` |
-| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | 🟡 the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); not the smart lock and SOS alarms, which only the SDK's alarm channel and the device log carry |
+| Face and fingerprint passes; intercom alarms (hijacking, SOS, smart lock, fire input…) | | | | | | ● | 🟡 the passes, and the alarms of the access log and alert stream (`AccessKind.DURESS`, `PANIC_BUTTON`, `FIRE_INPUT`, `FIRE_BUTTON`, `MODULE_TAMPER`, `CARD_FAILURES`, `TAMPER`); the smart lock and SOS alarms only afterwards, from the device's log (L2 `device.logs.entries()`, `entry.alarm`), not as they happen |
 | Persons and their cards: read, add, change, remove | | | | | | ● | ✅ `door.people` |
 | Door passwords: which are set, set one, remove | | | | | | ● | ✅ `door.read_door_passwords()`, `set_door_password()`, `remove_door_passwords()` |
 | Whether the device answers | | | | | | ● | ✅ `hik.check()`, `Unreachable` |
@@ -133,15 +133,35 @@ counts as partial. corvis also says in its README that it monitors CPU, memory a
 its code does not. The add-on gets rings, door events and talk from the SDK; aiohikvision gets
 them without it, over SIP and ISAPI, so those rows count what the add-on does, not how.
 
+## What only aiohikvision does
+
+None of the six projects does what follows, so no percentage counts it. All of it is on level 2
+(`hik.device`), tested against the documents devices answer with. A door station's part was read
+on a DS-KD8003; the rest, and every write, was not tried on a device yet.
+
+| Part | What it does |
+|---|---|
+| `ptz`, `relayed_ptz` | Patrols, positions, focus, iris, wiper and light, presets stored, the cameras of a recorder too |
+| `areas`, `schedules` | The regions and lines of the detections, privacy masks, regions of interest; the week each detection is armed in |
+| `image.settings()`, `overlays` | 85 more picture settings; the date and the name written over the picture |
+| `recorder`, `storage`, `recorder_cameras` | What is recorded and when, recording by hand, locks; disk health and quotas; the cameras a recorder reaches |
+| `plans`, `biometrics`, `readers` | The weekly plans of doors, people and readers, anti-passback, interlock; fingerprints and faces; card readers |
+| `system`, `accounts`, `logs`, `network` | Clock, time servers, restart, language; who is logged in or locked out; the device's log; how it is connected |
+| `counting`, `queues`, `heat_map` | People counted, queues and waits, heat maps |
+| `thermal` | Temperatures, measuring rules, fire, smoke and ship detection, people screening |
+| `faces`, `plates` | Face libraries and recognised faces; number plates and barrier gates |
+| `alarm_panel_config` | The configuration of an alarm panel, its everyday settings and its log |
+
 ## What aiohikvision still lacks
 
 Most needed first:
 
 1. **Indoor stations** (Hikvision-Addons): ring one and send it a notice. Its scene, alarm,
    relays and calls are there (`hik.indoor_station`).
-2. **The smart lock and SOS alarms** (Hikvision-Addons), which only the SDK's alarm channel
-   and the device log carry. The access log's alarms (duress, panic button, fire input…)
-   and the face and fingerprint passes are there.
+2. **The smart lock and SOS alarms as they happen** (Hikvision-Addons), which only the SDK's
+   alarm channel sends. They can be read afterwards from the device's log (`device.logs`); the
+   access log's alarms (duress, panic button, fire input…) and the face and fingerprint passes
+   are there.
 3. **Registering with an indoor station's SIP server** as one of its extensions
    (Hikvision-Addons' Asterisk guide).
 

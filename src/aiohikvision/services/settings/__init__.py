@@ -23,11 +23,14 @@ from aiohikvision.services.settings import (
     buttons,
     calls,
     doors,
+    eptz,
     image,
     motion,
     overlays,
     park,
     priority,
+    readers,
+    scenes,
     screen,
     signals,
     speaker,
@@ -39,8 +42,8 @@ from aiohikvision.services.settings import (
 class Source:
     """A family of settings served by the same ISAPI resources, and how to read and write them.
 
-    Each module of this package is one source; ``SOURCES`` and ``DOOR_STATION_SOURCES`` name
-    them, and a setting's ``SettingSpec.source`` says which one serves it. The channel each
+    Each module of this package is one source; ``SOURCES``, ``DOOR_STATION_SOURCES`` and
+    ``PICTURE_SOURCES`` name them, and a setting's ``SettingSpec.source`` says which one serves it. The channel each
     function takes is a camera, a door, a call button, a stream or nothing, as the source says.
     """
 
@@ -112,8 +115,16 @@ DOOR_STATION_SOURCES: dict[str, Source] = {
     # The video and sound of a stream (codec, resolution, frame rate, bitrate, I-frame
     # interval): the channel is the stream's id.
     "stream": Source(streams.SETTINGS, True, streams.read_capabilities, streams.read_values, streams.write),
+    # How its card reader reads: the channel is the reader's number.
+    "reader": Source(readers.SETTINGS, True, readers.read_capabilities, readers.read_values, readers.write),
 }
-_ALL_SOURCES = {**SOURCES, **DOOR_STATION_SOURCES}
+PICTURE_SOURCES: dict[str, Source] = {
+    # Asked of each camera: no capability says it has them.
+    "scenes": Source(scenes.SETTINGS, True, scenes.read_capabilities, scenes.read_values, scenes.write),
+    "eptz": Source(eptz.SETTINGS, True, eptz.read_capabilities, eptz.read_values, eptz.write),
+}
+"""More settings of a camera's picture, each a resource of its own the image document leaves out."""
+_ALL_SOURCES = {**SOURCES, **DOOR_STATION_SOURCES, **PICTURE_SOURCES}
 BY_KEY: dict[str, SettingSpec] = {
     setting.key: setting for source in _ALL_SOURCES.values() for setting in source.settings
 }

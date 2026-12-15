@@ -116,6 +116,114 @@ All notable changes to aiohikvision. The format follows
 - Twenty more access control codes have a name: a face together with a fingerprint, card or
   password (`AccessKind.FACE` when it opened the door), a person compared with their ID card,
   no living face detected, and others.
+- New services of a device, at level 2 (`hik.device`), listed below. What a DS-KD8003 has of
+  them was read on one (its overlays, motion area and week, system, accounts, log, network, card
+  reader and the limits of its people's plans); no write was tried on a device yet, nor anything
+  of the other devices. A device without the resource answers None or an empty list, and a write
+  to it raises `Unsupported`.
+- `device.ptz` does the whole PTZ (`aiohikvision.services.ptz.Ptz`): patrols (list, state,
+  start, pause, stop), where the camera looks (`position()`) and turning to a position
+  (`move_to()`), centring and zooming on a rectangle (`position_3d()`), moves the camera ends by
+  itself (`momentary()`), auto pan, focus and iris each with its stop, one-touch focus, presets
+  stored and removed, the wiper, light, fan and heater, the control lock, and the tracking of
+  what moves. `features()` tells what a channel says it can do. `device.relayed_ptz` is the same
+  for the cameras a recorder relays.
+- `device.areas` reads and changes the regions and lines of intrusion, line crossing, region
+  entrance, region exiting and loitering, the privacy masks, the regions of interest, and where
+  motion is looked for (a grid or a polygon). `device.schedules` reads and writes the week in
+  which each detection is armed (26 detections).
+- `device.overlays`: how and where the date and the channel's name are written over the picture.
+- 85 more settings of a camera's picture, each offered only when the camera describes it:
+  corridor mode, gamma, HDR, slow shutter, dark and bright enhancement, contrast and detail
+  enhancement, iris, focus, lens correction, capture mode, e-PTZ, thermal palettes, JPEG size and
+  the details of noise reduction, exposure and supplement light. A section a camera names only by
+  a flag (`isSupportHdr`) is read from its own resource. `PICTURE_SOURCES` of
+  `aiohikvision.services.settings` adds the mounting scenario, target enhancement and e-PTZ
+  tracking, and `services.settings.temperature_range` the limits of a thermal picture.
+- `device.recorder`: what each track records and when (`tracks()`, `set_schedule()`,
+  `change()`), what is recorded now and what prevents it (`states()`), recording by hand
+  (`start()`, `stop()`), and locking a recording so that it is not overwritten.
+- `device.storage` tells the health of the disks (`smart()`, `sector_test()`), starts a SMART
+  test, and gives each disk's details, the storage mode, the channels' quotas, the SSDs and how
+  the device writes on its disks; disks can be let sleep.
+- `device.recorder_cameras`: whether a recorder reaches each camera and why not, who each camera
+  is, and the cameras it finds on its network.
+- `device.plans`, the plans of an access controller or a door station: the week plans, holiday
+  plans, holiday groups and templates of its doors (follow the lock, stay open, stay closed), its
+  people and its card readers (what each asks for), and which template a door or a reader
+  follows; `weekly()` makes the periods of a week. Anti-passback, interlocked doors, whether a
+  door needs the cards of several people, and the groups of those people too.
+- `device.biometrics`: the fingerprints and faces of the persons of a door station or an access
+  controller, read, set and removed one person and one item at a time, and the capture of a card,
+  a finger or a face at the reader, with its progress. Templates, pictures and card numbers never
+  appear in a `repr`, a log or an error.
+- `device.readers`: what each card reader reads, its buzzer, NFC, the kinds of card taken, QR
+  codes, mask detection, Wiegand, the secure door control unit and OSDP readers. Twenty settings
+  of a card reader (`reader_*`) join those of a door station, when the device offers them.
+- `device.system` sets the clock, the time zone and the time servers, the weekly restart, the
+  hardware switches (infrared light, indicator LED, defogging…) and the language. It reads the
+  serial ports, whether a newer firmware is offered and how far an upgrade is; it never starts
+  one.
+- `device.logs`, the log a device keeps: `entries(start, end)` yields its entries page by page,
+  by major and minor type, each with what its type means, the alarms of a video intercom (the SOS
+  key, the smart lock) and how its door was opened. `server()` and `set_server()` read and change
+  where it is sent.
+- `device.accounts` reads the accounts' names and levels, who is logged in, the addresses locked
+  out and when they are. It reads no password and writes nothing.
+- `device.network`, read only: the interfaces (addresses, MAC address, DHCP, link), bonds, Wi-Fi,
+  mobile network, Hik-Connect, dynamic DNS, the ports the router has open by UPnP, the SIP lines,
+  FTP and e-mail settings, and whether SSH, telnet and SNMP are on; all at once with
+  `overview()`. `access_points()` lists the Wi-Fi networks in reach and `bandwidth()` what is
+  received and sent now. Passwords, keys, verification codes and community strings are never
+  kept.
+- `device.counting` (people who entered, left and passed, today or over a day, week, month or
+  year), `device.queues` (how many people queued and how long they waited) and `device.heat_map`
+  (values and picture), with their switches and settings.
+- `device.thermal`, for a device whose capabilities show a thermal camera (`Domain.THERMAL`):
+  the temperatures each rule measures, now, as they come or before, a picture with the raw
+  temperature of each pixel, and the measuring rules and their alarms, fire and smoke detection,
+  burn prevention, picture in picture, people screening and ship detection. Every model says the
+  unit of its temperatures, and nothing is converted.
+- `device.faces`, the face libraries of cameras and recorders: list, make, rename and remove a
+  library, search its faces by page, by name or by a picture, add a person (`FacePerson`) with a
+  JPEG, change who they are, remove one; whether a channel compares the faces it sees, with which
+  libraries and from what similarity; and the faces recorded between two times. Removing a
+  library removes its faces.
+- `device.plates`, number plates and barrier gates: the plates on a camera's allow and block
+  lists and their export as a spreadsheet, the pictures of vehicles kept in a period, the plate
+  in front of the camera now, how a channel reads plates, and `command_gate()`, which opens,
+  closes, stops, locks or unlocks a gate.
+- `device.alarm_panel_config`: the configuration of an alarm
+  panel. Zones, detectors, partitions with their delays and automatic times, sirens, outputs,
+  keypads, card readers, remote controls, cards and users (names and permissions, never a code,
+  password or card number), the schedules, the panel's options and its log; `arm_progress()` says
+  which faults kept a partition from being armed. Everyday settings can be changed and are read
+  back: names, delays, the chime, a siren's volume, duration, LED and arming beep, the panel's
+  volume and voice, the hour it arms by itself, and what is in use. Some of them make a panel
+  protect less: their docstrings say so.
+- `FeedFrame.document`: the whole document of an event, for the parsers of what its fields leave
+  out: `parse_plate_alert()` (`parsers.plates`), `parse_face_alert()` (`parsers.faces`),
+  `parse_counting_alert()`, `parse_queue_alert()` and `parse_heat_map_alert()`
+  (`parsers.counting`) and `parse_alert()` (`parsers.thermal`). It is left out of the `repr`.
+- 34 event kinds that arrived as `other`: `loitering`, `gathering`, `fast_moving`, `running`,
+  `parking`, `absence`, `overstay`, `people_number`, `people_counting`, `crowd_density`, `queue`,
+  `violent_motion`, `fall`, `person`, `mixed_target`, `stranger`, `frequent_person`,
+  `rare_person`, `no_mask`, `hard_hat`, `phone_use`, `reverse_entry`, `fire`, `smoke`,
+  `fire_lane`, `ship`, `vibration`, `traffic_incident`, `traffic_violation`, `high_temperature`,
+  `power`, `battery`, `certificate` and `data_usage`. More spellings of the kinds there were are
+  known too (`TMA`, `TMPA` and `TDA` are `thermometry`, `alarmResult` is `face`,
+  `vehicleMatchResult` is `anpr`, `recordException` is `recording_failure`…). `source.type` does
+  not change.
+- The types of a device's log have names: `aiohikvision.parsers.log_types` holds the minor types
+  of each major type (`LOG_TYPES`), and `log_name()` says what a `metaId` means.
+- The error codes numbered by functional module: `MODULE_ERRORS`, `module_of()` and
+  `meaning_of()` in `aiohikvision.isapi.wire.codes`. The exceptions raised do not change.
+- `aiohikvision.rtsp.status`: the status codes of RTSP and what each says.
+- Migration guides from hikaxpro, from homeassistant_hikvision (`corvis`) and from the Hikvision
+  Doorbell add-on of Hikvision-Addons, and, in every guide, a reference of each feature before
+  and after, written from the tests that compare both libraries.
+- `IsapiLink.call(waits_for_someone=True)`: a command that only waits for a person (a finger on
+  the reader) gives up its turn once the device has it, so that a door still opens meanwhile.
 
 ### Changed
 
@@ -153,6 +261,15 @@ All notable changes to aiohikvision. The format follows
 - The video loss of a recorder's IP camera is read and switched at the recorder's path for
   its cameras.
 - `VMDHumanVehicle` is a motion event (it was `other`).
+- A document whose own `enabled` holds another word than `true` or `false` is no longer
+  switched by turning on the first region inside it: `Unsupported` is raised instead.
+- A line nobody drew, which recorders write with both ends in one corner, no longer counts as an
+  area (`DetectionState.area_defined`).
+- A flag a device keeps as text in a JSON document (`"true"`) is written as text and read back
+  without a false `VerifyMismatch`.
+- The line crossing and intrusion of a camera that names them `LineDetectTriggerCap` and
+  `FiledDetectTriggerCap` have their own event types (`linedetection`, `fielddetection`), those
+  of the alerts they stand for.
 
 ## [0.2.11] - 2026-12-11
 

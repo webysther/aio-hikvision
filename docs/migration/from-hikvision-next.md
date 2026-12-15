@@ -179,18 +179,126 @@ The commented line changes the device and is intentionally not part of setup.
 `set_holiday()` and `hik.reboot()` are likewise writes: call them only from an
 explicit user action or a documented integration service.
 
-## Boundaries of 0.2.0
+## What has no equivalent
 
-Do not port private request helpers just to recreate the former client. The
-public model covers normal integration work, preserves device documents around
-writes and gives typed errors. Add a library service when a general ISAPI
-operation is absent instead of introducing a new consumer-specific parser.
+Do not port private request helpers just to recreate the former client. The public model covers
+normal integration work, preserves the device's documents around writes and gives typed errors.
+Where an ISAPI operation is missing, `hik.device.link` sends it, and a library service is the
+place for it in the long run.
 
-The following have no direct 0.2.0 equivalent:
+- The identity has no `manufacturer` field: write it yourself.
+- A recorder's cameras are found by the serial in `channel.source`, from `await hik.channels()`;
+  no method looks one up.
 
-- lookup of recorder cameras by their attached-device serial;
-- a `manufacturer` field in the identity;
-- repair of malformed alert XML before it is parsed.
+<!-- reference: start. Written by scripts/migration_guides.py: edit the parity tests -->
 
-They are **Not in 0.2.0**. They are not compatibility layers to rebuild on top
-of `hik.device.link`.
+## Reference: every feature, before and after
+
+The rows come from tests that run the project's own client and aiohikvision against the same fake
+device, and compare what they read and write. Those without such a test are [listed at the end](#not-compared-by-a-test).
+They describe the library in the same commit as this page: what the
+[changelog](../../CHANGELOG.md) lists as unreleased is not on PyPI yet.
+
+### Connection
+
+| Feature | Before | After |
+|---|---|---|
+| Asynchronous (asyncio) | `await client.get_hardware_info()` | `async with aiohikvision.connect(...) as hik` |
+| Digest authentication | `ISAPIClient("http://host", user, password)` | `connect(host, user, password)` |
+| Basic authentication | `ISAPIClient(...)`, which takes Basic whenever it is offered | `connect(..., allow_basic_over_http=True)` |
+| HTTPS with the device's own certificate | `ISAPIClient("https://host", ..., verify_ssl=False)`, which does not check it | `connect(..., https=True, ssl_context=context)`, the context trusting that certificate |
+| Raw ISAPI request | the action `hikvision_next.isapi_request` (`client.request(method, path, present="xml", data=payload)`) | `await hik.device.link.call(method, path, body=...)` (`.text`) |
+
+### The device
+
+| Feature | Before | After |
+|---|---|---|
+| Name, model, serial, firmware | `client.device_info` (`name`, `model`, `serial_no`, `firmware`) | `hik.name`, `hik.model`, `hik.serial`, `hik.firmware` |
+| MAC address | `client.device_info.mac_address` | `hik.device.identity.mac` |
+| A stable id for unique IDs | `client.device_info.serial_no` (the device's identifier; slugified in the unique IDs) | `hik.serial`, the same text, to keep those; `hik.id` for new ones |
+| Camera or recorder | `client.device_info.is_nvr` (more than one camera input in its capabilities) | `hik.kind is Kind.RECORDER` |
+| What the device can do, in short | `client.capabilities` (`input_ports`, `output_ports`, `support_holiday_mode`) | `hik.supports` (`inputs`, `outputs`, `holidays`) |
+| Reboot | `await client.reboot()` | `await hik.reboot()` |
+| An anonymized dump to report a device | the diagnostics of its Home Assistant entry | `await hik.report()` |
+
+### Cameras and streams
+
+| Feature | Before | After |
+|---|---|---|
+| The channels of a camera or recorder | `client.cameras` (`.id`) | `hik.cameras` (`.channel`) for a camera's own, `await hik.channels()` for a recorder's |
+| A recorder's IP cameras: model and serial | `client.cameras` (`name`, `model`, `serial_no`, `firmware`, `ip_addr`) | `await hik.device.system.proxy_channels()`, or `channel.source` of `await hik.channels()` (`name`, `model`, `serial`, `firmware`, `address`) |
+| A DVR's analog channels | the `AnalogCamera` of `client.cameras` | the local ones of `await hik.channels()` (`channel.local`) |
+| Each channel's streams (main, sub, third, transcoded) | `camera.streams` (`id`, `codec`, `width`, `height`, `audio`) | `camera.streams` (`stream.id.isapi`, `stream.video`, `stream.audio`) |
+| Snapshot | `await client.get_camera_image(stream)` | `await hik.camera.snapshot()` |
+| Snapshot at a given size | `await client.get_camera_image(stream, width=...)` | `await hik.device.streaming.snapshot(width=..., height=...)` |
+| Snapshot relayed by the recorder, and a retry when the device is busy | `await client.get_camera_image(stream)` | `await hik.camera.snapshot()` |
+| RTSP address on the port the device reports | `client.get_stream_source(stream)` | `await hik.camera.stream_url()` |
+| RTSP port given by hand | `ISAPIClient(..., rtsp_port_forced=8554)` | `connect(..., rtsp_port=8554)` |
+
+### Events
+
+| Feature | Before | After |
+|---|---|---|
+| Alerts posted to a notification host (push) | the view of `/api/hikvision`, through `ISAPIClient.parse_event_notification(xml)` | `hik.events.push(body, content_type)` |
+| Read the notification host | `await client.get_alarm_server()` (the first host) | `await hik.device.events.alarm_servers()` (every host) |
+| Set the notification host | `await client.set_alarm_server("http://192.0.2.50:8123", "/api/hikvision")` | `await hik.device.events.set_alarm_server(AlarmServer(1, "192.0.2.50", 8123, "/api/hikvision"))` |
+| Which events the device notifies | `client.supported_events` (`id`, `channel_id` or `io_port_id`), the ones notified to the surveillance center (`"center"`) | `hik.events.sources` (`source.kind`, `source.channel`) |
+| Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry | the event ids of `isapi.const.EVENTS` ("motiondetection") | `source.kind` ("motion"), `source.type` ("vmd") |
+| Duration alerts, read as the event they carry | `parse_event_notification(xml).event_id` | nothing to do: the event itself turns on in `hik.events` |
+| Detection target, target type, region | `alert.detection_target`, `target_type`, `region_id` | `state.target`; the region in the frames of `hik.device.events.feed()` |
+
+### Detections
+
+| Feature | Before | After |
+|---|---|---|
+| Motion detection on and off | `await client.get_event_enabled_state(event)`, `await client.set_event_enabled_state(channel, event, on)` | `await camera.detections()`, `await camera.switch(Detection.MOTION, on=...)` |
+| Line crossing, intrusion, region entrance and exiting, tamper, scene change, video loss | `await client.get_event_enabled_state(event)`, `await client.set_event_enabled_state(channel, event, on)` | `await camera.detections()`, `await camera.switch(Detection.LINE_CROSSING, on=...)` (`INTRUSION`, `REGION_ENTRANCE`, `REGION_EXITING`, `TAMPER`, `SCENE_CHANGE`, `VIDEO_LOSS`) |
+| PIR on and off | `await client.get_event_enabled_state(event)`, `await client.set_event_enabled_state(channel, event, on)`, the event's id "pir" | `(await camera.detections()).get(Detection.PIR)`, `await camera.switch(Detection.PIR, on=...)` |
+| Thermometry on and off | `await client.get_event_enabled_state(event)`, `await client.set_event_enabled_state(channel, event, on)`, the event's id "thermometry" | `(await camera.detections()).get(Detection.THERMOMETRY)`, `await camera.switch(Detection.THERMOMETRY, on=...)` |
+| Detections that exclude each other, checked before switching on (`mutexFunction`) | `client.set_event_enabled_state()` raises `ISAPISetEventStateMutexError` (`mutex_issues`) | `camera.switch()` raises `DetectionExcluded` (`exclusions`); `await camera.exclusions(detection)` asks without switching |
+
+### Inputs and outputs
+
+| Feature | Before | After |
+|---|---|---|
+| Alarm inputs and relay outputs, those of a recorder's cameras too | the `io` events of `client.supported_events` (`io_port_id`, `is_proxy`), and `client.capabilities.output_ports`, counted | `hik.ports` (`port.kind`, `port.id`, `port.proxy`) |
+| Whether each is active | `await client.get_io_port_status("input", 1)`, one request each | `await hik.io_states()`, every port at once, from the device's list, or port by port when it has none |
+| Switch an output | `await client.set_output_port_state(1, on)` | `await hik.set_output(port, on=on)` |
+
+### Picture
+
+| Feature | Before | After |
+|---|---|---|
+| Custom text written over the video | the action `hikvision_next.isapi_request`, with the list written by hand (its blueprint) | `await camera.text_overlays()`, `await camera.set_text_overlay(1, text="21 °C", enabled=True)` |
+
+### Recording and storage
+
+| Feature | Before | After |
+|---|---|---|
+| Disks and NAS: status, capacity, free space | `client.storage` (`id`, `type`, `status`, `capacity`, `freespace`, in MB) | `await hik.disks()` (`id`, `nas`, `path`, `status`, `capacity_mb`, `free_mb`) |
+| Holiday mode | `await client.get_holiday_enabled_state()`, `await client.set_holiday_enabled_state(on)` | `await hik.device.system.holidays()`, `await hik.device.system.set_holiday(1, enabled=...)` |
+
+### What changes when you move
+
+Where the same call does not give the same thing:
+
+- **Basic authentication**: a device that offers only Basic over plain HTTP raises `InsecureAuth` and is sent no password, which would cross the network in clear text, unless `allow_basic_over_http=True`. This is by design.
+- **Name, model, serial, firmware**: `str(hik.firmware)` is the version and its build ("V5.7.3 build 220112").
+- **A stable id for unique IDs**: `hik.id` is the serial in lower case, letters and digits only.
+- **What the device can do, in short**: each is None where hikvision_next gives 0 or False, for a device that does not say.
+- **The channels of a camera or recorder**: a recorder's camera without any stream is no channel of the library's: `await hik.device.system.proxy_channels()` has it.
+- **A recorder's IP cameras: model and serial**: hikvision_next makes up the serial of a camera whose recorder gives none or repeats one, and writes "Unknown" for a missing model; the library gives what the recorder says, None when it says nothing.
+- **Each channel's streams (main, sub, third, transcoded)**: the library lists the enabled streams, from one request; hikvision_next asks for each by its id, and keeps the switched off ones.
+- **Snapshot at a given size**: without a size, hikvision_next asks for the stream's own; the library leaves it to the device.
+- **Which events the device notifies**: the library also lists the event types hikvision_next leaves out.
+- **Event types: motion, tamper, video loss, scene change, intrusion, line crossing, region entrance and exiting, PIR, inputs, disks, network, illegal access, face, defocus, thermometry**: hikvision_next's ids are its own; keep a map from `source.kind` to them where they are part of unique IDs.
+- **Custom text written over the video**: the library writes the one text, and leaves the others alone.
+- **Holiday mode**: switched on, hikvision_next also moves the holiday, a year from today, whatever it was; the library leaves its dates.
+
+### Not compared by a test
+
+These were matched by reading both sides, without running them together:
+
+- **An anonymized dump to report a device**: hikvision_next's dump is its Home Assistant diagnostics, not loaded by the harness.
+
+<!-- reference: end -->

@@ -526,6 +526,10 @@ video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接�
 | `device.events`                                                              | `sources()`、`alarm_servers()`、`set_alarm_server(AlarmServer(...))`                     |
 | `device.io`                                                                  | `ports()`、`states()`、`switch()`、`armed()`、`arm()`                                    |
 | `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | 每个领域一个服务；设备没有的为 None                                               |
+| `device.areas`, `schedules`, `overlays` | 摄像机的侦测看向哪里、每周何时布防，以及画面上的日期和名称 |
+| `device.counting`, `queues`, `heat_map`, `faces`, `plates`, `thermal` | 摄像机统计、识别和测量的内容：人数、排队、人脸、车牌（及道闸）、温度 |
+| `device.recorder`, `recorder_cameras`, `logs`, `network`, `accounts` | 录制的内容和时间、录像机可连接的摄像机、设备日志、网络和账户 |
+| `device.plans`, `biometrics`, `readers`, `alarm_panel_config` | 门和人员的周计划、指纹和人脸、读卡器；报警主机的配置 |
 | `device.link`                                                                | 第 1 层：`read_xml()`、`read_json()`、`read_text()`、`read_bytes()`、`write_xml()`、`call()` |
 | `device.report()`, `summary()`                                               | 匿名化的报告；它是如何被识别的，用于日志                                                 |
 
@@ -558,6 +562,9 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 - [从 pyHik 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md)，即 Home Assistant 核心的 `hikvision` 集成；
 - [从 hikvision_next 的 ISAPI 客户端迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md)；
 - [从 hikvision 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md)，即 Home Assistant 核心的 `hikvisioncam` 集成；
+- [从 hikaxpro 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md)，用于 AX PRO 报警主机；
+- [从 homeassistant_hikvision 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md)，即该自定义集成；
+- [从 Hikvision-Addons 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md)，即 Hikvision Doorbell 加载项；
 - Home Assistant 的[对讲项目指南](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
 
 ## Extras

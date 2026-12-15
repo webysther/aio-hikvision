@@ -117,7 +117,7 @@ async def test_what_is_missing_and_what_failed(serve: Serve, session: aiohttp.Cl
     assert report.as_dict()["failed"] == ["/ISAPI/System/status"]
     outcomes = {entry.path: entry.outcome for entry in report.entries}
     assert outcomes["/ISAPI/Security/illegalLoginLock"] is Outcome.FORBIDDEN
-    assert Coverage.NONE in report.coverage.values()
+    assert report.coverage[Domain.SMART] is Coverage.SERVICE
 
 
 async def test_a_refused_login_stops_the_report(serve: Serve, session: aiohttp.ClientSession) -> None:

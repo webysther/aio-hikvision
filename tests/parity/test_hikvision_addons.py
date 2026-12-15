@@ -215,7 +215,11 @@ async def test_reboot(serve: Serve) -> None:
 
 @row(PROJECT, "Whether the device answers")
 def test_whether_the_device_answers() -> None:
-    """Both tell whether the device answers: the add-on from the SDK's exception callback, not run here."""
+    """Both tell whether the device answers: the add-on from the SDK's exception callback, not run here.
+
+    Before: the online state sensor (option ``online_sensor``). After: ``await hik.check()``, which
+    raises ``Unreachable``; ``hik.events.connected`` while the alert stream runs.
+    """
     addon()
     pytest.skip("the add-on's online sensor is the SDK's exception callback")
 
@@ -252,7 +256,7 @@ async def test_snapshot(serve: Serve) -> None:
     """Both take the same picture of the door.
 
     Before: the snapshot button (``doorbell.take_snapshot()``, saved as a file). After: ``await
-    hik.camera.snapshot()``, the bytes.
+    hik.camera.snapshot()``, the JPEG's bytes.
     """
     theirs, ours, _ = await snapshots(serve)
     assert ours == theirs == PICTURE
@@ -262,7 +266,7 @@ async def test_snapshot(serve: Serve) -> None:
 async def test_snapshot_at_a_given_size(serve: Serve) -> None:
     """Both ask for the size in the same words; the add-on always for 1280x720.
 
-    Before: ``videoResolutionWidth=1280&videoResolutionHeight=720``, in its code. After: ``await
+    Before: ``doorbell.take_snapshot()``, always 1280x720. After: ``await
     hik.device.streaming.snapshot(width=1280, height=720)``.
     """
     _, _, (theirs, ours) = await snapshots(serve)
@@ -276,7 +280,14 @@ async def test_snapshot_at_a_given_size(serve: Serve) -> None:
 
 @row(PROJECT, "A visitor rings")
 def test_a_visitor_rings() -> None:
-    """Both tell when a visitor rings: the add-on from the SDK's alarms, the library over SIP."""
+    """Both tell when a visitor rings: the add-on from the SDK's alarms, the library over SIP.
+
+    Before: the call state sensor turns ``ringing``, and the ring event. After:
+    ``CallServer(transport, advertise=..., on_change=changed)``: ``changed(call)`` with
+    ``call.state`` ``CallState.RINGING``. Differs: the door station must call the library: its VoIP
+    line points at this machine (``await door.point_voip_line(server, port)``), where the SDK's
+    alarm channel only listens.
+    """
     addon()
     pytest.skip("the add-on hears the ring on the SDK's alarm channel; the library is called over SIP")
 
@@ -287,7 +298,7 @@ async def test_call_status(serve: Serve, status: str) -> None:
     """Both read where the call stands from the same document.
 
     Before: the call status button, or its poll (``CallStatus.status``). After: ``await
-    hik.door_station.call_status()``.
+    hik.door_station.call_status()`` (``CallStatus.IDLE``, ``RINGING``, ``ON_CALL``).
     """
     fake = FakeIsapiDevice("door_station")
     path = "/ISAPI/VideoIntercom/callStatus?format=json"
@@ -308,7 +319,8 @@ async def test_the_device_of_the_call(serve: Serve) -> None:
     """Both read which device of the building the call is with.
 
     Before: the caller info button (``CallerInfo``, as the device writes it). After: ``await
-    hik.door_station.read_caller()``.
+    hik.door_station.read_caller()`` (``building``, ``unit``, ``floor``, ``zone``,
+    ``device_number``, ``device_type``, ``locks``, ``status``).
     """
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
@@ -335,8 +347,9 @@ async def test_the_device_of_the_call(serve: Serve) -> None:
 async def test_answer_reject_hang_up_on_an_indoor_station(serve: Serve, button: str, command: str) -> None:
     """Both command the call of an indoor station with the same request.
 
-    Before: the answer, reject and hang up buttons. After: ``await
-    hik.indoor_station.answer_call()``, ``reject_call()``, ``hang_up()``.
+    Before: the answer, reject and hang up buttons of an indoor station. After: ``await
+    hik.indoor_station.answer_call()``, ``await hik.indoor_station.reject_call()``, ``await
+    hik.indoor_station.hang_up()``.
     """
     fake = indoor_station()
     server = await serve(fake)
@@ -356,7 +369,9 @@ async def test_answer_reject_hang_up_on_an_indoor_station(serve: Serve, button: 
 async def test_answer_reject_hang_up_on_a_door_station(serve: Serve) -> None:
     """The add-on sends a door station the same request; the library answers its calls over SIP.
 
-    Before: the answer button. After: ``calls.answer(call_id)``, of ``aiohikvision.sip.CallServer``.
+    Before: the same buttons of a door station. After: ``await calls.answer(call.id)``, ``await
+    calls.reject(call.id)``, ``await calls.hangup(call.id)``, ``calls`` being the ``CallServer`` the
+    door station calls.
     """
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
@@ -373,8 +388,9 @@ async def test_answer_reject_hang_up_on_a_door_station(serve: Serve) -> None:
 async def test_open_a_door(serve: Serve) -> None:
     """Both open a door with the same request, once the SDK's own command failed.
 
-    Before: the door's button (``doorbell.unlock_door(0)``, from 0). After: ``await
-    hik.door_station.open_door(1)``, from 1, which refuses a door whose output drives no lock.
+    Before: the door's switch (``doorbell.unlock_door(0)``). After: ``await
+    hik.door_station.open_door(1)``. Differs: doors are numbered from 1, the add-on's from 0; and a
+    door whose output drives no lock raises ``NotALock``.
     """
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
@@ -393,7 +409,7 @@ async def test_open_a_door(serve: Serve) -> None:
 async def test_open_a_door_from_an_indoor_station(serve: Serve) -> None:
     """Both have an indoor station open a door of its door station with the same request.
 
-    Before: the door's button of the indoor station. After: ``await hik.indoor_station.open_door(1)``.
+    Before: the door's switch of the indoor station. After: ``await hik.indoor_station.open_door(1)``.
     """
     fake = indoor_station()
     server = await serve(fake)
@@ -425,7 +441,12 @@ async def test_how_many_doors(serve: Serve) -> None:
 
 @row(PROJECT, "A door station's motion alerts")
 def test_a_door_stations_motion_alerts() -> None:
-    """Both tell when the door's camera sees motion: the add-on from the SDK's alarms, not run here."""
+    """Both tell when the door's camera sees motion: the add-on from the SDK's alarms, not run here.
+
+    Before: the motion detection event and device trigger. After: ``async for source, state in
+    hik.events.watch()``, with ``source.kind`` "motion". Differs: the library also says when the
+    motion ends.
+    """
     addon()
     pytest.skip("the add-on's motion sensor is fed by the SDK's alarm channel")
 
@@ -438,7 +459,8 @@ async def test_speaker_and_talk_volumes(serve: Serve) -> None:
     """Both write the speaker's volume and leave the calls' as it was.
 
     Before: the mute and unmute buttons (volume 0, then the one before). After: ``await
-    door.write_setting(setting, 0)``, of the ``output_volume`` of ``door.read_settings()``.
+    door.write_setting(setting, 0)``, of the ``output_volume`` of ``await
+    door.read_settings()``.
     """
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
@@ -469,7 +491,7 @@ async def test_call_button_backlight(serve: Serve, mode: str) -> None:
     """Both choose when the call button is lit; the library keeps the device's other settings of it.
 
     Before: the backlight mode of its select entity. After: ``await door.write_setting(setting,
-    "on")``, of the ``button_backlight`` of ``door.read_settings()``.
+    "on")``, of the ``button_backlight`` of ``await door.read_settings()``.
     """
     fake = FakeIsapiDevice("door_station")
     server = await serve(fake)
@@ -487,7 +509,13 @@ async def test_call_button_backlight(serve: Serve, mode: str) -> None:
 
 @row(PROJECT, "Talk through the door's speaker, and play a sound on it")
 def test_talk_through_the_doors_speaker() -> None:
-    """Both play a sound on the door: the add-on over the SDK's voice, not run here."""
+    """Both play a sound on the door: the add-on over the SDK's voice, not run here.
+
+    Before: the broadcast button (``doorbell.start_voice_forwarding(path)``). After:
+    ``talk = await door.talk(on_end)``, then ``await talk.play(sound)`` or ``talk.send(frame)``; in an
+    answered call, ``call.push(frame)``. Differs: the library takes G.711 sound only; decoding a
+    file is the caller's, where the add-on reads any file or address.
+    """
     addon()
     pytest.skip("the add-on talks through the SDK's voice channel (NET_DVR_StartVoiceCom)")
 
@@ -521,9 +549,9 @@ def kind_of(major: int, minor: int) -> AccessKind | None:
 def test_the_codes_of_the_access_events(number: int, major: str) -> None:
     """The library names every code of an access event the add-on does.
 
-    The custom types, which mean what an installer chose, have none. Before: the trigger's name
-    (``major_event minor_legal_card_pass``). After: ``acs_code(major,
-    minor).name``, and ``extra["minor_name"]`` of a frame.
+    Before: the trigger's name (``major_event minor_legal_card_pass``). After: ``acs_code(major,
+    minor).name``, of ``aiohikvision.parsers.acs_codes``. Differs: the custom types, which mean what
+    an installer chose, have no name.
     """
     unnamed = {
         name
@@ -549,7 +577,9 @@ def test_the_codes_of_the_access_events(number: int, major: str) -> None:
 def test_access_events(major: str, name: str, kind: AccessKind) -> None:
     """The library tells each event the add-on names as what it means.
 
-    Before: an ``acs_alarm`` trigger. After: ``await door.read_access_events()`` (``event.kind``).
+    Before: an ``acs_alarm`` trigger. After: ``await door.read_access_events()`` (``event.kind``:
+    ``AccessKind.CARD``, ``EXIT_BUTTON``, ``FORCED_OPEN``…). Differs: the library reads the access
+    log, so the caller asks for it every few seconds; the first read only marks where the log stands.
     """
     minor = {each: code for code, each in names_of(major).items()}[name]
     number = {"AcsAlarmInfoMajorAlarm": 1, "AcsAlarmInfoMajorOperation": 3}.get(major, 5)
@@ -573,8 +603,9 @@ PASSES: Final = "Face and fingerprint passes; intercom alarms (hijacking, SOS, s
 def test_face_and_fingerprint_passes_and_alarms(major: int, name: str, kind: AccessKind) -> None:
     """The library tells the passes, and the alarms an access log has, as the add-on names them.
 
-    Before: an ``acs_alarm`` trigger (``minor_face_verify_pass``). After: ``event.kind``
-    (``AccessKind.FACE``, ``FINGERPRINT``, ``DURESS``…).
+    Before: an ``acs_alarm`` trigger (``minor_face_verify_pass``). After: ``await
+    door.read_access_events()`` (``event.kind``: ``AccessKind.FACE``, ``FINGERPRINT``, ``DURESS``,
+    ``FIRE_INPUT``, ``MODULE_TAMPER``…).
     """
     codes = names_of("AcsAlarmInfoMajorEvent" if major == 5 else "AcsAlarmInfoMajorAlarm")
     assert kind_of(major, {each: code for code, each in codes.items()}[name]) is kind
@@ -583,9 +614,15 @@ def test_face_and_fingerprint_passes_and_alarms(major: int, name: str, kind: Acc
 @row(PROJECT, PASSES)
 @pytest.mark.parametrize("alarm", ["SOS", "SMART_LOCK_DOOR_PRYING_ALARM", "SMART_LOCK_LOW_BATTERY_ALARM"])
 def test_intercom_alarms(alarm: str) -> None:
-    """The alarms only the SDK's alarm channel carries are not in the library."""
+    """The alarms only the SDK's alarm channel sends: the library reads them from the device's log, later.
+
+    Before: a ``video_intercom_alarm`` trigger (``sos``, ``smart_lock_door_prying_alarm``,
+    ``smart_lock_low_battery_alarm``…). After: ``async for entry in hik.device.logs.entries(start,
+    end)`` (``entry.alarm``: ``IntercomAlarm.SOS``, ``LOCK_FORCED``, ``LOCK_LOW_BATTERY``…), read when
+    asked: nothing tells them as they happen.
+    """
     assert hasattr(addon("sdk.hcnetsdk").VideoInterComAlarmType, alarm)
-    pytest.xfail("only the SDK's alarm channel and the device's log carry this alarm")
+    pytest.xfail("only the SDK's alarm channel sends this alarm as it happens")
 
 
 # -------------------------------------------------------------------------------- persons and passwords
@@ -635,7 +672,7 @@ def household() -> Directory:
 async def test_persons_and_cards_read(serve: Serve, monkeypatch: pytest.MonkeyPatch) -> None:
     """Both read the same persons, with their door, period and cards, page by page.
 
-    Before: the users sensor (``_refresh_users()``). After: ``await door.people.persons()``, ``await
+    Before: the users sensor. After: ``await door.people.persons()``, ``await
     door.people.cards()``.
     """
     fake = FakeIsapiDevice("door_station")
@@ -742,7 +779,7 @@ PASSWORDS: Final = "Door passwords: which are set, set one, remove"
 async def test_door_passwords_read(serve: Serve, monkeypatch: pytest.MonkeyPatch) -> None:
     """Both read which public passwords are set, with their name and lock.
 
-    Before: the door password sensor (``_refresh_password_status()``). After: ``await
+    Before: the door password sensor. After: ``await
     door.read_door_passwords()``.
     """
     fake = FakeIsapiDevice("door_station")
@@ -790,9 +827,10 @@ async def passwords_set(serve: Serve, monkeypatch: pytest.MonkeyPatch, name: str
 async def test_a_door_password_set(serve: Serve, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     """Both set a public password under the same number, with its name.
 
-    The locks differ: the add-on writes ``[1]``, the library a flag per lock (``[1, 0]``), as the
-    door station's web page does. Before: the save button of the passwords. After: ``await
-    door.set_door_password("public4", "246810", lock=1, alias="Gate")``.
+    Before: the save button of the passwords. After: ``await
+    door.set_door_password("public4", "246810", lock=1, alias="Gate")``. Differs: the add-on writes
+    the locks as ``[1]``, the library a flag per lock (``[1, 0]``), as the door station's web page
+    does; and a password already set raises ``ValueError``: remove it first.
     """
     theirs, ours = await passwords_set(serve, monkeypatch, name)
     for key in ("passwordType", "newPassword", "passwordAlias"):
@@ -807,7 +845,11 @@ async def test_a_door_password_set(serve: Serve, monkeypatch: pytest.MonkeyPatch
 )
 @pytest.mark.parametrize("name", ["public1", "public2"])
 async def test_the_first_door_passwords_set(serve: Serve, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
-    """The add-on writes the first public passwords one place further: public1's number is public2's."""
+    """The add-on writes the first public passwords one place further: public1's number is public2's.
+
+    Differs: the add-on writes the first public passwords one place further, so one it saved as
+    ``public1`` may be ``public2`` for the door station, and for the library.
+    """
     theirs, ours = await passwords_set(serve, monkeypatch, name)
     assert ours["passwordType"] == theirs["passwordType"]
 
@@ -853,21 +895,31 @@ async def test_a_door_password_removed(serve: Serve, monkeypatch: pytest.MonkeyP
 
 @row(PROJECT, "Ring an indoor station")
 def test_ring_an_indoor_station() -> None:
-    """The add-on has a door station ring an indoor station; the library cannot."""
+    """The add-on has a door station ring an indoor station; the library cannot.
+
+    Before: ``doorbell.send_call_to_device(floor, room, building, unit)``. After: nothing.
+    """
     assert hasattr(addon().Doorbell, "send_call_to_device")
     pytest.xfail(NO_SUCH_COMMAND)
 
 
 @row(PROJECT, "A notice, with text and a picture, on an indoor station")
 def test_a_notice_on_an_indoor_station() -> None:
-    """The add-on shows a notice on an indoor station; the library cannot."""
+    """The add-on shows a notice on an indoor station; the library cannot.
+
+    Before: the send notice button (``doorbell.send_notice(text, image)``). After: nothing.
+    """
     assert hasattr(addon().Doorbell, "send_notice")
     pytest.xfail(NO_SUCH_COMMAND)
 
 
 @row(PROJECT, "Register as an extension of an indoor station's SIP server (its Asterisk guide)")
 def test_register_as_an_extension_of_an_indoor_station() -> None:
-    """The add-on documents it for Asterisk, outside its code; the library's SIP server only takes calls."""
+    """The add-on documents it for Asterisk, outside its code; the library's SIP server only takes calls.
+
+    Before: an Asterisk set up as its guide says, as one more extension of the indoor station.
+    After: nothing.
+    """
     addon()
     pytest.xfail("the library's SIP side registers with no server: devices register with it")
 
@@ -886,7 +938,8 @@ async def test_an_indoor_stations_scene(serve: Serve, button: str, scene: Scene)
     """Both change the scene to the same one, at the same place.
 
     Before: the at home, go out, go to bed and custom buttons. After: ``await
-    hik.indoor_station.set_scene(Scene.OUT)``; ``read_scene()`` reads it.
+    hik.indoor_station.set_scene(Scene.OUT)`` (``AT_HOME``, ``ASLEEP``, ``CUSTOM``); ``await
+    hik.indoor_station.read_scene()`` reads it.
     """
     fake = indoor_station()
     held = fake.documents[SCENE_PATH]
@@ -909,7 +962,7 @@ async def test_an_indoor_stations_alarm(serve: Serve, button: str, armed: bool) 
     """Both arm and disarm the alarm with the same command, at the same place.
 
     Before: the set up and close alarm buttons. After: ``await
-    hik.indoor_station.set_alarm(armed=True)``; ``read_alarm()`` reads it.
+    hik.indoor_station.set_alarm(armed=True)``; ``await hik.indoor_station.read_alarm()`` reads it.
     """
     fake = indoor_station()
     held = fake.documents[ALARM_PATH]
@@ -931,8 +984,9 @@ async def test_an_indoor_stations_alarm(serve: Serve, button: str, armed: bool) 
 async def test_an_indoor_stations_relays(serve: Serve, on: bool) -> None:
     """Both switch a relay of an indoor station with the same request, and count the same ones.
 
-    Before: the relay's switch (``doorbell.unlock_com(0)``, ``lock_com(0)``). After: ``await
-    hik.indoor_station.set_relay(0, on=True)``; ``hik.indoor_station.info.relays``.
+    Before: the relay's switch (``doorbell.unlock_com(0)``, ``doorbell.lock_com(0)``). After:
+    ``await hik.indoor_station.set_relay(0, on=True)``; ``hik.indoor_station.info.relays`` has their
+    numbers, from 0.
     """
     fake = indoor_station()
     server = await serve(fake)

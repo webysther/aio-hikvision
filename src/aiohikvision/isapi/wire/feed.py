@@ -306,6 +306,10 @@ class FeedFrame:
     posted, XML only), ``via`` (``duration`` when a duration alert carried the event), and for
     an access controller event its codes as the access log keeps them: ``major``, ``minor`` and
     ``door`` (None when it names none)."""
+    document: XmlNode | dict[str, Any] | None = field(default=None, repr=False, compare=False)
+    """The whole document of the event (an XML tree, or the JSON object), for the parsers of what the
+    fields above leave out: ``parsers.plates``, ``faces``, ``counting``, ``thermal``. Out of the
+    ``repr``: it may name people and plates."""
 
     def add_picture(self, data: bytes, name: str | None) -> None:
         """Attach a picture part that followed the event; ``name`` is the part's file name."""
@@ -447,6 +451,7 @@ def frame_from_xml(node: XmlNode) -> FeedFrame | None:
         pictures_expected=announced,
         plate=_plate_from_xml(node),
         extra=extra,
+        document=node,
     )
 
 
@@ -534,6 +539,7 @@ def frame_from_json(data: Any) -> FeedFrame | None:
         pictures_expected=_to_int(_json_find(data, "picNum")) or 0,
         plate=_plate_from_json(data),
         extra=extra,
+        document=data,
     )
 
 

@@ -35,6 +35,7 @@ from aiohikvision.parsers.media import (
     wall_offset,
 )
 from aiohikvision.services import media as media_service
+from aiohikvision.services import ptz as ptz_service
 from tests.fakes import FakeIsapiDevice
 
 if TYPE_CHECKING:
@@ -490,7 +491,7 @@ OK = (
 
 async def test_a_step_moves_then_stops(serve: Serve, monkeypatch: pytest.MonkeyPatch) -> None:
     """A step moves at half speed, then stops; so does a move that fails or is cancelled."""
-    monkeypatch.setattr(media_service, "STEP_SECONDS", 0)
+    monkeypatch.setattr(ptz_service, "STEP_SECONDS", 0)
     fake = FakeIsapiDevice("camera_g3")
     server = await serve(fake)
     continuous = "/ISAPI/PTZCtrl/channels/1/continuous"

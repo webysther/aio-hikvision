@@ -54,7 +54,7 @@ async def test_how_a_door_station_was_recognised(
     assert summary[1] == (
         "Domains: streaming (service), events (door_station), io (door_station), video_intercom (door_station), "
         "access_control (door_station), two_way_audio (door_station); absent: smart, ptz, holidays, alarm_panel, "
-        "indoor_station"
+        "indoor_station, thermal"
     )
     assert summary[2].startswith(
         "Behaviour talk_packet=40ms: rule DS-KD8003*, seen on DS-KD8003-IME1(B) V3.7.3"
@@ -76,7 +76,7 @@ async def test_a_door_station_that_shows_no_video(serve: Serve, session: aiohttp
     assert device.summary()[1] == (
         "Domains: events (door_station), io (door_station), video_intercom (door_station), "
         "access_control (door_station), two_way_audio (door_station); absent: smart, ptz, holidays, "
-        "alarm_panel, indoor_station; implied, asked: streaming"
+        "alarm_panel, indoor_station, thermal; implied, asked: streaming"
     )
 
 
@@ -96,7 +96,7 @@ async def test_a_device_no_rule_knows(serve: Serve, session: aiohttp.ClientSessi
     bare = await Device.from_link(await link_of(serve, session, none))
     assert bare.summary()[1] == (
         "Domains: none; absent: streaming, events, io, video_intercom, access_control, two_way_audio, "
-        "smart, ptz, holidays, alarm_panel, indoor_station"
+        "smart, ptz, holidays, alarm_panel, indoor_station, thermal"
     )
 
 

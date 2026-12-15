@@ -14,12 +14,16 @@ from aiohikvision.isapi.wire import faults, feed
 from aiohikvision.isapi.wire.feed import (
     AlarmFeed,
     MultipartSplitter,
+    frame_from_json,
     frame_from_part,
     frame_from_xml,
 )
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.events import EventSource
+from aiohikvision.models.thermal import ThermalAlertType
+from aiohikvision.parsers.plates import parse_plate_alert
+from aiohikvision.parsers.thermal import parse_alert
 from aiohikvision.services.events import source_of
 from tests.fakes.isapi import FakeIsapiDevice, event_xml, xml_part
 
@@ -380,3 +384,24 @@ async def test_stream_with_events_still_delivers(run_feed) -> None:
     await _until(lambda: frames)
     assert frames[0].raw_type == "VMD"
     assert alarm.stats.last_error is None
+
+
+def test_the_whole_document_of_an_event_is_kept_for_its_parser() -> None:
+    """What the fields of a frame leave out is read from its document, which its repr never shows."""
+    plate = "REDACTED-PLATE"
+    node = parse(
+        "<EventNotificationAlert><eventType>ANPR</eventType><channelID>1</channelID>"
+        f"<ANPR><licensePlate>{plate}</licensePlate><line>2</line></ANPR></EventNotificationAlert>"
+    )
+    frame = frame_from_xml(node)
+    assert frame is not None
+    alert = parse_plate_alert(frame.document)
+    assert alert is not None
+    assert (alert.plate, alert.lane) == (plate, 2)
+    assert "document" not in repr(frame)
+    fault = frame_from_json({"eventType": "thermalCalibrationFileException", "channelID": 1})
+    assert fault is not None
+    assert parse_plate_alert(fault.document) is None
+    thermal = parse_alert(fault.document)
+    assert thermal is not None
+    assert thermal.type is ThermalAlertType.CALIBRATION_FAULT

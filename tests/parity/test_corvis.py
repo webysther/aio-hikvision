@@ -77,8 +77,7 @@ async def test_basic_authentication(serve: Serve) -> None:
     """Both log in to a device that offers Basic only, over plain HTTP.
 
     Before: ``ISAPIClient(base_url, user, password)``, Basic always. After: ``connect(...,
-    allow_basic_over_http=True)``; without it the library refuses (by design: the password would
-    cross the network in clear text), which :func:`test_basic_over_http_needs_the_option` holds.
+    allow_basic_over_http=True)``.
     """
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -90,7 +89,12 @@ async def test_basic_authentication(serve: Serve) -> None:
 
 @row(PROJECT, "Basic authentication")
 async def test_basic_over_http_needs_the_option(serve: Serve) -> None:
-    """By design, the library sends Basic over plain HTTP only when asked to: InsecureAuth without it."""
+    """The library sends Basic over plain HTTP only when asked to.
+
+    Differs: by design: a device that offers only Basic over plain HTTP raises ``InsecureAuth`` and
+    is sent no password, which would cross the network in clear text, unless
+    ``allow_basic_over_http=True``.
+    """
     corvis("const")  # measured only where corvis is cloned, as the rest of the row
     fake = FakeIsapiDevice("camera_g2", basic=True, digest=False)
     server = await serve(fake)
@@ -138,7 +142,8 @@ async def test_name_model_serial_firmware(serve: Serve, profile: str) -> None:
 async def test_camera_or_recorder(serve: Serve, profile: str) -> None:
     """Both tell a recorder from a camera.
 
-    Before: ``info.is_nvr()`` (``deviceType`` is ``NVR``). After: ``hik.kind is Kind.RECORDER``.
+    Before: ``info.is_nvr()`` (``deviceType`` is ``NVR``). After: ``hik.kind is Kind.RECORDER``,
+    which a DVR is too.
     """
     fake = FakeIsapiDevice(profile, basic=True)
     server = await serve(fake)
@@ -154,7 +159,8 @@ async def test_the_channels_of_a_camera_or_recorder(serve: Serve, profile: str) 
     """Both list the same video channels.
 
     Before: ``await client.get_available_inputs()`` for a recorder (``input_id``), channel "1"
-    for anything else. After: ``hik.cameras`` (``camera.channel``).
+    for anything else. After: ``hik.cameras`` (``camera.channel``). Differs: a channel is a number
+    (1), where corvis's is a text ("1").
     """
     fake = FakeIsapiDevice(profile, basic=True)
     server = await serve(fake)
@@ -218,7 +224,8 @@ RARE: Final = {"videomismatch", "badvideo", "attendedbaggage", "unattendedbaggag
 def test_event_types_motion_tamper_and_more() -> None:
     """The library knows every alert type corvis names, but those of the next row.
 
-    Before: ``const.AlertType``. After: ``source.kind``.
+    Before: ``const.AlertType(alert.type)``. After: ``source.kind`` ("motion"); ``source.type`` is
+    the device's type ("vmd"), the value of ``AlertType``.
     """
     alert_types = [alert.value for alert in corvis("const").AlertType]
     assert unknown([name for name in alert_types if name not in RARE]) == []
@@ -226,7 +233,11 @@ def test_event_types_motion_tamper_and_more() -> None:
 
 @row(PROJECT, "Event types: video mismatch, bad video, attended or unattended baggage, recording failure")
 def test_event_types_video_mismatch_and_more() -> None:
-    """The library knows the rarer alert types corvis names."""
+    """The library knows the rarer alert types corvis names.
+
+    Before: ``const.AlertType(alert.type)``. After: ``source.kind`` ("video_mismatch", "bad_video",
+    "attended_baggage", "unattended_baggage", "recording_failure").
+    """
     alert_types = {alert.value for alert in corvis("const").AlertType}
     assert alert_types >= RARE
     assert unknown(sorted(RARE)) == []
@@ -246,6 +257,7 @@ async def test_an_event_turns_off_when_the_device_stops_posting_it(serve: Serve)
     ``recovery_period`` of each alert (``AlertDef``: an alert type on a channel). After:
     ``hik.events.off_after``, a ``timedelta`` for every event, or a mapping whose keys are an
     ``EventSource(type, channel)`` for an alert's own time (a type or a kind for all of them).
+    Differs: the library's default is 5 seconds, corvis's a minute.
     """
     const = corvis("const")
     default = recovery_period(const.DEFAULTS_COMMON_DEFAULT_RECOVERY_PERIOD)
@@ -276,7 +288,13 @@ async def test_an_event_turns_off_when_the_device_stops_posting_it(serve: Serve)
 
 @row(PROJECT, "A callback when an event changes")
 def test_a_callback_when_an_event_changes() -> None:
-    """Both call back when an alert changes: corvis through Home Assistant's dispatcher, not loaded here."""
+    """Both call back when an alert changes: corvis through Home Assistant's dispatcher, not loaded here.
+
+    Before: ``async_dispatcher_connect(hass, const.SIGNAL_ALERT_NAME, callback)``, called with the
+    data of every post of every configured alert. After: ``hik.events.subscribe(callback, source)``,
+    called with nothing when that event turns on or off (``hik.events.state(source)`` says which) and
+    when the alert stream connects or drops; it returns the function that stops it.
+    """
     corvis("const")
     pytest.skip(
         "corvis's callbacks are Home Assistant's dispatcher (binary_sensor.py), not loaded by the harness"

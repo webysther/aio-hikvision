@@ -590,6 +590,10 @@ leem de volta o que escreveram.
 | `device.events` | `sources()`, `alarm_servers()`, `set_alarm_server(AlarmServer(...))` |
 | `device.io` | `ports()`, `states()`, `switch()`, `armed()`, `arm()` |
 | `device.detections`, `storage`, `recordings`, `image`, `privacy`, `ptz`, `intercom` | Um serviço por domínio; None onde o dispositivo não tem |
+| `device.areas`, `schedules`, `overlays` | Onde as detecções de uma câmera olham, a semana em que ficam armadas, e a data e o nome sobre a imagem |
+| `device.counting`, `queues`, `heat_map`, `faces`, `plates`, `thermal` | O que uma câmera conta, reconhece e mede: pessoas, filas, rostos, placas de veículos (e cancelas), temperaturas |
+| `device.recorder`, `recorder_cameras`, `logs`, `network`, `accounts` | O que é gravado e quando, as câmeras que um gravador alcança, o log do dispositivo, sua rede e suas contas |
+| `device.plans`, `biometrics`, `readers`, `alarm_panel_config` | Os planos semanais de portas e pessoas, digitais e rostos, leitores de cartão; como uma central de alarme está configurada |
 | `device.link` | Nível 1: `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
 | `device.report()`, `summary()` | O relatório anonimizado; como foi reconhecido, para um log |
 
@@ -623,6 +627,9 @@ Estes guias mostram o que cada um usa em termos de aiohikvision, com o código a
 - [do pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), a integração `hikvision` do núcleo do Home Assistant;
 - [do cliente ISAPI do hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md);
 - [do hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md), a integração `hikvisioncam` do núcleo do Home Assistant;
+- [do hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), para centrais de alarme AX PRO;
+- [do homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), a integração personalizada;
+- [do Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), o add-on Hikvision Doorbell;
 - [para os projetos de interfone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) do Home Assistant.
 
 ## Extras
