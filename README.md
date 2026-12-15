@@ -149,11 +149,13 @@
 | src/aiohikvision/rtsp/source.py                          |       96 |        0 |       16 |        0 |     100% |           |
 | src/aiohikvision/rtsp/status.py                          |       96 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sdk/\_\_init\_\_.py                     |        3 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/sdk/alarm\_frames.py                    |      243 |        0 |       12 |        0 |     100% |           |
+| src/aiohikvision/sdk/access\_frames.py                   |       78 |        0 |        4 |        0 |     100% |           |
+| src/aiohikvision/sdk/alarm\_frames.py                    |      252 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/sdk/alarms.py                           |       92 |        0 |       24 |        0 |     100% |           |
 | src/aiohikvision/sdk/call\_frames.py                     |      100 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/sdk/calls.py                            |      119 |        0 |       24 |        0 |     100% |           |
-| src/aiohikvision/sdk/feed.py                             |       47 |        0 |       10 |        0 |     100% |           |
+| src/aiohikvision/sdk/document\_frames.py                 |       27 |        0 |        8 |        0 |     100% |           |
+| src/aiohikvision/sdk/feed.py                             |       64 |        0 |       18 |        0 |     100% |           |
 | src/aiohikvision/sdk/frames.py                           |      185 |        0 |       10 |        0 |     100% |           |
 | src/aiohikvision/sdk/intercom.py                         |       44 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/sdk/intercom\_frames.py                 |      168 |        0 |       14 |        0 |     100% |           |
@@ -180,7 +182,7 @@
 | src/aiohikvision/services/intercom/\_\_init\_\_.py       |      252 |        0 |       30 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/\_json.py             |       15 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/\_port.py             |       25 |        0 |        4 |        0 |     100% |           |
-| src/aiohikvision/services/intercom/access\_log.py        |      359 |        0 |       72 |        0 |     100% |           |
+| src/aiohikvision/services/intercom/access\_log.py        |      358 |        0 |       68 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/biometrics.py         |      231 |        0 |       56 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_buttons.py      |       94 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_signal.py       |       44 |        0 |        4 |        0 |     100% |           |
@@ -243,16 +245,17 @@
 | src/aiohikvision/services/write.py                       |       82 |        0 |       30 |        0 |     100% |           |
 | src/aiohikvision/sip/\_\_init\_\_.py                     |        2 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/call\_video.py                      |       43 |        0 |       18 |        0 |     100% |           |
-| src/aiohikvision/sip/calls.py                            |      404 |        0 |      122 |        0 |     100% |           |
+| src/aiohikvision/sip/calls.py                            |      444 |        0 |      132 |        0 |     100% |           |
+| src/aiohikvision/sip/extension.py                        |      187 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/sip/messages.py                         |       18 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/sip/profiles.py                         |       17 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/registrar.py                        |       96 |        0 |       30 |        0 |     100% |           |
-| src/aiohikvision/sip/transport.py                        |       35 |        0 |        8 |        0 |     100% |           |
+| src/aiohikvision/sip/transport.py                        |       37 |        0 |        8 |        0 |     100% |           |
 | src/aiohikvision/sip/video.py                            |       84 |        0 |       14 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      196 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **25148** |    **0** | **4254** |    **0** | **100%** |           |
+| **TOTAL**                                                | **25507** |    **0** | **4302** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
