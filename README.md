@@ -154,7 +154,7 @@
 | src/aiohikvision/services/intercom/\_port.py             |       25 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/access\_log.py        |      359 |        0 |       72 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/biometrics.py         |      231 |        0 |       56 |        0 |     100% |           |
-| src/aiohikvision/services/intercom/call\_buttons.py      |       95 |        0 |       22 |        0 |     100% |           |
+| src/aiohikvision/services/intercom/call\_buttons.py      |       94 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_signal.py       |       44 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_status.py       |       10 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/caller.py             |       33 |        0 |        2 |        0 |     100% |           |
@@ -225,7 +225,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      196 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **22258** |    **0** | **3690** |    **0** | **100%** |           |
+| **TOTAL**                                                | **22257** |    **0** | **3690** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
