@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """A small simulated ISAPI device for tests, serving the fixtures.
 
 It enforces digest authentication (MD5, qop=auth), can expire nonces, counts failed
@@ -100,7 +101,9 @@ class FakeIsapiDevice:
     expired: set[str] = field(default_factory=set)
     # Refuse this many correctly signed requests (a device that briefly rejects logins).
     refuse_next: int = 0
-    refuse_without_challenge: int = 0
+    # Refuse this many more with a 401 that offers no authentication, as a door station does of a
+    # nonce it no longer takes: no failed login, and no next nonce to sign with.
+    refuse_unchallenged: int = 0
     # Say how many failed logins remain before the lock, as the login check does.
     report_retries: bool = False
     # Refuse a request whose nonce count is not above the last one seen for its nonce.
@@ -174,9 +177,6 @@ class FakeIsapiDevice:
         ):
             self.refuse_next = max(0, self.refuse_next - 1)
             self.failed_logins += 1
-            if self.refuse_without_challenge > 0:
-                self.refuse_without_challenge -= 1
-                return web.Response(status=401)
             body = (
                 f"<userCheck><statusValue>401</statusValue><lockStatus>unlock</lockStatus>"
                 f"<retryLoginTime>{self.lock_after - self.failed_logins}</retryLoginTime></userCheck>"
@@ -190,6 +190,9 @@ class FakeIsapiDevice:
                 content_type="application/xml" if body else None,
             )
         self.counts[nonce] = count
+        if self.refuse_unchallenged > 0:
+            self.refuse_unchallenged -= 1
+            return web.Response(status=401)
         if params.get("uri") != request.path_qs:
             return web.Response(status=400, text="uri mismatch")
         return None

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Event stream at its edges: events without a type or a time, stray parts, odd handlers."""
 
 from __future__ import annotations

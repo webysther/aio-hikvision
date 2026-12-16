@@ -880,16 +880,4 @@ uv run ruff check . && uv run ruff format --check .
 
 ## 许可证
 
-MIT，但源自
-[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)（作者 yannik2480 及其贡献者）的部分除外，这些部分保留其
-[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)，并为本库做了修改：ISAPI 层（`aiohikvision.isapi.wire`）、摘要认证（`aiohikvision.auth.digest`）、来自它设备模型的内容（`aiohikvision.services.settings` 及 `aiohikvision.models.settings`，`aiohikvision.services.intercom` 中读取能力和门禁日志的部分，`aiohikvision.services` 的 `.write`、`.health`、`.linkage`、`.crypto`、`.privacy`，`.detections` 的移动侦测区域和 `.media` 的录像时钟，`aiohikvision.models.media` 的 PTZ 移动，`aiohikvision.parsers.ids` 和 `.vocabulary`，`aiohikvision.media.program_stream`），以及在测试中，伪造的 ISAPI 设备及其回答（`tests/fakes/isapi.py`、`tests/fakes/fixtures`）和 `aiohikvision.isapi` 及这些服务的测试。Hikvision 是其所有者的商标；本项目与其没有关联。
-
-`aiohikvision.sdk` 不含海康威视 SDK 的任何文件，也不需要它们：它根据测试编写，这些测试得到的结果与从 SDK 读取的流量相同。其登录和命令头部始于 [hikvision-rs](https://github.com/pccr10001/hikvision-rs)（pccr10001，MIT）的协议笔记。
-
-`aiohikvision.cloud.app` 包和 `aiohikvision.shim.hikconnect.redact` 改编自 [hikconnect](https://github.com/tomasbedrich/hikconnect)（Tomas Bedrich 及其贡献者，MIT），取自其采用该许可证的最后一个提交 460a719。
-
-`aiohikvision.shim.pyhik.image` 和 `aiohikvision.shim.pyhik.isapi` 中的名称与文本沿用 [pyHik](https://github.com/mezz64/pyHik)（John Mihalic，MIT），前者有一部分来自 [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi)（JoshADC，MIT）。
-
-其他项目发布的回答复制到 `tests/fixtures/upstream` 供测试使用，保留各自的 MIT 许可证：[pyHik](https://github.com/mezz64/pyHik)（John Mihalic）、[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons)（Fabio Pergola 及其贡献者）和 [hikaxpro](https://github.com/petrleocompel/hikaxpro)（smartha）；每个文件夹都附有其许可证。
-
-漫画 [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg) 即 Randall Munroe 的 [xkcd 927](https://xkcd.com/927/)，以 SVG 重新绘制。它保留自己的许可证 [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/)，该许可证不允许商业使用；PyPI 上的软件包不包含它。
+MIT

@@ -999,31 +999,4 @@ exportiert sie in deine Shell.
 
 ## Lizenz
 
-MIT, außer den Teilen, die von
-[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) von yannik2480 und seinen
-Mitwirkenden abgeleitet sind, die dessen
-[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
-behalten und für diese Bibliothek geändert wurden: die ISAPI-Schicht (`aiohikvision.isapi.wire`), die
-Digest-Authentifizierung (`aiohikvision.auth.digest`), was aus seinem Gerätemodell stammt
-(`aiohikvision.services.settings` mit `aiohikvision.models.settings`, die Teile von
-`aiohikvision.services.intercom`, die Capabilities und das Zutrittsprotokoll lesen,
-`aiohikvision.services` `.write`, `.health`, `.linkage`, `.crypto`, `.privacy`, die
-Bewegungsregionen von `.detections` und die Aufzeichnungsuhr von `.media`, die PTZ-Bewegungen von
-`aiohikvision.models.media`, `aiohikvision.parsers.ids` und `.vocabulary`,
-`aiohikvision.media.program_stream`) und, in den Tests, das gefälschte ISAPI-Gerät
-mit seinen Antworten (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) und die Tests von
-`aiohikvision.isapi` und dieser Services. Hikvision ist eine Marke ihres Eigentümers; dieses Projekt ist nicht
-mit ihr verbunden.
-
-`aiohikvision.sdk` enthält keine Datei des SDK von Hikvision und braucht keine: es entstand
-aus Tests, die zum selben Ergebnis kommen wie der vom SDK gelesene Datenverkehr. Die Anmeldung
-und der Kopf der Befehle gingen von den Protokollnotizen von
-[hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT) aus.
-
-Das Paket `aiohikvision.cloud.app` und `aiohikvision.shim.hikconnect.redact` sind aus [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich und seine Mitwirkenden, MIT) übernommen und angepasst, vom letzten Commit unter dieser Lizenz, 460a719.
-
-Die Namen und Texte von `aiohikvision.shim.pyhik.image` und `aiohikvision.shim.pyhik.isapi` sind die von [pyHik](https://github.com/mezz64/pyHik) (John Mihalic, MIT), in Ersterem zum Teil aus [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi) (JoshADC, MIT).
-
-Die Antworten anderer Projekte, für die Tests nach `tests/fixtures/upstream` kopiert, behalten ihre MIT-Lizenzen: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola und seine Mitwirkenden) und [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); jeder Ordner enthält seine Lizenz.
-
-Der Comic, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), ist [xkcd 927](https://xkcd.com/927/) von Randall Munroe, als SVG nachgezeichnet. Er behält seine Lizenz, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), die keine kommerzielle Nutzung erlaubt, und ist nicht in den Paketen auf PyPI enthalten.
+MIT

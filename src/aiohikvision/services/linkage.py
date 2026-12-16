@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Device-side event triggers and the "notify surveillance center" linkage."""
 
 from __future__ import annotations

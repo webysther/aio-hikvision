@@ -114,7 +114,7 @@ def _points(node: XmlNode, element: str) -> tuple[Point, ...]:
 
 
 def parse_screen(document: XmlNode) -> tuple[int, int] | None:
-    """Return the size of the normalized screen a document counts its points in; None when not given."""
+    """Return the width and height of the grid a document counts its points in; None without both."""
     width = document.numeric("normalizedScreenSize/normalizedScreenWidth")
     height = document.numeric("normalizedScreenSize/normalizedScreenHeight")
     return (width, height) if width and height else None

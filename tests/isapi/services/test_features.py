@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Alarm IO and the read-modify-write-verify helper."""
 
 from __future__ import annotations

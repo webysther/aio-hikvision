@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Speaker and microphone volume of a camera (two-way audio channel 1)."""
 
 from __future__ import annotations

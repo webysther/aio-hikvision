@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Strobe light and audible alarm of cameras with a deterrence light and speaker.
 
 Both are JSON resources. The strobe light is per channel and also answered by recorders for

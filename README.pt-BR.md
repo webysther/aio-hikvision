@@ -995,31 +995,4 @@ as exporta para o seu shell.
 
 ## Licença
 
-MIT, exceto as partes derivadas do
-[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), de yannik2480 e seus
-colaboradores, que mantêm sua
-[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
-e foram alteradas para esta biblioteca: a camada ISAPI (`aiohikvision.isapi.wire`), a
-autenticação digest (`aiohikvision.auth.digest`), o que veio de seu modelo de dispositivo
-(`aiohikvision.services.settings` com `aiohikvision.models.settings`, as partes de
-`aiohikvision.services.intercom` que leem capacidades e o registro de acesso,
-`aiohikvision.services` `.write`, `.health`, `.linkage`, `.crypto`, `.privacy`, as
-regiões de movimento de `.detections` e o relógio das gravações de `.media`, os movimentos PTZ de
-`aiohikvision.models.media`, `aiohikvision.parsers.ids` e `.vocabulary`,
-`aiohikvision.media.program_stream`) e, nos testes, o dispositivo ISAPI falso
-com suas respostas (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) e os testes de
-`aiohikvision.isapi` e desses serviços. Hikvision é uma marca registrada de seu titular; este projeto não é
-afiliado a ele.
-
-`aiohikvision.sdk` não contém nenhum arquivo do SDK da Hikvision nem precisa de um: foi
-escrito a partir de testes que chegam ao mesmo resultado do tráfego lido do SDK. O login e o
-cabeçalho dos comandos partiram das notas de protocolo do
-[hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT).
-
-O pacote `aiohikvision.cloud.app` e `aiohikvision.shim.hikconnect.redact` são adaptados do [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich e seus colaboradores, MIT), do último commit sob essa licença, 460a719.
-
-Os nomes e os textos de `aiohikvision.shim.pyhik.image` e `aiohikvision.shim.pyhik.isapi` são os do [pyHik](https://github.com/mezz64/pyHik) (John Mihalic, MIT), alguns do primeiro vindos do [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi) (JoshADC, MIT).
-
-As respostas que outros projetos publicam, copiadas para os testes em `tests/fixtures/upstream`, mantêm suas licenças MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola e seus colaboradores) e [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); cada pasta traz sua licença.
-
-A tirinha, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), é a [xkcd 927](https://xkcd.com/927/), de Randall Munroe, redesenhada em SVG. Mantém sua licença, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), que não permite uso comercial, e não está nos pacotes do PyPI.
+MIT

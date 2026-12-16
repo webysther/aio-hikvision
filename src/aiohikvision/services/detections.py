@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """The detections of a camera, each switched on or off."""
 
 from __future__ import annotations

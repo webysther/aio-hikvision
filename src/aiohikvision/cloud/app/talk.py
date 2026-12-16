@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """Two-way audio through the cloud: a TCP connection of its own, with the sound of both sides.
 
 Each message is four numbers (its type, its command, a result and the length of its body) and the

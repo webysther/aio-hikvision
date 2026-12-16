@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The bytes of the cloud's messages: the handshake that gives a key, and MQTT. No I/O.
 
 The messages come over MQTT 3.1.1, encrypted with a key a first server gives once it knows the client.

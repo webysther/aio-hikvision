@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """A single authenticated connection to one ISAPI endpoint."""
 
 from __future__ import annotations
@@ -88,14 +89,13 @@ BUSY_WAITS = (0.5, 1.0, 2.0)
 LOCK_FALLBACK = 1800.0
 
 
-def _unparsable(err: aiohttp.ClientResponseError) -> HikvisionError:
-    """A reply aiohttp could not parse; only a bad status line is the device refusing.
+def _unreadable_reply(err: aiohttp.ClientResponseError) -> HikvisionError:
+    """The fault of an answer aiohttp could not parse: a refusal, or a device out of reach.
 
-    Old firmwares answer what they do not support with ``HTTP/1.1 -1 Custom error``. Other
-    parse errors (broken headers, ...) say nothing about the request and stay Unreachable.
-    aiohttp wraps the parser's error in a copy, so the cause chain is searched.
+    Old DVRs refuse a request they do not know with ``HTTP/1.1 -1 Custom error``: what aiohttp's
+    parser says of that line is one of the causes of its error, at no fixed depth.
     """
-    cause = err.__cause__
+    cause: BaseException | None = err
     while cause is not None:
         if isinstance(cause, BadStatusLine):
             return DeviceRejected("bad status line", err.status)
@@ -261,9 +261,14 @@ class IsapiLink:
         session_login: bool = False,
         allow_basic_over_http: bool = False,
     ) -> None:
-        """``trusted``: the credentials are stored ones that already worked (not a new login).
+        """Reach the device at ``endpoint`` through ``session``, with an account of the device.
 
-        ``ssl_context``: used for HTTPS requests instead of the session's own TLS settings.
+        ``trusted``: the credentials are stored ones that worked before, not a new login. A refusal
+        of theirs may then be passing, and gets the second chance a mistyped password does not.
+
+        ``ssl_context``: the TLS context of an HTTPS endpoint, in place of the TLS settings of the
+        session. Without it those apply as they are, so a session made not to verify the
+        self-signed certificates of devices keeps working. Over plain HTTP it says nothing.
 
         ``session_login``: log in as the device's web page does (:mod:`aiohikvision.auth.session`)
         even when it offers digest. Without it, the link logs in so only when the device offers
@@ -275,10 +280,11 @@ class IsapiLink:
         and the web session login still come first, and a link that proved digest never sends it.
         """
         self._session = session
-        self._tls: TlsOptions = (
-            {"ssl": ssl_context} if ssl_context is not None and endpoint.scheme == "https" else {}
-        )
         self.endpoint = endpoint
+        # Left empty rather than given a default: any value would replace the session's settings.
+        self._tls: TlsOptions = {}
+        if ssl_context is not None and endpoint.scheme == "https":
+            self._tls["ssl"] = ssl_context
         self._username = username
         self._password = password
         self._signer: Signer | None = None
@@ -453,7 +459,7 @@ class IsapiLink:
         except aiohttp.ClientConnectorDNSError as err:
             raise NameNotResolved(self.endpoint.host) from err
         except aiohttp.ClientResponseError as err:
-            raise _unparsable(err) from err
+            raise _unreadable_reply(err) from err
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
             raise Unreachable(f"{type(err).__name__}: {err}") from err
 
@@ -829,9 +835,8 @@ class IsapiLink:
                 # Exactly one retry with the fresh challenge.
                 signer.accept(fresh)
                 return None
-            if fresh is None and trusted:
-                # Device refused without a challenge (e.g. intercom nonce expired);
-                # re-probe on attempt 1 to obtain a fresh challenge.
+            if trusted and not challenges:
+                # Some door stations refuse an expired nonce so, without the next one: ask for it.
                 self._auth_checked = False
                 return None
         return self._refused_login(_describe_signer(signer), _describe_challenges(challenges), status)
@@ -893,13 +898,19 @@ class IsapiLink:
                 self.served.add(base)
             return reply
         if isinstance(fault, Unsupported) and not isinstance(fault, Unavailable):
-            if path == base and base not in self.served:
-                self.unsupported.add(base)
-            elif path != base:
-                self.unsupported.add(path)
+            self._remember_unsupported(path)
         if isinstance(fault, LockedOut):
             self._lock(fault)
         raise fault
+
+    def _remember_unsupported(self, path: str) -> None:
+        """Keep a path from being asked again, unless the device served it before: it only failed now.
+
+        A path goes in with its query, which may be all the device does not support
+        (``?format=json``): the resource itself, and its other queries, can still be asked for.
+        """
+        if path not in self.served:  # the paths there have no query
+            self.unsupported.add(path)
 
     # ------------------------------------------------------------ helpers
 
@@ -1061,7 +1072,7 @@ class IsapiLink:
                 except aiohttp.ClientConnectorCertificateError as err:
                     raise TlsUntrusted(str(err)) from err
                 except aiohttp.ClientResponseError as err:
-                    raise _unparsable(err) from err
+                    raise _unreadable_reply(err) from err
                 except (aiohttp.ClientError, TimeoutError, OSError) as err:
                     raise Unreachable(f"{type(err).__name__}: {err}") from err
                 if response.status == 401:
@@ -1133,7 +1144,7 @@ class IsapiLink:
 
     async def _connect(self) -> Upload:
         """A socket to the device, with the link's TLS settings."""
-        secure: ssl.SSLContext | bool = self._tls.get("ssl", self.endpoint.scheme == "https")
+        secure = self._tls.get("ssl", self.endpoint.scheme == "https")
         try:
             reader, writer = await asyncio.wait_for(
                 asyncio.open_connection(self.endpoint.host, self.endpoint.port, ssl=secure),

@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The alarm areas of a recorder: cameras the app arms and disarms together."""
 
 from __future__ import annotations

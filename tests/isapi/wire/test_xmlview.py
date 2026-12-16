@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Namespace-free reading and raw in-place editing."""
 
 from xml.etree import ElementTree as ET

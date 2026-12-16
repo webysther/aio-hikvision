@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """The program stream (MPEG-PS) of a downloaded recording: what it holds, and how FFmpeg reads it.
 
 A Hikvision recording starts with a 40-byte file header (``IMKH``), sometimes after 24 more

@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """What happens on the devices of an account, as the cloud tells the app: rings, alarms, devices gone."""
 
 from __future__ import annotations

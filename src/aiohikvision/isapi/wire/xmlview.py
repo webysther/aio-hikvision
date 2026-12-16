@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Namespace-agnostic XML reading and in-place editing of raw device documents.
 
 Devices mix namespaces between firmwares and even within one event stream, so all lookups

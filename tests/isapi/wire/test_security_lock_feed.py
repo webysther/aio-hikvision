@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Regression tests: lockout expiry, bounded multipart parts, bounded channel state."""
 
 from unittest.mock import MagicMock, patch

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """All adjustable settings behind one interface.
 
 ``SOURCES`` are the settings of the channels of cameras and recorders (image, strobe, siren,

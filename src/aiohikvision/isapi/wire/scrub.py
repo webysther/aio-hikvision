@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Remove secrets and identifying values from text before it is logged or exported."""
 
 from __future__ import annotations

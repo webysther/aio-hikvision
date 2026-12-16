@@ -1,9 +1,12 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Multipart splitting, frame parsing, heartbeat and backlog handling."""
 
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
 
 import aiohttp
+import pytest
 from aiohttp.test_utils import TestServer
 
 from aiohikvision.isapi.wire.feed import (
@@ -73,33 +76,6 @@ def test_frame_parsing_targets_regions_and_heartbeat() -> None:
     assert frames[1].channel_id is None
 
 
-def test_duration_alert_takes_the_related_event() -> None:
-    duration = event_xml(
-        "duration",
-        extra="<DurationList><Duration><relationEvent>fielddetection</relationEvent>"
-        "</Duration></DurationList>",
-    )
-    bare = event_xml("duration")
-    frames = [
-        frame_from_part(p) for p in MultipartSplitter("boundary").push(xml_part(duration) + xml_part(bare))
-    ]
-    assert frames[0].raw_type == "fielddetection"
-    assert canonical(frames[0].raw_type) == Kind.INTRUSION
-    assert frames[0].is_active
-    assert frames[0].channel_id == "1"
-    assert frames[0].extra["via"] == "duration"
-    assert frames[1].raw_type == "duration"
-    assert "via" not in frames[1].extra
-
-
-def test_json_duration_alert_takes_the_related_event() -> None:
-    body = '{"eventType":"duration","eventState":"active","channelID":1,"DurationList":{"Duration":[{"relationEvent":"linedetection"}]}}'
-    (part,) = list(MultipartSplitter("boundary").push(xml_part(body, "application/json")))
-    frame = frame_from_part(part)
-    assert frame.raw_type == "linedetection"
-    assert frame.extra["via"] == "duration"
-
-
 def test_json_frame() -> None:
     splitter = MultipartSplitter("boundary")
     body = '{"eventType":"regionEntrance","eventState":"active","channelID":3,"targetType":"vehicle","dateTime":"2026-10-21T10:00:00Z"}'
@@ -107,6 +83,109 @@ def test_json_frame() -> None:
     frame = frame_from_part(part)
     assert frame.channel_id == "3"
     assert frame.targets == ("vehicle",)
+
+
+def _read(document: str, content_type: str = "application/xml"):
+    """What the feed makes of a notification, as a part of the stream."""
+    (part,) = list(MultipartSplitter("boundary").push(xml_part(document, content_type)))
+    return frame_from_part(part)
+
+
+def _read_json(**notification: object):
+    return _read(json.dumps(notification), "application/json")
+
+
+def test_a_json_notification_that_keeps_its_fields_in_a_list() -> None:
+    frame = _read_json(eventType="fielddetection", Rules=[{"name": "door"}, {"regionID": 4}])
+    assert (frame.raw_type, frame.region_id) == ("fielddetection", "4")
+
+
+def _untyped(minor: int, major: int = 5) -> str:
+    """A door station's access controller event that says only its codes."""
+    codes = f"<majorEventType>{major}</majorEventType><subEventType>{minor}</subEventType>"
+    event = event_xml("", extra=f"<AccessControllerEvent>{codes}</AccessControllerEvent>")
+    return event.replace("<eventType></eventType>\n", "")
+
+
+@pytest.mark.parametrize("minor", [37, 38])
+def test_a_call_button_that_names_no_event_is_a_doorbell(minor: int) -> None:
+    frames = [
+        _read(_untyped(minor)),
+        _read_json(AccessControllerEvent={"majorEventType": 5, "subEventType": minor}),
+        _read_json(AccessControllerEvent={"majorEventType": "5", "subEventType": str(minor)}),
+    ]
+    assert [frame.raw_type for frame in frames] == ["doorbell"] * 3
+    assert {canonical(frame.raw_type) for frame in frames} == {Kind.DOORBELL}
+    assert all(frame.is_active for frame in frames)
+
+
+@pytest.mark.parametrize(("major", "minor"), [(5, 36), (5, 39), (1, 37), (3, 38)])
+def test_other_codes_without_an_event_are_no_frame(major: int, minor: int) -> None:
+    assert _read(_untyped(minor, major)) is None
+    assert _read_json(majorEventType=major, subEventType=minor) is None
+
+
+def test_half_a_code_is_no_doorbell() -> None:
+    assert _read(_untyped(37).replace("<majorEventType>5</majorEventType>", "")) is None
+    assert _read_json(majorEventType=5) is None
+    assert _read_json(majorEventType="five", subEventType=37) is None
+
+
+def test_an_event_that_has_a_type_keeps_it_whatever_its_codes() -> None:
+    typed = _untyped(37).replace("<eventState>", "<eventType>AccessControllerEvent</eventType><eventState>")
+    assert _read(typed).raw_type == "AccessControllerEvent"
+    named = _read_json(eventType="AccessControllerEvent", majorEventType=5, subEventType=38)
+    assert named.raw_type == "AccessControllerEvent"
+
+
+def _going_on(*events: str, alert: str = "duration") -> str:
+    """An XML alert that these events go on."""
+    durations = "".join(f"<Duration><relationEvent>{event}</relationEvent></Duration>" for event in events)
+    return event_xml(alert, extra=f"<DurationList>{durations}</DurationList>")
+
+
+@pytest.mark.parametrize("alert", ["duration", "Duration", "DURATION"])
+def test_an_alert_that_an_event_goes_on_is_that_event(alert: str) -> None:
+    frame = _read(_going_on("linedetection", "fielddetection", alert=alert))
+    assert (frame.raw_type, frame.extra["via"]) == ("linedetection", alert)
+    assert canonical(frame.raw_type) is Kind.LINE_CROSSING
+    assert (frame.channel_id, frame.extra["active_count"]) == ("1", 1)
+
+
+@pytest.mark.parametrize(
+    "durations",
+    [
+        {"relationEvent": "regionEntrance"},
+        [{"relationEvent": "regionEntrance"}, {"relationEvent": "VMD"}],
+        [{"relationEvent": ""}, {}, {"relationEvent": " regionEntrance "}],
+    ],
+)
+def test_a_json_alert_that_an_event_goes_on(durations: object) -> None:
+    frame = _read_json(eventType=" Duration ", channelID=2, DurationList={"Duration": durations})
+    assert (frame.raw_type, frame.channel_id) == ("regionEntrance", "2")
+    assert frame.extra == {"via": " Duration "}
+
+
+def test_an_alert_that_does_not_say_what_goes_on_stays_as_it_came() -> None:
+    frames = [
+        _read(event_xml("duration")),
+        _read(_going_on("")),
+        _read_json(eventType="duration"),
+        _read_json(eventType="duration", DurationList={"Duration": []}),
+        _read_json(eventType="duration", DurationList={"Duration": {"relationEvent": " "}}),
+    ]
+    assert [frame.raw_type for frame in frames] == ["duration"] * len(frames)
+    assert not any("via" in frame.extra for frame in frames)
+
+
+def test_only_a_duration_alert_takes_the_type_of_a_related_event() -> None:
+    related = {"Duration": {"relationEvent": "VMD"}}
+    frames = [
+        _read(_going_on("VMD", alert="fielddetection")),
+        _read_json(eventType="fielddetection", DurationList=related),
+    ]
+    assert [frame.raw_type for frame in frames] == ["fielddetection"] * 2
+    assert not any("via" in frame.extra for frame in frames)
 
 
 async def test_feed_delivers_live_events_and_drops_backlog() -> None:

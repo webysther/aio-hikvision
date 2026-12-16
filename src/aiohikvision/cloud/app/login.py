@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The login of the Hik-Connect app: what it sends, and what the answers mean. No I/O."""
 
 from __future__ import annotations

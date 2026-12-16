@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Masking, error classification and digest signing."""
 
 import hashlib

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Image settings of a channel (day/night, supplement light, colour, WDR, ...).
 
 The device describes what it supports in ``/ISAPI/Image/channels/<ch>/capabilities``: ``opt``

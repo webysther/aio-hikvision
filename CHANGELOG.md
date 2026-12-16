@@ -412,6 +412,10 @@ All notable changes to aiohikvision. The format follows
 
 ### Changed
 
+- **License: MIT, all of it** (it was MIT with parts under the Apache License 2.0). Those parts
+  are MIT now with their author's permission, or were written again, and the packages no longer carry
+  the text of that license. A file adapted from another project names its author at the top. Nothing
+  changes in the API.
 - The `video` and `webrtc` extras pin aiortc 1.17.2 (it was 1.17.0): with cryptography 51, of December 2026,
   the WebRTC connections of 1.17.0 never open.
 - `Streaming.snapshot(width=, height=)` no longer fails on a camera that refuses the size: it is

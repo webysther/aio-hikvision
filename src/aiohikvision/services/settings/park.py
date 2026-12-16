@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Park action of a PTZ channel: what the camera does after it was left idle.
 
 ``/ISAPI/PTZCtrl/channels/<ch>/parkaction`` holds whether the park action is on, the idle

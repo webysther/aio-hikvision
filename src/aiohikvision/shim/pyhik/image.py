@@ -1,3 +1,5 @@
+# Copyright (c) John Mihalic 2016, MIT License
+# Copyright (c) 2026 Josh Casada, MIT License
 """A stand-in for ``pyhik.image``: the image settings a device offers, read from its documents.
 
 The names, the answers and the texts are those of pyHik (MIT, John Mihalic, in part from

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """The web session login: a hashed answer to a challenge, a cookie, and a new login when it expires."""
 
 from __future__ import annotations

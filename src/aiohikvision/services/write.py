@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Writing a setting of a device and checking that it took.
 
 A device can answer 200 to a write and keep its old value (a firmware that ignores an

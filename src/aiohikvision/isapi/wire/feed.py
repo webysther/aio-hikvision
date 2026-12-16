@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Reader for the device event stream (multipart alert stream)."""
 
 from __future__ import annotations
@@ -7,11 +8,11 @@ import contextlib
 import json
 import re
 import time
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import BadCredentials, LockedOut, Unsupported, detail
@@ -60,6 +61,14 @@ HEARTBEAT = "heartbeat"
 # event they are. (1, 3): its motion detection, which its log names "Motion Detection Alarm
 # Started" (DS-KD8003-IME1(B) V3.7.3, measured 2026-12-07); posted active only.
 ACCESS_EVENT_TYPES: dict[tuple[int, int], str] = {(1, 3): "VMD"}
+# The call button of a door station that posts it without any ``eventType``: only these codes,
+# (major, minor), tell it. 5 is the major type of events, 37 its "Doorbell Ring". 38 is a ring
+# only here: with an ``eventType``, or in the access log, it is a fingerprint that matched.
+UNTYPED_RINGS: Final = frozenset({(5, 37), (5, 38)})
+RING = "doorbell"
+# The ``eventType`` of an alert that says another event still goes on, and where it names that event.
+ONGOING = "duration"
+ONGOING_EVENT = "DurationList/Duration/relationEvent"
 
 
 @dataclass(slots=True)
@@ -362,11 +371,6 @@ def _non_empty(value: str | None) -> str | None:
     return value if value not in (None, "") else None
 
 
-def _is_duration(raw_type: str) -> bool:
-    """Duration alerts name the actual event in DurationList/Duration/relationEvent."""
-    return raw_type.strip().lower() == "duration"
-
-
 def _plate_from_xml(node: XmlNode) -> PlateRead | None:
     """Read the ``ANPR`` block of a plate notification (``vehicleInfo`` holds the vehicle)."""
     anpr = next(node.walk("ANPR"), None)
@@ -414,33 +418,41 @@ def _access_codes(raw_type: str, major: Any, minor: Any, door: Any) -> dict[str,
     return {"major": major, "minor": minor, "door": _whole(door) or None}
 
 
+def _untyped_event(major: Any, minor: Any) -> str | None:
+    """The type of a notification that gives none, told by its access control codes; None when they do not."""
+    return RING if (_whole(major), _whole(minor)) in UNTYPED_RINGS else None
+
+
+def _event_going_on(raw_type: str, named: Iterable[str | None]) -> str | None:
+    """The event a duration alert is about, the first that ``named`` gives; None for any other alert.
+
+    None too when it names no event: the alert then stands for itself.
+    """
+    if raw_type.strip().lower() != ONGOING:
+        return None
+    return next((event for name in named if name and (event := name.strip())), None)
+
+
 def _is_replay(current: Any) -> bool:
     """Whether ``currentEvent`` says an event is not happening now; one that does not say it is."""
     return str(current).strip().lower() == "false"
 
 
 def frame_from_xml(node: XmlNode) -> FeedFrame | None:
-    """Read an XML ``EventNotificationAlert``; None when it names no event type."""
-    raw_type = node.text("eventType")
-    if not raw_type:
-        major = node.numeric("majorEventType")
-        sub = node.numeric("subEventType")
-        if major == 5 and sub in (37, 38):
-            raw_type = "doorbell"
-    if not raw_type:
-        return None
+    """Read an XML ``EventNotificationAlert``; None when neither its type nor its codes name an event."""
     major_type = next((n.value for n in node.walk("majorEventType")), None)
     minor_type = next((n.value for n in node.walk("subEventType")), None)
+    raw_type = node.text("eventType") or _untyped_event(major_type, minor_type)
+    if not raw_type:
+        return None
     door = next((n.value for n in node.walk("doorNo")), None)
     extra: dict[str, Any] = {
         "active_count": node.numeric("activePostCount"),
         **_access_codes(raw_type, major_type, minor_type, door),
     }
     raw_type = _access_event(raw_type, major_type, minor_type)
-    if _is_duration(raw_type):
-        related = next((n.value for n in node.walk("relationEvent") if n.value), None)
-        if related:
-            raw_type, extra["via"] = related, raw_type
+    if ongoing := _event_going_on(raw_type, (n.value for n in node.all(ONGOING_EVENT))):
+        extra["via"], raw_type = raw_type, ongoing
     targets: list[str] = []
     for name in ("detectionTarget", "targetType", "TargetType"):
         for found in node.walk(name):
@@ -522,23 +534,25 @@ def _plate_from_json(data: Any) -> PlateRead | None:
     )
 
 
+def _events_going_on(data: Any) -> Iterator[str | None]:
+    """What each ``Duration`` of a JSON alert is about: it holds one, or a list of them."""
+    durations = _json_find(_json_find(data, "DurationList"), "Duration")
+    for duration in durations if isinstance(durations, list) else [durations]:
+        yield _json_text(duration, "relationEvent")
+
+
 def frame_from_json(data: Any) -> FeedFrame | None:
-    """Read a JSON event notification; None when it is not an object or names no event type."""
+    """Read a JSON event notification, as :func:`frame_from_xml` reads XML; None too when it is no object."""
     if not isinstance(data, dict):
         return None
-    raw_type = _json_find(data, "eventType")
-    if not raw_type:
-        major = _json_find(data, "majorEventType")
-        sub = _json_find(data, "subEventType")
-        if major in (5, "5") and sub in (37, "37", 38, "38"):
-            raw_type = "doorbell"
+    major, minor = _json_find(data, "majorEventType"), _json_find(data, "subEventType")
+    raw_type = _json_find(data, "eventType") or _untyped_event(major, minor)
     if not raw_type:
         return None
-    major, minor = _json_find(data, "majorEventType"), _json_find(data, "subEventType")
     extra: dict[str, Any] = _access_codes(str(raw_type), major, minor, _json_find(data, "doorNo"))
     raw_type = _access_event(str(raw_type), major, minor)
-    if _is_duration(str(raw_type)) and (related := _json_find(data, "relationEvent")):
-        raw_type, extra["via"] = related, str(raw_type)
+    if ongoing := _event_going_on(raw_type, _events_going_on(data)):
+        extra["via"], raw_type = raw_type, ongoing
     channel = _json_find(data, "channelID") or _json_find(data, "dynChannelID")
     target = _json_find(data, "targetType") or _json_find(data, "detectionTarget")
     targets = tuple(t.strip().lower() for t in str(target).split(",")) if target else ()

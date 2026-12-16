@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """The vocabulary of event types, and adding the "notify the center" linkage to a trigger."""
 
 import aiohttp

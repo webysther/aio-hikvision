@@ -998,33 +998,6 @@ uv run ruff check . && uv run ruff format --check .
 
 ## الترخيص
 
-MIT، باستثناء الأجزاء المشتقة من
-[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)، لـ yannik2480 وللمساهمين
-فيه، التي تحتفظ بترخيصه
-[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
-وقد عُدّلت من أجل هذه المكتبة: طبقة ISAPI (`aiohikvision.isapi.wire`)،
-ومصادقة digest (`aiohikvision.auth.digest`)، وما جاء من نموذج أجهزته
-(`aiohikvision.services.settings` مع `aiohikvision.models.settings`، وأجزاء
-`aiohikvision.services.intercom` التي تقرأ القدرات وسجل الدخول،
-و`aiohikvision.services` `.write` و`.health` و`.linkage` و`.crypto` و`.privacy`، ومناطق
-الحركة في `.detections` وساعة التسجيلات في `.media`، وحركات PTZ في
-`aiohikvision.models.media` و`aiohikvision.parsers.ids` و`.vocabulary`،
-و`aiohikvision.media.program_stream`)، وفي الاختبارات، جهاز ISAPI الوهمي
-مع إجاباته (`tests/fakes/isapi.py` و`tests/fakes/fixtures`) واختبارات
-`aiohikvision.isapi` وتلك الخدمات. Hikvision علامة تجارية لمالكها؛ وهذا المشروع غير
-تابع له.
-
-لا يحتوي `aiohikvision.sdk` على أي ملف من SDK الخاص بـ Hikvision ولا يحتاج إليه: كُتب
-انطلاقًا من اختبارات تصل إلى النتيجة نفسها التي في حركة البيانات المقروءة من الـ SDK. وقد بدأ
-تسجيل الدخول فيه وترويسة أوامره من ملاحظات البروتوكول في
-[hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001، MIT).
-
-الحزمة `aiohikvision.cloud.app` و`aiohikvision.shim.hikconnect.redact` مقتبستان من [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich والمساهمون فيه، MIT)، من آخر commit له بهذا الترخيص، 460a719.
-
-الأسماء والنصوص في `aiohikvision.shim.pyhik.image` و`aiohikvision.shim.pyhik.isapi` هي نفسها في [pyHik](https://github.com/mezz64/pyHik) (John Mihalic، MIT)، وبعض ما في الأولى من [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi) (JoshADC، MIT).
-
-الإجابات التي تنشرها مشاريع أخرى، والمنسوخة للاختبارات في `tests/fixtures/upstream`، تحتفظ بتراخيص MIT الخاصة بها: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic)، و[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola والمساهمون فيه)، و[hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha)؛ ويحتوي كل مجلد على ترخيصه.
-
-الرسم الهزلي [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg) هو [xkcd 927](https://xkcd.com/927/)، بريشة Randall Munroe، أُعيد رسمه بصيغة SVG. ويحتفظ بترخيصه، [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/)، الذي لا يسمح بالاستخدام التجاري، وهو غير موجود في الحزم المنشورة على PyPI.
+MIT
 
 </div>

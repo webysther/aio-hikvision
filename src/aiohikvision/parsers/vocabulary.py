@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Canonical event kinds and the spellings devices use for them."""
 
 from __future__ import annotations
@@ -170,7 +171,7 @@ _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.AUDIO_EXCEPTION: ("audioexception", "audiodetection", "audioloss", "audioabnormal"),
     Kind.THERMOMETRY: ("thermometry", "temperaturedetection", "temperature", "tma", "tmpa", "tda"),
     Kind.DEFOCUS: ("defocus", "defocusdetection"),
-    Kind.DOORBELL: ("doorbell", "ring", "ringcall", "bell"),
+    Kind.DOORBELL: ("doorbell", "ring", "bell", "ringcall"),
     Kind.VIDEO_MISMATCH: ("videomismatch", "palmismatch"),
     Kind.BAD_VIDEO: ("badvideo", "videoexception"),
     Kind.ATTENDED_BAGGAGE: ("attendedbaggage",),

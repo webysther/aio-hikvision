@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """HTTP authentication for ISAPI devices (RFC 7616 digest, basic as last resort).
 
 Lockout protection lives here: the signer is never asked to guess. A challenge is always

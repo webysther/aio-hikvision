@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """Live video through the cloud: which servers have it, the connection, and the pictures.
 
 A first server says which one has the stream, and that one sends it, over TCP, in clear or in an

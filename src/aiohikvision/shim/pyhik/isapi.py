@@ -1,3 +1,4 @@
+# Copyright (c) John Mihalic 2016, MIT License
 """A stand-in for ``pyhik.isapi``: ``ISAPIClient``, on aiohikvision.
 
 The names, the answers and the errors are those of pyHik (MIT, John Mihalic). Differs:

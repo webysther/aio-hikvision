@@ -7,8 +7,8 @@ name = "aiohikvision"
 dynamic = ["version"]
 description = "One asyncio library for Hikvision: cameras, recorders, door and indoor stations, access control and alarm panels, over ISAPI, RTSP, SIP, the SDK's port and the Hik-Connect cloud"
 readme = "README.md"
-license = "MIT AND Apache-2.0"
-license-files = ["LICENSE", "LICENSES/*"]
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Webysther Sperandio" }]
 requires-python = ">=3.13"
 keywords = [
@@ -98,8 +98,6 @@ dev = [
   "av>=19",
   "aiosipua==0.7.1",
   "cryptography>=42",
-  # hatch_build.py, checked by mypy
-  "hatchling>=1.27",
   "defusedxml>=0.7.1",
   "yarl>=1.9",
   "mypy>=1.15",
@@ -135,14 +133,11 @@ parity = [
 [tool.hatch.version]
 path = "src/aiohikvision/__init__.py"
 
-# hatch_build.py fetches LICENSES/Apache-2.0.txt (ignored by git) for license-files
-[tool.hatch.metadata.hooks.custom]
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/aiohikvision"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "LICENSES", "hatch_build.py"]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.ruff]
 target-version = "py313"
@@ -205,7 +200,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "tests", "scripts/door_server.py", "scripts/parity_report.py", "hatch_build.py"]
+files = ["src", "tests", "scripts/door_server.py", "scripts/parity_report.py"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]

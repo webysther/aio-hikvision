@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The messages of the cloud's live video: frames over TCP, their bodies in Protocol Buffers. No I/O.
 
 A frame is ``$``, its channel, the length of its body, two zero bytes and a code. The requests have

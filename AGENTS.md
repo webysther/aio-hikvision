@@ -40,15 +40,12 @@ here; Home Assistant code belongs in the integration.
   identifiers of real devices as `REDACTED`. Recordings and videos never go
   in the repository folder (`captures/` is ignored and holds redacted text
   only).
-- **License: MIT, mixed.** The parts derived from Hikvision Bridge keep its
-  Apache License 2.0 (its text is fetched into the package by `hatch_build.py`,
-  checked by hash, never kept in git), and the License section of
-  the README, the only notice (there is no NOTICE file), lists them. New code
-  is MIT: write it from the facts (ISAPI, the RFCs, measured behaviour), not
-  from another project's code. Code adapted from an MIT or Apache-2.0
-  project keeps its license and joins that list; from a project without a
-  license, or from the Hikvision SDK, take facts only. A rewrite that keeps
-  none of a derived file's text takes it off the list.
+- **License: MIT, all of it.** Write new code from the facts (ISAPI, the RFCs,
+  measured behaviour), not from another project's code. Code adapted from an
+  MIT project keeps the copyright line of its author at the top of the file,
+  and nowhere else: the README only says MIT. From a project under any other
+  license (Apache-2.0 too) or without one, and from the Hikvision SDK, take
+  facts only.
 - **Look for a library before writing one.** Before a protocol, a codec, a
   parser or an authentication is written by hand, search for an established
   Python library (license, last release, async or not, what it depends on,
@@ -217,8 +214,7 @@ src/aiohikvision/
                  FFmpeg;
                  webcodecs.py DecoderConfig, AudioConfig, VideoChunk,
                  AudioChunk, the codec strings of H.264 and H.265 (pure)
-  isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
-                 link, faults, the event feed, XML; codes.py, the error codes of
+  isapi/         wire/ (the authenticated link, faults, the event feed, XML; codes.py, the error codes of
                  a ResponseStatus, generated; carried.py CarriedLink, what the links of sdk/ and cloud/ share)
   shim/          stand-ins for pyHik, hikvision and hikconnect: the names,
                  arguments and answers of each, for what Home Assistant's integrations

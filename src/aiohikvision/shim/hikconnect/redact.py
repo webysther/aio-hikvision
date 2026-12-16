@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """A stand-in for ``hikconnect.redact``: what hides secrets and serial numbers in the log of an application.
 
 Adapted from hikconnect (Tomas Bedrich and its contributors, MIT, 460a719): what it leaves readable is

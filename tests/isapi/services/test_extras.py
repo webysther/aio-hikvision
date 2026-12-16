@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Strobe light, siren, speaker, device status, recording and armable inputs."""
 
 from __future__ import annotations

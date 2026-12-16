@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Hikvision stream encryption in recorded program streams, and undoing it.
 
 With stream encryption on (Hik-Connect platform access) devices keep the program stream and

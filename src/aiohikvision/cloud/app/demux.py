@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The pictures of a live stream of the cloud, put together from its packets. No I/O.
 
 The cloud sends RTP (RFC 6184 for H.264, RFC 7798 for H.265) or a program stream, sometimes one

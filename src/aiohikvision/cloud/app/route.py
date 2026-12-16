@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The way of the Hik-Connect app: its login, its requests, and the ISAPI it relays."""
 
 from __future__ import annotations

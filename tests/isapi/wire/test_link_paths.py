@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Less common answers: open devices, redirects, web pages, optional resources, streams."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """What the cloud of the app does with a device itself, besides relaying ISAPI to it."""
 
 from __future__ import annotations

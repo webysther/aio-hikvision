@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Decrypting recordings made with stream encryption."""
 
 from __future__ import annotations

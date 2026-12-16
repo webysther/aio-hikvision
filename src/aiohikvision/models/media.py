@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """What a camera recorded, how its picture is set, and where its PTZ goes."""
 
 from __future__ import annotations

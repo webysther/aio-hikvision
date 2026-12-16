@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Reading new entries of the access event log, against a log that answers like a DS-KD8003."""
 
 from __future__ import annotations

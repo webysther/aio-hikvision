@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Reading the JSON documents of a door station: the values it writes as numbers or digits."""
 
 from __future__ import annotations

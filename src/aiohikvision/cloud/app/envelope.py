@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The encryption of the cloud's live video: ECDH, then ChaCha20 and HMAC-SHA256. No I/O.
 
 The secret of both keys (P-256, as it is) wraps the key of the session, which a first package brings

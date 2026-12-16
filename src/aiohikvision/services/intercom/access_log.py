@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Access control event log of door stations and access controllers.
 
 Door stations like the DS-KD8003 keep tamper alarms, door and access events in their access

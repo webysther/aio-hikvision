@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """The pictures of a device with "Image and Video Encryption": how they are read. No I/O."""
 
 from __future__ import annotations

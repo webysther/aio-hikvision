@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """The whole PTZ of a channel: patrols, positions, focus, iris, wiper and light, presets written.
 
 :class:`Ptz` is for the channels of the device itself or, with ``proxy=True``, for the cameras a

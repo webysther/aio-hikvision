@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Event stream edge cases: pictures, oversized parts, odd framing, reconnects and stops."""
 
 from __future__ import annotations

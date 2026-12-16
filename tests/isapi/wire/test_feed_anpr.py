@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Plate notifications (ANPR): plate details and the pictures that come with them."""
 
 from __future__ import annotations

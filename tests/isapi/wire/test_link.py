@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Authentication negotiation, lockout protection and error mapping of IsapiLink."""
 
 import asyncio
@@ -151,6 +152,63 @@ async def test_new_credentials_get_no_second_attempt(rig) -> None:
     assert device.failed_logins == 1
 
 
+async def test_a_refusal_without_a_challenge_is_asked_for_one(rig) -> None:
+    device = FakeIsapiDevice()
+    link = await rig(device)
+    await link.read_xml("/ISAPI/System/deviceInfo")
+    device.refuse_unchallenged = 1
+    before = len(device.requests)
+    assert await link.read_xml("/ISAPI/Event/triggers") is not None
+    # The request, the probe without a login that brings a nonce, and the request again
+    assert [path for _, path in device.requests[before:]] == [
+        "/ISAPI/Event/triggers",
+        "/ISAPI/System/deviceInfo",
+        "/ISAPI/Event/triggers",
+    ]
+    assert (device.challenges_sent, device.failed_logins) == (2, 0)
+    assert link.blocked is None
+
+
+async def test_stored_credentials_outlive_a_refusal_without_a_challenge(rig) -> None:
+    device = FakeIsapiDevice(refuse_unchallenged=1)
+    link = await rig(device, trusted=True)
+    assert await link.read_xml("/ISAPI/System/deviceInfo") is not None
+    assert device.challenges_sent == 2
+
+
+async def test_a_stream_refused_without_a_challenge_is_opened_again(rig) -> None:
+    device = FakeIsapiDevice(refuse_unchallenged=1)
+    link = await rig(device, trusted=True)
+    async with link.open_stream("/ISAPI/Event/notification/alertStream") as response:
+        assert response.status == 200
+    assert device.challenges_sent == 2
+
+
+async def test_new_credentials_refused_without_a_challenge_are_not_sent_again(rig) -> None:
+    device = FakeIsapiDevice(refuse_unchallenged=1)
+    link = await rig(device)
+    with pytest.raises(faults.BadCredentials):
+        await link.read_xml("/ISAPI/System/deviceInfo")
+    # The probe and the signed request, and nothing after it
+    assert len(device.requests) == 2
+    assert device.challenges_sent == 1
+
+
+async def test_refusals_without_a_challenge_do_not_go_on_for_ever(rig, no_pause) -> None:
+    device = FakeIsapiDevice()
+    link = await rig(device)
+    await link.read_xml("/ISAPI/System/deviceInfo")
+    device.refuse_unchallenged = 3
+    with pytest.raises(faults.AuthHiccup):
+        await link.read_xml("/ISAPI/Event/triggers")
+    assert device.refuse_unchallenged == 1
+    # The credentials are in doubt since: one more refusal is enough
+    with pytest.raises(faults.BadCredentials):
+        await link.read_xml("/ISAPI/Event/triggers")
+    assert device.refuse_unchallenged == 0
+    assert isinstance(link.blocked, faults.BadCredentials)
+
+
 async def test_changed_password_blocks_on_the_second_refusal(rig, no_pause) -> None:
     device = FakeIsapiDevice()
     link = await rig(device)
@@ -235,6 +293,99 @@ async def test_optional_unsupported_with_query_is_remembered(rig) -> None:
     assert len(device.requests) == count
 
 
+def _asked(device: FakeIsapiDevice, path: str) -> int:
+    return device.requests.count(("GET", path))
+
+
+async def test_an_unsupported_query_says_nothing_of_its_resource(rig) -> None:
+    path = "/ISAPI/Example/mode"
+    device = FakeIsapiDevice(
+        documents={path: "<Mode/>", f"{path}?format=json&security=1": '{"Mode": {}}'},
+        overrides={f"{path}?format=json": (404, "")},
+    )
+    link = await rig(device)
+    for _ in range(2):
+        assert await link.read_json(f"{path}?format=json", optional=True) is None
+    assert _asked(device, f"{path}?format=json") == 1
+    assert link.unsupported == {f"{path}?format=json"}
+    assert await link.read_xml(path, optional=True) is not None
+    assert await link.read_json(f"{path}?format=json&security=1", optional=True) == {"Mode": {}}
+
+
+async def test_a_query_is_remembered_though_its_resource_was_served(rig) -> None:
+    path = "/ISAPI/Example/mode"
+    device = FakeIsapiDevice(documents={path: "<Mode/>"}, overrides={f"{path}?format=json": (404, "")})
+    link = await rig(device)
+    await link.read_xml(path)
+    with pytest.raises(faults.Unsupported):
+        await link.read_json(f"{path}?format=json")
+    assert link.unsupported == {f"{path}?format=json"}
+    assert await link.read_xml(path, optional=True) is not None
+
+
+async def test_a_path_served_before_is_asked_for_again_after_a_refusal(rig) -> None:
+    path = "/ISAPI/Example/mode"
+    device = FakeIsapiDevice(documents={path: "<Mode/>"})
+    link = await rig(device)
+    await link.read_xml(path, optional=True)
+    device.overrides[path] = (404, "")
+    with pytest.raises(faults.Unsupported):
+        await link.read_xml(path, optional=True)
+    assert link.unsupported == set()
+    del device.overrides[path]
+    assert await link.read_xml(path, optional=True) is not None
+    assert _asked(device, path) == 3
+
+
+@pytest.fixture
+async def recorder():
+    """An open device that answers who it is, and anything else by the bytes it is given."""
+    opened = []
+
+    async def make(answer: bytes) -> IsapiLink:
+        async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            request = await reader.readuntil(b"\r\n\r\n")
+            info = b"<?xml version='1.0'?><DeviceInfo/>"
+            known = b"HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\nContent-Length: %d\r\n\r\n%s"
+            writer.write(known % (len(info), info) if b"/deviceInfo " in request else answer)
+            await writer.drain()
+            writer.close()
+
+        server = await asyncio.start_server(handle, "127.0.0.1", 0)
+        session = aiohttp.ClientSession()
+        opened.append((server, session))
+        return IsapiLink(session, Endpoint("127.0.0.1", server.sockets[0].getsockname()[1]), "u", "p")
+
+    yield make
+    for server, session in opened:
+        await session.close()
+        server.close()
+        await server.wait_closed()
+
+
+async def _open(link: IsapiLink, path: str) -> None:
+    async with link.open_stream(path):
+        pass
+
+
+@pytest.mark.parametrize("ask", [IsapiLink.read_bytes, _open])
+async def test_a_request_an_old_recorder_does_not_know_is_refused(recorder, ask) -> None:
+    link = await recorder(b"HTTP/1.1 -1 Custom error\r\nContent-Length: 0\r\n\r\n")
+    with pytest.raises(faults.DeviceRejected, match="bad status line") as caught:
+        await ask(link, "/ISAPI/Example/new")
+    parser_error = caught.value.__cause__
+    assert isinstance(parser_error, aiohttp.ClientResponseError)
+    assert caught.value.status == parser_error.status
+
+
+@pytest.mark.parametrize("ask", [IsapiLink.read_bytes, _open])
+async def test_an_answer_broken_past_its_status_line_is_no_refusal(recorder, ask) -> None:
+    link = await recorder(b"HTTP/1.1 200 OK\r\nContent-Length: some\r\n\r\n")
+    with pytest.raises(faults.Unreachable, match=r"^ClientResponseError: .*Content-Length") as caught:
+        await ask(link, "/ISAPI/Example/new")
+    assert isinstance(caught.value.__cause__, aiohttp.ClientResponseError)
+
+
 async def test_unreachable() -> None:
     async with aiohttp.ClientSession() as session:
         link = IsapiLink(session, Endpoint("127.0.0.1", 1, "http"), "u", "p", connect_timeout=1)
@@ -260,16 +411,6 @@ async def test_write_round_trip(rig) -> None:
     assert device.writes[0][1] == "/ISAPI/Smart/LineDetection/1"
 
 
-async def test_refusal_without_challenge_reprobes_and_recovers(rig) -> None:
-    device = FakeIsapiDevice()
-    link = await rig(device)
-    await link.read_xml("/ISAPI/System/deviceInfo")
-    device.refuse_next = 1
-    device.refuse_without_challenge = 1
-    assert (await link.read_xml("/ISAPI/Event/triggers")) is not None
-    assert link.blocked is None
-
-
 async def test_rejection_warning_says_what_was_offered_but_no_secrets(rig, caplog) -> None:
     device = FakeIsapiDevice()
     link = await rig(device, password="wrong")
@@ -280,38 +421,6 @@ async def test_rejection_warning_says_what_was_offered_but_no_secrets(rig, caplo
     assert "qop=auth" in message
     assert "nonce" not in message
     assert "wrong" not in message
-
-
-async def _reply_with(head: bytes):
-    """A server answering every request with ``head`` (status line and headers)."""
-
-    async def handle(reader, writer):
-        await reader.readuntil(b"\r\n\r\n")
-        writer.write(head)
-        await writer.drain()
-        writer.close()
-
-    return await asyncio.start_server(handle, "127.0.0.1", 0)
-
-
-@pytest.mark.parametrize(
-    ("head", "fault"),
-    [
-        # Old DVRs answer unsupported requests with this status line.
-        (b"HTTP/1.1 -1 Custom error\r\nContent-Length: 0\r\n\r\n", faults.DeviceRejected),
-        # Other parse errors say nothing about the request.
-        (b"HTTP/1.1 200 OK\r\nContent-Length: abc\r\n\r\n", faults.Unreachable),
-    ],
-)
-async def test_unparsable_reply_is_a_refusal_only_for_a_bad_status_line(head, fault) -> None:
-    server = await _reply_with(head)
-    port = server.sockets[0].getsockname()[1]
-    async with aiohttp.ClientSession() as session:
-        link = IsapiLink(session, Endpoint("127.0.0.1", port, "http"), "u", "p")
-        with pytest.raises(fault):
-            await link.read_bytes("/ISAPI/Streaming/channels/101/picture")
-    server.close()
-    await server.wait_closed()
 
 
 async def test_a_write_passes_while_another_waits_for_someone(rig, monkeypatch) -> None:

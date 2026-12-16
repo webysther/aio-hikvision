@@ -1,125 +1,162 @@
-"""Full-frame privacy masks, safe to switch without reshaping a drawn mask."""
+"""Hiding the whole picture of a camera by the privacy mask, and showing it again.
+
+The masks are drawn by a person, on the camera's web page. One that covers the picture can serve
+as a switch of it; the library draws none, and leaves the others alone.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Final
 
 from aiohikvision.isapi.wire.faults import Unsupported
-from aiohikvision.isapi.wire.xmlview import RawDocument, XmlNode, parse
+from aiohikvision.isapi.wire.xmlview import RawDocument, parse
+from aiohikvision.parsers.areas import REGION_POINTS, parse_screen
+from aiohikvision.parsers.media import PRIVACY_MASK
 from aiohikvision.services.write import VerifyMismatch
 
 if TYPE_CHECKING:
-    from aiohikvision.isapi.wire.link import IsapiLink
+    from collections.abc import Iterator, Sequence
 
-_PATH: Final = "/ISAPI/System/Video/inputs/channels/{channel}/privacyMask"
+    from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.isapi.wire.xmlview import XmlNode
+
 _REGION: Final = "PrivacyMaskRegionList/PrivacyMaskRegion"
-_POINT: Final = f"{_REGION}/RegionCoordinatesList/RegionCoordinates"
-_MIN_MARGIN: Final = 8
-_MARGIN_SHARE: Final = 0.02
-_MIN_REGION_POINTS: Final = 3
+_POINT: Final = "RegionCoordinatesList/RegionCoordinates"
+"""A corner of a region, within it."""
+_AXES: Final = ("positionX", "positionY")
+"""The coordinates of a point, in the order of the sides of the grid (``parse_screen``)."""
+_SLACK: Final = 0.02
+"""How far from an edge a region still reaches it, as a part of the side: chosen for corners
+dragged by hand, which stop a little before the last line."""
+_LEAST_SLACK: Final = 8
+"""The least of it, in units of the grid: on a coarse one that part would be a line or two."""
 
 
 @dataclass(frozen=True, slots=True)
 class PrivacyState:
-    """Whether privacy masking is enabled and covers the full frame."""
+    """How the privacy mask of a camera stands."""
 
     enabled: bool
-    """Whether privacy masking is on."""
+    """Whether the masks are on; each region can still be off by itself."""
     full_frame: bool
-    """Whether one of its regions covers the whole frame (so switching it hides the picture)."""
+    """Whether a region covers the whole frame, so that switching the mask hides the picture."""
 
 
-def _screen(document: XmlNode) -> tuple[int, int] | None:
-    """Return the size of the normalized screen the regions are drawn on; None when not given."""
-    width = document.numeric("normalizedScreenSize/normalizedScreenWidth")
-    height = document.numeric("normalizedScreenSize/normalizedScreenHeight")
-    return (width, height) if width and height else None
+@dataclass(frozen=True, slots=True)
+class _Cover:
+    """The region that covers the whole frame."""
+
+    number: int
+    """Its place among the regions, from 0."""
+    grid: tuple[int, int]
+    """The width and height its points are counted in."""
 
 
-def _regions(document: XmlNode) -> list[list[tuple[int, int]]]:
-    return [
-        [
-            (point.numeric("positionX", 0) or 0, point.numeric("positionY", 0) or 0)
-            for point in region.walk("RegionCoordinates")
-        ]
-        for region in document.walk("PrivacyMaskRegion")
-    ]
-
-
-def _covers_frame(points: list[tuple[int, int]], width: int, height: int) -> bool:
-    """Tell whether a region reaches every edge of the screen, within a margin of 2% of each side.
-
-    The margin is at least 8 units of the normalized screen; a region of fewer than 3 points
-    covers nothing.
-    """
-    if len(points) < _MIN_REGION_POINTS:
+def _reaches_every_edge(region: XmlNode, grid: tuple[int, int]) -> bool:
+    """Tell whether a region goes from edge to edge of the grid, across and down."""
+    points = region.all(_POINT)
+    if len(points) < REGION_POINTS:
         return False
-    margin_x = max(_MIN_MARGIN, round(width * _MARGIN_SHARE))
-    margin_y = max(_MIN_MARGIN, round(height * _MARGIN_SHARE))
-    xs, ys = [x for x, _ in points], [y for _, y in points]
-    return (
-        min(xs) <= margin_x
-        and min(ys) <= margin_y
-        and max(xs) >= width - margin_x
-        and max(ys) >= height - margin_y
-    )
+    for axis, side in zip(_AXES, grid, strict=True):
+        slack = max(round(side * _SLACK), _LEAST_SLACK)
+        places = [point.numeric(axis) or 0 for point in points]
+        if min(places) > slack or max(places) < side - slack:
+            return False
+    return True
 
 
-def _full_frame_region(document: XmlNode) -> int | None:
-    """Return the index of the first region that covers the whole frame; None when none does."""
-    screen = _screen(document)
-    if screen is None:
+def _find_cover(document: XmlNode) -> _Cover | None:
+    """Return the first region that covers the whole frame; None when none is known to."""
+    grid = parse_screen(document)
+    if grid is None:
         return None
+    regions = enumerate(document.all(_REGION))
     return next(
-        (index for index, points in enumerate(_regions(document)) if _covers_frame(points, *screen)),
-        None,
+        (_Cover(number, grid) for number, region in regions if _reaches_every_edge(region, grid)), None
     )
 
 
 def interpret(document: XmlNode) -> PrivacyState:
-    """Interpret the enabled state and full-frame coverage in a privacy-mask document."""
+    """Read how the mask stands from its ``PrivacyMask`` document."""
     return PrivacyState(
-        enabled=bool(document.flag("enabled", default=False)),
-        full_frame=_full_frame_region(document) is not None,
+        enabled=document.flag("enabled") or False, full_frame=_find_cover(document) is not None
     )
 
 
+def _occurrences(regions: Sequence[XmlNode], number: int, element: str) -> range:
+    """Return which of the elements of a path are those of one region, as ``RawDocument`` counts them.
+
+    It counts through all the regions, and one may lack the element: none is then its own.
+    """
+    before = sum(len(region.all(element)) for region in regions[:number])
+    return range(before, before + len(regions[number].all(element)))
+
+
+def _to_the_corners(document: XmlNode, cover: _Cover) -> Iterator[tuple[str, int, str]]:
+    """Yield each coordinate of the covering region to write: its path, occurrence and text.
+
+    Every point goes to the corner nearest to it, so that no strip is left uncovered at an edge.
+    """
+    regions = document.all(_REGION)
+    for axis, side in zip(_AXES, cover.grid, strict=True):
+        element = f"{_POINT}/{axis}"
+        written = [
+            point.numeric(axis) or 0 for point in regions[cover.number].all(_POINT) if point.first(axis)
+        ]
+        for occurrence, place in zip(_occurrences(regions, cover.number, element), written, strict=True):
+            yield f"{_REGION}/{element}", occurrence, str(side if 2 * place > side else 0)
+
+
 class Privacy:
-    """Read or switch a mask only when one of its regions covers the whole frame."""
+    """The whole picture of a camera hidden by its privacy mask, or shown."""
 
     def __init__(self, link: IsapiLink) -> None:
-        """Read and write privacy masks through the device link."""
+        """Talk to the camera through its link."""
         self.link = link
 
     async def read(self, channel: int = 1) -> PrivacyState | None:
-        """Read the privacy mask of a channel, if the device exposes it."""
-        path = _PATH.format(channel=channel)
-        document = await self.link.read_xml(path, optional=True)
-        return interpret(document) if document is not None else None
+        """Return how the mask of a channel stands; None for a camera without one."""
+        document = await self.link.read_xml(PRIVACY_MASK.format(channel=channel), optional=True)
+        return None if document is None else interpret(document)
 
     async def switch(self, channel: int = 1, *, on: bool) -> PrivacyState:
-        """Switch the full-frame mask, preserving its shape and other masks."""
-        path = _PATH.format(channel=channel)
+        """Hide the whole picture of a channel (``on``), or show it; return how the mask then stands.
+
+        ``Unsupported``, and nothing written, when no region a person drew covers the whole frame,
+        or the mask has no switch. The region that does is drawn out to the edges and, to hide the
+        picture, switched on too; the others stay as they were drawn, on or off.
+        ``VerifyMismatch`` when the camera took the change and did not keep it.
+        """
+        path = PRIVACY_MASK.format(channel=channel)
         raw = RawDocument((await self.link.call("GET", path)).text)
         document = parse(raw.text)
-        index = _full_frame_region(document)
-        if index is None:
-            message = f"{path} has no mask covering the whole frame"
-            raise Unsupported(message)
+        cover = _find_cover(document)
+        if cover is None:
+            msg = f"{path} has no mask covering the whole frame: draw one on the camera's web page"
+            raise Unsupported(msg)
         if not raw.set("enabled", "true" if on else "false"):
-            message = f"{path} has no element enabled"
-            raise Unsupported(message)
-        width, height = _screen(document) or (0, 0)
-        first = sum(len(points) for points in _regions(document)[:index])
-        for offset, (x, y) in enumerate(_regions(document)[index]):
-            raw.set(f"{_POINT}/positionX", str(width if x * 2 > width else 0), first + offset)
-            raw.set(f"{_POINT}/positionY", str(height if y * 2 > height else 0), first + offset)
+            msg = f"{path} has no element enabled"
+            raise Unsupported(msg)
+        for element, occurrence, text in _to_the_corners(document, cover):
+            raw.set(element, text, occurrence)
         if on:
-            raw.set(f"{_REGION}/enabled", "true", index)
+            for occurrence in _occurrences(document.all(_REGION), cover.number, "enabled"):
+                raw.set(f"{_REGION}/enabled", "true", occurrence)
         await self.link.write_xml(path, raw.text)
-        result = await self.read(channel)
-        if result is None or result.enabled != on:
-            message = "enabled did not stick"
-            raise VerifyMismatch(message, 200, "verify", element="enabled")
-        return result
+        return await self._check(channel, on=on)
+
+    async def _check(self, channel: int, *, on: bool) -> PrivacyState:
+        """Return how the mask stands after a change; raise ``VerifyMismatch`` unless it took."""
+        try:
+            state = await self.read(channel)
+        except Unsupported:  # what the link raises of a document the camera had a moment ago
+            state = None
+        if state is None or state.enabled is not on:
+            msg = "enabled did not stick"
+            raise VerifyMismatch(msg, HTTPStatus.OK, "verify", element="enabled")
+        return state
+
+
+__all__ = ["Privacy", "PrivacyState", "interpret"]

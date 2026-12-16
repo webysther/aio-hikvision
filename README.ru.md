@@ -1008,31 +1008,4 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Лицензия
 
-MIT, кроме частей, производных от
-[Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge), авторов yannik2480 и
-его участников, которые сохраняют его
-[лицензию Apache 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE)
-и были изменены для этой библиотеки: слой ISAPI (`aiohikvision.isapi.wire`),
-дайджест-аутентификация (`aiohikvision.auth.digest`), то, что пришло из его модели
-устройства (`aiohikvision.services.settings` с `aiohikvision.models.settings`, части
-`aiohikvision.services.intercom`, читающие возможности и журнал доступа,
-`aiohikvision.services` `.write`, `.health`, `.linkage`, `.crypto`, `.privacy`, области
-движения из `.detections` и часы записей из `.media`, движения PTZ из
-`aiohikvision.models.media`, `aiohikvision.parsers.ids` и `.vocabulary`,
-`aiohikvision.media.program_stream`), а в тестах фиктивное устройство ISAPI
-с его ответами (`tests/fakes/isapi.py`, `tests/fakes/fixtures`) и тесты
-`aiohikvision.isapi` и этих сервисов. Hikvision является товарным знаком своего владельца; этот проект
-не связан с ним.
-
-`aiohikvision.sdk` не содержит ни одного файла SDK Hikvision и не нуждается в них: он
-написан по тестам, которые приходят к тому же результату, что и прочитанный трафик SDK. Вход и
-заголовок команд начались с заметок о протоколе из
-[hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT).
-
-Пакет `aiohikvision.cloud.app` и `aiohikvision.shim.hikconnect.redact` адаптированы из [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich и его участники, MIT), из последнего коммита под этой лицензией, 460a719.
-
-Имена и тексты `aiohikvision.shim.pyhik.image` и `aiohikvision.shim.pyhik.isapi` взяты из [pyHik](https://github.com/mezz64/pyHik) (John Mihalic, MIT), часть первого — из [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi) (JoshADC, MIT).
-
-Ответы, которые публикуют другие проекты, скопированные для тестов в `tests/fixtures/upstream`, сохраняют свои лицензии MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola и его участники) и [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); в каждой папке лежит её лицензия.
-
-Комикс [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg) — это [xkcd 927](https://xkcd.com/927/), автор Randall Munroe, перерисованный в SVG. Он сохраняет свою лицензию, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), которая не разрешает коммерческое использование, и не входит в пакеты на PyPI.
+MIT

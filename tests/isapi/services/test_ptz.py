@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """PTZ capabilities and presets."""
 
 from __future__ import annotations

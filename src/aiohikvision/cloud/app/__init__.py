@@ -1,9 +1,10 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """Hikvision's cloud as the Hik-Connect app uses it, by the user and password of a person.
 
 Hikvision does not document it. What is known comes from
 `hikconnect <https://github.com/tomasbedrich/hikconnect>`_, by Tomas Bedrich and its contributors, up
 to the last of its commits under the MIT license (460a719, its release 3.5.2): this package is adapted
-from it, and the License section of the README says so.
+from it.
 
 - ``route``: :class:`~aiohikvision.cloud.app.route.HikConnectApp`, the login and the requests;
 - ``login``: what the login sends, and what its answers mean (pure);

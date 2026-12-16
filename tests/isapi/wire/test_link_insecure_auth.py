@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """The link never sends the password readable unless allowed: no basic over HTTP, no downgrade after digest."""
 
 from __future__ import annotations

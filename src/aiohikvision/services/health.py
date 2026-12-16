@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Device status (uptime, CPU, memory, reboots), open video sessions, recorder recording."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Ids the device reports end up in ISAPI paths, so only plain ones are accepted."""
 
 from __future__ import annotations

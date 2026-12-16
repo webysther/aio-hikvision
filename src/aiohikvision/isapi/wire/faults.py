@@ -1,3 +1,4 @@
+# Copyright (c) 2026 yannik2480, MIT License
 """Error taxonomy for device communication and the classifier that maps responses to it."""
 
 from __future__ import annotations

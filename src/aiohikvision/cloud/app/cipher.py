@@ -1,3 +1,4 @@
+# Copyright (c) Tomas Bedrich and the hikconnect contributors, MIT License
 """Video a device encrypted itself ("Image and Video Encryption"), read with its verification code. No I/O.
 
 AES-ECB over the start of each NAL unit, after its header in H.265 and from it on in H.264. The most
