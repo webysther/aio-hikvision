@@ -199,13 +199,13 @@ code_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$VERSION_FILE")
 git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null &&
   check "the tag $tag already exists on GitHub"
 
+# Not the tests: the Tests workflow, checked next, ran them on this very commit
 step "Running the checks"
 bin=""
 [[ -x .venv/bin/python ]] && bin=.venv/bin/
 "${bin}ruff" format --check .
 "${bin}ruff" check .
 "${bin}mypy"
-"${bin}pytest" -q -n auto --dist worksteal
 
 step "Checking the workflows of $(git rev-parse --short HEAD)"
 # The state of each required workflow on HEAD: passed, failed (conclusion), running,

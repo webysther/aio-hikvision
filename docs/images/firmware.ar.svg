@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1198" width="880" height="1198" role="img" aria-label="فيمَ تختلف 7 أجهزة Hikvision عن معظم الأجهزة، حسب الطراز والبرنامج الثابت، ولا يتشابه منها اثنان: SF-VI111 V2.2.53 (talk_packet 40ms, call_status always)، DS-KV8113-WME1(B) V2.2.53 (talk_packet 40ms, alert_stream none)، DS-KV6113-WPE1(B) V2.2.53 (talk_packet 40ms, alert_stream none, talk_path none)، DS-KB8113-IME1(B) V2.2.60 (talk_packet 40ms, alert_stream none, talk_channel switch_on)، DS-KD8003-IME1(B) V3.7.3 (talk_packet 40ms)، DS-KV6124-WBE1 V3.9.0 (talk_packet 40ms, alert_stream subscription, door_number access_log)، DS-2CD3366WDV3-I V5.8.22 (triggers triggers_cap).">
+  <defs>
+    <linearGradient id="shared" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3242b"/>
+      <stop offset="1" stop-color="#8a0d12"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 33px; font-weight: 700; fill: #ffffff; }
+    .sub { font-size: 20px; fill: #a8a8ad; }
+    .part { font-size: 25px; font-weight: 700; fill: #ffffff; }
+    .version { font-size: 21px; font-weight: 700; fill: #ffffff; }
+    .light { font-size: 16px; fill: #ffffff; }
+    .model { font-size: 14px; font-weight: 600; fill: #d4d4d8; }
+    .name { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; fill: #ffffff; text-anchor: start; }
+    .default { fill: #8e8e93; }
+    .what { font-size: 16px; fill: #a8a8ad; text-anchor: end; }
+    .key { font-size: 16px; fill: #d4d4d8; text-anchor: start; }
+    .value { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; }
+    .code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; }
+    .on { fill: #1c1c1e; }
+    .off { fill: #ffc4bd; }
+    .old { fill: #a8a8ad; }
+    .box { fill: #2c2c2f; }
+    .column { fill: #242427; }
+    .shared { fill: url(#shared); }
+    .line { stroke: #77777c; stroke-width: 4; stroke-linecap: round; }
+    .seen { fill: #f58f86; }
+    .assumed { fill: #242427; stroke: #f58f86; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .arrow { stroke: #f58f86; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <style>
+    text { direction: rtl; }
+    .what { text-anchor: start; }
+    .key { text-anchor: end; }
+    .name, .value, .code, .model, .version { direction: ltr; }
+  </style>
+
+  <rect width="880" height="1198" rx="28" fill="#1c1c1e"/>
+  <text class="title" x="440" y="70">لكل برنامج ثابت سلوكه الخاص</text>
+  <text class="sub" x="440" y="108">7 أجهزة تعرفها المكتبة، ولا يتشابه سلوك اثنين منها</text>
+  <rect class="shared" x="34" y="144" width="343.429" height="58" rx="12"/>
+  <text class="version" x="205.714" y="170">V2.2.53</text>
+  <text class="light" x="205.714" y="192">إصدار واحد، 3 سلوكيات</text>
+  <rect class="column" x="34" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="88.5714" y="226">SF-VI111</text>
+  <rect class="column" x="151.143" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="205.714" y="226">DS-KV8113</text>
+  <text class="model" x="205.714" y="244">-WME1(B)</text>
+  <rect class="column" x="268.286" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="322.857" y="226">DS-KV6113</text>
+  <text class="model" x="322.857" y="244">-WPE1(B)</text>
+  <rect class="box" x="385.429" y="144" width="109.143" height="58" rx="12"/>
+  <text class="version" x="440" y="180">V2.2.60</text>
+  <rect class="column" x="385.429" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="440" y="226">DS-KB8113</text>
+  <text class="model" x="440" y="244">-IME1(B)</text>
+  <rect class="box" x="502.571" y="144" width="109.143" height="58" rx="12"/>
+  <text class="version" x="557.143" y="180">V3.7.3</text>
+  <rect class="column" x="502.571" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="557.143" y="226">DS-KD8003</text>
+  <text class="model" x="557.143" y="244">-IME1(B)</text>
+  <rect class="box" x="619.714" y="144" width="109.143" height="58" rx="12"/>
+  <text class="version" x="674.286" y="180">V3.9.0</text>
+  <rect class="column" x="619.714" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="674.286" y="226">DS-KV6124</text>
+  <text class="model" x="674.286" y="244">-WBE1</text>
+  <rect class="box" x="736.857" y="144" width="109.143" height="58" rx="12"/>
+  <text class="version" x="791.429" y="180">V5.8.22</text>
+  <rect class="column" x="736.857" y="206" width="109.143" height="574" rx="12"/>
+  <text class="model" x="791.429" y="226">DS-2CD3366</text>
+  <text class="model" x="791.429" y="244">WDV3-I</text>
+  <text class="name" x="44" y="276">talk_packet<tspan class="default"> = 20ms</tspan></text>
+  <text class="what" x="836" y="276">مقدار الصوت في كل حزمة من المكالمة</text>
+  <g transform="rotate(-3 88.5714 309)">
+    <rect class="assumed" x="34" y="295" width="109.143" height="28" rx="7"/>
+    <text class="value off" x="88.5714" y="314">40ms</text>
+  </g>
+  <g transform="rotate(2.5 205.714 309)">
+    <rect class="assumed" x="151.143" y="295" width="109.143" height="28" rx="7"/>
+    <text class="value off" x="205.714" y="314">40ms</text>
+  </g>
+  <g transform="rotate(-3 322.857 309)">
+    <rect class="assumed" x="268.286" y="295" width="109.143" height="28" rx="7"/>
+    <text class="value off" x="322.857" y="314">40ms</text>
+  </g>
+  <g transform="rotate(2.5 440 309)">
+    <rect class="assumed" x="385.429" y="295" width="109.143" height="28" rx="7"/>
+    <text class="value off" x="440" y="314">40ms</text>
+  </g>
+  <g transform="rotate(-3 557.143 309)">
+    <rect class="seen" x="502.571" y="295" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="557.143" y="314">40ms</text>
+  </g>
+  <g transform="rotate(2.5 674.286 309)">
+    <rect class="assumed" x="619.714" y="295" width="109.143" height="28" rx="7"/>
+    <text class="value off" x="674.286" y="314">40ms</text>
+  </g>
+  <line class="line" x1="736.857" y1="309" x2="840" y2="309"/>
+  <text class="name" x="44" y="350">alert_stream<tspan class="default"> = multipart</tspan></text>
+  <text class="what" x="836" y="350">من أين تُقرأ أحداثه</text>
+  <line class="line" x1="40" y1="383" x2="143.143" y2="383"/>
+  <g transform="rotate(2.5 205.714 383)">
+    <rect class="seen" x="151.143" y="369" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="205.714" y="388">none</text>
+  </g>
+  <g transform="rotate(-3 322.857 383)">
+    <rect class="seen" x="268.286" y="369" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="322.857" y="388">none</text>
+  </g>
+  <g transform="rotate(2.5 440 383)">
+    <rect class="seen" x="385.429" y="369" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="440" y="388">none</text>
+  </g>
+  <line class="line" x1="502.571" y1="383" x2="611.714" y2="383"/>
+  <g transform="rotate(2.5 674.286 383)">
+    <rect class="seen" x="619.714" y="369" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="674.286" y="388">subscription</text>
+  </g>
+  <line class="line" x1="736.857" y1="383" x2="840" y2="383"/>
+  <text class="name" x="44" y="424">call_status<tspan class="default"> = advertised</tspan></text>
+  <text class="what" x="836" y="424">متى تُقرأ حالة المكالمة</text>
+  <g transform="rotate(-3 88.5714 457)">
+    <rect class="seen" x="34" y="443" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="88.5714" y="462">always</text>
+  </g>
+  <line class="line" x1="151.143" y1="457" x2="840" y2="457"/>
+  <text class="name" x="44" y="498">triggers<tspan class="default"> = event_triggers</tspan></text>
+  <text class="what" x="836" y="498">أين تُسرد الأحداث التي يُبلغ عنها</text>
+  <line class="line" x1="40" y1="531" x2="728.857" y2="531"/>
+  <g transform="rotate(-3 791.429 531)">
+    <rect class="seen" x="736.857" y="517" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="791.429" y="536">triggers_cap</text>
+  </g>
+  <text class="name" x="44" y="572">door_number<tspan class="default"> = event</tspan></text>
+  <text class="what" x="836" y="572">من أين يُقرأ باب الحدث</text>
+  <line class="line" x1="40" y1="605" x2="611.714" y2="605"/>
+  <g transform="rotate(2.5 674.286 605)">
+    <rect class="seen" x="619.714" y="591" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="674.286" y="610">access_log</text>
+  </g>
+  <line class="line" x1="736.857" y1="605" x2="840" y2="605"/>
+  <text class="name" x="44" y="646">talk_channel<tspan class="default"> = as_is</tspan></text>
+  <text class="what" x="836" y="646">ما يحتاجه مكبر الصوت قبل التحدث</text>
+  <line class="line" x1="40" y1="679" x2="377.429" y2="679"/>
+  <g transform="rotate(2.5 440 679)">
+    <rect class="seen" x="385.429" y="665" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="440" y="684">switch_on</text>
+  </g>
+  <line class="line" x1="502.571" y1="679" x2="840" y2="679"/>
+  <text class="name" x="44" y="720">talk_path<tspan class="default"> = isapi</tspan></text>
+  <text class="what" x="836" y="720">التحدث عبره خارج المكالمة</text>
+  <line class="line" x1="40" y1="753" x2="260.286" y2="753"/>
+  <g transform="rotate(-3 322.857 753)">
+    <rect class="seen" x="268.286" y="739" width="109.143" height="28" rx="7"/>
+    <text class="value on" x="322.857" y="758">none</text>
+  </g>
+  <line class="line" x1="385.429" y1="753" x2="840" y2="753"/>
+  <line class="line" x1="42" y1="815" x2="64" y2="815"/>
+  <rect class="seen" x="40" y="834" width="26" height="18" rx="5"/>
+  <rect class="assumed" x="40" y="862" width="26" height="18" rx="5"/>
+  <text class="key" x="78" y="820">ما تفعله معظم الأجهزة</text>
+  <text class="key" x="78" y="848">مختلف، شوهد على ذلك الجهاز</text>
+  <text class="key" x="78" y="876">يُطبَّق على كل جهاز باب</text>
+  <text class="part" x="440" y="944">والتحديث يعطي الشيء نفسه اسمًا آخر</text>
+  <text class="sub" x="440" y="982">برنامج ثابت أقدم</text>
+  <text class="sub" x="718.8" y="982">برنامج ثابت أحدث</text>
+  <rect class="column" x="34" y="1000" width="812" height="38" rx="8"/>
+  <text class="key" x="48" y="1025">صوت صفارة الإنذار</text>
+  <text class="code old" x="440" y="1025">audioID</text>
+  <text class="code off" x="718.8" y="1025">alertAudioID</text>
+  <path class="arrow" d="M577.9 1020 H599.9 m-7 -6 l7 6 l-7 6"/>
+  <rect class="column" x="34" y="1044" width="812" height="38" rx="8"/>
+  <text class="key" x="48" y="1069">اللوحات المسموح لها</text>
+  <text class="code old" x="440" y="1069">whiteList</text>
+  <text class="code off" x="718.8" y="1069">allowList</text>
+  <path class="arrow" d="M577.9 1064 H599.9 m-7 -6 l7 6 l-7 6"/>
+  <rect class="column" x="34" y="1088" width="812" height="38" rx="8"/>
+  <text class="key" x="48" y="1113">هل الفيديو مشفّر</text>
+  <text class="code old" x="440" y="1113">/Security/videoEncryption</text>
+  <text class="code off" x="718.8" y="1113">/Streaming/encryption</text>
+  <path class="arrow" d="M577.9 1108 H599.9 m-7 -6 l7 6 l-7 6"/>
+  <rect class="column" x="34" y="1132" width="812" height="38" rx="8"/>
+  <text class="key" x="48" y="1157">النطاق الديناميكي الواسع، عبر CGI</text>
+  <text class="code old" x="440" y="1157">WDR</text>
+  <text class="code off" x="718.8" y="1157">WDRExt</text>
+  <path class="arrow" d="M577.9 1152 H599.9 m-7 -6 l7 6 l-7 6"/>
+</svg>

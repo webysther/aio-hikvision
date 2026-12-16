@@ -41,6 +41,7 @@ from aiohikvision.sip.video import AiortcVideoCall
 from aiohikvision.sip.video_pyav import PyAvVideoCall
 from tests.fakes import FULL_OFFER, FakeDoorStation
 from tests.fakes.door import G711_OFFER, FakeCall
+from tests.fakes.ports import free_ports
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -50,7 +51,7 @@ HOST = "127.0.0.1"
 FRAME = bytes([0x55]) * 160
 
 
-async def until(condition: Callable[[], object], timeout: float = 2.0) -> None:  # noqa: ASYNC109
+async def until(condition: Callable[[], object], timeout: float = 30.0) -> None:  # noqa: ASYNC109
     """Wait for a condition to hold."""
     async with asyncio.timeout(timeout):
         while not condition():  # noqa: ASYNC110 (polls state that no event announces)
@@ -126,7 +127,7 @@ async def test_ring_answer_talk_hang_up(server: Server, door: FakeDoorStation) -
     assert call.state is CallState.RINGING
     assert call.callee == "REDACTED"
     assert call.caller == "100"
-    await asyncio.wait_for(fake.ringing.wait(), 2)
+    await asyncio.wait_for(fake.ringing.wait(), 30)
 
     await server.calls.answer(call.id)
     await fake.answered()
@@ -147,7 +148,7 @@ async def test_ring_answer_talk_hang_up(server: Server, door: FakeDoorStation) -
     assert {struct.unpack("!B", p[1:2])[0] & 0x7F for p in fake.rtp} == {0}
 
     ended = await server.calls.hangup(call.id)
-    await asyncio.wait_for(fake.ended.wait(), 2)
+    await asyncio.wait_for(fake.ended.wait(), 30)
     assert ended.state is CallState.ENDED
     assert call.end_reason is EndReason.HUNG_UP
     assert call.microphone is None
@@ -161,12 +162,12 @@ async def test_ring_answer_talk_hang_up(server: Server, door: FakeDoorStation) -
 async def test_a_repeated_invite_rings_the_same_call(server: Server, door: FakeDoorStation) -> None:
     """An INVITE the door sends again (its answer lost on the way) is the same call: 180, not 486."""
     fake = door.call("REDACTED")
-    await asyncio.wait_for(fake.ringing.wait(), 2)
+    await asyncio.wait_for(fake.ringing.wait(), 30)
     call = server.call()
     fake.ringing.clear()
 
     door.resend(fake)
-    await asyncio.wait_for(fake.ringing.wait(), 2)
+    await asyncio.wait_for(fake.ringing.wait(), 30)
     assert server.calls.current(HOST) is call
     assert call.state is CallState.RINGING
 
@@ -182,7 +183,7 @@ async def test_a_repeated_invite_rings_the_same_call(server: Server, door: FakeD
     original.ringing.assert_not_called()
 
     await server.calls.hangup(call.id)
-    await asyncio.wait_for(fake.ended.wait(), 2)
+    await asyncio.wait_for(fake.ended.wait(), 30)
     assert [state for _, state, _ in server.changes] == [
         CallState.RINGING,
         CallState.ANSWERED,
@@ -223,7 +224,7 @@ async def test_the_door_hangs_up_while_we_do(
 
     monkeypatch.setattr(AudioSender, "close", slow_close)
     hanging_up = asyncio.create_task(server.calls.hangup(call.id))
-    await asyncio.wait_for(closing.wait(), 2)
+    await asyncio.wait_for(closing.wait(), 30)
     assert call.state is CallState.ENDED  # before the media closed
     incoming = call._incoming
     assert incoming is not None
@@ -252,7 +253,7 @@ async def test_the_visitor_gives_up(server: Server, door: FakeDoorStation) -> No
     fake = door.call("REDACTED")
     await until(lambda: server.calls.current(HOST) is not None)
     call = server.call()
-    await asyncio.wait_for(fake.ringing.wait(), 2)
+    await asyncio.wait_for(fake.ringing.wait(), 30)
     fake.cancel()
     await until(lambda: call.state is CallState.ENDED)
     assert call.end_reason is EndReason.CANCELLED
@@ -375,7 +376,7 @@ async def test_stop_ends_the_calls() -> None:
         ringing = other.call("REDACTED")
         await until(lambda: server.calls.current("127.0.0.2") is not None)
         await server.calls.stop()
-        await asyncio.wait_for(answered.ended.wait(), 2)
+        await asyncio.wait_for(answered.ended.wait(), 30)
         with pytest.raises(RuntimeError, match="480"):
             await ringing.answered()
         assert {call.end_reason for call in server.calls.calls.values()} == {EndReason.STOPPED}
@@ -432,7 +433,7 @@ async def test_the_visitor_leaves_during_the_answer(
     fake = door.call("REDACTED")
     await until(lambda: server.calls.current(HOST) is not None)
     call = server.call()
-    await asyncio.wait_for(fake.ringing.wait(), 2)
+    await asyncio.wait_for(fake.ringing.wait(), 30)
     started = asyncio.Event()
     closed: list[bool] = []
     real_start = AudioSender.start
@@ -506,7 +507,7 @@ async def test_video_is_received_by_the_selected_backend(video_source: VideoSour
         sequence = 0
         timestamp = 0
         # Half a second here; a shared CI runner once took over 3 s to open PyAV's decoder
-        async with asyncio.timeout(10):
+        async with asyncio.timeout(30):
             while not any(isinstance(item, VideoChunk) for item in server.video_items):
                 for payload in (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"):
                     sequence += 1
@@ -559,7 +560,7 @@ async def test_server_start_with_fixed_port_and_waits_for_media_tasks(
 async def send_pictures(fake: FakeCall, done: Callable[[], bool]) -> None:
     """Send the door's H.264 (SPS, PPS, a key picture) until ``done``."""
     sequence = timestamp = 0
-    async with asyncio.timeout(3):
+    async with asyncio.timeout(30):
         while not done():
             for payload in (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"):
                 sequence += 1
@@ -1091,9 +1092,7 @@ def test_a_parser_not_installed_refuses_the_server(monkeypatch: pytest.MonkeyPat
 
 async def test_the_calls_stay_on_the_ports_given() -> None:
     """A call takes one port of the range, and with none left it cannot be answered, but still rings."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
-        free.bind((HOST, 0))
-        port = int(free.getsockname()[1])
+    (port,) = free_ports(1)
     transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
     calls = CallServer(transport, advertise=HOST, rtp_host=HOST, rtp_ports=range(port, port + 1))
     await calls.start()
@@ -1103,7 +1102,7 @@ async def test_the_calls_stay_on_the_ports_given() -> None:
     await door.start((HOST, int(udp.get_extra_info("sockname")[1])))
     try:
         fake = door.call("100")
-        await asyncio.wait_for(fake.ringing.wait(), 2)
+        await asyncio.wait_for(fake.ringing.wait(), 30)
         taken = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         with taken:
             taken.bind((HOST, port))

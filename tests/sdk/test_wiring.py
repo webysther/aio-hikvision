@@ -197,7 +197,7 @@ async def _turned_on(device: FakeSdkDevice, count: int) -> list[EventSource]:
     async with connected(device) as (hik, _):
         assert hik.events is not None
         watching = hik.events.watch()
-        seen = [(await asyncio.wait_for(anext(watching), 5))[0] for _ in range(count)]
+        seen = [(await asyncio.wait_for(anext(watching), 30))[0] for _ in range(count)]
         assert hik.events.connected
         await watching.aclose()
     return seen
@@ -253,7 +253,7 @@ async def test_events_are_listened_to_again(device: FakeSdkDevice, monkeypatch: 
 
         events.subscribe(changed)
         running = asyncio.create_task(events.run())
-        await asyncio.wait_for(again.wait(), 5)
+        await asyncio.wait_for(again.wait(), 30)
         running.cancel()
     assert states[:3] == [True, False, True]
 

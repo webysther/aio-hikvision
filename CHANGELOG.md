@@ -8,6 +8,12 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- The `shim` extra: stand-ins for pyHik, hikvision, hikaxpro and hikconnect. Code written for one of
+  them changes its import (`from aiohikvision.shim.pyhik.hikvision import HikCamera`) and keeps the rest:
+  the names, the arguments, the answers and the errors are the original's, for what the Home Assistant
+  integrations use of it, checked against each on the same doubles. pyHik's `ISAPIClient` and recordings
+  are left out, and so are hikconnect's live video, talk, push messages, relays, scenes and alarm areas:
+  aiohikvision does them itself. The docstring of each says where it differs.
 - What four more intercom projects do and the library did not: hikvision-isapi-bridge,
   hikvision-intercom-hass-integration, hikvision-intercom and intercom-homekit. It follows what they
   measured on their devices, and was tested against doubles of them, not on those models yet:
@@ -130,7 +136,7 @@ All notable changes to aiohikvision. The format follows
   implements `CloudRoute`. Either keeps to five requests a second.
 - `python -m aiohikvision report <serial> --cloud --username <user>` writes the report of a device
   reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
-- The coverage page and the README have hikconnect, at 100%, with a guide to migrate from it.
+- The coverage page and the README have hikconnect, at 100%.
 - The README and the coverage page give a percentage for six intercom projects too, counted from their
   table: hikvision-intercom-hass-integration, hikvision-intercom, hikvision-isapi-bridge,
   intercom-homekit, sip-indoor-station and hikvision-doorbell-server, 100% each.
@@ -138,6 +144,9 @@ All notable changes to aiohikvision. The format follows
 - The README draws the projects as circles inside aiohikvision's: as large as the
   features each has, in the colour of what it is for (cameras, door stations, others). The README also
   shows how those projects overlap without it: none of them does it all.
+- The README draws how devices differ: what most do as lines, and where each firmware the library has a
+  rule for breaks them. Three devices on the same V2.2.53 behave in three ways.
+  Its example prints where each rule was seen.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
 - The README says how the library is tested: more than 3,600 tests, 100% of lines and branches.
@@ -200,10 +209,6 @@ All notable changes to aiohikvision. The format follows
   Basic over plain HTTP (which raised `InsecureAuth`), and when asked for with
   `connect(session_login=True)` (an alarm panel that refuses digest). A refused login blocks
   the link as a refused digest does; a device that has digest keeps using it.
-- `docs/migration/from-hikvision.md`: migrating from hikvision, the library of Home
-  Assistant core's `hikvisioncam` integration, in both its pinned 0.4 and its latest 2.0.4:
-  each call and argument, its errors, the device information and the motion document, and a
-  motion detection switch before and after. Every README links it in its language.
 - An alarm panel can be armed, disarmed and bypassed: `hik.alarm_panel.arm_away()`,
   `arm_stay()` (home) and `disarm()`, for one partition (its id or the `Partition`) or all of
   them (no argument), with the keypad's operation code when the panel asks for one (`code=`,
@@ -396,14 +401,13 @@ All notable changes to aiohikvision. The format follows
 - The error codes numbered by functional module: `MODULE_ERRORS`, `module_of()` and
   `meaning_of()` in `aiohikvision.isapi.wire.codes`. The exceptions raised do not change.
 - `aiohikvision.rtsp.status`: the status codes of RTSP and what each says.
-- Migration guides from hikaxpro, from homeassistant_hikvision (`corvis`) and from the Hikvision
-  Doorbell add-on of Hikvision-Addons, and, in every guide, a reference of each feature before
-  and after, written from the tests that compare both libraries.
 - `IsapiLink.call(waits_for_someone=True)`: a command that only waits for a person (a finger on
   the reader) gives up its turn once the device has it, so that a door still opens meanwhile.
 
 ### Changed
 
+- The `video` and `webrtc` extras pin aiortc 1.17.2 (it was 1.17.0): with cryptography 51, of December 2026,
+  the WebRTC connections of 1.17.0 never open.
 - `Streaming.snapshot(width=, height=)` no longer fails on a camera that refuses the size: it is
   asked again without one and gives the picture at its own size. A DS-KD8003 (V3.7.3) takes
   704x576, 1280x720 and 1920x1080, and answers 640x360 with 404. A recorder's channel that
@@ -429,8 +433,9 @@ All notable changes to aiohikvision. The format follows
 
 - `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
   `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
-- The guide for the intercom projects of Home Assistant. What each of them does, and what
-  aiohikvision has for it, is now a table of
+- The migration guides (`docs/migration/`). The `shim` extra takes their place for the libraries; for the
+  projects nobody maintains, the README and the coverage page name the integration to move to.
+  What each intercom project does, and what aiohikvision has for it, is now a table of
   [the coverage](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md#the-intercom-projects).
 
 ### Fixed

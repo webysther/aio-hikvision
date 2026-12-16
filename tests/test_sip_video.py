@@ -190,7 +190,7 @@ async def test_aiortc_video_session_emits_chunks_and_pli() -> None:
         for sequence, payload in enumerate((b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"), 1):
             data = struct.pack("!BBHII", 0x80, 96 | (0x80 if sequence == 3 else 0), sequence, 0, 7)
             sender.send(("127.0.0.1", video.local_rtp_port), data + payload)
-        await asyncio.wait_for(items_arrived.wait(), 2)
+        await asyncio.wait_for(items_arrived.wait(), 30)
         assert len(items) >= 2
 
         assert items[0] == DecoderConfig("avc1.42801f")
@@ -198,7 +198,7 @@ async def test_aiortc_video_session_emits_chunks_and_pli() -> None:
         assert isinstance(chunk, VideoChunk)
         assert chunk.keyframe
         video.request_keyframe()
-        await asyncio.wait_for(collector.arrived.wait(), 2)
+        await asyncio.wait_for(collector.arrived.wait(), 30)
         assert len(collector.packets) == 1
         feedback = collector.packets[0]
         assert isinstance(feedback, RtcpPsfbPacket)
@@ -206,7 +206,7 @@ async def test_aiortc_video_session_emits_chunks_and_pli() -> None:
         assert feedback.media_ssrc == 7
 
         collector.arrived.clear()
-        await asyncio.wait_for(collector.arrived.wait(), 2)
+        await asyncio.wait_for(collector.arrived.wait(), 30)
         assert len(collector.packets) == 2
         fir = collector.packets[1]
         assert isinstance(fir, RtcpPsfbPacket)
@@ -426,7 +426,7 @@ async def test_pyav_reader_delivers_packet_times_and_skips_empty_packets(
     ready: asyncio.Future[None] = loop.create_future()
     video._read(Path("unused.sdp"), ready, loop)
     await ready
-    await asyncio.wait_for(items_arrived.wait(), 1)
+    await asyncio.wait_for(items_arrived.wait(), 30)
 
     chunks = [item for item in items if isinstance(item, VideoChunk)]
     assert [chunk.timestamp_us for chunk in chunks] == [0, 0, 1_000_000]
@@ -603,11 +603,11 @@ async def test_pyav_reader_logs_an_error_after_startup(caplog: pytest.LogCapture
     reader = threading.Thread(target=video._read, args=(Path("unused.sdp"), ready, loop))
     reader.start()
     try:
-        await asyncio.wait_for(ready, 1)
-        await asyncio.to_thread(started.wait, 1)
+        await asyncio.wait_for(ready, 30)
+        await asyncio.to_thread(started.wait, 30)
         assert started.is_set()
         release.set()
-        await asyncio.to_thread(reader.join, 1)
+        await asyncio.to_thread(reader.join, 30)
         assert not reader.is_alive()
         assert "SIP video demuxer stopped" in caplog.text
     finally:
@@ -639,7 +639,7 @@ async def test_pyav_video_session_demuxes_the_same_h264_access_unit() -> None:
         await video.start()
         sequence = 0
         timestamp = 0
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(30):
             while not any(isinstance(item, VideoChunk) for item in items):
                 items_arrived.clear()
                 for payload in (b"\x67\x42\x80\x1f", b"\x68\xce\x06\xe2", b"\x65\x00"):

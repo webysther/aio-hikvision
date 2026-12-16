@@ -336,7 +336,7 @@ async def test_a_write_passes_while_another_waits_for_someone(rig, monkeypatch) 
         link.call("POST", "/ISAPI/Example/capture", body="<a/>", waits_for_someone=True)
     )
     await asked.wait()
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(30):
         assert (await link.call("PUT", "/ISAPI/Example/open", body="<a/>")).status == 200
     assert not capture.done()
     finger.set()

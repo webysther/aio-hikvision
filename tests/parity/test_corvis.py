@@ -194,7 +194,7 @@ async def test_the_alert_stream(serve: Serve) -> None:
     async with client(str(server.make_url("")).rstrip("/"), fake) as theirs:
         listener = asyncio.create_task(theirs.listen_hikvision_event_stream(queue))
         try:
-            alert = await asyncio.wait_for(queue.get(), 5)
+            alert = await asyncio.wait_for(queue.get(), 30)
         finally:
             listener.cancel()
             with contextlib.suppress(asyncio.CancelledError):

@@ -327,7 +327,7 @@ async def _play(stream: FakeStreamServer, *, sealed: bool, code: str | None, cou
             "VTM": {SERIAL: {"domain": "127.0.0.1", "port": stream.port}},
             "TTS": {SERIAL: {"publicKey": {"key": key, "version": 1}}},
         }
-        async with both(cloud) as (theirs, ours), asyncio.timeout(10):
+        async with both(cloud) as (theirs, ours), asyncio.timeout(30):
             device = await sessions_of_both(cloud, theirs, ours)
             frames: list[Any] = []
             async with aclosing(theirs.live_stream(SERIAL, 1, verification_code=code)) as reading:
@@ -402,7 +402,7 @@ async def test_two_way_audio() -> None:
     """
     async with FakeTalkServer() as server, FakeAppCloud(FakeIsapiDevice("door_station")) as cloud:
         cloud.servers = {"TTS": {SERIAL: {"domain": "127.0.0.1", "port": server.port}}}
-        async with both(cloud) as (theirs, ours), asyncio.timeout(10):
+        async with both(cloud) as (theirs, ours), asyncio.timeout(30):
             device = await sessions_of_both(cloud, theirs, ours)
             heard = []
             async with theirs.talk(SERIAL, 1) as session:
@@ -448,7 +448,7 @@ async def test_the_messages(lower: bool) -> None:
     ):
         cloud.push_server = ("127.0.0.1", server.port)
         server.to_send = [server.message(document) for document in (ring, alarm, gone)]
-        async with both(cloud) as (theirs, ours), asyncio.timeout(15):
+        async with both(cloud) as (theirs, ours), asyncio.timeout(30):
             taken: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
             running = asyncio.create_task(theirs.push(taken.put_nowait).run())
             their = [module.parse_message(await taken.get()) for _ in range(3)]

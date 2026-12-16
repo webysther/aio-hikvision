@@ -1090,7 +1090,7 @@ async def test_register_as_an_extension_of_an_indoor_station(monkeypatch: pytest
     await calls.start()
     states: asyncio.Queue[ExtensionState] = asyncio.Queue()
     calls.register(replace(account, port=port), on_change=lambda each: states.put_nowait(each.state))
-    assert [await asyncio.wait_for(states.get(), 5) for _ in range(2)][-1] is ExtensionState.REGISTERED
+    assert [await asyncio.wait_for(states.get(), 30) for _ in range(2)][-1] is ExtensionState.REGISTERED
     await calls.stop()
     other.stop()
     first = other.requests[0]

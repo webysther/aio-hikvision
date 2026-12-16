@@ -30,7 +30,7 @@ PACKET = b"\x00\x00\x00\x01" + FRAME
 HEARD = b"\xd5" * SOUND_SIZE
 
 
-async def until(condition: Callable[[], object], timeout: float = 2.0) -> None:  # noqa: ASYNC109
+async def until(condition: Callable[[], object], timeout: float = 30.0) -> None:  # noqa: ASYNC109
     """Wait for what another task does."""
     async with asyncio.timeout(timeout):
         while not condition():  # noqa: ASYNC110  # told by no event

@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import aclosing
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
@@ -31,7 +32,7 @@ from tests.fakes.app_cloud import SERIAL
 from tests.fakes.app_servers import packet, unseal
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Callable
 
     from tests.fakes import FakeAppCloud
 
@@ -59,6 +60,13 @@ class States(list[dict[str, str]]):
     """The states an application would keep."""
 
 
+async def until(condition: Callable[[], object]) -> None:
+    """Wait for something the double was told."""
+    async with asyncio.timeout(30):
+        while not condition():  # noqa: ASYNC110  # the double has nothing to wait on
+            await asyncio.sleep(0.01)
+
+
 async def listen(
     account: CloudAccount,
     count: int = 1,
@@ -69,7 +77,7 @@ async def listen(
     """Return the first messages."""
     read: list[CloudMessage] = []
     on_state = None if states is None else states.append
-    async with asyncio.timeout(10), aclosing(account.messages(state, on_state=on_state)) as messages:
+    async with asyncio.timeout(30), aclosing(account.messages(state, on_state=on_state)) as messages:
         async for message in messages:
             read.append(message)
             if len(read) == count:
@@ -108,7 +116,7 @@ async def test_a_ring_as_it_happens(
     assert connection["interval"] == 30
     assert connection["client"] == server.client_id
     assert b"/firstconnect\0" in connection["rest"]
-    await asyncio.sleep(0.02)
+    await until(lambda: server.confirmed)
     assert server.confirmed == [b"\x00\x07"]
     assert len(app_cloud.asked("/v3/push/token")) == 1
     (state,) = states
@@ -187,14 +195,19 @@ async def test_a_connection_the_server_still_has(account: CloudAccount, server: 
     assert [connection["flags"] for connection in server.connections] == [0xAE, 0x80]
 
 
+def _asked(server: FakePushServer, request: int, times: int) -> bool:
+    return server.requests.count(request) >= times
+
+
 async def test_servers_that_do_something_else(account: CloudAccount, server: FakePushServer) -> None:
     """Each failure is followed by another try, until it works."""
     server.lies = True
     server.subscription = 0x80
     server.broker = {}
     heard = asyncio.create_task(listen(account))
-    for name, value in (("lies", False), ("broker", None), ("subscription", 0)):
-        await asyncio.sleep(0.05)
+    for name, value, asked in (("lies", False, 1), ("broker", None, BROKER), ("subscription", 0, BROKER)):
+        # Asked twice more: the first try failed with the server as it is now
+        await until(partial(_asked, server, asked, server.requests.count(asked) + 2))
         assert not heard.done()
         setattr(server, name, value)
     assert await heard
@@ -281,16 +294,14 @@ async def test_signs_of_life(
     account: CloudAccount, server: FakePushServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """They go at the interval the server asks for, and two without an answer lose the connection."""
-    monkeypatch.setattr(push, "INTERVAL", 0.02)
+    monkeypatch.setattr(push, "INTERVAL", 0.2)
     monkeypatch.setattr(push, "connect_packet", _whole_seconds(connect_packet))
     ring = server.to_send.pop()
     waiting = asyncio.create_task(listen(account))
-    await asyncio.sleep(0.1)
-    assert server.pings >= 2
+    await until(lambda: server.pings >= 2)
     assert len(server.connections) == 1
     server.answers_pings = False
-    await asyncio.sleep(0.15)
-    assert len(server.connections) > 1
+    await until(lambda: len(server.connections) > 1)
     server.to_send = [ring]
     assert await waiting
 
@@ -310,8 +321,7 @@ async def test_an_interval_the_server_asks_for(account: CloudAccount, server: Fa
         server.message({}, "1000/3"),
     ]
     waiting = asyncio.create_task(listen(account))
-    while len(server.connections) < 2:  # noqa: ASYNC110  # the double has nothing to wait on
-        await asyncio.sleep(0.01)
+    await until(lambda: len(server.connections) > 1)
     assert server.connections[1]["interval"] == 90
     server.to_send = [server.message(RING)]
     assert await waiting

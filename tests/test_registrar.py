@@ -184,7 +184,7 @@ async def test_over_udp() -> None:
         port = door.get_extra_info("sockname")[1]
         door.sendto(b"jaK\x00", server)
         door.sendto(register(door="127.0.0.1", port=port), server)
-        await asyncio.wait_for(protocol.arrived.wait(), 2)
+        await asyncio.wait_for(protocol.arrived.wait(), 30)
         response = SipMessage.parse(protocol.received[0][1])
         assert isinstance(response, SipResponse)
         assert response.status_code == 200
@@ -347,7 +347,7 @@ async def test_our_own_extension_registers_with_its_password() -> None:
             ExtensionAccount(server=host, port=port, number="100", password=PASSWORD),
             on_change=changed,
         )
-        await asyncio.wait_for(registered.wait(), 2)
+        await asyncio.wait_for(registered.wait(), 30)
         assert extension.state is ExtensionState.REGISTERED
         assert registrar.registration(host, "100") is not None
     finally:

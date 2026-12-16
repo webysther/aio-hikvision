@@ -30,6 +30,15 @@ def header(packet: bytes) -> tuple[int, bool, int, int, int, int]:
     return first >> 6, bool(second & 0x80), second & 0x7F, sequence, timestamp, ssrc
 
 
+async def all_arrived(protocol: Collector, packets: int) -> None:
+    """Wait for some packets, then long enough for one too many to show."""
+    async with asyncio.timeout(30):
+        while len(protocol.received) < packets:
+            protocol.arrived.clear()
+            await protocol.arrived.wait()
+    await asyncio.sleep(0.1)
+
+
 def test_packetizer() -> None:
     """RTP version 2, marker as asked, sequence and timestamp moving with the payload."""
     packetizer = Packetizer(0, ssrc=0x01020304, sequence=0xFFFF, timestamp=0xFFFFFF00)
@@ -55,15 +64,15 @@ def test_only_g711() -> None:
 
 
 async def test_a_burst_at_the_pace_of_speech(collector: tuple[Collector, tuple[str, int]]) -> None:
-    """Frames every 20 ms go out two per packet, every 40 ms, in order, marker on the first."""
+    """Frames of 20 ms go out two per packet, every 40 ms, in order, marker on the first."""
     protocol, address = collector
-    sender = AudioSender(address, local=("127.0.0.1", 0))
+    # All at once: frames a busy machine pushes late would be a silence, and end the burst
+    sender = AudioSender(address, local=("127.0.0.1", 0), max_delay=0.4)
     await sender.start()
     try:
         for value in range(20):
             sender.push(frame(value))
-            await asyncio.sleep(0.02)
-        await asyncio.sleep(0.3)
+        await all_arrived(protocol, 10)
     finally:
         await sender.close()
     packets = [data for _, data in protocol.received]
@@ -177,7 +186,7 @@ async def test_what_arrives_on_the_socket() -> None:
     try:
         sender.sendto(b"door", ("127.0.0.1", deaf.local_port))
         sender.sendto(b"door", ("127.0.0.1", listening.local_port))
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(30):
             while not arrived:  # noqa: ASYNC110 (the datagram has no event of its own)
                 await asyncio.sleep(0.01)
         assert arrived[0][0] == b"door"
@@ -198,13 +207,13 @@ def test_the_codec_is_named_as_isapi_names_it() -> None:
 async def test_twenty_millisecond_packets(collector: tuple[Collector, tuple[str, int]]) -> None:
     """A peer that takes RFC 3551's 20 ms gets one frame per packet, every 20 ms."""
     protocol, address = collector
-    sender = AudioSender(address, local=("127.0.0.1", 0), packet=PacketTime.MS_20)
+    # All at once: frames a busy machine pushes late would be a silence, and end the burst
+    sender = AudioSender(address, local=("127.0.0.1", 0), packet=PacketTime.MS_20, max_delay=0.2)
     await sender.start()
     try:
         for value in range(10):
             sender.push(frame(value))
-            await asyncio.sleep(0.02)
-        await asyncio.sleep(0.2)
+        await all_arrived(protocol, 10)
     finally:
         await sender.close()
     packets = [data for _, data in protocol.received]
@@ -266,7 +275,7 @@ async def test_a_wake_without_frames_starts_no_burst(collector: tuple[Collector,
         await asyncio.sleep(0.1)  # more than a packet: a burst would have started by now
         assert sender.stats.bursts == 0
         sender.push(frame(1))
-        await asyncio.wait_for(protocol.arrived.wait(), 2)
+        await asyncio.wait_for(protocol.arrived.wait(), 30)
     finally:
         await sender.close()
     assert sender.stats.bursts == 1

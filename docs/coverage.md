@@ -3,9 +3,9 @@
 This page lists what other Hikvision projects for Python and Home Assistant do, and what
 aiohikvision offers for each of those features. It shows what a project would gain or lose by
 moving to aiohikvision, and what the library still lacks. **Covered** is the
-percentage of each project, as in the README; the
-[migration guides](https://github.com/webysther/aio-hikvision#migrating-to-it) give the code
-before and after.
+percentage of each project, as in the README. Code written for pyHik, hikvision, hikaxpro or
+hikconnect moves by a change of import, with
+[the `shim` extra](https://github.com/webysther/aio-hikvision#migrating-to-it).
 
 | Library | What it is | Read at | License | Covered |
 |---|---|---|---|--:|
@@ -23,9 +23,9 @@ whose columns are named as in parentheses here. The other seven, libraries inclu
 |---|---|---|---|--:|
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | A Home Assistant integration for cameras and recorders, with its own ISAPI client. Not maintained: migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | branch `dev`, 2026-02-09 (after 1.1.1) | none: facts only | 100% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors | 2021-07-06 | MIT | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors. Not maintained: migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 2021-07-06 | MIT | 100% |
 | [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) (SIS) | A SIP server for door stations, of Hikvision and other brands, joined to the browser by WebRTC. An [integration](https://github.com/arturzx/sip-indoor-station-integration), a [card](https://github.com/arturzx/sip-indoor-station-card) and an [add-on](https://github.com/arturzx/hass-addons) use it | 0.1.11, 2026-07-12 | none: facts only | 100% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it | 2025-11-14 | Apache-2.0 | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it. Unchanged since November 2025: to talk from Home Assistant, use [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 2025-11-14 | Apache-2.0 | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) (ISAPI) | An integration over ISAPI alone, made on a DS-KB8113-IME1(B) | 0.1.0, 2026-11-25 | MIT | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) (2-wire) | An integration and an add-on for 2-wire kits without ISAPI over HTTP, through Hikvision's SDK | 0.1.0, 2026-07-31 | MIT, except the SDK it downloads: facts only | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) (HomeKit) | An add-on that makes a door station a HomeKit doorbell, made on a DS-KV6113-WPE1(B) | 0.7.1, 2026-11-18 | MIT, except the bundled SDK: facts only | 100% |

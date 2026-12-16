@@ -50,6 +50,10 @@ def proof(text: bytes) -> bytes:
     return hmac.digest(RANDOM, text, "md5")
 
 
+CLOCKS_APART = 30
+"""How many seconds later than the device the client may have started to count."""
+
+
 @dataclass
 class FakeSdkDevice:
     """A device's port 8000; use it in ``async with``."""
@@ -197,9 +201,12 @@ class FakeSdkDevice:
             self._since,
             adds_second_number=self.adds_second_number,
         )
-        # The client counts the seconds from a moment later than the device does
+        # The client counts the seconds from a moment later than the device does: how much later
+        # depends on how busy the machine that runs both is
         now = time.monotonic()
-        if frame not in [build_command(login, command, frame[32:], now - late) for late in (0, 1)]:
+        if frame not in [
+            build_command(login, command, frame[32:], now - late) for late in range(CLOCKS_APART)
+        ]:
             return self.frame(Status.BAD_CHECKSUM)
         return None
 

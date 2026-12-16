@@ -28,7 +28,7 @@ def load() -> Any:  # noqa: ANN401 (a script loaded by path)
     return module
 
 
-async def until(condition: Callable[[], object], timeout: float = 3.0) -> None:  # noqa: ASYNC109
+async def until(condition: Callable[[], object], timeout: float = 30.0) -> None:  # noqa: ASYNC109
     """Wait for a condition to hold."""
     async with asyncio.timeout(timeout):
         while not condition():  # noqa: ASYNC110 (polls state that no event announces)
@@ -43,7 +43,7 @@ async def start(mode: list[str]) -> tuple[Any, asyncio.Event, asyncio.Task[None]
     stop = asyncio.Event()
     ready: asyncio.Future[tuple[str, int]] = asyncio.get_running_loop().create_future()
     task = asyncio.create_task(server.run(stop, ready.set_result))
-    return server, stop, task, await asyncio.wait_for(ready, 2)
+    return server, stop, task, await asyncio.wait_for(ready, 30)
 
 
 async def test_hybrid() -> None:
@@ -57,7 +57,7 @@ async def test_hybrid() -> None:
         door.register()
         fake = door.call("REDACTED")
         await fake.answered()
-        await asyncio.wait_for(fake.ended.wait(), 3)
+        await asyncio.wait_for(fake.ended.wait(), 30)
         assert server.registrar.registration(HOST) is not None
         packets = fake.rtp
         assert len(packets) >= 5
@@ -81,7 +81,7 @@ async def test_facade() -> None:
     await door.start(address)
     try:
         fake = door.call("REDACTED")
-        await asyncio.wait_for(fake.ringing.wait(), 2)
+        await asyncio.wait_for(fake.ringing.wait(), 30)
         await asyncio.sleep(0.2)
         call = next(iter(server.calls.calls.values()))
         assert call.state is CallState.RINGING

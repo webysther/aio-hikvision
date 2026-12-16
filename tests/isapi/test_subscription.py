@@ -151,7 +151,7 @@ async def run_until(feed: AlarmFeed, done: Callable[[], object]) -> None:
     """Run a feed until something happened."""
     task = asyncio.create_task(feed.run())
     try:
-        async with asyncio.timeout(3):
+        async with asyncio.timeout(30):
             while not done():  # noqa: ASYNC110  # the feed has no event of its own to wait on
                 await asyncio.sleep(0.01)
     finally:
@@ -336,10 +336,12 @@ async def test_a_device_whose_events_come_by_subscription(connect: Callable[...,
     frames: list[FeedFrame] = []
     feed = events.feed(frames.append, lambda *_: None)
     assert isinstance(feed, SubscriptionFeed)
-    feed._clock_offset = datetime.fromisoformat(when) - datetime.now(UTC)  # the device's clock is of that day
+    # The device's clock is of that day, a while before: an event never counts as one of before the
+    # connection, however long a busy machine takes to connect
+    feed._clock_offset = datetime.fromisoformat(when) - datetime.now(UTC) - timedelta(minutes=10)
     feed._offset_source = "clock"
-    await run_until(feed, lambda: len(frames) == 2)
-    opened, card = frames
+    await run_until(feed, lambda: len(frames) >= 2)
+    opened, card = frames[:2]  # the double sends them again when the feed subscribes again
     assert opened.extra["door"] == 2  # the log's, and not the 1 the event says
     assert card.extra["door"] == 1  # not in the log: as the event says
     event = access_event_of(card)

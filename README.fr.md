@@ -39,9 +39,9 @@ Python 3.13 ou plus récent.
 |---|---|--:|
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 100 % |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Caméras et enregistreurs dans Home Assistant ; non maintenue, migrez vers [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100 % |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 100 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant ; non maintenue, migrez vers [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100 % |
 | [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un serveur SIP pour portiers vidéo, relié au navigateur par WebRTC | 100 % |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Parle par le portier vidéo et y joue des fichiers | 100 % |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Parle par le portier vidéo et y joue des fichiers ; inchangé depuis novembre 2025, pour parler depuis Home Assistant utilisez [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 100 % |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Sonnette et portes dans Home Assistant, en ISAPI | 100 % |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Interphones 2 fils dans Home Assistant, par le SDK de Hikvision | 100 % |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Le portier vidéo comme sonnette vidéo Apple HomeKit | 100 % |
@@ -59,8 +59,8 @@ Il est donc arrivé ce qui arrive toujours :
 
 ![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.fr.svg)
 
-[Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
-utilisez à aiohikvision, avec le code avant et après.
+[Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) depuis pyHik,
+hikvision, hikaxpro ou hikconnect revient à changer l'import.
 
 ## Qualité
 
@@ -398,8 +398,43 @@ asyncio.run(main())
 
 Les appareils diffèrent par le modèle, et par le firmware d'un même modèle : un DS-KD8003 joue le son
 d'un appel lentement sauf si chaque paquet RTP porte 40 ms. Chaque différence est un comportement,
-fixé par des règles de modèle et de firmware (`KNOWN_RULES`, chacune avec l'endroit où elle a été vue). Pour un
-appareil que la bibliothèque ne connaît pas encore, donnez vos propres règles :
+fixé par des règles de modèle et de firmware (`KNOWN_RULES`, chacune avec l'endroit où elle a été vue).
+
+![Ce que fait la plupart des appareils Hikvision, en lignes, et où chaque firmware les rompt : 7 appareils, tous différents, dont trois avec la même V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.fr.svg)
+
+Où chacune a été vue, sans appareil ni extra : cette bibliothèque a mesuré un des
+appareils, et d'autres projets ont signalé les autres :
+
+```python
+from aiohikvision import KNOWN_RULES
+
+for rule in KNOWN_RULES:
+    devices = rule.match.model or f"deviceType {rule.match.device_type}"
+    print(devices, *(f"{name}={value}" for name, value in rule.sets.changes().items()), sep="  ")
+    if seen := rule.measured:
+        print(f"    {seen.model} {seen.firmware}: {seen.source}")
+```
+
+```text
+DS-KD8003*  talk_packet=40ms
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed
+deviceType VIS  talk_packet=40ms
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station
+SF-VI111  call_status=always
+    SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
+DS-KV8113-WME1(B)  alert_stream=none
+    DS-KV8113-WME1(B) V2.2.53: pyHik reports: the alert stream sends 40 bytes, then closes
+DS-2CD3366WDV3-I  triggers=triggers_cap
+    DS-2CD3366WDV3-I V5.8.22: pyHik reports: /ISAPI/Event/triggers answers 5xx without storage
+DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
+    DS-KB8113-IME1(B) V2.2.60: hikvision-intercom-hass-integration (MIT), docs/protocol.md: the alert stream sends 40 bytes, then closes; its two-way audio channel is off from the factory, and silent so
+DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
+    DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
+DS-KV6124*  alert_stream=subscription  door_number=access_log
+    DS-KV6124-WBE1 V3.9.0: hikvision-isapi-bridge (MIT), README.md: its door contacts come by subscribeEvent alone, which says door 1 for every door
+```
+
+Pour un appareil que la bibliothèque ne connaît pas encore, donnez vos propres règles :
 
 ```python
 import asyncio
@@ -780,15 +815,27 @@ Toute erreur est une `HikvisionError` :
 ## Migrer vers la bibliothèque
 
 aiohikvision vise à être la seule bibliothèque dont les projets Hikvision de Home Assistant ont besoin.
-Ces guides associent ce que chacun utilise à aiohikvision, avec le code avant et après :
+Pour venir d'une autre bibliothèque, installez l'extra `shim` et changez l'import ; votre code reste le même :
 
-- [depuis pyHik](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-pyhik.md), l'intégration `hikvision` du cœur de Home Assistant ;
-- [depuis le client ISAPI de hikvision_next](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-next.md) ;
-- [depuis hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision.md), l'intégration `hikvisioncam` du cœur de Home Assistant ;
-- [depuis hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), pour les centrales d'alarme AX PRO ;
-- [depuis homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), l'intégration personnalisée ;
-- [depuis Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), le module complémentaire Hikvision Doorbell ;
-- [depuis hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md), la bibliothèque de l'intégration Hik-Connect.
+```bash
+pip install "aiohikvision[shim]"
+```
+
+| Bibliothèque | Avant | Après |
+|---|---|---|
+| pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
+| hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
+| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
+| hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
+
+Chaque remplaçant a les noms, les arguments et les réponses de l'original, pour ce que les intégrations
+de Home Assistant en utilisent, et c'est aiohikvision qui fait le travail. Restent de côté :
+
+- de pyHik, son `ISAPIClient` et les enregistrements ;
+- de hikconnect, la vidéo en direct, la parole, les messages push, les relais, les scènes et les zones d'alarme.
+
+aiohikvision fait tout cela lui-même : l'`AttributeError` d'une méthode laissée de côté dit quoi utiliser.
+Pour du code nouveau, préférez l'API d'aiohikvision.
 
 ## Extras
 
@@ -805,8 +852,9 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 | `cgi` | `[isapi]` | les anciennes caméras qui ont le CGI de Hikvision et pas ISAPI ([à lire d'abord](#lextra-cgi)) |
 | `sdk` | cryptography | ISAPI et captures par le port 8000, celui du SDK de Hikvision : uniquement pour ce qu'ISAPI en HTTP n'atteint pas ([à lire d'abord](#lextra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un appareil que votre réseau n'atteint pas, par le cloud de Hikvision, avec l'utilisateur et le mot de passe de l'application Hik-Connect ([à lire d'abord](#lextra-cloud)) |
-| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
-| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | le son d'un portier vidéo dans un navigateur, dans les deux sens, par WebRTC (`BrowserSound`) |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.2 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | le son d'un portier vidéo dans un navigateur, dans les deux sens, par WebRTC (`BrowserSound`) |
+| `shim` | `[isapi,cloud]` | remplaçants de pyHik, hikvision, hikaxpro et hikconnect ([comment les utiliser](#migrer-vers-la-bibliothèque)) |
 | `all` | tout | |
 
 ### L'extra `cgi`

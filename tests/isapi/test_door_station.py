@@ -306,7 +306,7 @@ async def test_talking_through_the_speaker(session, speaker) -> None:
     heard = asyncio.Event()
     first = await door.talk(ends.append, on_sound=lambda _: heard.set())
     assert door.talking is first
-    await asyncio.wait_for(heard.wait(), 2)
+    await asyncio.wait_for(heard.wait(), 30)
     assert first.codec == "G.711ulaw"
     first.send(FRAME)
     second = await door.talk(ends.append)

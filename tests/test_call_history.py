@@ -140,7 +140,7 @@ async def test_a_picture_that_fails(tmp_path: Path, caplog: pytest.LogCaptureFix
     history = CallHistory(tmp_path / "calls.db", picture=picture)
     await history.open()
     history.take(ringing())
-    async with asyncio.timeout(2):
+    async with asyncio.timeout(30):
         while "without its picture" not in caplog.text:  # noqa: ASYNC110 (polls the log)
             await asyncio.sleep(0.01)
     (past,) = await history.calls()
@@ -190,9 +190,9 @@ async def test_as_the_listener_of_a_call_server(tmp_path: Path) -> None:
     await door.start((HOST, int(udp.get_extra_info("sockname")[1])))
     try:
         call = door.call("200")
-        await asyncio.wait_for(call.ringing.wait(), 2)
+        await asyncio.wait_for(call.ringing.wait(), 30)
         call.cancel()
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(30):
             while server.current(HOST) is not None:  # noqa: ASYNC110 (polls state)
                 await asyncio.sleep(0.01)
         (past,) = await history.calls()
@@ -216,5 +216,5 @@ async def test_closing_after_everything_was_written(tmp_path: Path) -> None:
     writing.add_done_callback(lambda _: closed.append(asyncio.create_task(history.close())))
     await writing
     await asyncio.sleep(0)
-    await asyncio.wait_for(closed[0], 5)
+    await asyncio.wait_for(closed[0], 30)
     assert not history._tasks

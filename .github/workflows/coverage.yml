@@ -21,6 +21,7 @@ jobs:
   coverage:
     name: Coverage badge
     runs-on: ubuntu-26.04
+    timeout-minutes: 15 # as the Tests workflow
     permissions:
       contents: write # pushes the badge to its branch
     steps:

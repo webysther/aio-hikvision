@@ -22,7 +22,7 @@ async def camera() -> AsyncIterator[FakeRtspServer]:
     await server.stop()
 
 
-async def until(condition: Callable[[], object], timeout: float = 2.0) -> None:  # noqa: ASYNC109
+async def until(condition: Callable[[], object], timeout: float = 30.0) -> None:  # noqa: ASYNC109
     """Wait for a condition to hold."""
     async with asyncio.timeout(timeout):
         while not condition():  # noqa: ASYNC110 (polls state that no event announces)

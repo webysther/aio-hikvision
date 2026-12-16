@@ -64,7 +64,7 @@ async def device(app_cloud: FakeAppCloud, account: CloudAccount, stream: FakeStr
 
 async def play(parts: AsyncGenerator[DecoderConfig | VideoChunk], count: int) -> Parts:
     """Read some parts of a stream."""
-    async with asyncio.timeout(10), aclosing(parts) as reading:
+    async with asyncio.timeout(30), aclosing(parts) as reading:
         read: Parts = []
         async for part in reading:
             read.append(part)

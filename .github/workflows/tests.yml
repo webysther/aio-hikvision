@@ -13,6 +13,8 @@ jobs:
   tests:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-26.04
+    # They take a few minutes: a test that hangs must not hold the runner for GitHub's six hours
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

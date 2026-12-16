@@ -4,30 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import errno
-import socket
 from unittest.mock import AsyncMock
 
 import pytest
 
 from aiohikvision.rtp.ports import NoFreePort, UdpPorts
+from tests.fakes.ports import free_ports
 
 HOST = "127.0.0.1"
-
-
-def three_free_ports() -> range:
-    """Return three ports in a row that nobody has now."""
-    for first in range(47000, 48000, 3):
-        sockets = [socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(3)]
-        try:
-            for offset, opened in enumerate(sockets):
-                opened.bind((HOST, first + offset))
-        except OSError:
-            continue
-        finally:
-            for opened in sockets:
-                opened.close()
-        return range(first, first + 3)
-    pytest.fail("no three free ports in a row")
 
 
 def port_of(transport: asyncio.DatagramTransport) -> int:
@@ -44,7 +28,7 @@ async def test_any_free_port() -> None:
 
 async def test_a_range_is_taken_in_turn_and_runs_out() -> None:
     """Each port once, then none; one given back is found again."""
-    wanted = three_free_ports()
+    wanted = free_ports(3)
     ports = UdpPorts(wanted)
     opened = [(await ports.open(asyncio.DatagramProtocol, HOST))[0] for _ in wanted]
     assert [port_of(transport) for transport in opened] == list(wanted)
@@ -60,7 +44,7 @@ async def test_a_range_is_taken_in_turn_and_runs_out() -> None:
 
 async def test_a_port_just_left_is_not_the_next_one() -> None:
     """What a peer still sends to the last call does not reach the next."""
-    wanted = three_free_ports()
+    wanted = free_ports(3)
     ports = UdpPorts(wanted)
     first, _ = await ports.open(asyncio.DatagramProtocol, HOST)
     first.close()

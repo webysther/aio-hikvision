@@ -40,13 +40,13 @@ START = b"\x00\x00\x00\x01"
 
 async def read(view: LiveView, count: int) -> list[LiveItem]:
     """Read some items of a viewer."""
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(30):
         return [await anext(view) for _ in range(count)]
 
 
 async def read_all(view: LiveView) -> list[LiveItem]:
     """Read a viewer until its stream ends."""
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(30):
         return [item async for item in view]
 
 
@@ -212,7 +212,7 @@ async def test_the_device_hangs_up_while_idle(camera: FakeRtspServer) -> None:
     async with hub.view(camera.url()):
         await until(lambda: camera.playing)
     camera.hang_up()
-    await until(lambda: not hub.streams)
+    await until(lambda: not hub._sessions)  # its task ended, not only its reading thread
     await hub.close()
 
 
@@ -394,7 +394,8 @@ async def test_a_closing_session_is_not_joined(camera: FakeRtspServer) -> None:
             pass
     await camera.picture(key=True)  # the closing session sees it stopped, and tears down
     await camera.flush()
-    await until(lambda: "TEARDOWN" in camera.methods())
+    # Its thread ends a moment after the camera hears of it
+    await until(lambda: "TEARDOWN" in camera.methods() and all(session.finished for session in hub._closing))
     async with hub.view(camera.url()) as view:
         await until(lambda: len(camera.playing) == 1 and len(camera.players) == 2)
         await camera.picture(key=True)

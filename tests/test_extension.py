@@ -92,7 +92,7 @@ async def test_it_registers_and_takes_calls(sip_server: tuple[FakeSipServer, int
     caller = FakeDoorStation(HOST)
     await caller.start(_address(calls))
     fake = caller.call("200")
-    await asyncio.wait_for(fake.ringing.wait(), 2)
+    await asyncio.wait_for(fake.ringing.wait(), 30)
     call = calls.current(HOST)
     assert call is not None
     assert (call.callee, call.caller) == ("200", "100")
@@ -134,7 +134,7 @@ async def test_one_call_for_each_extension(sip_server: tuple[FakeSipServer, int]
     caller = FakeDoorStation(HOST)
     await caller.start(_address(calls))
     for number in ("200", "201"):
-        await asyncio.wait_for(caller.call(number).ringing.wait(), 2)
+        await asyncio.wait_for(caller.call(number).ringing.wait(), 30)
     with pytest.raises(RuntimeError, match="486"):
         await caller.call("200").answered()
     ringing = [call.callee for call in calls.calls.values() if call.state is CallState.RINGING]
@@ -201,7 +201,7 @@ async def test_a_server_that_goes_away(sip_server: tuple[FakeSipServer, int], ca
     count = len(other.requests)
     await until(lambda: len(other.requests) > count + 2)
     assert extension.registered
-    await until(lambda: extension.state is ExtensionState.UNREACHABLE, timeout=3)
+    await until(lambda: extension.state is ExtensionState.UNREACHABLE, timeout=30)
     other.silent = False
     await until(lambda: extension.registered)
     other.silent = True

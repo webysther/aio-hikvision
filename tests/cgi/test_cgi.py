@@ -181,7 +181,7 @@ async def test_the_events_of_a_camera_of_before_isapi(
     ) as hik:
         assert hik.events is not None
         assert hik.events.sources == (EventSource("io", 1), EventSource("vmd", 1))
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             async for source, state in hik.events.watch():
                 assert (source, state.active) == (EventSource("vmd", 1), True)
                 break

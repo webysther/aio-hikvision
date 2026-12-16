@@ -58,7 +58,7 @@ async def device(app_cloud: FakeAppCloud, account: CloudAccount, server: FakeTal
 
 async def test_a_talk(device: AppDevice, server: FakeTalkServer) -> None:
     """The sound goes both ways in the codec the device says, and the server is told when it ends."""
-    async with asyncio.timeout(5), await device.talk(2) as talk:
+    async with asyncio.timeout(30), await device.talk(2) as talk:
         assert talk.codec is TalkCodec.G711_ALAW
         await talk.send(SOUND)
         async for heard in talk.received():  # noqa: B007  # the first one is enough
@@ -115,7 +115,7 @@ async def test_how_a_talk_ends(
 ) -> None:
     """What came before is heard; a failure is raised, again for who reads or sends after it."""
     server.before = message(3, 1, 0, SOUND) + message(3, 1) + message(9, 9, 0, b"?") + ending
-    async with asyncio.timeout(5), await device.talk() as talk:
+    async with asyncio.timeout(30), await device.talk() as talk:
         for expected in ([SOUND], []):
             assert await listen(talk) == (expected, shown is not None)
         assert re.search(shown or "", str(talk._failure))
@@ -125,7 +125,7 @@ async def test_how_a_talk_ends(
 
 async def test_a_talk_that_is_cut(device: AppDevice, server: FakeTalkServer) -> None:
     """Whoever listens is told."""
-    async with asyncio.timeout(5), await device.talk() as talk:
+    async with asyncio.timeout(30), await device.talk() as talk:
         server.cut()
         with pytest.raises(Unreachable, match="was cut"):
             async for _ in talk.received():

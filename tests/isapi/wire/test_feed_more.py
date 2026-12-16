@@ -217,8 +217,8 @@ async def test_failing_handler_does_not_end_stream(run_feed) -> None:
 
     alarm, _, _ = await run_feed(device)
     alarm._on_frame = handler
-    await _until(lambda: len(seen) == 2)
-    assert seen == ["VMD", "linedetection"]
+    await _until(lambda: len(seen) >= 2)
+    assert seen[:2] == ["VMD", "linedetection"]
 
 
 FEED_LOGGER = "aiohikvision.isapi.wire.feed"

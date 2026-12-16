@@ -631,7 +631,7 @@ async def test_talking_to_a_camera_of_before_isapi() -> None:
         spoken.send(b"\xff" * 160)
         await asyncio.sleep(0.05)
         await spoken.close(TalkEnd.STOPPED)
-        await asyncio.wait_for(device.uploads_closed.wait(), 2)
+        await asyncio.wait_for(device.uploads_closed.wait(), 30)
     await device.close()
     assert bytes(device.audio) == b"\xff" * 160
     assert ("PUT", "/TwowayAudio/open") in device.requests

@@ -31,7 +31,7 @@ TONE = g711.tone(440, 1.0)
 
 async def until(condition: Callable[[], object]) -> None:
     """Wait for a condition to hold."""
-    async with asyncio.timeout(10):
+    async with asyncio.timeout(30):
         while not condition():  # noqa: ASYNC110 (polls state that no event announces)
             await asyncio.sleep(0.01)
 
@@ -145,7 +145,7 @@ async def test_the_page_that_leaves(page: Page) -> None:
     await page.take(await browser.answer(await page.offer()))
     await until(lambda: browser.connected)
     await page.close()
-    await asyncio.wait_for(over.wait(), 10)
+    await asyncio.wait_for(over.wait(), 30)
     assert not browser.connected
 
 

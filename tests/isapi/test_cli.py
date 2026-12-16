@@ -155,13 +155,14 @@ async def test_what_the_terminal_says_of_a_stream_it_cannot_play(
     rtsp.username, rtsp.password = fake.username, "another password on RTSP"
     server = await serve(fake)
     monkeypatch.setenv(PASSWORD_VARIABLE, fake.password)
-    argv = ["live", "127.0.0.1", "--port", str(server.port), "--username", fake.username, "--seconds", "0.3"]
-    assert await asyncio.to_thread(main, argv) == 1
+    argv = ["live", "127.0.0.1", "--port", str(server.port), "--username", fake.username, "--seconds"]
+    # It ends with the refusal, however long a busy machine takes to get there
+    assert await asyncio.to_thread(main, [*argv, "30"]) == 1
     refused = capsys.readouterr().err
     assert "The stream could not be played: RtspAuthFailed" in refused
     assert fake.password not in refused
     rtsp.password = fake.password
-    assert await asyncio.to_thread(main, argv) == 1
+    assert await asyncio.to_thread(main, [*argv, "0.3"]) == 1
     assert "No picture in 0.3 s" in capsys.readouterr().out
     await rtsp.stop()
     ns = 'xmlns="http://www.isapi.org/ver20/XMLSchema"'

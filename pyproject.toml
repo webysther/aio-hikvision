@@ -65,9 +65,9 @@ rtsp = ["av>=19"]
 # The video of a call, received with aiortc. It is pinned, as the library reaches into its
 # modules that are no public API (rtp, jitterbuffer, codecs.h264), and aiortc 1.17 requires
 # av>=14,<20: an extra of its own, so that the calls' sound does not hold PyAV back
-video = ["aiohikvision[rtp,rtsp]", "aiortc==1.17.0"]
+video = ["aiohikvision[rtp,rtsp]", "aiortc==1.17.2"]
 # The sound of a door in a browser, sent and received with aiortc, pinned as above
-webrtc = ["aiohikvision[rtp,rtsp]", "aiortc==1.17.0"]
+webrtc = ["aiohikvision[rtp,rtsp]", "aiortc==1.17.2"]
 sip = [
   "aiohikvision[rtp]",
   # The library reaches into three private parts of aiosipua 0.7 (the method table of the
@@ -80,7 +80,9 @@ sdk = ["aiohikvision[isapi]", "cryptography>=42"]
 # Hikvision's cloud, by an account of the Hik-Connect app or of Hik-Connect for Teams: the RSA of
 # the app's login, and the encryption of its video and messages
 cloud = ["aiohikvision[isapi]", "cryptography>=42"]
-all = ["aiohikvision[isapi,cgi,rtp,rtsp,sip,video,webrtc,crypto,sdk,cloud]"]
+# Stand-ins for pyHik, hikvision, hikaxpro and hikconnect, with the names of each
+shim = ["aiohikvision[isapi,cloud]"]
+all = ["aiohikvision[isapi,cgi,rtp,rtsp,sip,video,webrtc,crypto,sdk,cloud,shim]"]
 
 [project.urls]
 Homepage = "https://github.com/webysther/aio-hikvision"
@@ -89,7 +91,7 @@ Issues = "https://github.com/webysther/aio-hikvision/issues"
 [dependency-groups]
 dev = [
   "aiohttp>=3.10",
-  "aiortc==1.17.0",
+  "aiortc==1.17.2",
   "audioop-lts>=0.2.1",
   "python-dotenv>=1.0",
   "av>=19",

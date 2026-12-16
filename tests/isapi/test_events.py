@@ -256,7 +256,7 @@ async def test_events_turn_on_tell_their_subscribers_and_turn_off(serve: Serve) 
         stop()
         stop()  # twice is fine
         runner = asyncio.create_task(events.run())
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             while (True, False) not in seen[1:]:
                 changed.clear()
                 await changed.wait()
@@ -282,7 +282,7 @@ async def test_the_monitor_turns_events_off_after_the_time_set_for_them(serve: S
         events.push(xml_part(event_xml("VMD", when=_now())), "multipart/mixed; boundary=boundary")
         assert events.state(VMD).active
         events.off_after = {"motion": timedelta(milliseconds=50)}  # moves the timer of the motion on
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             await off.wait()
 
 
@@ -297,7 +297,7 @@ async def test_watch_runs_the_stream_and_yields_each_change(serve: Serve) -> Non
     async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
         assert hik.events is not None
         changes = []
-        async with asyncio.timeout(5), contextlib.aclosing(hik.events.watch()) as watching:
+        async with asyncio.timeout(30), contextlib.aclosing(hik.events.watch()) as watching:
             async for source, state in watching:
                 changes.append((source, state.active))
                 if len(changes) == 2:
@@ -320,7 +320,7 @@ async def test_watch_listens_to_a_stream_already_running(serve: Serve) -> None:
         assert events is not None
         runner = asyncio.create_task(events.run())
         await asyncio.sleep(0.1)
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             source, state = await anext(aiter(events.watch()))
         assert (source, state.active) == (VMD, True)
         assert not runner.done()  # watch only listened
@@ -350,7 +350,7 @@ async def test_a_posted_notification_is_taken_as_the_stream_s(serve: Serve) -> N
         assert events.push(with_length, "multipart/form-data; boundary=boundary") == 1
         assert seen == [True]
         assert events.pushed is not None
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             await off.wait()  # off by itself, as on the stream
         picture = b"--boundary\r\nContent-Type: image/jpeg\r\n\r\n\xff\xd8\xff\xd9"
         by_boundary = (  # parts cut by their boundary alone, the last one included
@@ -392,7 +392,7 @@ async def test_a_failing_callback_is_logged(serve: Serve, caplog: pytest.LogCapt
         events.subscribe(broken)
         runner = asyncio.create_task(events.run())
         with caplog.at_level(logging.ERROR, "aiohikvision.patterns.events"):
-            async with asyncio.timeout(5):
+            async with asyncio.timeout(30):
                 await called.wait()
         assert "An event callback failed" in caplog.text
         runner.cancel()

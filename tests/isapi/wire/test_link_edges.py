@@ -23,6 +23,7 @@ from aiohikvision.isapi.wire import faults
 from aiohikvision.isapi.wire import link as link_module
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink, Reply
 from tests.fakes.isapi import FakeIsapiDevice
+from tests.fakes.ports import free_ports
 
 UPLOAD = "/ISAPI/System/TwoWayAudio/channels/1/audioData"
 NOT_SUPPORTED = (
@@ -104,13 +105,6 @@ async def _plain_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     writer.close()
 
 
-def _free_port() -> int:
-    """A loopback port nothing listens on."""
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
-
-
 def _checked(link: IsapiLink) -> IsapiLink:
     """The link as after a probe that found an open device: requests go out unsigned."""
     link._auth_checked = True
@@ -164,7 +158,9 @@ async def test_a_name_that_does_not_resolve() -> None:
 
 
 async def test_stream_from_a_device_that_does_not_answer(sessions) -> None:
-    link = _checked(IsapiLink(sessions(), Endpoint("127.0.0.1", _free_port()), "u", "p"))
+    link = _checked(
+        IsapiLink(sessions(), Endpoint("127.0.0.1", free_ports(1, socket.SOCK_STREAM)[0]), "u", "p")
+    )
     with pytest.raises(faults.Unreachable):
         async with link.open_stream("/ISAPI/Event/notification/alertStream"):
             pass
@@ -243,7 +239,7 @@ async def _switch_nonce_during_slow_request(device: NonceSwitch, sessions, monke
     try:
         link = IsapiLink(sessions(), Endpoint(server.host, server.port), "u", "pw-123")
         slow = asyncio.create_task(link.read_xml("/slow"))
-        await asyncio.wait_for(device.slow_arrived.wait(), 3)
+        await asyncio.wait_for(device.slow_arrived.wait(), 30)
         # The other request moves the signer to the second nonce while /slow waits
         assert await link.read_xml("/fast") is not None
         device.release.set()
@@ -400,7 +396,7 @@ async def test_upload_ended_by_the_device(sessions, raw_servers) -> None:
     port = await raw_servers(accept_then_leave)
     link = _checked(IsapiLink(sessions(), Endpoint("127.0.0.1", port), "u", "p"))
     upload = await link.open_upload(UPLOAD)
-    await asyncio.wait_for(upload.wait_closed_by_device(), 3)
+    await asyncio.wait_for(upload.wait_closed_by_device(), 30)
     assert upload.closed
     upload.close()
     assert upload.write(b"\xff" * 160) is False

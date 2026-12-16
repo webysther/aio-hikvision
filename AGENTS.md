@@ -220,6 +220,11 @@ src/aiohikvision/
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML; codes.py, the error codes of
                  a ResponseStatus, generated; carried.py CarriedLink, what the links of sdk/ and cloud/ share)
+  shim/          stand-ins for pyHik, hikvision, hikaxpro and hikconnect: the names,
+                 arguments and answers of each, for what Home Assistant's integrations
+                 use of it, so that only the import changes; _background.py, the
+                 event loop the synchronous ones share. tests/parity/test_shim.py
+                 compares each with its original
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
@@ -232,9 +237,7 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
                  default, and skipped without one)
 scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal), sip_probe.py (the measuring tool of the findings) and
-                 parity_report.py (each project's percentage, from the parity tests),
-                 migration_guides.py (the reference of each migration guide, from the
-                 parity tests and coverage.md: run it after changing either)
+                 parity_report.py (each project's percentage, from the parity tests)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
@@ -246,6 +249,8 @@ docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  without us (about a minute), both for the READMEs, in each language:
                  run them when a mark changes, and change the percentages
                  (tests/test_coverage_page.py);
+                 images/firmware.py draws firmware*.svg, where each device of
+                 KNOWN_RULES differs, in each language: run it when a rule changes;
                  images/xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
                  never in the wheel nor the sdist
 ```
@@ -269,7 +274,7 @@ in level 3.
 
 The 0.2 series moves the library onto this layout, a part at a time (see
 CHANGELOG): what it replaces leaves in the release that brings the
-replacement, without shims (before 1.0 a minor version may change the API),
+replacement, without shims of its own API (before 1.0 a minor version may change the API),
 and the consumers move with it. Left to go: `isapi.model` (discovery and the
 features), once Hikvision Bridge moves.
 
@@ -290,6 +295,7 @@ Each part is an extra, and the default install has no dependency:
 | `cgi` | `[isapi]` | `cgi/`: older cameras without ISAPI; it adds no dependency, so `isapi` alone has it too |
 | `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK, and what only that port does |
 | `cloud` | `[isapi]`, cryptography | `cloud/`: a device through Hikvision's cloud, with an account of the Hik-Connect app (or of Hik-Connect for Teams) |
+| `shim` | `[isapi,cloud]` | `shim/`: the stand-ins for other libraries; a library gets a stand-in, not a guide to migrate from it |
 | `all` | everything | |
 
 A subpackage that needs an extra calls `_extras.require("<extra>")` in its
@@ -324,7 +330,7 @@ uv sync
 uv run ruff format --check . && uv run ruff check .  # every rule ("ALL")
 uv run mypy                                          # strict, src and tests
 uv run pytest -n auto --dist worksteal --cov          # in parallel; without -n, in series
-uv sync --group parity && uv run pytest -m parity   # the other projects, against the fakes
+uv sync --group parity && uv run pytest -m parity -n auto --dist worksteal   # the other projects, against the fakes
 ```
 
 The parity tests (`tests/parity`, deselected by default) run the clients of pyHik,
@@ -342,8 +348,9 @@ each project's percentage from their results; `parity.yml` runs them in CI.
 When a change is meant to fix a failing project command, run that exact command
 before editing to capture all existing failures, then run it again after the
 fix. For release work, this means `./publish.sh VERSION --dry-run`; its dry run
-continues through formatting, lint, mypy and pytest even when the working-tree
-preflight reports uncommitted changes. Report that preflight block separately
+continues through formatting, lint and mypy even when the working-tree preflight
+reports uncommitted changes (not through the tests: it asks for the Tests workflow
+of the commit). Report that preflight block separately
 from the code checks. Do not call the checks successful until every check has
 passed, and do not infer that lint, typing or tests pass from a formatter run.
 
@@ -377,7 +384,11 @@ for code no input can reach, with a comment saying why.
   `tests/fixtures/upstream`, never there; a project without a license is read from its
   clone at test time and never copied.
 - Never depend on the clock or on timing luck: wait for a condition with a timeout
-  (`until()`), and inject clocks where a module takes one (`Registrar(clock=)`).
+  (`until()`), and inject clocks where a module takes one (`Registrar(clock=)`). The
+  timeout is only for a test that hangs: 30 s, since a busy machine makes a wait of 2 s fail.
+- The tests run in parallel (pytest-xdist, `-n auto --dist worksteal`), in any order and
+  in several processes: let the system choose a port (0), or take it from
+  `tests.fakes.ports.free_ports` when the test has to name it, and write only to `tmp_path`.
 
 ## Documentation
 

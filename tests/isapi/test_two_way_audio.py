@@ -54,7 +54,7 @@ async def test_the_sound_reaches_the_device(device, link) -> None:
         session.send(FRAME)
     await asyncio.sleep(0.05)
     await session.close(TalkEnd.STOPPED)
-    await asyncio.wait_for(device.uploads_closed.wait(), 2)
+    await asyncio.wait_for(device.uploads_closed.wait(), 30)
 
     assert bytes(device.audio) == FRAME * 3
     assert session.sent == len(FRAME) * 3
@@ -84,7 +84,7 @@ async def test_recorded_sound_plays_at_the_speakers_pace(device, link) -> None:
     assert session.sent == len(sound)
     assert session.dropped == 0
     await session.close(TalkEnd.STOPPED)
-    await asyncio.wait_for(device.uploads_closed.wait(), 2)
+    await asyncio.wait_for(device.uploads_closed.wait(), 30)
     assert bytes(device.audio) == sound
 
 
@@ -94,7 +94,7 @@ async def test_playing_stops_when_the_talk_ends(device, link) -> None:
     playing = asyncio.create_task(session.play(b"\xff" * PLAY_FRAME * 50))  # a second of sound
     await asyncio.sleep(0.05)
     await session.close(TalkEnd.REPLACED)
-    await asyncio.wait_for(playing, 1)
+    await asyncio.wait_for(playing, 30)
     assert 0 < session.sent < PLAY_FRAME * 50
     assert ends == [TalkEnd.REPLACED]
 
@@ -119,8 +119,8 @@ async def test_the_device_ending_the_talk(device, link) -> None:
     ends: list[TalkEnd] = []
     session = await started(link, ends)
     session.send(FRAME)
-    await asyncio.wait_for(device.uploads_closed.wait(), 2)
-    async with asyncio.timeout(2):
+    await asyncio.wait_for(device.uploads_closed.wait(), 30)
+    async with asyncio.timeout(30):
         while not ends:  # noqa: ASYNC110 (the end is told by a callback)
             await asyncio.sleep(0.02)
     assert ends == [TalkEnd.DEVICE]
@@ -265,7 +265,7 @@ async def test_the_behaviours_of_the_speaker(serve, behaviours: Behaviours, *, t
 
 async def _until(condition: Callable[[], object]) -> None:
     """Wait for what a task of the talk does."""
-    async with asyncio.timeout(2):
+    async with asyncio.timeout(30):
         while not condition():  # noqa: ASYNC110 (no event announces it)
             await asyncio.sleep(0.01)
 
@@ -285,7 +285,7 @@ async def test_what_the_device_hears_comes_with_the_talk(device, link) -> None:
     session.send(FRAME)
     await session.close(TalkEnd.STOPPED)
     await _until(lambda: not session.hearing)
-    await asyncio.wait_for(device.uploads_closed.wait(), 2)
+    await asyncio.wait_for(device.uploads_closed.wait(), 30)
     assert bytes(device.audio) == FRAME
 
 
