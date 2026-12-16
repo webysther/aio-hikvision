@@ -7,6 +7,9 @@ PUT of audioData whose body is the sound itself, raw G.711 for as long as the ta
 The sound is passed on as it comes, already encoded in the channel's G.711 variant (a
 browser sends it 20 ms at a time): no decoding, no transcoding. Recorded sound (a greeting) is
 played with ``TwoWayAudio.play``, which sends it at the pace the speaker plays it.
+
+The channel goes the other way too: a GET of the same audioData answers with what the microphone of
+the device hears, raw G.711 for as long as the talk lasts. ``on_sound`` takes it.
 """
 
 from __future__ import annotations
@@ -16,6 +19,8 @@ from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Protocol
+
+import aiohttp
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
@@ -34,6 +39,8 @@ PATH = "/ISAPI/System/TwoWayAudio/channels"
 AUDIO_CHANNELS: Final = "/ISAPI/System/Audio/channels"
 CGI_SOUND: Final = "audio/basic"
 """How a camera of before ISAPI is told what the sound is: G.711 mu-law, 8000 samples a second (RFC 2046)."""
+CGI_HEAR: Final = "/TwowayAudio/receiveData"
+"""Where a camera of before ISAPI gives what its microphone hears; what it plays goes to another name."""
 # The codecs the browser encodes; devices offering only others (G.726, AAC) get no microphone.
 CODECS = ("G.711ulaw", "G.711alaw")
 # G.711 is one byte a sample, 8000 samples a second.
@@ -147,14 +154,23 @@ class TwoWayAudio:
         on_end: Callable[[TalkEnd], None],
         *,
         switch_on: bool = False,
+        on_sound: Callable[[bytes], None] | None = None,
     ) -> None:
         """Prepare a session on a channel; ``on_end`` hears why it ended.
+
+        ``on_sound`` gets what the device's microphone hears, in the channel's codec, in pieces of any
+        size as they come: it must not raise. Without it, that sound is not asked for. A device that
+        refuses it is talked to all the same: :attr:`hearing` tells.
 
         ``switch_on``: the device plays nothing while the channel is marked off, so it is switched
         on first (``TalkChannelState.SWITCH_ON``).
         """
         self.link = link
         self._switch_on = switch_on
+        self._on_sound = on_sound
+        self._ear: asyncio.Task[None] | None = None
+        self.hearing = False
+        """Whether what the device's microphone hears comes to ``on_sound`` now."""
         self.channel = channel
         self._on_end = on_end
         self._upload: SoundWay | None = None
@@ -199,6 +215,23 @@ class TwoWayAudio:
             msg = "talk_failed"
             raise TalkError(msg) from err
         self._watch = asyncio.get_running_loop().create_task(self._watch_device(upload))
+        if self._on_sound is not None:
+            self._ear = asyncio.get_running_loop().create_task(
+                self._hear(CGI_HEAR if self.link.cgi else data_path, self._on_sound)
+            )
+
+    async def _hear(self, path: str, on_sound: Callable[[bytes], None]) -> None:
+        """Hand on what the device hears until the talk ends, or the device stops sending it."""
+        try:
+            async with self.link.open_stream(path) as response:
+                self.hearing = True
+                async for sound in response.content.iter_any():
+                    on_sound(sound)
+            _LOGGER.debug("%s stopped sending what it hears", self.link.endpoint.host)
+        except (HikvisionError, aiohttp.ClientError, TimeoutError) as err:
+            _LOGGER.warning("What %s hears does not come: %r", self.link.endpoint.host, err)
+        finally:
+            self.hearing = False
 
     async def _switch_channel_on(self) -> None:
         """Switch the channel on when the device marks it off; it stays on afterwards."""
@@ -249,6 +282,8 @@ class TwoWayAudio:
         self._ended = True
         if self._upload is not None:
             self._upload.close()
+        if self._ear is not None:
+            self._ear.cancel()
         if self._watch is not None and self._watch is not asyncio.current_task():
             self._watch.cancel()
         await self._release()

@@ -187,7 +187,9 @@ src/aiohikvision/
                  _uncovered_table.py (generated, never edited by hand)
   errors.py      HikvisionError, MissingExtra, NotImplementedYet; _extras.py require()
   sip/           transport.py Transport (only the configured doors; drops
-                 their jaK keepalives), registrar.py Registrar, calls.py
+                 their jaK keepalives), registrar.py Registrar (challenge.py: the
+                 password of a line, when asked for), history.py CallHistory (the
+                 calls of the past days in SQLite, written in a thread), calls.py
                  CallServer and Call (ring, answer, reject, hang up; every
                  command names its call), extension.py Extension (the other way
                  round: the call server registers with another SIP server, an indoor
@@ -201,7 +203,10 @@ src/aiohikvision/
                  the packets of its profile (40 ms for a DS-KD8003) on an
                  absolute clock, in bursts; receiver.py RtpReceiver: a peer's
                  RTP of one payload type, in order (pure); packets.py RtpPacket,
-                 RtpParser (what reads it: the standard library or aiortc)
+                 RtpParser (what reads it: the standard library or aiortc);
+                 ports.py UdpPorts (the sockets of a call, in a fixed range or not);
+                 webrtc.py BrowserSound (a browser hears and talks, passing G.711
+                 on as it is), imported only with [webrtc]
   rtsp/          source.py: a stream read with PyAV in a thread (RTSP over TCP,
                  no probing, accounts scrubbed from FFmpeg's messages); live.py
                  LiveHub and LiveView: one session per stream shared by its
@@ -239,7 +244,9 @@ docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  images/coverage*.svg draw the projects of coverage.md as sets, in each
                  language, and images/projects*.svg how they overlap without us: when
                  a mark changes, they and the percentages change
-                 (tests/test_coverage_page.py)
+                 (tests/test_coverage_page.py);
+                 images/xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
+                 never in the wheel nor the sdist
 ```
 
 The public API is what `aiohikvision/__init__.py` exports in `__all__`, plus
@@ -277,6 +284,7 @@ Each part is an extra, and the default install has no dependency:
 | `rtsp` | PyAV (av) | `rtsp/`: live video for browsers (`LiveHub`); `sip/video_pyav.py` |
 | `sip` | `[rtp]`, aiosipua | `sip/` |
 | `video` | `[rtp,rtsp]`, aiortc (pinned) | `H264RtpReceiver` (`rtp/video.py`), `sip/video.py`: the video of a call with aiortc |
+| `webrtc` | `[rtp,rtsp]`, aiortc (pinned) | `rtp/webrtc.py`: the sound of a door in a browser |
 | `crypto` | `[isapi]`, cryptography | the encrypted program streams of recordings (`services.crypto`) |
 | `cgi` | `[isapi]` | `cgi/`: older cameras without ISAPI; it adds no dependency, so `isapi` alone has it too |
 | `sdk` | `[isapi]`, cryptography | `sdk/`: ISAPI through port 8000, without the SDK, and what only that port does |

@@ -5,9 +5,19 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from aiosipua import SipMessage, SipRequest, SipResponse, SipUAS
+from aiosipua import SipDigestAuth, SipMessage, SipRequest, SipResponse, SipUAS
+from aiosipua.auth import answer_challenge
 
-from aiohikvision import Registrar, Registration, Transport
+from aiohikvision import (
+    CallServer,
+    Extension,
+    ExtensionAccount,
+    ExtensionState,
+    Registrar,
+    Registration,
+    Transport,
+)
+from aiohikvision.sip.challenge import NONCE_SECONDS
 
 from .conftest import DOOR, Collector, register
 
@@ -210,3 +220,136 @@ def test_a_wildcard_contact_removes_the_line(
     assert response.get_header("expires") == "0"
     assert registrar.registration(DOOR) is None
     assert [registered for _, registered in changes] == [True, False]
+
+
+PASSWORD = "s3cret-pass"  # noqa: S105 (a test double's password)
+
+
+@pytest.fixture
+def guarded(clock: Clock) -> Registrar:
+    """Build a registrar that asks line 100 for its password."""
+    return Registrar(clock=clock, passwords={"100": PASSWORD})
+
+
+def signed(response: SipResponse, password: str = PASSWORD, *, name: str = "100") -> bytes:
+    """Answer a 401 with a password, as a SIP phone does."""
+    line = request(register())
+    answered = answer_challenge(SipDigestAuth(name, password), response, 401, "REGISTER", line.uri)
+    assert answered is not None
+    return with_header(*answered)
+
+
+def with_header(name: str, value: str) -> bytes:
+    """Return the door's REGISTER with one more header."""
+    return register().replace(b"Expires:", f"{name}: {value}\r\nExpires:".encode(), 1)
+
+
+def test_a_line_is_asked_for_its_password(guarded: Registrar) -> None:
+    """The first REGISTER gets a 401; the same one with the password, a 200."""
+    asked = guarded.answer(request(register()), (DOOR, 5060))
+    assert asked.status_code == 401
+    challenge = asked.get_header("www-authenticate") or ""
+    assert challenge.startswith('Digest realm="aiohikvision", nonce="')
+    assert "stale" not in challenge
+    assert guarded.registration(DOOR) is None
+    assert guarded.answer(request(signed(asked)), (DOOR, 5060)).status_code == 200
+    assert guarded.registration(DOOR) is not None
+
+
+def test_a_line_may_log_in_with_another_name(guarded: Registrar) -> None:
+    """The password is the line's, whatever name the door signs with."""
+    asked = guarded.answer(request(register()), (DOOR, 5060))
+    assert guarded.answer(request(signed(asked, name="front-door")), (DOOR, 5060)).status_code == 200
+
+
+def test_a_wrong_password_is_refused(guarded: Registrar, caplog: pytest.LogCaptureFixture) -> None:
+    """It gets a 403, as a line nobody gave a password; neither password is logged."""
+    asked = guarded.answer(request(register()), (DOOR, 5060))
+    assert guarded.answer(request(signed(asked, "other-pass")), (DOOR, 5060)).status_code == 403
+    guarded.passwords = {"101": PASSWORD}
+    assert guarded.answer(request(signed(asked)), (DOOR, 5060)).status_code == 403
+    guarded.passwords = {}
+    assert guarded.answer(request(signed(asked)), (DOOR, 5060)).status_code == 403
+    assert guarded.registration(DOOR) is None
+    assert "has not the password of line 100" in caplog.text
+    assert PASSWORD not in caplog.text
+    assert "other-pass" not in caplog.text
+
+
+def test_an_old_nonce_is_stale(guarded: Registrar, clock: Clock) -> None:
+    """A line that signs with a nonce that ran out is told its password is right, and signs again."""
+    asked = guarded.answer(request(register()), (DOOR, 5060))
+    clock.now += NONCE_SECONDS
+    stale = guarded.answer(request(signed(asked)), (DOOR, 5060))
+    assert stale.status_code == 401
+    assert (stale.get_header("www-authenticate") or "").endswith("stale=true")
+    assert guarded.answer(request(signed(stale)), (DOOR, 5060)).status_code == 200
+
+
+def test_a_nonce_serves_its_address_only(guarded: Registrar) -> None:
+    """What a door signed does not register another address."""
+    asked = guarded.answer(request(register()), (DOOR, 5060))
+    assert guarded.answer(request(signed(asked)), ("192.0.2.99", 5060)).status_code == 401
+    assert guarded.registration("192.0.2.99") is None
+
+
+@pytest.mark.parametrize(
+    ("credentials", "status"),
+    [
+        ("Basic MTAwOng=", 401),
+        ('Digest username="100", realm="elsewhere", nonce="1", uri="{uri}", response="0"', 401),
+        ('Digest username="100", realm="aiohikvision", nonce="1", uri="sip:other", response="0"', 403),
+        (
+            'Digest username="100", realm="aiohikvision", nonce="1", uri="{uri}", nc=zz, qop=auth',
+            403,
+        ),
+        ('Digest username="100", realm="aiohikvision", uri="{uri}", response="0"', 403),
+        ('Digest username="100", realm="aiohikvision"', 403),
+    ],
+)
+def test_credentials_that_prove_nothing(guarded: Registrar, credentials: str, status: int) -> None:
+    """Another scheme or realm is asked again; what cannot be the password is refused."""
+    written = credentials.format(uri=request(register()).uri)
+    data = with_header("Authorization", written)
+    assert guarded.answer(request(data), (DOOR, 5060)).status_code == status
+    assert guarded.registration(DOOR) is None
+
+
+def test_a_made_up_nonce_is_stale(guarded: Registrar) -> None:
+    """A nonce we never gave (before a restart, or no number at all) is asked again, as an old one."""
+    for nonce in ("1.beef", "not-ours"):
+        ours = guarded.answer(request(register()), (DOOR, 5060))
+        ours.headers.set_single("WWW-Authenticate", f'Digest realm="aiohikvision", nonce="{nonce}"')
+        assert guarded.answer(request(signed(ours)), (DOOR, 5060)).status_code == 401
+
+
+async def test_our_own_extension_registers_with_its_password() -> None:
+    """Both sides of the library over UDP: one call server asks, the other answers."""
+    host = "127.0.0.1"
+    registrar = Registrar(passwords={"100": PASSWORD})
+    server = CallServer(
+        Transport(local_addr=(host, 0), allowed_hosts={host}), advertise=host, registrar=registrar
+    )
+    phone = CallServer(Transport(local_addr=(host, 0)), advertise=host)
+    await server.start()
+    await phone.start()
+    registered = asyncio.Event()
+
+    def changed(extension: Extension) -> None:
+        if extension.state is ExtensionState.REGISTERED:
+            registered.set()
+
+    try:
+        udp = server.transport._udp_transport
+        assert udp is not None
+        port = udp.get_extra_info("sockname")[1]
+        extension = phone.register(
+            ExtensionAccount(server=host, port=port, number="100", password=PASSWORD),
+            on_change=changed,
+        )
+        await asyncio.wait_for(registered.wait(), 2)
+        assert extension.state is ExtensionState.REGISTERED
+        assert registrar.registration(host, "100") is not None
+    finally:
+        await phone.stop()
+        await server.stop()

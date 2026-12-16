@@ -16,6 +16,7 @@ from aiortc.rtp import RtcpPacket
 
 from aiohikvision.media.webcodecs import VideoChunk
 from aiohikvision.rtp.feedback import full_intra_request, picture_loss
+from aiohikvision.rtp.ports import UdpPorts
 from aiohikvision.rtp.video import H264RtpReceiver, VideoItem
 from aiohikvision.sip.video_options import VideoAnswer, VideoCallSession, VideoSource
 from aiohikvision.sip.video_pyav import KEYFRAME_FIR_DELAY, _local_port
@@ -68,8 +69,10 @@ class AiortcVideoCall:
         sources: Collection[str],
         payload_type: int,
         on_video: Callable[[VideoItem], None],
+        ports: UdpPorts | None = None,
     ) -> None:
-        """Prepare a call's video sockets and its WebCodecs callback."""
+        """Prepare a call's video sockets, on the ports given, and its WebCodecs callback."""
+        self._ports = ports or UdpPorts()
         self.local_host = local_host
         self.remote_rtp = remote_rtp
         self.remote_rtcp = remote_rtcp
@@ -96,16 +99,11 @@ class AiortcVideoCall:
 
     async def start(self) -> None:
         """Bind RTP and RTCP sockets before the SIP answer is sent."""
-        loop = asyncio.get_running_loop()
-        self._rtp_transport, _ = await loop.create_datagram_endpoint(
-            lambda: _VideoRtpProtocol(self.sources, self._receiver),
-            local_addr=(self.local_host, 0),
+        self._rtp_transport, _ = await self._ports.open(
+            lambda: _VideoRtpProtocol(self.sources, self._receiver), self.local_host
         )
         try:
-            self._rtcp_transport, _ = await loop.create_datagram_endpoint(
-                _VideoRtcpProtocol,
-                local_addr=(self.local_host, 0),
-            )
+            self._rtcp_transport, _ = await self._ports.open(_VideoRtcpProtocol, self.local_host)
         except BaseException:
             self._rtp_transport.close()
             self._rtp_transport = None

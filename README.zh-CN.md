@@ -40,11 +40,11 @@ pip install "aiohikvision[isapi]"
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机；已不再维护，请迁移到 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | 面向门口机的 SIP 服务器，通过 WebRTC 连接浏览器 | 73% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | 通过门口机讲话，并在其上播放文件 | 63% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | 面向门口机的 SIP 服务器，通过 WebRTC 连接浏览器 | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | 通过门口机讲话，并在其上播放文件 | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Home Assistant 中的门铃和门，通过 ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Home Assistant 中的二线制对讲，通过 Hikvision 的 SDK | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | 把门口机变成 Apple HomeKit 可视门铃 | 93% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | 把门口机变成 Apple HomeKit 可视门铃 | 100% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | 每扇门是否打开、是否锁上，通过 MQTT | 100% |
 
 没有一个单独就够用：
@@ -53,9 +53,7 @@ pip install "aiohikvision[isapi]"
 
 于是发生了总会发生的事：
 
-[![漫画：现有 14 个互相竞争的标准；有人做了一个涵盖所有人需求的标准；很快就有了 15 个互相竞争的标准](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), 作者 Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![漫画：现有 14 个互相竞争的标准；有人做了一个涵盖所有人需求的标准；很快就有了 15 个互相竞争的标准](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 但有一点不同：[其他每个项目能做的](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)，本库都能做：
 
@@ -466,6 +464,30 @@ asyncio.run(main())
 若要通过该通话而不是 RTSP 接收门口机的 H.264 画面，请设置 `video=VideoAnswer.RECEIVE`（每次通话），或用 `answer(call_id,
 video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接收：`video_source=VideoSource.AIORTC`（默认，`video` extra）或 `VideoSource.PYAV`（只需 PyAV，`rtsp` extra）。用 `async with call.watch() as view` 读取，它是 `LiveHub` 的一个观看者（先是 `DecoderConfig`，然后是从最近关键帧起的 `VideoChunk`，随通话结束而结束），或者用 `on_video(call, item)` 接收每一项。无法启动的视频会让通话在没有视频的情况下被应答（`call.receives_video`）。
 
+`CallServer(rtp_ports=range(40000, 40100))` 让通话只使用这些 UDP 端口，适合没有宿主机网络的容器。`Registrar(passwords={"100": "…"})` 向门口机索要其线路的密码。`CallHistory` 则把最近几天的通话保存在文件中：
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # 最新的在前；超过 30 天的会被删除
+    print(past.started_at, past.caller, past.outcome)  # 已接听、已拒绝或未接
+```
+
+要让网页通过 WebRTC 听到门口机并与它对讲，`BrowserSound`（`webrtc` extra）会应答网页的 offer。声音始终是门口机的 G.711；不会询问你网络之外的任何服务器：
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # 网页 RTCPeerConnection 的 SDP，以及要返回给它的内容
+browser.play(sound)  # on_audio 的每一段声音
+```
+
 反过来，通话服务器也可以作为另一台 SIP 服务器的分机，打给它的呼叫会以同样的方式振铃。门口机保持原样，海康威视室内机也照常振铃：
 
 ```python
@@ -550,7 +572,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `await door.read_door_modes()`                                                   | 每个门是跟随其锁还是处于常开                                                                                   |
 | `await door.call_status()`                                                       | 空闲、振铃或通话中                                                                                             |
 | `async for ring in door.rings()` | 每次响铃开始时给出，然后是已接听或未接，仅凭通话状态判断：适用于呼叫其他室内机的门口机 |
-| `await door.talk(on_end)`                                                        | 在通话之外打开它的扬声器（ISAPI 双向语音）：`send()`、`play()`、`close()`                                      |
+| `await door.talk(on_end, on_sound=)`                                                        | 在通话之外打开它的扬声器（ISAPI 双向语音）：`send()`、`play()`、`close()`；加上 `on_sound=`，同时给出它的麦克风听到的声音 |
 | `await door.read_settings()`, `read_setting_values(settings)`                    | 它提供的设置（音量、开门时间和名称、画面、语音提示、码流、屏幕……）及其值                                       |
 | `await door.write_setting(setting, value)`                                       | 修改其中一项（*write*）                                                                                        |
 | `await door.read_inputs()`, `read_outputs()`                                     | 它的输入读到什么，以及它的输出驱动什么                                                                         |
@@ -564,6 +586,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `await door.read_caller()`                                                       | 通话的设备：楼栋、单元、楼层、区域、编号、类型                                                                 |
 | `await door.read_clock()`                                                        | 它所保持的时间                                                                                                 |
 | `await door.read_health()`                                                       | 它的 CPU，以及有多少客户端正在从它取流                                                                         |
+| `await door.read_video_clients()` | 谁占用了它的视频会话：每个会话的地址 |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)`               | 它的 VoIP 线路注册到的 SIP 服务器；把它指向你的服务器（*write*）                                               |
 | `await door.read_voip_first()`, `ring_voip_first()`                              | VoIP 线路是否最先振铃；让它最先振铃（*write*）                                                                 |
 | `await door.read_p2p()`                                                          | 它的 VoIP 线路是用 P2P 呼叫而不是注册                                                                          |
@@ -614,7 +637,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 |                                                                    | 作用                                                                                                              |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `Transport(local_addr, allowed_hosts=, on_dropped=)`               | UDP 端口，只接收它认识的门口机；`on_dropped` 得到其他每个数据报的地址（位于路由器 NAT 之后的门口机）               |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | 门口机 VoIP 线路的服务器：振铃，并按命令应答、拒绝和挂断                                                   |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | 门口机 VoIP 线路的服务器：振铃，并按命令应答、拒绝和挂断，并只用你指定的端口（`rtp_ports=range(…)`） |
 | `await calls.start()`, `stop()`                                    | 开始监听；挂断并拒绝一切，然后停止                                                                                |
 | `await calls.answer(call_id, video=)`                              | 应答一个正在振铃的通话（200 OK）                                                                                  |
 | `await calls.reject(call_id, code)`                                | 拒绝它；用 486 时门口机显示“忙线”                                                                                 |
@@ -625,7 +648,9 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `call.state`, `end_reason`                                         | `CallState.RINGING`、`ANSWERED`、`ENDED`；结束的原因（`EndReason`）                                               |
 | `call.push(frame)`                                                 | 把麦克风的一帧 20 ms G.711 发给门口机（`[rtp]`）                                                                  |
 | `call.watch()`                                                     | 通话中门口机视频的观看者，与 `camera.live()` 的一样                                                               |
-| `Registrar()`                                                      | 接受门口机的 REGISTER：`registration(host)`                                                                       |
+| `Registrar(passwords=)`                                                      | 接受门口机的 REGISTER：`registration(host)`；加上 `passwords=`，则向每条线路索要它的密码 |
+| `CallHistory(path, keep=, picture=)` | 把最近几天的通话存进 SQLite 文件，每次通话附一张图片：`calls()`、`picture(id)`、`remove(id)`、`clear()`；它的 `take` 就是 `CallServer` 的 `on_change` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | 通过 WebRTC 在浏览器中双向传送门口机的声音：`answer(offer)`、`play(sound)`、`close()`（`[webrtc]`） |
 | `SipPeerProfile.of(behaviours)`                                    | 门口机想要的音频方式（DS-KD8003 上为 40 ms 包）                                                                   |
 
 ### 实时视频：`[rtsp]`
@@ -705,6 +730,7 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 | `sdk` | cryptography | 通过 8000 端口（海康威视 SDK 的端口）使用 ISAPI 和快照：仅用于通过 HTTP 的 ISAPI 无法实现的情况（[请先阅读](#sdk-extra)） |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | 您的网络无法到达的设备：通过海康威视的云，使用 Hik-Connect 应用的用户名和密码（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.0 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | 通过 WebRTC 在浏览器中双向传送门口机的声音（`BrowserSound`） |
 | `all`    | 全部                        |                                                                                                                                           |
 
 ### `cgi` extra
@@ -821,3 +847,5 @@ MIT，但源自
 `aiohikvision.cloud.app` 包改编自 [hikconnect](https://github.com/tomasbedrich/hikconnect)（Tomas Bedrich 及其贡献者，MIT），取自其采用该许可证的最后一个提交 460a719。
 
 其他项目发布的回答复制到 `tests/fixtures/upstream` 供测试使用，保留各自的 MIT 许可证：[pyHik](https://github.com/mezz64/pyHik)（John Mihalic）、[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons)（Fabio Pergola 及其贡献者）和 [hikaxpro](https://github.com/petrleocompel/hikaxpro)（smartha）；每个文件夹都附有其许可证。
+
+漫画 [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg) 即 Randall Munroe 的 [xkcd 927](https://xkcd.com/927/)，以 SVG 重新绘制。它保留自己的许可证 [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/)，该许可证不允许商业使用；PyPI 上的软件包不包含它。

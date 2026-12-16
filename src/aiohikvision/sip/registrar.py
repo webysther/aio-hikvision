@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING
 
 from aiosipua.header_codec import parse_address
 
-from aiohikvision.sip.messages import response
+from aiohikvision.sip.challenge import Challenge, Login
+from aiohikvision.sip.messages import SERVER, response
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from aiosipua import SipRequest, SipResponse, SipTransport, SipUAS
 
@@ -40,9 +41,10 @@ class Registration:
 class Registrar:
     """Accepts the REGISTER of door stations and remembers them.
 
-    A Hikvision door asks for an hour (Expires 3600) and sends no credentials, because it is
-    never challenged. Only the transport's known hosts get here (see Transport), so there is
-    no challenge.
+    A Hikvision door asks for an hour (Expires 3600) and sends its password only when asked for it.
+    Only the transport's known hosts get here (see Transport), so by default nobody is asked. With
+    ``passwords`` each line must prove its own, as a PBX has it: the password of the door's VoIP
+    account (a DS-KD8003 takes 16 characters at most). It guards the registration, not the calls.
 
     The granted time can be shorter than the door asks (``max_expires``), so that a door which
     lost its registration, for example while Home Assistant restarted, registers again sooner.
@@ -54,11 +56,21 @@ class Registrar:
         max_expires: int = 3600,
         on_change: Callable[[Registration, bool], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        passwords: Mapping[str, str] | None = None,
+        realm: str = SERVER,
     ) -> None:
-        """Grant at most ``max_expires`` seconds, and call ``on_change(registration, registered)``."""
+        """Grant at most ``max_expires`` seconds, and call ``on_change(registration, registered)``.
+
+        ``passwords`` gives the password of each line by its number: the registrar then refuses a line
+        without one, or with another. It is read at each REGISTER, so it may change. ``realm`` is the
+        name the password is asked in.
+        """
         self.max_expires = max_expires
         self._on_change = on_change
         self._clock = clock
+        self.passwords = passwords
+        """The password of each line, by its number; None when no line is asked for one."""
+        self._challenge = Challenge(realm, clock)
         self._registrations: dict[tuple[str, str], Registration] = {}
 
     def attach(self, uas: SipUAS) -> None:
@@ -85,6 +97,8 @@ class Registrar:
         key = (addr[0], user)
         if not user or not contact:
             return _response(request, 400, "Bad Request")
+        if self.passwords is not None and (refusal := self._refusal(request, addr[0], user)) is not None:
+            return refusal
         if contact == "*" or asked == 0:
             removed = self._registrations.pop(key, None)
             if removed is not None:
@@ -107,6 +121,21 @@ class Registrar:
             _LOGGER.info("Door station %s registered line %s for %d s", addr[0], user, granted)
             self._notify(registration, registered=True)
         return _response(request, 200, "OK", expires=granted, contact=f"<{uri}>")
+
+    def _refusal(self, request: SipRequest, host: str, user: str) -> SipResponse | None:
+        """Return what a line that did not prove its password is answered; None once it did.
+
+        A wrong password gets a 403, not another 401: the line would only sign again with it.
+        """
+        login = self._challenge.check(request, host, (self.passwords or {}).get(user))
+        if login is Login.ACCEPTED:
+            return None
+        if login is Login.REFUSED:
+            _LOGGER.warning("Door station %s has not the password of line %s: refused", host, user)
+            return _response(request, 403, "Forbidden")
+        asked = _response(request, 401, "Unauthorized")
+        asked.headers.set_single("WWW-Authenticate", self._challenge.header(host, stale=login is Login.STALE))
+        return asked
 
     def registration(self, host: str, user: str | None = None) -> Registration | None:
         """Return the live registration of a door station (of one of its lines, given the user)."""

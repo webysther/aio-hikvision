@@ -27,6 +27,7 @@ from aiohikvision._extras import require
 from aiohikvision.errors import MissingExtra
 from aiohikvision.rtp.pacing import AudioSender
 from aiohikvision.rtp.packets import VIDEO_CLOCK_RATE, ParseRtp, RtpParser
+from aiohikvision.rtp.ports import NoFreePort, UdpPorts
 from aiohikvision.rtp.receiver import RtpReceiver
 from aiohikvision.sip.extension import Extension, Outgoing
 from aiohikvision.sip.messages import SERVER, response
@@ -182,6 +183,7 @@ class CallServer:
         registrar: Registrar | None = None,
         user_agent: str = SERVER,
         profiles: dict[str, SipPeerProfile] | None = None,
+        rtp_ports: range | None = None,
     ) -> None:
         """Serve calls on a transport; ``advertise`` is our address as the doors reach it.
 
@@ -196,12 +198,16 @@ class CallServer:
         :class:`~aiohikvision.errors.MissingExtra` here when every call receives video.
         ``rtp_parser`` chooses what reads the door's sound (the standard library by default); one
         that is not installed raises :class:`~aiohikvision.errors.MissingExtra` here.
+        ``rtp_ports`` keeps the sound and the picture of the calls on those UDP ports, for a container
+        without the host's network or a firewall: a call takes one, and two more with its video.
+        Any free port otherwise.
         """
         if video is VideoAnswer.RECEIVE:
             require(video_source.extra)
         self.transport = transport
         self.advertise = advertise
         self.rtp_host = rtp_host
+        self._ports = UdpPorts(rtp_ports)
         self._on_change = on_change
         self._on_audio = on_audio
         self.video_answer = video
@@ -365,11 +371,16 @@ class CallServer:
             packet=profile.packet,
             local=(self.rtp_host, 0),
             received=sound.received if sound is not None else None,
+            ports=self._ports,
         )
         video_call: VideoCallSession | None = None
         feed: CallVideo | None = None
         try:
-            await microphone.start()
+            try:
+                await microphone.start()
+            except NoFreePort as err:
+                msg = f"Call {call.id} cannot be answered: {err.strerror}"
+                raise CallError(msg) from err
             source = profile.video_source or self.video_source
             if (received := await self._video_of(call, offer, video, source)) is not None:
                 video_call, feed = received
@@ -531,12 +542,14 @@ class CallServer:
             from aiohikvision.sip.video_pyav import PyAvVideoCall  # noqa: PLC0415
 
             receiver = PyAvVideoCall(
-                self.rtp_host, remote_rtp, remote_rtcp, sources, payload_type, fmtp, deliver
+                self.rtp_host, remote_rtp, remote_rtcp, sources, payload_type, fmtp, deliver, self._ports
             )
         else:
             from aiohikvision.sip.video import AiortcVideoCall  # noqa: PLC0415
 
-            receiver = AiortcVideoCall(self.rtp_host, remote_rtp, remote_rtcp, sources, payload_type, deliver)
+            receiver = AiortcVideoCall(
+                self.rtp_host, remote_rtp, remote_rtcp, sources, payload_type, deliver, self._ports
+            )
         await receiver.start()
         return receiver
 

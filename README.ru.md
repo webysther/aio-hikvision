@@ -40,11 +40,11 @@ Python 3.13 или новее.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 100 % |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant; не поддерживается, переходите на [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | SIP-сервер для вызывных панелей, связанный с браузером через WebRTC | 73 % |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Говорит через вызывную панель и проигрывает на ней файлы | 63 % |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | SIP-сервер для вызывных панелей, связанный с браузером через WebRTC | 100 % |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Говорит через вызывную панель и проигрывает на ней файлы | 100 % |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Звонок и двери в Home Assistant, через ISAPI | 100 % |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-проводные домофоны в Home Assistant, через SDK Hikvision | 100 % |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Вызывная панель как видеозвонок Apple HomeKit | 93 % |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Вызывная панель как видеозвонок Apple HomeKit | 100 % |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Открыта ли и заперта ли каждая дверь, через MQTT | 100 % |
 
 Ни одного из них недостаточно:
@@ -53,9 +53,7 @@ Python 3.13 или новее.
 
 И случилось то, что случается всегда:
 
-[![Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), автор Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 
@@ -542,6 +540,33 @@ video=VideoAnswer.RECEIVE)` (этот вызов) и выберите, чем е
 Видео, которое не удалось запустить, оставляет вызов отвеченным без него
 (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` держит вызовы на этих портах UDP, для контейнера без сети
+хоста. `Registrar(passwords={"100": "…"})` спрашивает у вызывной панели пароль её линии. А `CallHistory`
+хранит вызовы последних дней в файле:
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # сначала последний; старше 30 дней удаляются
+    print(past.started_at, past.caller, past.outcome)  # отвечен, отклонён или пропущен
+```
+
+Чтобы страница слышала панель и говорила с ней через WebRTC, `BrowserSound` (extra `webrtc`) отвечает на
+её предложение. Звук остаётся G.711 панели; ни один сервер вне вашей сети не опрашивается:
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # SDP из RTCPeerConnection страницы и то, что вернуть ей
+browser.play(sound)  # каждый фрагмент из on_audio
+```
+
 И наоборот, сервер вызовов может быть внутренним номером другого SIP-сервера, и вызовы оттуда звонят
 так же. Вызывная панель остаётся как есть, а абонентская панель Hikvision тоже продолжает звонить:
 
@@ -630,7 +655,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `await door.read_door_modes()` | Следует ли каждая дверь за своим замком или удерживается |
 | `await door.call_status()` | Свободна, звонит или в вызове |
 | `async for ring in door.rings()` | Каждый звонок, когда он начинается, затем принят он или пропущен, только по состоянию вызова: для вызывной панели, которая звонит на другую абонентскую панель |
-| `await door.talk(on_end)` | Открывает её динамик вне вызова (двусторонний звук ISAPI): `send()`, `play()`, `close()` |
+| `await door.talk(on_end, on_sound=)` | Открывает её динамик вне вызова (двусторонний звук ISAPI): `send()`, `play()`, `close()`; с `on_sound=` передаёт то, что тем временем слышит её микрофон |
 | `await door.read_settings()`, `read_setting_values(settings)` | Настройки, которые она предлагает (громкость, время открытия двери и имя, изображение, голосовая подсказка, потоки, экран…), и их значения |
 | `await door.write_setting(setting, value)` | Меняет одну из них (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | Что считывают её входы и что приводят в действие её выходы |
@@ -644,6 +669,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `await door.read_caller()` | Устройство вызова: здание, блок, этаж, зона, номер, тип |
 | `await door.read_clock()` | Время, которое оно хранит |
 | `await door.read_health()` | Её CPU и сколько клиентов получают от неё поток |
+| `await door.read_video_clients()` | Кто занимает её видеосеансы: адрес каждого |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | SIP-сервер, на котором регистрируется её VoIP-линия; направляет её на ваш (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Звонит ли VoIP-линия первой; делает так, чтобы звонила (*write*) |
 | `await door.read_p2p()` | Звонят ли её VoIP-линии по P2P вместо регистрации |
@@ -694,7 +720,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | | Что делает |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | UDP-порт, слышащий только известные ему вызывные панели; `on_dropped` получает адрес каждой другой датаграммы (панель за NAT роутера) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | Сервер VoIP-линии вызывной панели: принимает звонки, отвечает, отклоняет и завершает по команде |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | Сервер VoIP-линии вызывной панели: принимает звонки, отвечает, отклоняет и завершает по команде, на указанных вами портах (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | Слушает; завершает и отклоняет всё и останавливается |
 | `await calls.answer(call_id, video=)` | Отвечает на звонящий вызов (200 OK) |
 | `await calls.reject(call_id, code)` | Отклоняет его; с 486 панель показывает «занято» |
@@ -705,7 +731,9 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; почему он завершился (`EndReason`) |
 | `call.push(frame)` | Отправляет на панель 20-мс кадр G.711 с микрофона (`[rtp]`) |
 | `call.watch()` | Зритель видео панели по вызову, как у `camera.live()` |
-| `Registrar()` | Принимает REGISTER вызывных панелей: `registration(host)` |
+| `Registrar(passwords=)` | Принимает REGISTER вызывных панелей: `registration(host)`; с `passwords=` спрашивает у каждой линии её пароль |
+| `CallHistory(path, keep=, picture=)` | Вызовы последних дней в файле SQLite, со снимком каждого: `calls()`, `picture(id)`, `remove(id)`, `clear()`; его `take` служит `on_change` для `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | Звук панели в браузере через WebRTC, в обе стороны: `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | Как вызывной панели нужен её звук (40-мс пакеты на DS-KD8003) |
 
 ### Видео в реальном времени: `[rtsp]`
@@ -788,6 +816,7 @@ aiohikvision, с кодом до и после:
 | `sdk` | cryptography | ISAPI и снимки через порт 8000, порт SDK Hikvision: только для того, чего не достаёт ISAPI по HTTP ([сначала прочитайте это](#extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | устройство, до которого не достаёт ваша сеть, через облако Hikvision, с именем и паролем приложения Hik-Connect ([сначала прочитайте это](#extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | звук вызывной панели в браузере, в обе стороны, через WebRTC (`BrowserSound`) |
 | `all` | всё | |
 
 ### Extra `cgi`
@@ -960,3 +989,5 @@ MIT, кроме частей, производных от
 Пакет `aiohikvision.cloud.app` адаптирован из [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich и его участники, MIT), из последнего коммита под этой лицензией, 460a719.
 
 Ответы, которые публикуют другие проекты, скопированные для тестов в `tests/fixtures/upstream`, сохраняют свои лицензии MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola и его участники) и [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); в каждой папке лежит её лицензия.
+
+Комикс [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg) — это [xkcd 927](https://xkcd.com/927/), автор Randall Munroe, перерисованный в SVG. Он сохраняет свою лицензию, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), которая не разрешает коммерческое использование, и не входит в пакеты на PyPI.

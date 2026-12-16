@@ -42,6 +42,10 @@ class FakeTalkDevice:
     # What the upload said its sound is.
     upload_type: str = ""
     audio: bytearray = field(default_factory=bytearray)
+    # What the microphone of the device hears, sent to who asks; None: it refuses to say.
+    heard: bytes | None = None
+    # Close that answer once it is sent, instead of going on in silence.
+    stops_hearing: bool = False
     uploads_closed: asyncio.Event = field(default_factory=asyncio.Event)
     nonces: set[str] = field(default_factory=set)
     _server: asyncio.Server | None = None
@@ -87,7 +91,8 @@ class FakeTalkDevice:
         length = int(headers.get("content-length", "0"))
         if length:
             await reader.readexactly(length)
-        upload = path.split("?", 1)[0].endswith(("/audioData", "/sendData"))  # ISAPI's, CGI's
+        resource = path.split("?", 1)[0]
+        upload = method == "PUT" and resource.endswith(("/audioData", "/sendData"))  # ISAPI's, CGI's
         if not self._signed(method, path, headers.get("authorization", "")) or (
             upload and self.refuse_upload > 0
         ):
@@ -105,11 +110,24 @@ class FakeTalkDevice:
             writer.close()
             self.uploads_closed.set()
             return
+        if method == "GET" and resource.endswith(("/audioData", "/receiveData")):
+            await self._say_what_it_hears(reader, writer)
+            return
         if path.endswith("/open"):
             self._reply(writer, self.open_status, self.open_reply)
         else:
             self._reply(writer, 200, OK)
         await writer.drain()
+        writer.close()
+
+    async def _say_what_it_hears(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        if self.heard is None:
+            self._reply(writer, 403, "<ResponseStatus><statusCode>4</statusCode></ResponseStatus>")
+        else:
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n\r\n" + self.heard)
+            await writer.drain()
+            if not self.stops_hearing:
+                await reader.read()  # until who listens leaves
         writer.close()
 
     async def _receive(self, reader: asyncio.StreamReader) -> None:

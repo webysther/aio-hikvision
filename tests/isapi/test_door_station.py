@@ -302,8 +302,11 @@ async def talking_station(session: aiohttp.ClientSession, speaker: FakeTalkDevic
 async def test_talking_through_the_speaker(session, speaker) -> None:
     door = await talking_station(session, speaker)
     ends: list[TalkEnd] = []
-    first = await door.talk(ends.append)
+    speaker.heard = FRAME
+    heard = asyncio.Event()
+    first = await door.talk(ends.append, on_sound=lambda _: heard.set())
     assert door.talking is first
+    await asyncio.wait_for(heard.wait(), 2)
     assert first.codec == "G.711ulaw"
     first.send(FRAME)
     second = await door.talk(ends.append)

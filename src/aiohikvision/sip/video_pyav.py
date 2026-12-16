@@ -21,6 +21,7 @@ import av
 from aiohikvision.media.webcodecs import VideoChunk
 from aiohikvision.rtp.feedback import full_intra_request, picture_loss
 from aiohikvision.rtp.packets import VIDEO_CLOCK_RATE, RtpPacket
+from aiohikvision.rtp.ports import UdpPorts
 from aiohikvision.rtp.video import VideoFrameAssembler, VideoItem
 
 if TYPE_CHECKING:
@@ -96,8 +97,10 @@ class PyAvVideoCall:
         payload_type: int,
         fmtp: str,
         on_video: Callable[[VideoItem], None],
+        ports: UdpPorts | None = None,
     ) -> None:
-        """Prepare filtered local RTP/RTCP relays and the incoming H.264 description."""
+        """Prepare filtered local RTP/RTCP relays, on the ports given, and the H.264 description."""
+        self._ports = ports or UdpPorts()
         self.local_host = local_host
         self.remote_rtp = remote_rtp
         self.remote_rtcp = remote_rtcp
@@ -138,18 +141,18 @@ class PyAvVideoCall:
         sdp_path.write_text(self._sdp(internal_rtp_port), encoding="ascii")
         loop = asyncio.get_running_loop()
         try:
-            self._rtp_transport, _ = await loop.create_datagram_endpoint(
+            self._rtp_transport, _ = await self._ports.open(
                 lambda: _RelayProtocol(
                     self.sources,
                     ("127.0.0.1", internal_rtp_port),
                     payload_type=self.payload_type,
                     on_ssrc=self._remember_ssrc,
                 ),
-                local_addr=(self.local_host, 0),
+                self.local_host,
             )
-            self._rtcp_transport, _ = await loop.create_datagram_endpoint(
+            self._rtcp_transport, _ = await self._ports.open(
                 lambda: _RelayProtocol(self.sources, ("127.0.0.1", self._internal_rtcp_port)),
-                local_addr=(self.local_host, 0),
+                self.local_host,
             )
             ready: asyncio.Future[None] = loop.create_future()
             self._reader = threading.Thread(

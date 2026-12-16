@@ -40,11 +40,11 @@ Python 3.13 ou plus récent.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Portiers vidéo et moniteurs intérieurs : le module Hikvision Doorbell | 100 % |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Caméras et enregistreurs dans Home Assistant ; non maintenue, migrez vers [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Le flux d'alertes dans Home Assistant | 100 % |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un serveur SIP pour portiers vidéo, relié au navigateur par WebRTC | 73 % |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Parle par le portier vidéo et y joue des fichiers | 63 % |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un serveur SIP pour portiers vidéo, relié au navigateur par WebRTC | 100 % |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Parle par le portier vidéo et y joue des fichiers | 100 % |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Sonnette et portes dans Home Assistant, en ISAPI | 100 % |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Interphones 2 fils dans Home Assistant, par le SDK de Hikvision | 100 % |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Le portier vidéo comme sonnette vidéo Apple HomeKit | 93 % |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Le portier vidéo comme sonnette vidéo Apple HomeKit | 100 % |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Si chaque porte est ouverte et verrouillée, en MQTT | 100 % |
 
 Aucun ne suffit à lui seul :
@@ -53,9 +53,7 @@ Aucun ne suffit à lui seul :
 
 Il est donc arrivé ce qui arrive toujours :
 
-[![Bande dessinée : il y a 14 standards concurrents ; quelqu'un en crée un qui couvre les besoins de tous ; bientôt, il y a 15 standards concurrents](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), de Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![Bande dessinée : il y a 14 standards concurrents ; quelqu'un en crée un qui couvre les besoins de tous ; bientôt, il y a 15 standards concurrents](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 À une différence près : celle-ci fait [ce que fait chacun des autres](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) :
 
@@ -533,6 +531,33 @@ video=VideoAnswer.RECEIVE)` (cet appel), et choisissez ce qui la reçoit :
 l'appel), ou prenez chaque élément avec `on_video(call, item)`. Une vidéo qui ne peut pas démarrer laisse
 l'appel décroché sans elle (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` garde les appels sur ces ports UDP, pour un conteneur
+sans le réseau de l'hôte. `Registrar(passwords={"100": "…"})` demande au portier vidéo le mot de passe
+de sa ligne. Et `CallHistory` garde les appels des derniers jours dans un fichier :
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # le plus récent en premier ; ceux de plus de 30 jours sont effacés
+    print(past.started_at, past.caller, past.outcome)  # répondu, refusé ou manqué
+```
+
+Pour qu'une page entende le portier et lui parle par WebRTC, `BrowserSound` (l'extra `webrtc`) répond à
+son offre. Le son reste le G.711 du portier ; aucun serveur hors de votre réseau n'est interrogé :
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # le SDP du RTCPeerConnection de la page, et ce qui lui est renvoyé
+browser.play(sound)  # chaque morceau de on_audio
+```
+
 À l'inverse, le serveur d'appels peut être un poste d'un autre serveur SIP, dont les appels sonnent alors
 de la même façon. Le portier vidéo reste tel quel, et un moniteur intérieur Hikvision continue de sonner aussi :
 
@@ -621,7 +646,7 @@ relisent ce qu'elles ont écrit.
 | `await door.read_door_modes()` | Si chaque porte suit sa serrure ou est maintenue |
 | `await door.call_status()` | Au repos, en sonnerie ou en appel |
 | `async for ring in door.rings()` | Chaque sonnerie à son début, puis répondue ou manquée, d'après le seul état de l'appel : pour un portier vidéo qui appelle un autre moniteur intérieur |
-| `await door.talk(on_end)` | Ouvre son haut-parleur hors appel (audio bidirectionnel ISAPI) : `send()`, `play()`, `close()` |
+| `await door.talk(on_end, on_sound=)` | Ouvre son haut-parleur hors appel (audio bidirectionnel ISAPI) : `send()`, `play()`, `close()` ; avec `on_sound=`, donne ce que son micro entend pendant ce temps |
 | `await door.read_settings()`, `read_setting_values(settings)` | Les réglages qu'il propose (volumes, durée d'ouverture et nom de la porte, image, message vocal, flux, écran…) et leurs valeurs |
 | `await door.write_setting(setting, value)` | En change un (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | Ce que lisent ses entrées et ce que commandent ses sorties |
@@ -635,6 +660,7 @@ relisent ce qu'elles ont écrit.
 | `await door.read_caller()` | L'appareil de l'appel : bâtiment, unité, étage, zone, numéro, type |
 | `await door.read_clock()` | L'heure qu'il garde |
 | `await door.read_health()` | Son CPU, et combien de clients reçoivent un flux de lui |
+| `await door.read_video_clients()` | Qui occupe ses sessions vidéo : l'adresse de chacune |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | Le serveur SIP auprès duquel sa ligne VoIP s'enregistre ; le pointe vers le vôtre (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Si la ligne VoIP sonne en premier ; fait en sorte qu'elle le fasse (*write*) |
 | `await door.read_p2p()` | Si ses lignes VoIP appellent en P2P au lieu de s'enregistrer |
@@ -685,7 +711,7 @@ relisent ce qu'elles ont écrit.
 | | Ce qu'elle fait |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | Le port UDP, n'écoutant que les portiers vidéo qu'il connaît ; `on_dropped` reçoit l'adresse de tout autre datagramme (un portier derrière le NAT d'un routeur) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | Le serveur de la ligne VoIP du portier vidéo : sonne, et décroche, refuse et raccroche sur commande |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | Le serveur de la ligne VoIP du portier vidéo : sonne, et décroche, refuse et raccroche sur commande, sur les ports que vous indiquez (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | Écoute ; raccroche et refuse tout, puis s'arrête |
 | `await calls.answer(call_id, video=)` | Décroche un appel en sonnerie (200 OK) |
 | `await calls.reject(call_id, code)` | Le refuse ; avec 486 le portier affiche « occupé » |
@@ -696,7 +722,9 @@ relisent ce qu'elles ont écrit.
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED` ; pourquoi il s'est terminé (`EndReason`) |
 | `call.push(frame)` | Envoie une trame G.711 de 20 ms du microphone au portier (`[rtp]`) |
 | `call.watch()` | Un spectateur de la vidéo du portier pendant l'appel, comme celui de `camera.live()` |
-| `Registrar()` | Accepte les REGISTER des portiers vidéo : `registration(host)` |
+| `Registrar(passwords=)` | Accepte les REGISTER des portiers vidéo : `registration(host)` ; avec `passwords=`, demande à chaque ligne son mot de passe |
+| `CallHistory(path, keep=, picture=)` | Les appels des derniers jours dans un fichier SQLite, avec une image de chacun : `calls()`, `picture(id)`, `remove(id)`, `clear()` ; son `take` est le `on_change` de `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | Le son du portier dans un navigateur par WebRTC, dans les deux sens : `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | Comment un portier vidéo veut son audio (paquets de 40 ms sur un DS-KD8003) |
 
 ### Vidéo en direct : `[rtsp]`
@@ -778,6 +806,7 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 | `sdk` | cryptography | ISAPI et captures par le port 8000, celui du SDK de Hikvision : uniquement pour ce qu'ISAPI en HTTP n'atteint pas ([à lire d'abord](#lextra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un appareil que votre réseau n'atteint pas, par le cloud de Hikvision, avec l'utilisateur et le mot de passe de l'application Hik-Connect ([à lire d'abord](#lextra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | le son d'un portier vidéo dans un navigateur, dans les deux sens, par WebRTC (`BrowserSound`) |
 | `all` | tout | |
 
 ### L'extra `cgi`
@@ -954,3 +983,5 @@ et l'en-tête de ses commandes sont partis des notes de protocole de
 Le paquet `aiohikvision.cloud.app` est adapté de [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich et ses contributeurs, MIT), de son dernier commit sous cette licence, 460a719.
 
 Les réponses publiées par d'autres projets, copiées pour les tests dans `tests/fixtures/upstream`, gardent leurs licences MIT : [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola et ses contributeurs) et [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha) ; chaque dossier contient sa licence.
+
+La bande dessinée, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), est [xkcd 927](https://xkcd.com/927/), de Randall Munroe, redessinée en SVG. Elle garde sa licence, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), qui n'autorise pas l'usage commercial, et n'est pas dans les paquets de PyPI.

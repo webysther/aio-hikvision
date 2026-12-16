@@ -261,3 +261,70 @@ async def test_the_behaviours_of_the_speaker(serve, behaviours: Behaviours, *, t
         if channel is not None:
             spoken = door._new_talk(channel, lambda _: None)
             assert spoken._switch_on is (behaviours.talk_channel is TalkChannelState.SWITCH_ON)
+
+
+async def _until(condition: Callable[[], object]) -> None:
+    """Wait for what a task of the talk does."""
+    async with asyncio.timeout(2):
+        while not condition():  # noqa: ASYNC110 (no event announces it)
+            await asyncio.sleep(0.01)
+
+
+async def test_what_the_device_hears_comes_with_the_talk(device, link) -> None:
+    """The same session is asked for the sound of the microphone, until the talk ends."""
+    device.heard = FRAME * 2
+    device.open_reply = f"<TwoWayAudioSession {NS}><sessionId>7</sessionId></TwoWayAudioSession>"
+    heard = bytearray()
+    session = TwoWayAudio(link, CHANNEL, lambda _: None, on_sound=heard.extend)
+    assert not session.hearing
+    await session.open()
+    await _until(lambda: len(heard) == len(device.heard))
+    assert bytes(heard) == FRAME * 2
+    assert session.hearing
+    assert ("GET", f"{CHANNEL.path}/audioData?sessionId=7") in device.requests
+    session.send(FRAME)
+    await session.close(TalkEnd.STOPPED)
+    await _until(lambda: not session.hearing)
+    await asyncio.wait_for(device.uploads_closed.wait(), 2)
+    assert bytes(device.audio) == FRAME
+
+
+async def test_a_device_that_says_nothing_of_what_it_hears_is_talked_to(device, link, caplog) -> None:
+    """Refusing the sound of its microphone does not end the talk: the log says why it does not come."""
+    heard = bytearray()
+    ends: list[TalkEnd] = []
+    session = TwoWayAudio(link, CHANNEL, ends.append, on_sound=heard.extend)
+    await session.open()
+    await _until(lambda: "does not come" in caplog.text)
+    assert not session.hearing
+    session.send(FRAME)
+    await _until(lambda: bytes(device.audio) == FRAME)
+    assert ends == []
+    await session.close(TalkEnd.STOPPED)
+    assert not heard
+
+
+async def test_a_device_that_stops_hearing_is_talked_to(device, link, caplog) -> None:
+    """The device may end the sound of its microphone alone."""
+    caplog.set_level(logging.DEBUG, logger=talk.__name__)
+    device.heard, device.stops_hearing = FRAME, True
+    heard = bytearray()
+    session = TwoWayAudio(link, CHANNEL, lambda _: None, on_sound=heard.extend)
+    await session.open()
+    await _until(lambda: "stopped sending what it hears" in caplog.text)
+    assert bytes(heard) == FRAME
+    assert not session.hearing
+    assert not session.ended
+    await session.close(TalkEnd.STOPPED)
+
+
+async def test_a_camera_of_before_isapi_says_what_it_hears_elsewhere(device, link, monkeypatch) -> None:
+    """Its CGI has a name for each way of the sound."""
+    device.heard = FRAME
+    monkeypatch.setattr(IsapiLink, "cgi", property(lambda _: True))
+    heard = bytearray()
+    session = TwoWayAudio(link, CHANNEL, lambda _: None, on_sound=heard.extend)
+    await session.open()
+    await _until(lambda: bytes(heard) == FRAME)
+    assert ("GET", talk.CGI_HEAR) in device.requests
+    await session.close(TalkEnd.STOPPED)

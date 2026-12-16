@@ -40,11 +40,11 @@ Python 3.13 o posterior.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Videoporteros y unidades interiores: el complemento Hikvision Doorbell | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cámaras y grabadores en Home Assistant; sin mantenimiento, migra a [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | El flujo de alertas en Home Assistant | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un servidor SIP para videoporteros, unido al navegador por WebRTC | 73% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Habla por el videoportero y reproduce archivos en él | 63% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un servidor SIP para videoporteros, unido al navegador por WebRTC | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Habla por el videoportero y reproduce archivos en él | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Timbre y puertas en Home Assistant, por ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Videoporteros de 2 hilos en Home Assistant, con el SDK de Hikvision | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | El videoportero como timbre con vídeo de Apple HomeKit | 93% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | El videoportero como timbre con vídeo de Apple HomeKit | 100% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Si cada puerta está abierta y bloqueada, por MQTT | 100% |
 
 Ninguno basta por sí solo:
@@ -53,9 +53,7 @@ Ninguno basta por sí solo:
 
 Así que pasó lo de siempre:
 
-[![Viñeta: hay 14 estándares que compiten; alguien crea uno que cubre los casos de uso de todos; pronto hay 15 estándares que compiten](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), de Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![Viñeta: hay 14 estándares que compiten; alguien crea uno que cubre los casos de uso de todos; pronto hay 15 estándares que compiten](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 Con una diferencia: esta hace [lo que hace cada uno de los demás](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 
@@ -533,6 +531,34 @@ un `LiveHub` (`DecoderConfig`, y luego `VideoChunk`s desde la última imagen cla
 llamada), o recibe cada elemento con `on_video(call, item)`. Un vídeo que no puede iniciarse deja la
 llamada atendida sin él (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` mantiene las llamadas en esos puertos UDP, para un
+contenedor sin la red del host. `Registrar(passwords={"100": "…"})` pide al videoportero la contraseña
+de su línea. Y `CallHistory` guarda las llamadas de los últimos días en un archivo:
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # la más reciente primero; las de más de 30 días se borran
+    print(past.started_at, past.caller, past.outcome)  # atendida, rechazada o perdida
+```
+
+Para que una página oiga el videoportero y le hable por WebRTC, `BrowserSound` (el extra `webrtc`)
+responde a su oferta. El sonido sigue siendo el G.711 del videoportero; no se consulta ningún servidor
+fuera de tu red:
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # el SDP del RTCPeerConnection de la página, y lo que devolverle
+browser.play(sound)  # cada trozo de on_audio
+```
+
 Al revés, el servidor de llamadas puede ser una extensión de otro servidor SIP, cuyas llamadas suenan
 entonces igual. El videoportero queda como está, y una unidad interior de Hikvision sigue sonando también:
 
@@ -621,7 +647,7 @@ vuelven a leer lo que escribieron.
 | `await door.read_door_modes()` | Si cada puerta sigue su cerradura o está retenida |
 | `await door.call_status()` | Libre, sonando o en llamada |
 | `async for ring in door.rings()` | Cada timbrazo cuando empieza, luego contestado o perdido, solo por el estado de la llamada: para un videoportero que llama a otra unidad interior |
-| `await door.talk(on_end)` | Abre su altavoz fuera de una llamada (audio bidireccional ISAPI): `send()`, `play()`, `close()` |
+| `await door.talk(on_end, on_sound=)` | Abre su altavoz fuera de una llamada (audio bidireccional ISAPI): `send()`, `play()`, `close()`; con `on_sound=`, entrega lo que oye su micrófono mientras tanto |
 | `await door.read_settings()`, `read_setting_values(settings)` | Los ajustes que ofrece (volúmenes, tiempo de apertura y nombre de la puerta, imagen, aviso de voz, flujos, pantalla…) y sus valores |
 | `await door.write_setting(setting, value)` | Cambia uno (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | Lo que leen sus entradas y lo que manejan sus salidas |
@@ -635,6 +661,7 @@ vuelven a leer lo que escribieron.
 | `await door.read_caller()` | El dispositivo de la llamada: edificio, unidad, planta, zona, número, tipo |
 | `await door.read_clock()` | La hora que mantiene |
 | `await door.read_health()` | Su CPU, y cuántos clientes reciben flujo de él |
+| `await door.read_video_clients()` | Quién ocupa sus sesiones de vídeo: la dirección de cada una |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | El servidor SIP en el que se registra su línea VoIP; la apunta al tuyo (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Si la línea VoIP suena primero; lo hace así (*write*) |
 | `await door.read_p2p()` | Si sus líneas VoIP llaman por P2P en vez de registrarse |
@@ -685,7 +712,7 @@ vuelven a leer lo que escribieron.
 | | Qué hace |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | El puerto UDP, que solo oye a los videoporteros que conoce; `on_dropped` recibe la dirección de cualquier otro datagrama (una puerta tras el NAT de un router) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | El servidor de la línea VoIP del videoportero: suena, y atiende, rechaza y cuelga bajo órdenes |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | El servidor de la línea VoIP del videoportero: suena, y atiende, rechaza y cuelga bajo órdenes, en los puertos que indiques (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | Escucha; cuelga y rechaza todo, y se detiene |
 | `await calls.answer(call_id, video=)` | Atiende una llamada que suena (200 OK) |
 | `await calls.reject(call_id, code)` | La rechaza; con 486 la puerta muestra "ocupado" |
@@ -696,7 +723,9 @@ vuelven a leer lo que escribieron.
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; por qué terminó (`EndReason`) |
 | `call.push(frame)` | Envía una trama G.711 de 20 ms del micrófono a la puerta (`[rtp]`) |
 | `call.watch()` | Un espectador del vídeo de la puerta durante la llamada, como el de `camera.live()` |
-| `Registrar()` | Acepta el REGISTER de los videoporteros: `registration(host)` |
+| `Registrar(passwords=)` | Acepta el REGISTER de los videoporteros: `registration(host)`; con `passwords=`, pide a cada línea su contraseña |
+| `CallHistory(path, keep=, picture=)` | Las llamadas de los últimos días en un archivo SQLite, con una foto de cada una: `calls()`, `picture(id)`, `remove(id)`, `clear()`; su `take` es el `on_change` de `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | El sonido del videoportero en un navegador por WebRTC, en ambos sentidos: `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | Cómo quiere su audio un videoportero (paquetes de 40 ms en un DS-KD8003) |
 
 ### Vídeo en directo: `[rtsp]`
@@ -778,6 +807,7 @@ su extra lanza `MissingExtra`, que indica qué instalar.
 | `sdk` | cryptography | ISAPI y capturas por el puerto 8000, el del SDK de Hikvision: solo para lo que ISAPI por HTTP no alcanza ([lee esto antes](#el-extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un dispositivo que tu red no alcanza, por la nube de Hikvision, con el usuario y la contraseña de la aplicación Hik-Connect ([lee esto antes](#el-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | el vídeo de una llamada, recibido con aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` solo necesita PyAV); el analizador RTP de aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | el sonido de un videoportero en un navegador, en ambos sentidos, por WebRTC (`BrowserSound`) |
 | `all` | todo | |
 
 ### El extra `cgi`
@@ -949,3 +979,5 @@ inicio de sesión y la cabecera de sus comandos partieron de las notas de protoc
 El paquete `aiohikvision.cloud.app` está adaptado de [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich y sus colaboradores, MIT), de su último commit con esa licencia, 460a719.
 
 Las respuestas que publican otros proyectos, copiadas para las pruebas en `tests/fixtures/upstream`, mantienen sus licencias MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola y sus colaboradores) y [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); cada carpeta incluye su licencia.
+
+La viñeta, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), es [xkcd 927](https://xkcd.com/927/), de Randall Munroe, redibujada en SVG. Mantiene su licencia, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), que no permite el uso comercial, y no está en los paquetes de PyPI.

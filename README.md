@@ -51,7 +51,7 @@ None of them is enough on its own:
 
 So what always happens happened:
 
-[![Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg" width="100%" alt="Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards"></a>
 
 With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 

@@ -31,6 +31,7 @@ from aiohikvision.services.settings import (
     priority,
     streams,
 )
+from aiohikvision.services.streaming import Streaming
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
@@ -143,6 +144,7 @@ async def test_load_a_device_does_not_say(serve, session) -> None:
     device.overrides["/ISAPI/System/status"] = (404, "")
     device.overrides["/ISAPI/Streaming/status"] = (404, "")
     assert await door.read_health() == DoorStationHealth()
+    assert await door.read_video_clients() is None
     assert health.parse_session_count(parse("<StreamingStatus/>")) is None
     negative = parse("<StreamingStatus><totalStreamingSessions>-1</totalStreamingSessions></StreamingStatus>")
     assert health.parse_session_count(negative) is None
@@ -887,3 +889,31 @@ async def test_a_time_it_does_not_tell(serve, session) -> None:
     assert await door.read_clock() is None
     gone = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/time": (404, "")})
     assert await (await opened(serve, session, gone)).read_clock() is None
+
+
+async def test_who_takes_the_video_sessions(serve, session) -> None:
+    """Each session names the address it goes to, so one that has two comes twice."""
+    door = await opened(serve, session, FakeIsapiDevice("door_station"))
+    clients = await door.read_video_clients()
+    assert clients == ("192.0.2.10", "192.0.2.11", "192.0.2.12", "192.0.2.12", "192.0.2.10")
+    assert len(clients) == (await door.read_health(cpu=False)).video_sessions
+    assert await Streaming(door.link).session_clients() == clients
+
+
+@pytest.mark.parametrize(
+    ("status", "clients"),
+    [
+        ("<totalStreamingSessions>0</totalStreamingSessions>", ()),
+        ("<totalStreamingSessions>2</totalStreamingSessions>", None),  # open, and nobody named
+        ("", None),
+        (
+            "<totalStreamingSessions>1</totalStreamingSessions><StreamingSessionStatusList>"
+            "<StreamingSessionStatus><clientAddress><ipv6Address>2001:db8::1</ipv6Address></clientAddress>"
+            "</StreamingSessionStatus></StreamingSessionStatusList>",
+            ("2001:db8::1",),
+        ),
+    ],
+)
+def test_the_clients_of_a_status(status: str, clients: tuple[str, ...] | None) -> None:
+    """Nobody is not the same as no answer."""
+    assert health.parse_session_clients(parse(f"<StreamingStatus>{status}</StreamingStatus>")) == clients

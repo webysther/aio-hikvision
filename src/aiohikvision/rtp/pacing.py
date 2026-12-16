@@ -23,6 +23,8 @@ from aiohikvision.behaviours import PacketTime
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from aiohikvision.rtp.ports import UdpPorts
+
 _LOGGER = logging.getLogger(__name__)
 
 RATE = 8000
@@ -123,18 +125,21 @@ class AudioSender:
         max_delay: float = 0.12,
         received: Callable[[bytes, tuple[str, int]], None] | None = None,
         packet: PacketTime = PacketTime.MS_40,
+        ports: UdpPorts | None = None,
     ) -> None:
         """Talk to ``remote`` from ``local``, the address our SDP gave the peer.
 
         ``received`` takes what arrives on that socket: the peer's own RTP, when the
         answer asked for it (aiohikvision.rtp.receiver). ``packet`` is the sound each packet
-        carries: 40 ms for a Hikvision door station, which sends that itself.
+        carries: 40 ms for a Hikvision door station, which sends that itself. ``ports`` chooses the
+        port when that of ``local`` is 0.
         """
         if payload_type not in SILENCE:
             msg = f"G.711 payload type expected (0 or 8), not {payload_type}"
             raise ValueError(msg)
         self.remote = remote
         self.local = local
+        self._ports = ports if ports is not None and not local[1] else None
         self.stats = AudioSenderStats()
         self._packetizer = Packetizer(payload_type)
         self._silence = SILENCE[payload_type] * FRAME_BYTES
@@ -169,9 +174,12 @@ class AudioSender:
     async def start(self) -> None:
         """Open the socket and start the sender."""
         loop = asyncio.get_running_loop()
-        self._transport, _ = await loop.create_datagram_endpoint(
-            lambda: _Endpoint(self._received), local_addr=self.local
-        )
+        if self._ports is not None:
+            self._transport, _ = await self._ports.open(lambda: _Endpoint(self._received), self.local[0])
+        else:
+            self._transport, _ = await loop.create_datagram_endpoint(
+                lambda: _Endpoint(self._received), local_addr=self.local
+            )
         self._task = loop.create_task(self._run(), name="aiohikvision audio sender")
 
     def push(self, frame: bytes) -> None:

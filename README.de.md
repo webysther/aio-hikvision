@@ -40,11 +40,11 @@ Python 3.13 oder neuer.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 100 % |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Kameras und Rekorder in Home Assistant; nicht mehr gepflegt, steig auf [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) um | 100 % |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Der Alarmstream in Home Assistant | 100 % |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Ein SIP-Server für Türstationen, per WebRTC mit dem Browser verbunden | 73 % |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Spricht über eine Türstation und spielt Dateien darauf ab | 63 % |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Ein SIP-Server für Türstationen, per WebRTC mit dem Browser verbunden | 100 % |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Spricht über eine Türstation und spielt Dateien darauf ab | 100 % |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Klingel und Türen in Home Assistant, über ISAPI | 100 % |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-Draht-Sprechanlagen in Home Assistant, über das SDK von Hikvision | 100 % |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Eine Türstation als Apple-HomeKit-Videotürklingel | 93 % |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Eine Türstation als Apple-HomeKit-Videotürklingel | 100 % |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Ob jede Tür offen und verriegelt ist, über MQTT | 100 % |
 
 Keines davon reicht allein:
@@ -53,9 +53,7 @@ Keines davon reicht allein:
 
 Also geschah, was immer geschieht:
 
-[![Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), von Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 Mit einem Unterschied: Diese hier kann, [was jedes der anderen kann](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 
@@ -533,6 +531,34 @@ video=VideoAnswer.RECEIVE)` (dieser Anruf) und wähle, was es empfängt:
 Anruf), oder nimm jedes Element mit `on_video(call, item)`. Ein Video, das nicht starten kann, lässt den
 Anruf ohne es beantwortet (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` hält die Anrufe auf diesen UDP-Ports, für einen Container
+ohne das Netzwerk des Hosts. `Registrar(passwords={"100": "…"})` fragt die Türstation nach dem Passwort
+ihrer Leitung. Und `CallHistory` bewahrt die Anrufe der letzten Tage in einer Datei auf:
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # der neueste zuerst; die von mehr als 30 Tagen werden gelöscht
+    print(past.started_at, past.caller, past.outcome)  # angenommen, abgewiesen oder verpasst
+```
+
+Damit eine Seite die Tür über WebRTC hört und mit ihr spricht, beantwortet `BrowserSound` (das Extra
+`webrtc`) ihr Angebot. Der Ton bleibt das G.711 der Tür; kein Server außerhalb Ihres Netzwerks wird
+gefragt:
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # das SDP der RTCPeerConnection der Seite, und was sie zurückbekommt
+browser.play(sound)  # jedes Stück von on_audio
+```
+
 Umgekehrt kann der Anrufserver auch eine Nebenstelle eines anderen SIP-Servers sein, dessen Anrufe dann
 genauso klingeln. Die Türstation bleibt, wie sie ist, und eine Innenstation von Hikvision klingelt weiter mit:
 
@@ -621,7 +647,7 @@ zurück, was sie geschrieben haben.
 | `await door.read_door_modes()` | Ob jede Tür ihrem Schloss folgt oder offen gehalten wird |
 | `await door.call_status()` | Frei, klingelnd oder im Anruf |
 | `async for ring in door.rings()` | Jedes Klingeln, wenn es beginnt, dann angenommen oder verpasst, allein aus dem Anrufstatus: für eine Türstation, die eine andere Innenstation anruft |
-| `await door.talk(on_end)` | Öffnet ihren Lautsprecher außerhalb eines Anrufs (ISAPI-Zwei-Wege-Audio): `send()`, `play()`, `close()` |
+| `await door.talk(on_end, on_sound=)` | Öffnet ihren Lautsprecher außerhalb eines Anrufs (ISAPI-Zwei-Wege-Audio): `send()`, `play()`, `close()`; mit `on_sound=` liefert es, was ihr Mikrofon währenddessen hört |
 | `await door.read_settings()`, `read_setting_values(settings)` | Die Einstellungen, die sie anbietet (Lautstärken, Türöffnungszeit und -name, Bild, Sprachansage, Streams, Bildschirm…) und ihre Werte |
 | `await door.write_setting(setting, value)` | Ändert eine (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | Was ihre Eingänge lesen und ihre Ausgänge steuern |
@@ -635,6 +661,7 @@ zurück, was sie geschrieben haben.
 | `await door.read_caller()` | Das Gerät des Anrufs: Gebäude, Einheit, Etage, Zone, Nummer, Typ |
 | `await door.read_clock()` | Die Zeit, die sie führt |
 | `await door.read_health()` | Ihre CPU und wie viele Clients von ihr streamen |
+| `await door.read_video_clients()` | Wer ihre Videositzungen belegt: die Adresse jeder einzelnen |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | Der SIP-Server, bei dem sich ihre VoIP-Leitung registriert; richtet sie auf deinen (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Ob die VoIP-Leitung zuerst klingelt; sorgt dafür (*write*) |
 | `await door.read_p2p()` | Ob ihre VoIP-Leitungen per P2P anrufen, statt sich zu registrieren |
@@ -685,7 +712,7 @@ zurück, was sie geschrieben haben.
 | | Was es tut |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | Der UDP-Port, der nur die Türstationen hört, die er kennt; `on_dropped` erhält die Adresse jedes anderen Datagramms (eine Tür hinter dem NAT eines Routers) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | Der Server der VoIP-Leitung der Türstation: klingelt und beantwortet, weist ab und beendet auf Befehl |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | Der Server der VoIP-Leitung der Türstation: klingelt und beantwortet, weist ab und beendet auf Befehl, auf den Ports, die Sie angeben (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | Hört zu; beendet und weist alles ab und hält an |
 | `await calls.answer(call_id, video=)` | Beantwortet einen klingelnden Anruf (200 OK) |
 | `await calls.reject(call_id, code)` | Weist ihn ab; mit 486 zeigt die Tür „besetzt“ |
@@ -696,7 +723,9 @@ zurück, was sie geschrieben haben.
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; warum er endete (`EndReason`) |
 | `call.push(frame)` | Sendet einen 20-ms-G.711-Frame des Mikrofons an die Tür (`[rtp]`) |
 | `call.watch()` | Ein Betrachter des Videos der Tür über den Anruf, wie der von `camera.live()` |
-| `Registrar()` | Akzeptiert das REGISTER der Türstationen: `registration(host)` |
+| `Registrar(passwords=)` | Akzeptiert das REGISTER der Türstationen: `registration(host)`; mit `passwords=` fragt er jede Leitung nach ihrem Passwort |
+| `CallHistory(path, keep=, picture=)` | Die Anrufe der letzten Tage in einer SQLite-Datei, mit einem Bild von jedem: `calls()`, `picture(id)`, `remove(id)`, `clear()`; ihr `take` ist das `on_change` von `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | Der Ton der Tür in einem Browser über WebRTC, in beide Richtungen: `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | Wie eine Türstation ihr Audio will (40-ms-Pakete bei einer DS-KD8003) |
 
 ### Live-Video: `[rtsp]`
@@ -778,6 +807,7 @@ sein Extra verwendet wird, löst `MissingExtra` aus, das sagt, was zu installier
 | `sdk` | cryptography | ISAPI und Schnappschüsse über Port 8000, den des SDK von Hikvision: nur für das, was ISAPI über HTTP nicht erreicht ([zuerst lesen](#das-extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | ein Gerät, das dein Netzwerk nicht erreicht, über die Cloud von Hikvision, mit Benutzer und Passwort der Hik-Connect-App ([zuerst lesen](#das-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | das Video eines Anrufs, mit aiortc empfangen (`VideoSource.AIORTC`; `VideoSource.PYAV` braucht nur PyAV); der RTP-Parser von aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | der Ton einer Türstation in einem Browser, in beide Richtungen, über WebRTC (`BrowserSound`) |
 | `all` | alles | |
 
 ### Das Extra `cgi`
@@ -951,3 +981,5 @@ und der Kopf der Befehle gingen von den Protokollnotizen von
 Das Paket `aiohikvision.cloud.app` ist aus [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich und seine Mitwirkenden, MIT) übernommen und angepasst, vom letzten Commit unter dieser Lizenz, 460a719.
 
 Die Antworten anderer Projekte, für die Tests nach `tests/fixtures/upstream` kopiert, behalten ihre MIT-Lizenzen: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola und seine Mitwirkenden) und [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); jeder Ordner enthält seine Lizenz.
+
+Der Comic, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), ist [xkcd 927](https://xkcd.com/927/) von Randall Munroe, als SVG nachgezeichnet. Er behält seine Lizenz, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), die keine kommerzielle Nutzung erlaubt, und ist nicht in den Paketen auf PyPI enthalten.

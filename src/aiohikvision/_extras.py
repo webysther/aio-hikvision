@@ -21,6 +21,7 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     "rtp": ("audioop",),
     "rtsp": ("av",),
     "video": ("aiortc", "av"),
+    "webrtc": ("aiortc", "av", "audioop"),
     "sip": ("aiosipua",),
     "crypto": ("cryptography",),
     "sdk": ("cryptography",),

@@ -26,6 +26,20 @@ All notable changes to aiohikvision. The format follows
   - `camera.snapshot(within=…)`: how many seconds to wait for a picture.
   Three new behaviours say where devices differ (`door_number`, `talk_channel`, `talk_path`), and
   `alert_stream` may be `subscription`: your own rules and overrides set them for another model.
+- What sip-indoor-station, hikvision-doorbell-server and intercom-homekit still did and the library did
+  not. All of it is off unless you ask for it, and was tested against doubles, not on a device yet:
+  - `CallServer(rtp_ports=range(40000, 40100))` keeps the sound and the picture of the calls on those UDP
+    ports, for a container without the host's network. With none left, `answer()` raises `CallError` and
+    the call goes on ringing;
+  - `Registrar(passwords={"100": "…"})` asks each line for its password (SIP digest) before it registers;
+  - `CallHistory(path)`, given to a call server as its `on_change`, keeps the calls of the past days in a
+    SQLite file: who rang, when, whether it was answered, rejected or missed, and a picture of it
+    (`picture=`). Those older than `keep` (30 days) are deleted;
+  - `door.talk(on_end, on_sound=)` gives what the microphone of the door hears while you talk, over ISAPI
+    or through port 8000, and a camera with CGI too;
+  - `door.read_video_clients()` says who takes its few video sessions: the address of each;
+  - `BrowserSound`, with the new extra `webrtc` (aiortc): the sound of a door in a browser over WebRTC,
+    both ways, in the door's own G.711. No server outside your network is asked anything by default.
 - An event a device says is of before (`currentEvent` false) is left out of `hik.events`, whatever its
   clock says.
 - A door station's whole video intercom: every documented resource of `/ISAPI/VideoIntercom/`, read
@@ -118,8 +132,8 @@ All notable changes to aiohikvision. The format follows
   reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
 - The coverage page and the README have hikconnect, at 100%, with a guide to migrate from it.
 - The README and the coverage page give a percentage for six intercom projects too, counted from their
-  table: hikvision-intercom-hass-integration, hikvision-intercom and hikvision-isapi-bridge (100%),
-  intercom-homekit (93%), sip-indoor-station (73%) and hikvision-doorbell-server (63%).
+  table: hikvision-intercom-hass-integration, hikvision-intercom, hikvision-isapi-bridge,
+  intercom-homekit, sip-indoor-station and hikvision-doorbell-server, 100% each.
   Both list the libraries apart from the projects (integrations, add-ons and servers).
 - The README and the coverage page draw the projects as circles inside aiohikvision's: as large as the
   features each has, in the colour of what it is for (cameras, door stations, others). The README also

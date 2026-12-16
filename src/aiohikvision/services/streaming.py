@@ -20,7 +20,7 @@ from aiohikvision.parsers.streaming import (
     parse_streams,
     parse_video_encryption,
 )
-from aiohikvision.services.health import read_session_count
+from aiohikvision.services.health import read_session_clients, read_session_count
 from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
@@ -228,6 +228,13 @@ class Streaming:
         A door station serves a few RTSP sessions at a time: each player of each stream is one.
         """
         return await read_session_count(self.link)
+
+    async def session_clients(self) -> tuple[str, ...] | None:
+        """Return the address of who has each of those sessions; None when the device does not say.
+
+        They are addresses of your network: keep them out of what you log or publish.
+        """
+        return await read_session_clients(self.link)
 
 
 def _id(stream: StreamId | str) -> StreamId:

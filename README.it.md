@@ -40,11 +40,11 @@ Python 3.13 o più recente.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Citofoni e postazioni interne: l'add-on Hikvision Doorbell | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Telecamere e videoregistratori in Home Assistant; non più mantenuta, passa a [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Il flusso degli allarmi in Home Assistant | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un server SIP per citofoni, collegato al browser via WebRTC | 73% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Parla attraverso il citofono e vi riproduce file | 63% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Un server SIP per citofoni, collegato al browser via WebRTC | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Parla attraverso il citofono e vi riproduce file | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Campanello e porte in Home Assistant, via ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Citofoni a 2 fili in Home Assistant, tramite l'SDK di Hikvision | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Il citofono come campanello video di Apple HomeKit | 93% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Il citofono come campanello video di Apple HomeKit | 100% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Se ogni porta è aperta e bloccata, via MQTT | 100% |
 
 Nessuno basta da solo:
@@ -53,9 +53,7 @@ Nessuno basta da solo:
 
 Così è successo quello che succede sempre:
 
-[![Vignetta: ci sono 14 standard in concorrenza; qualcuno ne crea uno che copre i casi d'uso di tutti; presto ci sono 15 standard in concorrenza](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), di Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![Vignetta: ci sono 14 standard in concorrenza; qualcuno ne crea uno che copre i casi d'uso di tutti; presto ci sono 15 standard in concorrenza](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 Con una differenza: questa fa [quello che fa ciascuno degli altri](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 
@@ -536,6 +534,34 @@ un `LiveHub` (`DecoderConfig`, poi `VideoChunk` dall'ultima immagine chiave, fin
 della chiamata), oppure prendi ogni elemento con `on_video(call, item)`. Un video che non può
 partire lascia la chiamata risposta senza di esso (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` tiene le chiamate su quelle porte UDP, per un container
+senza la rete dell'host. `Registrar(passwords={"100": "…"})` chiede al citofono la password della sua
+linea. E `CallHistory` conserva le chiamate degli ultimi giorni in un file:
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # la più recente per prima; quelle di oltre 30 giorni vengono cancellate
+    print(past.started_at, past.caller, past.outcome)  # risposta, rifiutata o persa
+```
+
+Perché una pagina senta il citofono e gli parli via WebRTC, `BrowserSound` (l'extra `webrtc`) risponde
+alla sua offerta. Il suono resta il G.711 del citofono; nessun server fuori dalla tua rete viene
+interrogato:
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # l'SDP dell'RTCPeerConnection della pagina, e ciò che le si restituisce
+browser.play(sound)  # ogni pezzo di on_audio
+```
+
 Al contrario, il server delle chiamate può essere un interno di un altro server SIP, le cui chiamate
 squillano allora allo stesso modo. Il citofono resta com'è, e una postazione interna Hikvision continua a squillare:
 
@@ -624,7 +650,7 @@ dispositivo, e rileggono ciò che hanno scritto.
 | `await door.read_door_modes()` | Se ogni porta segue la sua serratura o è tenuta aperta |
 | `await door.call_status()` | Libero, in squillo o in chiamata |
 | `async for ring in door.rings()` | Ogni squillo quando inizia, poi risposto o perso, dal solo stato della chiamata: per un citofono che chiama un'altra postazione interna |
-| `await door.talk(on_end)` | Apre il suo altoparlante fuori da una chiamata (audio bidirezionale ISAPI): `send()`, `play()`, `close()` |
+| `await door.talk(on_end, on_sound=)` | Apre il suo altoparlante fuori da una chiamata (audio bidirezionale ISAPI): `send()`, `play()`, `close()`; con `on_sound=`, consegna ciò che il suo microfono sente nel frattempo |
 | `await door.read_settings()`, `read_setting_values(settings)` | Le impostazioni che offre (volumi, tempo di apertura e nome della porta, immagine, messaggio vocale, flussi, schermo…) e i loro valori |
 | `await door.write_setting(setting, value)` | Ne cambia una (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | Cosa leggono i suoi ingressi e cosa comandano le sue uscite |
@@ -638,6 +664,7 @@ dispositivo, e rileggono ciò che hanno scritto.
 | `await door.read_caller()` | Il dispositivo della chiamata: edificio, unità, piano, zona, numero, tipo |
 | `await door.read_clock()` | L'ora che mantiene |
 | `await door.read_health()` | La sua CPU, e quanti client ricevono flussi da esso |
+| `await door.read_video_clients()` | Chi occupa le sue sessioni video: l'indirizzo di ciascuna |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | Il server SIP con cui si registra la sua linea VoIP; la punta al tuo (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Se la linea VoIP squilla per prima; fa in modo che sia così (*write*) |
 | `await door.read_p2p()` | Se le sue linee VoIP chiamano in P2P invece di registrarsi |
@@ -688,7 +715,7 @@ dispositivo, e rileggono ciò che hanno scritto.
 | | Cosa fa |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | La porta UDP, che ascolta solo i citofoni che conosce; `on_dropped` riceve l'indirizzo di ogni altro datagramma (un citofono dietro il NAT di un router) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | Il server della linea VoIP del citofono: squilla, e risponde, rifiuta e chiude su comando |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | Il server della linea VoIP del citofono: squilla, e risponde, rifiuta e chiude su comando, sulle porte che indichi (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | Si mette in ascolto; chiude e rifiuta tutto, e si ferma |
 | `await calls.answer(call_id, video=)` | Risponde a una chiamata in squillo (200 OK) |
 | `await calls.reject(call_id, code)` | La rifiuta; con 486 la porta mostra "occupato" |
@@ -699,7 +726,9 @@ dispositivo, e rileggono ciò che hanno scritto.
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; perché è terminata (`EndReason`) |
 | `call.push(frame)` | Invia alla porta un frame G.711 da 20 ms del microfono (`[rtp]`) |
 | `call.watch()` | Uno spettatore del video della porta sulla chiamata, come quello di `camera.live()` |
-| `Registrar()` | Accetta il REGISTER dei citofoni: `registration(host)` |
+| `Registrar(passwords=)` | Accetta il REGISTER dei citofoni: `registration(host)`; con `passwords=`, chiede a ogni linea la sua password |
+| `CallHistory(path, keep=, picture=)` | Le chiamate degli ultimi giorni in un file SQLite, con un'immagine di ognuna: `calls()`, `picture(id)`, `remove(id)`, `clear()`; il suo `take` è l'`on_change` di `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | Il suono del citofono in un browser via WebRTC, nei due sensi: `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | Come un citofono vuole il suo audio (pacchetti da 40 ms su un DS-KD8003) |
 
 ### Video live: `[rtsp]`
@@ -782,6 +811,7 @@ il suo extra solleva `MissingExtra`, che dice cosa installare.
 | `sdk` | cryptography | ISAPI e istantanee attraverso la porta 8000, quella dell'SDK di Hikvision: solo per ciò che ISAPI via HTTP non raggiunge ([da leggere prima](#lextra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un dispositivo che la tua rete non raggiunge, attraverso il cloud di Hikvision, con l'utente e la password dell'app Hik-Connect ([da leggere prima](#lextra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | il video di una chiamata, ricevuto con aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` richiede solo PyAV); il parser RTP di aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | il suono di un citofono in un browser, nei due sensi, via WebRTC (`BrowserSound`) |
 | `all` | tutto | |
 
 ### L'extra `cgi`
@@ -953,3 +983,5 @@ Il login e l'intestazione dei comandi sono partiti dalle note di protocollo di
 Il pacchetto `aiohikvision.cloud.app` è adattato da [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich e i suoi collaboratori, MIT), dal suo ultimo commit con quella licenza, 460a719.
 
 Le risposte pubblicate da altri progetti, copiate per i test in `tests/fixtures/upstream`, mantengono le loro licenze MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola e i suoi collaboratori) e [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); ogni cartella contiene la sua licenza.
+
+La vignetta, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), è [xkcd 927](https://xkcd.com/927/), di Randall Munroe, ridisegnata in SVG. Mantiene la sua licenza, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), che non consente l'uso commerciale, e non è nei pacchetti su PyPI.

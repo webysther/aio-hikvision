@@ -28,11 +28,11 @@ whose columns are named as in parentheses here. The other seven, libraries inclu
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | A Home Assistant integration for cameras and recorders, with its own ISAPI client. Not maintained: migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | branch `dev`, 2026-02-09 (after 1.1.1) | none: facts only | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors | 2021-07-06 | MIT | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) (SIS) | A SIP server for door stations, of Hikvision and other brands, joined to the browser by WebRTC. An [integration](https://github.com/arturzx/sip-indoor-station-integration), a [card](https://github.com/arturzx/sip-indoor-station-card) and an [add-on](https://github.com/arturzx/hass-addons) use it | 0.1.11, 2026-07-12 | none: facts only | 73% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it | 2025-11-14 | Apache-2.0 | 63% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) (SIS) | A SIP server for door stations, of Hikvision and other brands, joined to the browser by WebRTC. An [integration](https://github.com/arturzx/sip-indoor-station-integration), a [card](https://github.com/arturzx/sip-indoor-station-card) and an [add-on](https://github.com/arturzx/hass-addons) use it | 0.1.11, 2026-07-12 | none: facts only | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it | 2025-11-14 | Apache-2.0 | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) (ISAPI) | An integration over ISAPI alone, made on a DS-KB8113-IME1(B) | 0.1.0, 2026-11-25 | MIT | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) (2-wire) | An integration and an add-on for 2-wire kits without ISAPI over HTTP, through Hikvision's SDK | 0.1.0, 2026-07-31 | MIT, except the SDK it downloads: facts only | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) (HomeKit) | An add-on that makes a door station a HomeKit doorbell, made on a DS-KV6113-WPE1(B) | 0.7.1, 2026-11-18 | MIT, except the bundled SDK: facts only | 93% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) (HomeKit) | An add-on that makes a door station a HomeKit doorbell, made on a DS-KV6113-WPE1(B) | 0.7.1, 2026-11-18 | MIT, except the bundled SDK: facts only | 100% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) (bridge) | An add-on that tells over MQTT whether each door is open and locked, made on a DS-KV6124-WBE1 | 1.0.2, 2026-12-10 | MIT | 100% |
 
 The tables compare them with aiohikvision 0.3.0b3 and the changes not released yet. A ● marks what a project does (🟡 when it
@@ -181,20 +181,20 @@ documents do, at the commit read. Hikvision-Addons and hikconnect, which serve i
 | **Calls** | | | | | | | |
 | A visitor rings | ● | | ● | ● | ● | | ✅ over SIP, `CallServer`; through port 8000, `hik.events` (`doorbell`) |
 | The door station's SIP server, without a PBX | ● | | | | | | ✅ `CallServer` with its `Registrar`; a repeated INVITE stays one call |
-| A password for the door station's registration | ● | | | | | | ❌ on purpose: `Transport(allowed_hosts=)` hears only the door stations you name |
+| A password for the door station's registration | ● | | | | | | ✅ `Registrar(passwords=)`, off by default: without it, `Transport(allowed_hosts=)` hears only the door stations you name. Not tried on a device yet |
 | Answer, reject, hang up | ● | | ● | ● | ● | | ✅ over SIP: `calls.answer()`, `reject()`, `hangup()`. The ISAPI request (`callSignal`) is for indoor stations alone: a DS-KD8003 accepts it and does nothing |
 | Call status | ● | | ● | | ● | | ✅ `door.call_status()` |
 | Whether a call was answered or missed | ● | | ● | | | | ✅ of a call over SIP, `call.answered_at` and `end_reason`; of one between the door and another indoor station, `door.rings()`, by how long it rang |
 | How long it rings, talks and records a message | | | ● | | | | ✅ settings `max_ring_time`, `talk_time`, `message_time` |
-| The calls of the past days | ● | | | | | | 🟡 `calls.calls` keeps the latest; storing them is the application's |
-| A fixed range of RTP ports, for a container without the host's network | ● | | | | | | ❌ each call takes a free port |
+| The calls of the past days | ● | | | | | | ✅ `CallHistory`: who rang, when, what became of it and a picture, in a SQLite file, for 30 days or as long as you say |
+| A fixed range of RTP ports, for a container without the host's network | ● | | | | | | ✅ `CallServer(rtp_ports=range(…))`: one port a call, two more with its video |
 | **Sound and picture** | | | | | | | |
 | Talk through the speaker | ● | ● | | | ● | | ✅ `door.talk()`; in a call over SIP, `call.push()` |
 | Play a recorded sound on it | | ● | | | | | ✅ `talk.play()`, at the pace of the speaker |
 | Talk to a model that refuses two-way audio over ISAPI (DS-KV61xx) | ● | | | | ● | | ✅ in a call over SIP, or through port 8000 (`connect(sdk=True)`); not tried on that model. Over ISAPI, `door.info.talk` is None on a DS-KV6113-WPE1(B), known to refuse it |
 | Switch on the two-way audio channel of a model that ships it off | | | ● | | | | ✅ `door.talk()` does, on a DS-KB8113-IME1(B), or where you say so (`talk_channel`): a DS-KD8003 talks with the channel marked off. Not tried on that model |
-| Hear the door | ● | ● | | | ● | | 🟡 in a call, `CallServer(on_audio=)`; at any time, the sound of the stream, `camera.live(audio=True)`; from the two-way audio channel over ISAPI, not yet |
-| WebRTC to the browser | ● | ● | | | | | ❌ on purpose: the library gives and takes G.711 frames, which a page can play by itself |
+| Hear the door | ● | ● | | | ● | | ✅ in a call, `CallServer(on_audio=)`; at any time, the sound of the stream, `camera.live(audio=True)`; while talking through the speaker, `door.talk(on_sound=)`, from the two-way audio channel over ISAPI (not tried on a device yet) or through port 8000 |
+| WebRTC to the browser | ● | ● | | | | | ✅ `BrowserSound` (`[webrtc]`): the sound, both ways, in the door's own G.711. The picture goes as WebCodecs takes it, `camera.live()`. Tested against aiortc, not in a browser yet |
 | Snapshot | ● | | ● | | ● | | ✅ `camera.snapshot()`, within the seconds you give (`within=`) |
 | Address of the live video | | | ● | ● | ● | | ✅ `camera.stream_url()` |
 | **Doors** | | | | | | | |
@@ -211,7 +211,7 @@ documents do, at the commit read. Hikvision-Addons and hikconnect, which serve i
 | A firmware whose alert stream is empty | | | ● | | ● | | ✅ known by model and firmware: DS-KB8113-IME1(B), DS-KV6113-WPE1(B), DS-KV8113-WME1(B) |
 | What the model can do, asked of it | | | ● | | ● | | ✅ `door.info`, `hik.supports` |
 | Volumes | | | | | ● | | ✅ settings `output_volume`, `talk_volume`, `input_volume` |
-| Who takes its few video sessions | | | | | ● | | 🟡 how many, `door.read_health()`; who is logged in, `device.accounts.logged_in()` (L2) |
+| Who takes its few video sessions | | | | | ● | | ✅ how many, `door.read_health()`; the address of each, `door.read_video_clients()`; who is logged in, `device.accounts.logged_in()` (L2) |
 | Reboot | ● | | ● | ● | ● | | ✅ `hik.reboot()` |
 | A kit without ISAPI over HTTP | | | | ● | | | ✅ `connect(sdk=True)`, through port 8000, without Hikvision's SDK; without it, `SdkPortOnly` says to use it. Not tried on a 2-wire kit |
 
@@ -238,7 +238,7 @@ known to have tried says so in the log the first time it is used, and is sent al
 
 ## What aiohikvision still lacks
 
-Nothing those projects do is missing, but two things they do were never tried on the device they are
+Nothing those projects do is missing, but three things they do were never tried on the device they are
 for, and a report of how it goes is welcome:
 
 1. **The events of an access controller as they happen, through port 8000** (`AccessRecord`, of
@@ -247,6 +247,9 @@ for, and a report of how it goes is welcome:
    station sends neither.
 2. **Being an extension of an indoor station's SIP server** (`calls.register(indoor_extension(…))`):
    its REGISTER says what Hikvision-Addons' Asterisk guide says, and was accepted by a double only.
+3. **What the intercom projects do that a DS-KD8003 was not asked yet**: the password of its line
+   (`Registrar(passwords=)`), what its microphone hears over ISAPI (`door.talk(on_sound=)`), and
+   `BrowserSound` in a browser, for which aiortc stood in.
 
 A door station is covered beyond what those projects do: every documented resource of its video
 intercom (`/ISAPI/VideoIntercom/`) has its reads and writes here, and those a DS-KD8003 answers

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import socket
 import struct
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, Mock
@@ -1086,3 +1087,33 @@ def test_a_parser_not_installed_refuses_the_server(monkeypatch: pytest.MonkeyPat
     transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
     with pytest.raises(MissingExtra):
         CallServer(transport, advertise=HOST, rtp_parser=RtpParser.AIORTC)
+
+
+async def test_the_calls_stay_on_the_ports_given() -> None:
+    """A call takes one port of the range, and with none left it cannot be answered, but still rings."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
+        free.bind((HOST, 0))
+        port = int(free.getsockname()[1])
+    transport = Transport(local_addr=(HOST, 0), allowed_hosts={HOST})
+    calls = CallServer(transport, advertise=HOST, rtp_host=HOST, rtp_ports=range(port, port + 1))
+    await calls.start()
+    udp = transport._udp_transport
+    assert udp is not None
+    door = FakeDoorStation(HOST)
+    await door.start((HOST, int(udp.get_extra_info("sockname")[1])))
+    try:
+        fake = door.call("100")
+        await asyncio.wait_for(fake.ringing.wait(), 2)
+        taken = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        with taken:
+            taken.bind((HOST, port))
+            with pytest.raises(CallError, match=f"every RTP port from {port} to {port} is taken"):
+                await calls.answer(fake.id)
+        assert calls.calls[fake.id].state is CallState.RINGING
+        await calls.answer(fake.id)
+        await fake.answered()
+        assert fake.answer is not None
+        assert fake.answer.rtp_address == (HOST, port)
+    finally:
+        await door.stop()
+        await calls.stop()

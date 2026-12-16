@@ -94,9 +94,7 @@ async def read_status(link: IsapiLink, *, memory_in_mb: bool) -> DeviceHealth | 
 
 
 def parse_session_count(document: XmlNode | None) -> int | None:
-    """How many video sessions are open. Only the count is read: the list beside it names the
-    address of every client, which is never kept.
-    """
+    """How many video sessions are open; who has them is :func:`parse_session_clients`'s."""
     if document is None:
         return None
     count = _number(document.text("totalStreamingSessions"))
@@ -106,6 +104,29 @@ def parse_session_count(document: XmlNode | None) -> int | None:
 async def read_session_count(link: IsapiLink) -> int | None:
     """How many clients stream from the device now (RTSP or HTTP); None when it does not say."""
     return parse_session_count(await link.read_xml(STREAMING_STATUS_PATH, optional=True))
+
+
+def parse_session_clients(document: XmlNode | None) -> tuple[str, ...] | None:
+    """Return the address of who has each video session, in the device's order; None when it does not say.
+
+    An address comes again for each session it has. A device with sessions open that names nobody
+    does not say.
+    """
+    count = parse_session_count(document)
+    if document is None or count is None:
+        return None
+    sessions = document.first("StreamingSessionStatusList")
+    listed = [
+        node.text("clientAddress/ipAddress") or node.text("clientAddress/ipv6Address")
+        for node in (sessions.children("StreamingSessionStatus") if sessions is not None else ())
+    ]
+    clients = tuple(address for address in listed if address)
+    return clients if clients or not count else None
+
+
+async def read_session_clients(link: IsapiLink) -> tuple[str, ...] | None:
+    """Read who streams from the device now, by address (:func:`parse_session_clients`)."""
+    return parse_session_clients(await link.read_xml(STREAMING_STATUS_PATH, optional=True))
 
 
 def parse_recording(document: Any) -> dict[str, bool]:

@@ -18,6 +18,7 @@ it:
 - ``aiohikvision[sip]``: the SIP calls of door stations (``aiohikvision.sip``, see
   docs/ADR-0001-hybrid-call.md);
 - ``aiohikvision[video]``: the video of a call, received with aiortc (``VideoSource.AIORTC``);
+- ``aiohikvision[webrtc]``: the sound of a door in a browser, both ways (:class:`BrowserSound`);
 - ``aiohikvision[sdk]``: ISAPI through port 8000, the one of Hikvision's SDK, in Python and
   without the SDK (``connect(..., sdk=True)``, ``aiohikvision.sdk``);
 - ``aiohikvision[cloud]``: a device through Hikvision's cloud, by the user and password of the
@@ -109,6 +110,7 @@ if TYPE_CHECKING:
     from aiohikvision.rtp.pacing import AudioSender, AudioSenderStats, Packetizer
     from aiohikvision.rtp.packets import RtpPacket, RtpParser
     from aiohikvision.rtp.receiver import Dropped, ReceiverStats, RtpReceiver
+    from aiohikvision.rtp.webrtc import BrowserSound
     from aiohikvision.rtsp.live import LiveHub, LiveView, SessionBudget
     from aiohikvision.rtsp.source import RtspAuthFailed, RtspError, UnsupportedCodec
     from aiohikvision.services.detections import DetectionExcluded
@@ -151,6 +153,7 @@ if TYPE_CHECKING:
         RegisteredDevice,
         indoor_extension,
     )
+    from aiohikvision.sip.history import CallHistory, CallOutcome, PastCall
     from aiohikvision.sip.profiles import SipPeerProfile
     from aiohikvision.sip.registrar import Registrar, Registration
     from aiohikvision.sip.transport import Transport, is_keepalive
@@ -253,6 +256,8 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("Extension", "ExtensionAccount", "ExtensionState", "RegisteredDevice", "indoor_extension"),
         ("aiohikvision.sip.extension", "sip"),
     ),
+    **dict.fromkeys(("CallHistory", "CallOutcome", "PastCall"), ("aiohikvision.sip.history", "sip")),
+    "BrowserSound": ("aiohikvision.rtp.webrtc", "webrtc"),
     **dict.fromkeys(("Registrar", "Registration"), ("aiohikvision.sip.registrar", "sip")),
     **dict.fromkeys(("Transport", "is_keepalive"), ("aiohikvision.sip.transport", "sip")),
     **dict.fromkeys(("SipPeerProfile",), ("aiohikvision.sip.profiles", "sip")),
@@ -294,9 +299,12 @@ __all__ = [
     "BadCredentials",
     "BehaviourPatch",
     "Behaviours",
+    "BrowserSound",
     "Call",
     "CallCommand",
     "CallError",
+    "CallHistory",
+    "CallOutcome",
     "CallServer",
     "CallState",
     "CallStatus",
@@ -372,6 +380,7 @@ __all__ = [
     "P2pNumber",
     "PacketTime",
     "Packetizer",
+    "PastCall",
     "PictureRefused",
     "Port",
     "PortKind",

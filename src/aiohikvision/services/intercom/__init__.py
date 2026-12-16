@@ -270,15 +270,20 @@ class Intercom:
 
         return await read_voice_channel(port)
 
-    def _new_talk(self, channel: TalkChannel, on_end: Callable[[TalkEnd], None]) -> TwoWayAudio:
+    def _new_talk(
+        self,
+        channel: TalkChannel,
+        on_end: Callable[[TalkEnd], None],
+        on_sound: Callable[[bytes], None] | None = None,
+    ) -> TwoWayAudio:
         """Make the talk of the link: over ISAPI, or over port 8000."""
         port = through_port(self.link)
         if port is None:
             switch_on = self.behaviours.talk_channel is TalkChannelState.SWITCH_ON
-            return TwoWayAudio(self.link, channel, on_end, switch_on=switch_on)
+            return TwoWayAudio(self.link, channel, on_end, switch_on=switch_on, on_sound=on_sound)
         from aiohikvision.sdk.voice import VoiceTalk  # noqa: PLC0415  # needs [sdk]
 
-        return VoiceTalk(port, channel, on_end)
+        return VoiceTalk(port, channel, on_end, on_sound)
 
     async def _read_door_names(self, doors: tuple[int, ...]) -> tuple[tuple[int, str], ...]:
         """Read the name of each door, leaving out the doors without one."""
@@ -315,6 +320,14 @@ class Intercom:
             cpu_percent=status.cpu_percent if status is not None else None,
             video_sessions=await health.read_session_count(self.link),
         )
+
+    async def read_video_clients(self) -> tuple[str, ...] | None:
+        """Who takes its video sessions now: the address of each, again for each one it has.
+
+        A door station serves few at a time (six on a DS-KV6113) and then refuses the next player: this
+        tells which to close. None when it does not say.
+        """
+        return await health.read_session_clients(self.link)
 
     def _setting_channels(self) -> dict[str, tuple[str, ...]]:
         """Return the channels of each source: each door, sub module, call button, stream, or the camera."""
@@ -560,8 +573,14 @@ class Intercom:
         """The open talk, if any."""
         return self._talk
 
-    async def talk(self, on_end: Callable[[TalkEnd], None]) -> TwoWayAudio:
-        """Open the speaker, ending the talk already there; ``on_end`` hears why it ended."""
+    async def talk(
+        self, on_end: Callable[[TalkEnd], None], on_sound: Callable[[bytes], None] | None = None
+    ) -> TwoWayAudio:
+        """Open the speaker, ending the talk already there; ``on_end`` hears why it ended.
+
+        ``on_sound`` gets what its microphone hears meanwhile, as it comes: G.711 in the talk's
+        ``codec``. Without a talk, the sound of its stream (``camera.live(audio=True)``) is for that.
+        """
         channel = self.info.talk if self.info is not None else None
         if channel is None:
             msg = "no_talk"
@@ -576,7 +595,7 @@ class Intercom:
                     self._talk = None
                 on_end(reason)
 
-            session = self._new_talk(channel, ended)
+            session = self._new_talk(channel, ended, on_sound)
             await session.open()
             self._talk = session
             return session

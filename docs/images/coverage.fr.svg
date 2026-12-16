@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1000" width="880" height="1000" role="img" aria-label="Ce qu'aiohikvision couvre des autres projets, en ensembles. En entier, dans son cercle : hikvision_next, homeassistant_hikvision, hikconnect, pyHik, hikvision, hikaxpro, Hikvision-Addons, sip-indoor-station, hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, hikvision-doorbell-server, hikvision-isapi-bridge.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 968" width="880" height="968" role="img" aria-label="Ce qu'aiohikvision couvre des autres projets, en ensembles. En entier, dans son cercle : hikvision_next, homeassistant_hikvision, hikconnect, pyHik, hikvision, hikaxpro, Hikvision-Addons, sip-indoor-station, hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, hikvision-doorbell-server, hikvision-isapi-bridge.">
   <defs>
     <linearGradient id="library" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#e3242b"/>
@@ -23,7 +23,7 @@
     .key { font-size: 18px; fill: #d5d5da; text-anchor: start; }
   </style>
 
-  <rect width="880" height="1000" rx="28" fill="#1c1c1e"/>
+  <rect width="880" height="968" rx="28" fill="#1c1c1e"/>
   <text class="title" x="440" y="76">Ce que couvre aiohikvision</text>
   <text class="sub" x="440" y="112">Chaque cercle est un projet, de la taille de ses fonctions (le nombre)</text>
   <text class="sub" x="440" y="140">aiohikvision les couvre tous en entier</text>
@@ -122,5 +122,4 @@
   <text class="key" x="44" y="902">Portiers vidéo: 48</text>
   <circle class="covered others" cx="28" cy="924" r="9"/>
   <text class="key" x="44" y="930">Autres: 22</text>
-  <text class="sub" x="440" y="972">Les fonctions que les projets partagent entre eux ne sont pas dessinées</text>
 </svg>

@@ -97,7 +97,7 @@ async def test_talking_through_the_port(device: FakeSdkDevice) -> None:
         assert door.info is not None
         assert door.info.talk is not None
         assert door.info.talk.codec == "G.711ulaw"
-        talk = await door.talk(ends.append)
+        talk = await door.talk(ends.append, on_sound=lambda _: None)
         talk.send(b"\xff" * 160)
         assert talk.sent == 160
         await talk.close(TalkEnd.STOPPED)

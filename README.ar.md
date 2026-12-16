@@ -42,11 +42,11 @@ pip install "aiohikvision[isapi]"
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant؛ لم يعد يُصان، انتقل إلى [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | خادم SIP لأجهزة الباب، متصل بالمتصفح عبر WebRTC | 73% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | يتحدث عبر جهاز الباب ويشغّل الملفات عليه | 63% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | خادم SIP لأجهزة الباب، متصل بالمتصفح عبر WebRTC | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | يتحدث عبر جهاز الباب ويشغّل الملفات عليه | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | الجرس والأبواب في Home Assistant، عبر ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | أنظمة إنترفون بسلكين في Home Assistant، عبر SDK الخاص بـ Hikvision | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | جهاز الباب كجرس باب بالفيديو في Apple HomeKit | 93% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | جهاز الباب كجرس باب بالفيديو في Apple HomeKit | 100% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | هل كل باب مفتوح ومقفل، عبر MQTT | 100% |
 
 لا يكفي أيٌّ منها وحده:
@@ -55,9 +55,7 @@ pip install "aiohikvision[isapi]"
 
 فحدث ما يحدث دائمًا:
 
-[![رسم هزلي: هناك 14 معيارًا متنافسًا؛ يضع أحدهم معيارًا يغطي حالات استخدام الجميع؛ وسرعان ما يصبح هناك 15 معيارًا متنافسًا](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), بريشة Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![رسم هزلي: هناك 14 معيارًا متنافسًا؛ يضع أحدهم معيارًا يغطي حالات استخدام الجميع؛ وسرعان ما يصبح هناك 15 معيارًا متنافسًا](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 مع فارق واحد: هذه المكتبة تفعل [ما يفعله كل مشروع من المشاريع الأخرى](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 
@@ -533,6 +531,33 @@ video=VideoAnswer.RECEIVE)` (تلك المكالمة)، واختر ما يستق
 المكالمة)، أو خذ كل عنصر بـ `on_video(call, item)`. والفيديو الذي لا يمكن أن يبدأ يترك
 المكالمة مجابًا عليها بدونه (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` يُبقي المكالمات على منافذ UDP هذه، لحاوية لا تستخدم شبكة
+المضيف. و`Registrar(passwords={"100": "…"})` يطلب من جهاز الباب كلمة مرور خطه. و`CallHistory` يحفظ
+مكالمات الأيام الماضية في ملف:
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # الأحدث أولًا؛ وتُحذف ما تجاوزت 30 يومًا
+    print(past.started_at, past.caller, past.outcome)  # أُجيبت أو رُفضت أو فاتت
+```
+
+لتسمع صفحة ويب الباب وتتحدث إليه عبر WebRTC، يجيب `BrowserSound` (الـ extra `webrtc`) عن عرضها. يبقى
+الصوت G.711 الخاص بالباب؛ ولا يُسأل أي خادم خارج شبكتك:
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # الـ SDP من RTCPeerConnection في الصفحة، وما يُعاد إليها
+browser.play(sound)  # كل مقطع من on_audio
+```
+
 وبالعكس، يمكن لخادم المكالمات أن يكون تحويلة لدى خادم SIP آخر، فترنّ مكالماته
 بالطريقة نفسها. يبقى جهاز الباب كما هو، وتظل المحطة الداخلية من Hikvision ترنّ أيضًا:
 
@@ -621,7 +646,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `await door.read_door_modes()` | هل كل باب يتبع قفله أم مُبقى مفتوحًا |
 | `await door.call_status()` | خامل أو يرن أو في مكالمة |
 | `async for ring in door.rings()` | كل رنّة عند بدئها، ثم هل أُجيبت أم فاتت، من حالة المكالمة وحدها: لجهاز باب يتصل بمحطة داخلية أخرى |
-| `await door.talk(on_end)` | يفتح مكبر صوته خارج المكالمة (صوت ISAPI في الاتجاهين): `send()` و`play()` و`close()` |
+| `await door.talk(on_end, on_sound=)` | يفتح مكبر صوته خارج المكالمة (صوت ISAPI في الاتجاهين): `send()` و`play()` و`close()`؛ ومع `on_sound=` يعطي ما يسمعه ميكروفونه في الأثناء |
 | `await door.read_settings()`, `read_setting_values(settings)` | الإعدادات التي يعرضها (مستويات الصوت، ومدة فتح الباب واسمه، والصورة، والتنبيه الصوتي، والتدفقات، والشاشة…) وقيمها |
 | `await door.write_setting(setting, value)` | يغيّر واحدًا منها (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | ما تقرؤه مدخلاته وما تقوده مخرجاته |
@@ -635,6 +660,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `await door.read_caller()` | جهاز المكالمة: المبنى والوحدة والطابق والمنطقة والرقم والنوع |
 | `await door.read_clock()` | الوقت الذي يحتفظ به |
 | `await door.read_health()` | المعالج، وكم عميلًا يبثّ منه |
+| `await door.read_video_clients()` | من يشغل جلسات الفيديو لديه: عنوان كل جلسة |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | خادم SIP الذي يسجّل خط VoIP الخاص به معه؛ ويوجّهه إلى خادمك (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | هل خط VoIP يرن أولًا؛ ويجعله كذلك (*write*) |
 | `await door.read_p2p()` | هل تتصل خطوط VoIP الخاصة به عبر P2P بدلًا من التسجيل |
@@ -685,7 +711,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | | ما تفعله |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | منفذ UDP، لا يسمع إلا أجهزة الباب التي يعرفها؛ و`on_dropped` يتلقى عنوان كل datagram آخر (جهاز باب خلف NAT في موجّه) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | خادم خط VoIP لجهاز الباب: يرنّ، ويرد ويرفض وينهي بأمر |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | خادم خط VoIP لجهاز الباب: يرنّ، ويرد ويرفض وينهي بأمر، على المنافذ التي تحددها (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | يصغي؛ وينهي كل شيء ويرفضه، ثم يتوقف |
 | `await calls.answer(call_id, video=)` | يرد على مكالمة ترنّ (200 OK) |
 | `await calls.reject(call_id, code)` | يرفضها؛ ومع 486 يعرض الباب "مشغول" |
@@ -696,7 +722,9 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `call.state`, `end_reason` | `CallState.RINGING` و`ANSWERED` و`ENDED`؛ ولماذا انتهت (`EndReason`) |
 | `call.push(frame)` | يرسل إطار G.711 مدته 20 ms من الميكروفون إلى الباب (`[rtp]`) |
 | `call.watch()` | مشاهد لفيديو الباب عبر المكالمة، مثل مشاهد `camera.live()` |
-| `Registrar()` | يقبل REGISTER من أجهزة الباب: `registration(host)` |
+| `Registrar(passwords=)` | يقبل REGISTER من أجهزة الباب: `registration(host)`؛ ومع `passwords=` يطلب من كل خط كلمة مروره |
+| `CallHistory(path, keep=, picture=)` | مكالمات الأيام الماضية في ملف SQLite، مع صورة لكل منها: `calls()` و`picture(id)` و`remove(id)` و`clear()`؛ و`take` فيه هو `on_change` الخاص بـ `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | صوت الباب في المتصفح عبر WebRTC، في الاتجاهين: `answer(offer)` و`play(sound)` و`close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | كيف يريد جهاز الباب صوته (حزم 40 ms في DS-KD8003) |
 
 ### الفيديو المباشر: `[rtsp]`
@@ -778,6 +806,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `sdk` | cryptography | ISAPI واللقطات عبر المنفذ 8000، منفذ SDK الخاص بـ Hikvision: فقط لما لا يصل إليه ISAPI عبر HTTP ([اقرأ هذا أولًا](#الـ-extra-sdk)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#الـ-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | صوت جهاز الباب في المتصفح، في الاتجاهين، عبر WebRTC (`BrowserSound`) |
 | `all` | كل شيء | |
 
 <a id="cgi-extra"></a>
@@ -951,5 +980,7 @@ MIT، باستثناء الأجزاء المشتقة من
 الحزمة `aiohikvision.cloud.app` مقتبسة من [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich والمساهمون فيه، MIT)، من آخر commit له بهذا الترخيص، 460a719.
 
 الإجابات التي تنشرها مشاريع أخرى، والمنسوخة للاختبارات في `tests/fixtures/upstream`، تحتفظ بتراخيص MIT الخاصة بها: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic)، و[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola والمساهمون فيه)، و[hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha)؛ ويحتوي كل مجلد على ترخيصه.
+
+الرسم الهزلي [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg) هو [xkcd 927](https://xkcd.com/927/)، بريشة Randall Munroe، أُعيد رسمه بصيغة SVG. ويحتفظ بترخيصه، [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/)، الذي لا يسمح بالاستخدام التجاري، وهو غير موجود في الحزم المنشورة على PyPI.
 
 </div>
