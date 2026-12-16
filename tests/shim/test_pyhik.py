@@ -242,6 +242,20 @@ async def test_the_alert_stream(serve: Serve, caplog: pytest.LogCaptureFixture) 
     await call(cam.disconnect)  # nothing more to stop
 
 
+async def test_the_attributes_a_callback_keeps(serve: Serve) -> None:
+    """They stay as they were: one read late, once the event is over, still says it turned on."""
+    fake = FakeIsapiDevice(
+        "camera_g2", stream_parts=[posted(), posted(state="inactive")], stream_gap=0.3, stream_hold=30
+    )
+    cam = await camera(serve, fake)
+    kept: list[list[Any] | None] = []
+    cam.add_update_callback(lambda _: kept.append(cam.fetch_attributes("Motion", 1)), f"{cam.get_id}.Motion.1")
+    await call(cam.start_stream)
+    await until(lambda: len(kept) >= 3)
+    assert [attributes and attributes[0] for attributes in kept] == [False, True, False]  # it opens, on, off
+    await call(cam.disconnect)
+
+
 async def test_a_stream_said_open_twice(serve: Serve) -> None:
     """Two changes found before the first is told: the callbacks hear of it once."""
     cam = await camera(serve, FakeIsapiDevice("camera_g2"))

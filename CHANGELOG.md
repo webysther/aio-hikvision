@@ -440,6 +440,9 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- The pyHik stand-in no longer changes the attributes a callback has read (`fetch_attributes()`) when the
+  event changes again: each change is a new list, as in pyHik. An event that turned on and off before
+  an application looked at it was lost.
 - A device busy for a moment as it connects (HTTP 503) no longer loses part of itself until the next
   connection, without an error: a recorder could have one camera of its six, or no event, and a camera
   be taken for one of before ISAPI. Who it is, what it can do, its streams and its events are asked for

@@ -432,10 +432,12 @@ class HikCamera:
             _call(callback, sensor)
 
     def _publish(self, name: str, attributes: Attributes) -> None:
-        """Keep how an event stands now, and call who follows it."""
-        entry = self.fetch_attributes(name, attributes[1])
-        if entry is not None:  # pragma: no branch  # an event followed stays so
-            entry[:] = attributes
+        """Keep how an event stands now, and call who follows it.
+
+        In a list of its own, as pyHik does: a callback may keep the one it read, to look at it later.
+        """
+        entries = (self.event_states or {}).get(name, [])
+        entries[:] = [attributes if entry[1] == attributes[1] else entry for entry in entries]
         changed = f"{self.cam_id}.{name}.{attributes[1]}"
         for callback, sensor in list(self._callbacks):
             if sensor == changed:
