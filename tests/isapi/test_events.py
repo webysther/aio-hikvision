@@ -140,7 +140,7 @@ def test_a_detection_without_a_target() -> None:
     """It does not keep the target of the detection before."""
     states = EventStates([VMD])
     states.apply(_frame(targets=("human",)))
-    states.apply(_frame(active=False))
+    states.apply(_frame("inactive"))
     states.apply(_frame())
     assert states[VMD].active
     assert states[VMD].target is None
