@@ -9,7 +9,7 @@ All notable changes to aiohikvision. The format follows
 ### Added
 
 - `device.events.triggers()`: every event trigger a device lists, also those that do not notify.
-- The `shim` extra: stand-ins for pyHik, hikvision, hikaxpro and hikconnect, complete: every method, with
+- The `shim` extra: stand-ins for pyHik, hikvision and hikconnect, complete: every method, with
   the names, the arguments, the answers and the errors of the original, checked against each on the same
   doubles. Code written for one of them changes its import (`from aiohikvision.shim.pyhik.hikvision import
   HikCamera`) and keeps the rest. The docstring of each module says where it differs:
@@ -437,6 +437,8 @@ All notable changes to aiohikvision. The format follows
 
 ### Removed
 
+- The stand-in for hikaxpro (`aiohikvision.shim.hikaxpro`), which only betas of 0.3.0 had. The library still does
+  all that hikaxpro does with an AX PRO alarm panel: `hik.alarm_panel`.
 - `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
   `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
 - The migration guides (`docs/migration/`). The `shim` extra takes their place for the libraries; for the
@@ -465,13 +467,6 @@ All notable changes to aiohikvision. The format follows
   (V3.7.3) answered the searches of its access log. It still says so of a PUT and a DELETE.
 - `cloud.talk()` closed as it opens ends: whoever read its sound waited forever.
 - A door or a call of another channel than the first goes to that channel through the Hik-Connect cloud.
-- The stand-in for hikaxpro (`aiohikvision.shim.hikaxpro`) does what its Home Assistant integration needs:
-  - it has `hikaxpro.consts` (`Endpoints`, `Method`) and `hikaxpro.errors`, so only the import changes;
-  - `user_level` is sent, in the `X-Userlevel` header of every request;
-  - `connect()` raises when the panel does not answer, as hikaxpro does. It returned False, which reads as
-    a wrong password;
-  - that error, there and in every request, is an `Unreachable` and a `ConnectionError`, which its
-    integration catches to try again later.
 - The pyHik stand-in no longer changes the attributes a callback has read (`fetch_attributes()`) when the
   event changes again: each change is a new list, as in pyHik. An event that turned on and off before
   an application looked at it was lost.

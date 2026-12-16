@@ -62,7 +62,7 @@ pip install "aiohikvision[isapi]"
 ![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ar.svg)
 
 [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) من pyHik أو hikvision أو
-hikaxpro أو hikconnect هو تغيير سطر الاستيراد.
+hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
@@ -825,7 +825,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 لكل بديل جميع دوال الأصل، بالأسماء والوسائط والإجابات والأخطاء نفسها، وaiohikvision هي التي تنجز
@@ -849,7 +848,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#الـ-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | صوت جهاز الباب في المتصفح، في الاتجاهين، عبر WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | بدائل pyHik وhikvision وhikaxpro وhikconnect ([طريقة استخدامها](#الترحيل-إليها)) |
+| `shim` | `[isapi,cloud]`, xmltodict | بدائل pyHik وhikvision وhikconnect ([طريقة استخدامها](#الترحيل-إليها)) |
 | `all` | كل شيء | |
 
 <a id="cgi-extra"></a>

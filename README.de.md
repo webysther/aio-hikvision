@@ -59,8 +59,8 @@ Mit einem Unterschied: Diese hier kann, [was jedes der anderen kann](https://git
 
 ![Was aiohikvision von jedem Projekt abdeckt, als Mengen: jedes ein Kreis, so groß wie seine Funktionen, ganz in dem von aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.de.svg)
 
-[Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) von pyHik, hikvision,
-hikaxpro oder hikconnect heißt: den Import ändern.
+[Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) von pyHik, hikvision
+oder hikconnect heißt: den Import ändern.
 
 ## Qualität
 
@@ -826,7 +826,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 Jeder Ersatz hat alle Methoden des Originals, mit denselben Namen, Argumenten, Antworten und Fehlern;
@@ -850,7 +849,7 @@ sein Extra verwendet wird, löst `MissingExtra` aus, das sagt, was zu installier
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | ein Gerät, das dein Netzwerk nicht erreicht, über die Cloud von Hikvision, mit Benutzer und Passwort der Hik-Connect-App ([zuerst lesen](#das-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | das Video eines Anrufs, mit aiortc empfangen (`VideoSource.AIORTC`; `VideoSource.PYAV` braucht nur PyAV); der RTP-Parser von aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | der Ton einer Türstation in einem Browser, in beide Richtungen, über WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | Ersatz für pyHik, hikvision, hikaxpro und hikconnect ([so nutzt du ihn](#der-umstieg)) |
+| `shim` | `[isapi,cloud]`, xmltodict | Ersatz für pyHik, hikvision und hikconnect ([so nutzt du ihn](#der-umstieg)) |
 | `all` | alles | |
 
 ### Das Extra `cgi`

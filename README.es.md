@@ -60,7 +60,7 @@ Con una diferencia: esta hace [lo que hace cada uno de los demás](https://githu
 ![Lo que aiohikvision cubre de cada proyecto, en conjuntos: cada uno es un círculo del tamaño de sus funciones, entero dentro del de aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.es.svg)
 
 [Migrar a ella](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#migrar-a-ella) desde pyHik,
-hikvision, hikaxpro o hikconnect es cambiar el import.
+hikvision o hikconnect es cambiar el import.
 
 ## Calidad
 
@@ -826,7 +826,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 Cada sustituto tiene todos los métodos del original, con los mismos nombres, argumentos, respuestas y
@@ -850,7 +849,7 @@ su extra lanza `MissingExtra`, que indica qué instalar.
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un dispositivo que tu red no alcanza, por la nube de Hikvision, con el usuario y la contraseña de la aplicación Hik-Connect ([lee esto antes](#el-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | el vídeo de una llamada, recibido con aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` solo necesita PyAV); el analizador RTP de aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | el sonido de un videoportero en un navegador, en ambos sentidos, por WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | sustitutos de pyHik, hikvision, hikaxpro y hikconnect ([cómo usarlos](#migrar-a-ella)) |
+| `shim` | `[isapi,cloud]`, xmltodict | sustitutos de pyHik, hikvision y hikconnect ([cómo usarlos](#migrar-a-ella)) |
 | `all` | todo | |
 
 ### El extra `cgi`

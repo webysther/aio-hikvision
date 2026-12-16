@@ -57,8 +57,8 @@ With one difference: this one does [what each of the others does](https://github
 
 ![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
 
-[Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) from pyHik, hikvision,
-hikaxpro or hikconnect is a change of import.
+[Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) from pyHik, hikvision
+or hikconnect is a change of import.
 
 ## Quality
 
@@ -823,7 +823,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 Each stand-in has every method of the original, with the same names, arguments, answers and errors;
@@ -847,7 +846,7 @@ its extra raises `MissingExtra`, which says what to install.
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | a device your network does not reach, through Hikvision's cloud, with the user and password of the Hik-Connect app ([read this first](#the-cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | the sound of a door in a browser, both ways, over WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | stand-ins for pyHik, hikvision, hikaxpro and hikconnect ([how to use them](#migrating-to-it)) |
+| `shim` | `[isapi,cloud]`, xmltodict | stand-ins for pyHik, hikvision and hikconnect ([how to use them](#migrating-to-it)) |
 | `all` | everything | |
 
 ### The `cgi` extra

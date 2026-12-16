@@ -60,7 +60,7 @@ Com uma diferença: esta faz [o que cada um dos outros faz](https://github.com/w
 ![O que a aiohikvision cobre de cada projeto, em conjuntos: cada um é um círculo do tamanho dos seus recursos, inteiro dentro do da aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.pt-BR.svg)
 
 [Migrar para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) a partir de
-pyHik, hikvision, hikaxpro ou hikconnect é trocar o import.
+pyHik, hikvision ou hikconnect é trocar o import.
 
 ## Qualidade
 
@@ -825,7 +825,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 Cada substituto tem todos os métodos do original, com os mesmos nomes, argumentos, respostas e erros, e
@@ -849,7 +848,7 @@ o seu extra levanta `MissingExtra`, que diz o que instalar.
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | um dispositivo que a sua rede não alcança, pela nuvem da Hikvision, com o usuário e a senha do aplicativo Hik-Connect ([leia isto antes](#o-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | o vídeo de uma chamada, recebido com aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` precisa só do PyAV); o parser de RTP do aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | o som de um porteiro num navegador, nos dois sentidos, por WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | substitutos de pyHik, hikvision, hikaxpro e hikconnect ([como usar](#migrando-para-ela)) |
+| `shim` | `[isapi,cloud]`, xmltodict | substitutos de pyHik, hikvision e hikconnect ([como usar](#migrando-para-ela)) |
 | `all` | tudo | |
 
 ### O extra `cgi`

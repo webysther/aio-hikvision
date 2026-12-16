@@ -220,7 +220,7 @@ src/aiohikvision/
   isapi/         from Hikvision Bridge (Apache-2.0): wire/ (the authenticated
                  link, faults, the event feed, XML; codes.py, the error codes of
                  a ResponseStatus, generated; carried.py CarriedLink, what the links of sdk/ and cloud/ share)
-  shim/          stand-ins for pyHik, hikvision, hikaxpro and hikconnect: the names,
+  shim/          stand-ins for pyHik, hikvision and hikconnect: the names,
                  arguments and answers of each, for what Home Assistant's integrations
                  use of it, so that only the import changes; _background.py, the
                  event loop the synchronous ones share. tests/parity/test_shim.py

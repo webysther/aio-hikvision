@@ -20,7 +20,6 @@ import pytest
 from aiohttp import web
 
 from aiohikvision.services.intercom.indoor import ALARM_PATH, RELAY_STATUS_PATH, SCENE_PATH
-from aiohikvision.shim import hikaxpro as our_hikaxpro
 from aiohikvision.shim import pyhik as our_package
 from aiohikvision.shim.hikconnect import api as our_hikconnect
 from aiohikvision.shim.hikconnect import exceptions as our_errors
@@ -41,7 +40,6 @@ from tests.isapi.services.test_image_conflicts import MUTEX_WITH_WDR, PER_DIRECT
 from tests.isapi.services.test_image_conflicts import ROOT as IMAGE_ROOT
 from tests.isapi.services.test_image_conflicts import Camera as ImageCamera
 from tests.isapi.test_indoor_station import indoor_station, relay_page
-from tests.parity import test_hikaxpro as hikaxpro
 from tests.parity import test_hikvision as hikvision
 from tests.parity import test_pyhik as pyhik
 from tests.parity._harness import load, writes, xml_differences
@@ -577,64 +575,6 @@ async def test_hikvision_writes_a_document_the_same(serve: Serve) -> None:
         await asyncio.to_thread(device.put_motion_detection_xml, document)
         written.append(writes(fake))
     assert written[0] == written[1] != []
-
-
-# ---------------------------------------------------------------- hikaxpro
-
-
-async def test_hikaxpro_does_the_same(serve: Serve) -> None:
-    """The same answers of the panel, and the same requests to arm it."""
-    fake = hikaxpro.panel()
-    command = {"statusCode": 1, "statusString": "OK"}
-    for path in (
-        *("arm/0xffffffff?ways=away&format=json", "arm/1?ways=stay&format=json"),
-        *("disarm/1?format=json", "bypass/3?format=json", "Recoverbypass/3?format=json"),
-    ):
-        fake.overrides[f"/ISAPI/SecurityCP/control/{path}"] = (200, json.dumps(command))
-    server = await serve(fake)
-    theirs = await hikaxpro.hikaxpro(fake, server.port)
-    ours = our_hikaxpro.HikAxPro(theirs.host, fake.username, fake.password)
-    assert await asyncio.to_thread(ours.connect) is True
-    asked: tuple[Callable[[Any], Any], ...] = (
-        lambda panel: panel.subsystem_status(),
-        lambda panel: panel.zone_status(),
-        lambda panel: panel.peripherals_status(),
-        lambda panel: panel.get_interface_mac_address(1),
-        lambda panel: panel.get_interface_mac_address(9),
-        lambda panel: panel.arm_away(),
-        lambda panel: panel.arm_home(1, "1234"),
-        lambda panel: panel.disarm(1),
-        lambda panel: panel.bypass_zone(3),
-        lambda panel: panel.recover_bypass_zone(3),
-        lambda panel: panel.is_logged_in(),
-    )
-    fake.writes.clear()
-    for number, ask in enumerate(asked):
-        answers, requests = [], []
-        for panel in (theirs, ours):
-            answers.append(await asyncio.to_thread(ask, panel))
-            requests.append([(verb, path, json.loads(body or "null")) for verb, path, body in fake.writes])
-            fake.writes.clear()
-        assert answers[1] == answers[0], number
-        assert requests[1] == requests[0], number
-
-
-async def test_hikaxpro_has_the_same_names(serve: Serve) -> None:
-    """The paths, the methods, the levels and the errors, where its integration reads them."""
-    fake = hikaxpro.panel()
-    server = await serve(fake)
-    theirs = type(await hikaxpro.hikaxpro(fake, server.port)).connect.__globals__
-    for name in ("Endpoints", "Method"):
-        asked, ours = (
-            {key: value for key, value in vars(getattr(consts, name)).items() if not key.startswith("__")}
-            for consts in (theirs["consts"], our_hikaxpro.consts)
-        )
-        assert ours == asked, name
-    for name in ("USER_LEVEL_INSTALLER", "USER_LEVEL_ADMIN_OPERATOR"):
-        assert getattr(our_hikaxpro, name) == theirs[name]
-    for name, told in (("IncorrectResponseContentError", ()), ("UnexpectedResponseCodeError", (403, "no"))):
-        said = [str(getattr(errors, name)(*told)) for errors in (theirs["errors"], our_hikaxpro.errors)]
-        assert said[1] == said[0]
 
 
 # -------------------------------------------------------------- hikconnect

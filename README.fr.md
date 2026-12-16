@@ -60,7 +60,7 @@ Il est donc arrivé ce qui arrive toujours :
 ![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.fr.svg)
 
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) depuis pyHik,
-hikvision, hikaxpro ou hikconnect revient à changer l'import.
+hikvision ou hikconnect revient à changer l'import.
 
 ## Qualité
 
@@ -825,7 +825,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 Chaque remplaçant a toutes les méthodes de l'original, avec les mêmes noms, arguments, réponses et
@@ -849,7 +848,7 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un appareil que votre réseau n'atteint pas, par le cloud de Hikvision, avec l'utilisateur et le mot de passe de l'application Hik-Connect ([à lire d'abord](#lextra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | le son d'un portier vidéo dans un navigateur, dans les deux sens, par WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | remplaçants de pyHik, hikvision, hikaxpro et hikconnect ([comment les utiliser](#migrer-vers-la-bibliothèque)) |
+| `shim` | `[isapi,cloud]`, xmltodict | remplaçants de pyHik, hikvision et hikconnect ([comment les utiliser](#migrer-vers-la-bibliothèque)) |
 | `all` | tout | |
 
 ### L'extra `cgi`

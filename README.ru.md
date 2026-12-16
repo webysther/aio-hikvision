@@ -59,8 +59,8 @@ Python 3.13 или новее.
 
 ![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ru.svg)
 
-[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с pyHik, hikvision,
-hikaxpro или hikconnect сводится к замене импорта.
+[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с pyHik, hikvision
+или hikconnect сводится к замене импорта.
 
 ## Качество
 
@@ -836,7 +836,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 У каждой замены есть все методы оригинала, с теми же именами, аргументами, ответами и ошибками, а работу
@@ -860,7 +859,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | устройство, до которого не достаёт ваша сеть, через облако Hikvision, с именем и паролем приложения Hik-Connect ([сначала прочитайте это](#extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | звук вызывной панели в браузере, в обе стороны, через WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | замены для pyHik, hikvision, hikaxpro и hikconnect ([как ими пользоваться](#переход-на-неё)) |
+| `shim` | `[isapi,cloud]`, xmltodict | замены для pyHik, hikvision и hikconnect ([как ими пользоваться](#переход-на-неё)) |
 | `all` | всё | |
 
 ### Extra `cgi`

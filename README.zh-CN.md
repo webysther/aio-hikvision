@@ -59,7 +59,7 @@ pip install "aiohikvision[isapi]"
 
 ![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.zh-CN.svg)
 
-从 pyHik、hikvision、hikaxpro 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)，只需更改导入。
+从 pyHik、hikvision 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)，只需更改导入。
 
 ## 质量
 
@@ -750,7 +750,6 @@ pip install "aiohikvision[shim]"
 |---|---|---|
 | pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
 每个替代模块都具有原库的全部方法，名称、参数、返回值和错误都相同，实际工作由 aiohikvision 完成。
@@ -773,7 +772,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | 您的网络无法到达的设备：通过海康威视的云，使用 Hik-Connect 应用的用户名和密码（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.2 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | 通过 WebRTC 在浏览器中双向传送门口机的声音（`BrowserSound`） |
-| `shim` | `[isapi,cloud]`, xmltodict | pyHik、hikvision、hikaxpro 和 hikconnect 的替代模块（[用法](#迁移到它)） |
+| `shim` | `[isapi,cloud]`, xmltodict | pyHik、hikvision 和 hikconnect 的替代模块（[用法](#迁移到它)） |
 | `all`    | 全部                        |                                                                                                                                           |
 
 ### `cgi` extra

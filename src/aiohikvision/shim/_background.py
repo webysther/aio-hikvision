@@ -16,12 +16,10 @@ from functools import cache, partial
 from typing import TYPE_CHECKING, Any, Final
 from urllib.parse import urlsplit
 
-import aiohttp
-
 from aiohikvision.patterns.hikvision import connect
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Coroutine, Mapping
+    from collections.abc import Callable, Coroutine
 
     from aiohikvision.patterns.hikvision import Hikvision
 
@@ -112,16 +110,12 @@ class Held:
         await self._finish()
 
 
-async def _close(
-    hik: Hikvision, tasks: set[asyncio.Task[None]], session: aiohttp.ClientSession | None
-) -> None:
-    """End the work in progress on a device, and close its session, and the one it was given."""
+async def _close(hik: Hikvision, tasks: set[asyncio.Task[None]]) -> None:
+    """End the work in progress on a device, and close its session."""
     for task in tasks:
         task.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
     await hik.close()
-    if session is not None:
-        await session.close()
 
 
 class Connection(Held):
@@ -136,40 +130,28 @@ class Connection(Held):
         port: int | None = None,
         https: bool = False,
         verify: bool | str = True,
-        session_login: bool = False,
-        headers: Mapping[str, str] | None = None,
     ) -> None:
         """Connect, as :func:`aiohikvision.connect` does.
 
         Basic authentication is sent over plain HTTP to a device that offers nothing better, as the
-        originals do: the library says so in the log. ``headers`` go with every request, the login too.
+        originals do: the library says so in the log.
         """
         context = trusting(verify) if https else None
 
-        async def reach() -> tuple[Hikvision, aiohttp.ClientSession | None]:
-            # The library opens its own session, and closes it, unless every request has a header more
-            session = aiohttp.ClientSession(headers=headers) if headers else None
-            try:
-                hik = await connect(
-                    host,
-                    username,
-                    password,
-                    session=session,
-                    port=port,
-                    https=https,
-                    ssl_context=context,
-                    session_login=session_login,
-                    allow_basic_over_http=True,
-                )
-            except BaseException:
-                if session is not None:
-                    await session.close()
-                raise
-            return hik, session
+        async def reach() -> Hikvision:
+            return await connect(
+                host,
+                username,
+                password,
+                port=port,
+                https=https,
+                ssl_context=context,
+                allow_basic_over_http=True,
+            )
 
-        self.hik, session = run(reach())
+        self.hik = run(reach())
         self._tasks: set[asyncio.Task[None]] = set()
-        super().__init__(partial(_close, self.hik, self._tasks, session))
+        super().__init__(partial(_close, self.hik, self._tasks))
 
     def start(self, work: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
         """Do ``work`` in the background, until :meth:`end`."""
