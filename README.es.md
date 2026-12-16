@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![pruebas: 3300+](https://img.shields.io/badge/pruebas-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#calidad)
+[![pruebas: 3600+](https://img.shields.io/badge/pruebas-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#calidad)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -64,7 +64,7 @@ usas con aiohikvision, con el código antes y después.
 
 ## Calidad
 
-Más de 3300 pruebas sostienen la biblioteca, y nada se publica mientras falle una de estas:
+Más de 3600 pruebas sostienen la biblioteca, y nada se publica mientras falle una de estas:
 
 - **100% de cobertura, de líneas y de ramas.** Es el mínimo, no una meta: con 99,99% la CI falla.
 - **mypy strict**, en la biblioteca y en sus pruebas.
@@ -941,7 +941,7 @@ o, con una cuenta de Teams, `--cloud europe --username <appKey>`.
 
 ```sh
 uv sync
-uv run pytest --cov
+uv run pytest -n auto --dist worksteal --cov
 uv run mypy
 uv run ruff check . && uv run ruff format --check .
 ```

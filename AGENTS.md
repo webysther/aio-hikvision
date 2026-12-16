@@ -323,7 +323,7 @@ behaviour, never the model.
 uv sync
 uv run ruff format --check . && uv run ruff check .  # every rule ("ALL")
 uv run mypy                                          # strict, src and tests
-uv run pytest --cov
+uv run pytest -n auto --dist worksteal --cov          # in parallel; without -n, in series
 uv sync --group parity && uv run pytest -m parity   # the other projects, against the fakes
 ```
 
@@ -392,6 +392,11 @@ for code no input can reach, with a comment saying why.
   the simplest thing (connect, ask what the device is), and each section builds on the
   one before, level 3 first, down to the lower levels and the door stations. Say a
   thing once, briefly; details go to `docs/`.
+- The README says how many tests there are, in its badge and in "Quality", rounded down
+  to the hundred (`3600+`). When a change takes the count past the next hundred, change
+  both in every README, and the line of `[Unreleased]` in the changelog if it has one.
+  It counts every test, parity and device ones included:
+  `uv run pytest --collect-only -q -o addopts=`.
 - `README.<language>.md` (zh-CN, es, pt-BR, fr, ar, ru, de, it, chosen by where
   Hikvision sells and where Home Assistant is used) change with the English README, in
   the same step, section by section: a change to one is a change to all nine. Code

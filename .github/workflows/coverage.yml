@@ -40,7 +40,7 @@ jobs:
           python -m pip install --editable . --group dev
 
       - name: Test with coverage (pytest)
-        run: pytest --cov
+        run: pytest -n auto --dist worksteal --cov
 
       - name: Store the coverage badge
         # A third-party action holding a token that writes: pinned to the commit of its tag

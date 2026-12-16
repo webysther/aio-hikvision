@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3300+](https://img.shields.io/badge/tests-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
+[![tests: 3600+](https://img.shields.io/badge/tests-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -18,7 +18,7 @@
 One asyncio library for Hikvision: cameras, recorders, door and indoor stations, access control and alarm panels, on your network or through Hikvision's cloud. Typed, and only the parts you install.
 
 ```sh
-pip install "aiohikvision[isapi]"
+pip install "aiohikvision[all]"
 ```
 
 | Built on it                                                                                          | In Home Assistant                                      |
@@ -62,7 +62,7 @@ use to aiohikvision, with the code before and after.
 
 ## Quality
 
-More than 3,300 tests hold the library in place, and nothing is released while one of these fails:
+More than 3,600 tests hold the library in place, and nothing is released while one of these fails:
 
 - **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
 - **mypy strict**, over the library and its tests.
@@ -937,7 +937,7 @@ or, with a Teams account, `--cloud europe --username <appKey>`.
 
 ```sh
 uv sync
-uv run pytest --cov
+uv run pytest -n auto --dist worksteal --cov
 uv run mypy
 uv run ruff check . && uv run ruff format --check .
 ```

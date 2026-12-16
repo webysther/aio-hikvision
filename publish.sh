@@ -205,7 +205,7 @@ bin=""
 "${bin}ruff" format --check .
 "${bin}ruff" check .
 "${bin}mypy"
-"${bin}pytest" -q
+"${bin}pytest" -q -n auto --dist worksteal
 
 step "Checking the workflows of $(git rev-parse --short HEAD)"
 # The state of each required workflow on HEAD: passed, failed (conclusion), running,

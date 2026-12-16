@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 3300+](https://img.shields.io/badge/测试-3300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 3600+](https://img.shields.io/badge/测试-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ pip install "aiohikvision[isapi]"
 
 ## 质量
 
-3300 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
+3600 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
 
 - **100% 覆盖率，包括行和分支。**这是最低要求，不是目标：99.99% 时 CI 就会失败。
 - **mypy strict**，覆盖库及其测试。
@@ -829,7 +829,7 @@ account = aiohikvision.CloudAccount(app_key, secret_key, route)
 
 ```sh
 uv sync
-uv run pytest --cov
+uv run pytest -n auto --dist worksteal --cov
 uv run mypy
 uv run ruff check . && uv run ruff format --check .
 ```
