@@ -42,7 +42,8 @@ NOTICE: dict[str, Any] = {
 
 def notice(**changes: object) -> bytes:
     """Build the notice of the tests, with something changed."""
-    return notice_request(**(NOTICE | changes))
+    fields: dict[str, Any] = {**NOTICE, **changes}
+    return notice_request(**fields)
 
 
 # ------------------------------------------------------------------ notice
