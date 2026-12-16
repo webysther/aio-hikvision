@@ -30,10 +30,10 @@ Python 3.13 or newer.
 
 | Project | What it is | Covered |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` | 100% |
+| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant | 100% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A camera's motion detection | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | The legacy camera's motion detection of Home Assistant core's [`hikvision`](https://www.home-assistant.io/integrations/hikvisioncam/) | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
