@@ -467,6 +467,60 @@ async def test_a_poll_reads_back_to_the_oldest_entry_once(reverse: bool) -> None
     assert [frame.extra["serial"] for frame in await access.poll()] == list(range(3, 46))
 
 
+def _minors(frames: list[FeedFrame]) -> list[int]:
+    """The minor code of each frame, in order."""
+    return [frame.extra["minor"] for frame in frames]
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_an_entry_of_the_second_already_read_is_not_lost(reverse: bool) -> None:
+    """A DS-KD8003 numbers no entry, and one opening writes several in a second, read halfway."""
+    log = [_at(1, acslog.DoorEvent.UNLOCKED, 1), _at(2, acslog.DoorEvent.UNLOCKED, 1)]
+    access = acslog.AccessLog(FakeLink(log, reverse=reverse))
+    await access.poll()
+
+    log.append(_at(2, acslog.DoorEvent.OPENED, 1))
+    assert _minors(await access.poll()) == [0x19]
+    log.append(_at(2, acslog.DoorEvent.OPENED, 2))  # the other door
+    log.append(_at(2, acslog.DoorEvent.OPENED, 1))  # the same door again
+    assert [frame.extra["door"] for frame in await access.poll()] == [2, 1]
+    assert await access.poll() == []
+    log.append(_at(3, acslog.DoorEvent.CLOSED, 1))
+    assert _minors(await access.poll()) == [0x1A]
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_entries_of_one_second_come_in_the_order_of_the_log(reverse: bool) -> None:
+    """Opened then closed is not closed then opened, on one page or over two."""
+    log = [_at(1, acslog.DoorEvent.UNLOCKED, 1), _at(2, acslog.DoorEvent.LOCKED, 1)]
+    access = acslog.AccessLog(FakeLink(log, reverse=reverse))
+    await access.poll()
+
+    moves = [acslog.DoorEvent.OPENED, acslog.DoorEvent.CLOSED, acslog.DoorEvent.UNLOCKED]
+    log.extend(_at(3, moves[n % 3], 1) for n in range(acslog.PAGE + 5))
+    assert _minors(await access.poll()) == [moves[n % 3].minor for n in range(acslog.PAGE + 5)]
+
+
+async def test_a_second_that_ends_a_page_is_read_whole() -> None:
+    """The entries already read of the last second may be on the page after those that are new."""
+    log = [_at(1, acslog.DoorEvent.UNLOCKED, 1), _at(2, acslog.DoorEvent.OPENED, 1)]
+    access = acslog.AccessLog(FakeLink(log))
+    await access.poll()
+
+    log.extend(_at(2, acslog.DoorEvent.OPENED, 1) for _ in range(acslog.PAGE + 1))
+    assert len(await access.poll()) == acslog.PAGE + 1
+
+
+async def test_a_log_of_a_single_second_then_its_next_entry() -> None:
+    """Nothing tells yet in which order the device lists its entries."""
+    log = [_at(1, acslog.DoorEvent.UNLOCKED, 1)]
+    access = acslog.AccessLog(FakeLink(log))
+    await access.poll()
+
+    log.append(_at(1, acslog.DoorEvent.OPENED, 1))
+    assert _minors(await access.poll()) == [0x19]
+
+
 async def test_latest_reads_no_more_than_its_pages() -> None:
     # Door 1 opened many times; door 2 never: the search stops before the oldest entries
     log = [_at(n, acslog.DoorEvent.OPENED, 1) for n in range(400)]

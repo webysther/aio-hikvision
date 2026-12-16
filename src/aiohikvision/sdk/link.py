@@ -69,6 +69,8 @@ _PICTURE_PATH: Final = re.compile(r"/ISAPI/Streaming/channels/(\d+)/picture")
 _STREAMS_PER_CHANNEL: Final = 100
 _JPEG_START: Final = b"\xff\xd8"
 
+_TRIED: Final = ("GET", "POST")
+"""The methods a real device took this way: a DS-KD8003 (V3.7.3), POST with a search of its access log."""
 _said_untried: Final[set[str]] = set()
 """What the log already said, once each."""
 
@@ -188,7 +190,7 @@ class SdkLink(CarriedLink):
         kind = headers.get("Content-Type", "")
         if body is not None and not kind.startswith(_CARRIED):
             self._refuse_to_carry(kind)
-        if method != "GET":
+        if method not in _TRIED:
             _say_untried(method)
         if method == "GET" and (found := _PICTURE_PATH.fullmatch(path.partition("?")[0])):
             picture = await self._picture(int(found[1]) // _STREAMS_PER_CHANNEL, limits)

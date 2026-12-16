@@ -458,6 +458,11 @@ All notable changes to aiohikvision. The format follows
   it may send them by its alert stream or a subscription.
 - The access log of a device that lists its oldest entry first is read to its very first entry. The last
   few were skipped: an event could be lost after a busy moment, and a door's state be unknown.
+- The access log of a device that does not number its entries, as a DS-KD8003: an entry written in the
+  same second as the last one read was lost, such as the door opening right after its card. Entries of one
+  second now come in the order of the log, where a door opened and closed was told closed, then opened.
+- Through port 8000, the log no longer says that a POST was never tried on a real device: a DS-KD8003
+  (V3.7.3) answered the searches of its access log. It still says so of a PUT and a DELETE.
 - `cloud.talk()` closed as it opens ends: whoever read its sound waited forever.
 - A door or a call of another channel than the first goes to that channel through the Hik-Connect cloud.
 - The stand-in for hikaxpro (`aiohikvision.shim.hikaxpro`) does what its Home Assistant integration needs:

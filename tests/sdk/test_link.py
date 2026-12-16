@@ -132,6 +132,15 @@ async def test_a_change_is_sent_and_said_untried(
     assert [message.split()[0] for message in said] == ["PUT", "DELETE"]
 
 
+async def test_a_search_is_not_said_untried(
+    device: FakeSdkDevice, make_link: Callable[..., SdkLink], caplog: pytest.LogCaptureFixture
+) -> None:
+    """A POST carried a search of the access log of a DS-KD8003, so the port is known to take one."""
+    await make_link().call("POST", PATH, body="{}", content_type="application/json")
+    assert device.isapi.writes == [("POST", PATH, "{}")]
+    assert "never tried" not in caplog.text
+
+
 @pytest.mark.parametrize(
     ("document", "content_type"),
     [

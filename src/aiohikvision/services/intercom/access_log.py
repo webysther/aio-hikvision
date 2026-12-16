@@ -17,6 +17,7 @@ import asyncio
 import json
 import math
 import uuid
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -562,6 +563,11 @@ def _next_page(position: int, step: int, total: int) -> int | None:
     return position + step if position + step < total else None
 
 
+def _oldest_first(page: list[dict[str, Any]], step: int) -> list[dict[str, Any]]:
+    """Return a page from its oldest entry: a log read forwards (a positive step) starts at the newest."""
+    return page[::-1] if step > 0 else page
+
+
 def _order(info: dict[str, Any]) -> float:
     """Position of an entry in the log: its serial number, else its time."""
     serial = _to_int(info.get("serialNo"))
@@ -569,6 +575,29 @@ def _order(info: dict[str, Any]) -> float:
         return float(serial)
     clock = _device_clock(info.get("time"))
     return clock.timestamp() if clock else 0.0
+
+
+_IDENTITY: Final = ("major", "minor", "doorNo", "cardReaderNo", "cardNo", "employeeNoString")
+"""What tells apart the entries of one second, on a device that numbers none (a DS-KD8003)."""
+
+
+def _entries_at(position: float, entries: list[dict[str, Any]]) -> Counter[tuple[str, ...]]:
+    """Return the entries at a position of the log (:func:`_order`), and how many of each."""
+    return Counter(_identity(entry) for entry in entries if _order(entry) == position)
+
+
+def _identity(entry: dict[str, Any]) -> tuple[str, ...]:
+    """Return what tells an entry from the others of its second."""
+    return tuple(str(entry.get(name)) for name in _IDENTITY)
+
+
+def _reaches(entry: dict[str, Any], position: float) -> bool:
+    """Whether the entries listed after this one, from the newest, were all read up to ``position``.
+
+    An entry without a number shares its second with others, which may come after it.
+    """
+    order = _order(entry)
+    return order < position or (order == position and _to_int(entry.get("serialNo")) is not None)
 
 
 def _same_time(frame: FeedFrame, entry: dict[str, Any]) -> bool:
@@ -613,6 +642,8 @@ class AccessLog:
     """Whether the device has an access event log; None until the first poll tells."""
     _last: float | None = None
     """The position (:func:`_order`) of the newest entry read; None before the first poll."""
+    _read: Counter[tuple[str, ...]] = field(default_factory=Counter)
+    """The entries read at that position: more may be written there, when it is a second."""
     _zone: str = ""
     """The time zone written after the search's period: some firmware only takes a period with
     one, so it becomes ``+00:00`` when a search without it is refused."""
@@ -671,7 +702,8 @@ class AccessLog:
     async def _newest(self) -> list[dict[str, Any]]:
         """The entries of the log, oldest first, from the newest one back to the cursor. A page
         holds PAGE entries, so a log that grew by more than that since the last poll is read
-        page by page; otherwise the entries in between would never be delivered.
+        page by page; otherwise the entries in between would never be delivered. Those of one
+        second keep the order of the log.
         """
         total, entries = await self._search(0)
         self._learn_order(entries)
@@ -683,10 +715,10 @@ class AccessLog:
             _, entries = await self._search(position)
         else:
             position, step = 0, PAGE
-        found = list(entries)
+        found = _oldest_first(entries, step)
         # The page read already is the first of MAX_PAGES: a page is searched only to be read
         for _ in range(MAX_PAGES - 1):
-            if not entries or self._last is None or any(_order(e) <= self._last for e in entries):
+            if not entries or self._last is None or any(_reaches(e, self._last) for e in entries):
                 break
             following = _next_page(position, step, total)
             if following is None:
@@ -695,7 +727,7 @@ class AccessLog:
             if step < 0:
                 entries = entries[: position - following]  # the rest was on the page before
             position = following
-            found.extend(entries)
+            found = _oldest_first(entries, step) + found
         return sorted(found, key=_order)
 
     def _learn_order(self, entries: list[dict[str, Any]]) -> None:
@@ -812,15 +844,32 @@ class AccessLog:
         self.supported = True
         newest = max((_order(e) for e in entries), default=None)
         if self._last is None:
-            self._last = newest if newest is not None else 0.0
+            self._mark(newest if newest is not None else 0.0, entries)
             return []
         if newest is not None and newest < self._last:
             # The log was cleared or started over: continue from where it stands now.
-            self._last = newest
+            self._mark(newest, entries)
             return []
-        fresh = [e for e in entries if _order(e) > self._last]
+        fresh = self._fresh(entries)
         if newest is not None:
-            self._last = newest
+            self._mark(newest, entries)
         frames = [f for e in fresh if (f := frame_from_entry(e)) is not None]
         self.stats.entries += len(frames)
         return frames
+
+    def _mark(self, position: float, entries: list[dict[str, Any]]) -> None:
+        """Remember where the log was read up to."""
+        self._last = position
+        self._read = _entries_at(position, entries)
+
+    def _fresh(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Return the entries written since the last poll, its last second included."""
+        last = self._last if self._last is not None else 0.0
+        read = self._read.copy()
+        fresh = []
+        for entry in entries:
+            if _order(entry) == last and read[_identity(entry)]:
+                read[_identity(entry)] -= 1
+            elif _order(entry) >= last:
+                fresh.append(entry)
+        return fresh

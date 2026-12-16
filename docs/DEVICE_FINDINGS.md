@@ -557,6 +557,8 @@ picture command and listening to the alarm channel only.
 - **Two are refused here only:** the pictures of the streams (`Streaming/channels/101/picture`,
   `invalidOperation`), and `VideoIntercom/SubModules/1/Configurations/capabilities?format=json`,
   which fails with `deviceError` after 13 s.
+- **A POST works too:** the search of the access log (`AccessControl/AcsEvent`, 30 entries) answers in
+  about 40 ms, and adds no entry to that log (measured on 2026-12-16). No PUT nor DELETE was tried.
 - **It is as fast as HTTP:** 11 ms a request (median; 10 ms over HTTP), after a login of 33 ms.
   Each command takes a connection of its own, and 8 at once all answer.
 - **The port's own picture command works** (`0x030009`: channel, size, quality): a 1920x1080 JPEG of
