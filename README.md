@@ -21,8 +21,6 @@ One asyncio library for Hikvision: cameras, recorders, door and indoor stations,
 pip install "aiohikvision[isapi]"
 ```
 
-Python 3.13 or newer.
-
 | Built on it                                                                                          | In Home Assistant                                      |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Cameras, recorders and door stations                   |
@@ -40,11 +38,11 @@ Python 3.13 or newer.
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 100% |
 | [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant; not maintained, migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
 | [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | A SIP server for door stations, joined to the browser by WebRTC | 73% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Talks through a door station and plays files on it | 63% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | A SIP server for door stations, joined to the browser by WebRTC | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Talks through a door station and plays files on it | 100% |
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Doorbell and doors in Home Assistant, over ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-wire intercoms in Home Assistant, through Hikvision's SDK | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 93% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 100% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Whether each door is open and locked, over MQTT | 100% |
 
 None of them is enough on its own:
@@ -53,9 +51,7 @@ None of them is enough on its own:
 
 So what always happens happened:
 
-[![Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
-
-[xkcd 927](https://xkcd.com/927/), by Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+[![Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
 With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
 
@@ -533,6 +529,33 @@ a `LiveHub` (`DecoderConfig`, then `VideoChunk`s from the last key picture, endi
 call), or take every item with `on_video(call, item)`. A video that cannot start leaves the
 call answered without it (`call.receives_video`).
 
+`CallServer(rtp_ports=range(40000, 40100))` keeps the calls on those UDP ports, for a container
+without the host's network. `Registrar(passwords={"100": "…"})` asks the door station for the
+password of its line. And `CallHistory` keeps the calls of the past days in a file:
+
+```python
+from pathlib import Path
+
+from aiohikvision import CallHistory
+
+history = CallHistory(Path("calls.db"), picture=lambda call: camera.snapshot())
+await history.open()
+calls = CallServer(transport, advertise=my_ip, on_change=history.take)
+for past in await history.calls():  # the latest first; those older than 30 days are deleted
+    print(past.started_at, past.caller, past.outcome)  # answered, rejected or missed
+```
+
+For a page to hear the door and talk to it over WebRTC, `BrowserSound` (the `webrtc` extra) answers
+its offer. The sound stays the door's G.711; no server outside your network is asked anything:
+
+```python
+from aiohikvision import BrowserSound
+
+browser = BrowserSound(call.microphone.codec, on_sound=call.push)
+answer = await browser.answer(offer)  # the SDP of the page's RTCPeerConnection, and what to send back
+browser.play(sound)  # each piece of on_audio
+```
+
 The other way round, the call server can be an extension of another SIP server, whose calls to it
 then ring the same way. The door station stays as it is, and a Hikvision indoor station keeps ringing too:
 
@@ -621,7 +644,7 @@ back what they wrote.
 | `await door.read_door_modes()` | Whether each door follows its lock or is held |
 | `await door.call_status()` | Idle, ringing or in a call |
 | `async for ring in door.rings()` | Each ring as it starts, then answered or missed, from the call status alone: for a door station that calls another indoor station |
-| `await door.talk(on_end)` | Opens its speaker outside a call (ISAPI two-way audio): `send()`, `play()`, `close()` |
+| `await door.talk(on_end, on_sound=)` | Opens its speaker outside a call (ISAPI two-way audio): `send()`, `play()`, `close()`; with `on_sound=`, gives what its microphone hears meanwhile |
 | `await door.read_settings()`, `read_setting_values(settings)` | The settings it offers (volumes, door open time and name, image, voice prompt, streams, screen…) and their values |
 | `await door.write_setting(setting, value)` | Changes one (*write*) |
 | `await door.read_inputs()`, `read_outputs()` | What its inputs read and its outputs drive |
@@ -635,6 +658,7 @@ back what they wrote.
 | `await door.read_caller()` | The device of the call: building, unit, floor, zone, number, type |
 | `await door.read_clock()` | The time it keeps |
 | `await door.read_health()` | Its CPU, and how many clients stream from it |
+| `await door.read_video_clients()` | Who takes its video sessions: the address of each |
 | `await door.read_voip_line(line)`, `point_voip_line(server, port)` | The SIP server its VoIP line registers with; points it at yours (*write*) |
 | `await door.read_voip_first()`, `ring_voip_first()` | Whether the VoIP line rings first; makes it so (*write*) |
 | `await door.read_p2p()` | Whether its VoIP lines call by P2P instead of registering |
@@ -685,7 +709,7 @@ back what they wrote.
 | | What it does |
 |---|---|
 | `Transport(local_addr, allowed_hosts=, on_dropped=)` | The UDP port, hearing only the door stations it knows; `on_dropped` gets the address of every other datagram (a door behind a router's NAT) |
-| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=)` | The server of the door station's VoIP line: rings, and answers, rejects and hangs up on command |
+| `CallServer(transport, advertise=, on_change=, on_audio=, registrar=, profiles=, rtp_ports=)` | The server of the door station's VoIP line: rings, and answers, rejects and hangs up on command, on the ports you say (`rtp_ports=range(…)`) |
 | `await calls.start()`, `stop()` | Listens; hangs up and refuses everything, and stops |
 | `await calls.answer(call_id, video=)` | Answers a ringing call (200 OK) |
 | `await calls.reject(call_id, code)` | Refuses it; with 486 the door shows "busy" |
@@ -696,7 +720,9 @@ back what they wrote.
 | `call.state`, `end_reason` | `CallState.RINGING`, `ANSWERED`, `ENDED`; why it ended (`EndReason`) |
 | `call.push(frame)` | Sends a 20 ms G.711 frame of the microphone to the door (`[rtp]`) |
 | `call.watch()` | A viewer of the door's video over the call, as `camera.live()`'s |
-| `Registrar()` | Accepts the door stations' REGISTER: `registration(host)` |
+| `Registrar(passwords=)` | Accepts the door stations' REGISTER: `registration(host)`; with `passwords=`, asks each line for its own |
+| `CallHistory(path, keep=, picture=)` | The calls of the past days in a SQLite file, with a picture of each: `calls()`, `picture(id)`, `remove(id)`, `clear()`; its `take` is the `on_change` of `CallServer` |
+| `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | The door's sound in a browser over WebRTC, both ways: `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | How a door station wants its audio (40 ms packets on a DS-KD8003) |
 
 ### Live video: `[rtsp]`
@@ -778,6 +804,7 @@ its extra raises `MissingExtra`, which says what to install.
 | `sdk` | cryptography | ISAPI and snapshots through port 8000, the one of Hikvision's SDK: only for what ISAPI over HTTP does not reach ([read this first](#the-sdk-extra)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | a device your network does not reach, through Hikvision's cloud, with the user and password of the Hik-Connect app ([read this first](#the-cloud-extra)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | the sound of a door in a browser, both ways, over WebRTC (`BrowserSound`) |
 | `all` | everything | |
 
 ### The `cgi` extra
@@ -948,3 +975,5 @@ its commands started from the protocol notes of
 The package `aiohikvision.cloud.app` is adapted from [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich and its contributors, MIT), from its last commit under that license, 460a719.
 
 The answers other projects publish, copied for the tests in `tests/fixtures/upstream`, keep their MIT licenses: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola and its contributors) and [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); each folder holds its license.
+
+The comic, [`docs/images/xkcd-927.svg`](https://github.com/webysther/aio-hikvision/blob/main/docs/images/xkcd-927.svg), is [xkcd 927](https://xkcd.com/927/) by Randall Munroe, redrawn as an SVG. It keeps its license, [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/), which does not allow commercial use, and is not in the packages on PyPI.
