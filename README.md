@@ -252,10 +252,7 @@
 | src/aiohikvision/services/thermal.py                     |      233 |        0 |       40 |        0 |     100% |           |
 | src/aiohikvision/services/write.py                       |       82 |        0 |       30 |        0 |     100% |           |
 | src/aiohikvision/shim/\_\_init\_\_.py                    |        3 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/shim/\_background.py                    |       98 |        0 |       16 |        0 |     100% |           |
-| src/aiohikvision/shim/hikaxpro/\_\_init\_\_.py           |      137 |        0 |        4 |        0 |     100% |           |
-| src/aiohikvision/shim/hikaxpro/consts.py                 |       51 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/shim/hikaxpro/errors.py                 |        7 |        0 |        0 |        0 |     100% |           |
+| src/aiohikvision/shim/\_background.py                    |       88 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/shim/hikconnect/\_\_init\_\_.py         |        0 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/shim/hikconnect/\_route.py              |       29 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/shim/hikconnect/api.py                  |      291 |        0 |       40 |        0 |     100% |           |
@@ -287,7 +284,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **29089** |    **0** | **5008** |    **0** | **100%** |           |
+| **TOTAL**                                                | **28884** |    **0** | **5000** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
