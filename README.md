@@ -182,13 +182,13 @@
 | src/aiohikvision/services/counting.py                    |      151 |        0 |       26 |        0 |     100% |           |
 | src/aiohikvision/services/crypto.py                      |      188 |        0 |       72 |        0 |     100% |           |
 | src/aiohikvision/services/detections.py                  |      142 |        0 |       50 |        0 |     100% |           |
-| src/aiohikvision/services/events.py                      |      192 |        0 |       48 |        0 |     100% |           |
+| src/aiohikvision/services/events.py                      |      193 |        0 |       48 |        0 |     100% |           |
 | src/aiohikvision/services/faces.py                       |      191 |        0 |       42 |        0 |     100% |           |
 | src/aiohikvision/services/health.py                      |       82 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/\_\_init\_\_.py       |      282 |        0 |       38 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/\_json.py             |       15 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/\_port.py             |       25 |        0 |        4 |        0 |     100% |           |
-| src/aiohikvision/services/intercom/access\_log.py        |      386 |        0 |       80 |        0 |     100% |           |
+| src/aiohikvision/services/intercom/access\_log.py        |      397 |        0 |       84 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/biometrics.py         |      231 |        0 |       56 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_buttons.py      |       94 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_signal.py       |       44 |        0 |        4 |        0 |     100% |           |
@@ -287,7 +287,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **29039** |    **0** | **4998** |    **0** | **100%** |           |
+| **TOTAL**                                                | **29051** |    **0** | **5002** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
