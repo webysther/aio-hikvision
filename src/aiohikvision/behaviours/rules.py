@@ -25,8 +25,11 @@ from aiohikvision.behaviours import (
     BehaviourPatch,
     Behaviours,
     CallStatusRead,
+    DoorNumber,
     Measured,
     PacketTime,
+    TalkChannelState,
+    TalkPath,
     TriggerSource,
 )
 from aiohikvision.models._coded import CodedEnum, coded
@@ -350,23 +353,35 @@ KNOWN_RULES: Final[tuple[Rule, ...]] = (
     ),
     Rule(
         Match(model="DS-KB8113-IME1(B)", firmware=VersionRange.parse("==2.2.60")),
-        BehaviourPatch(alert_stream=AlertStream.NONE),
+        BehaviourPatch(alert_stream=AlertStream.NONE, talk_channel=TalkChannelState.SWITCH_ON),
         Measured(
             "DS-KB8113-IME1(B)",
             "V2.2.60",
             dt.date(2026, 11, 27),
             "hikvision-intercom-hass-integration (MIT), docs/protocol.md: the alert stream sends "
-            "40 bytes, then closes",
+            "40 bytes, then closes; its two-way audio channel is off from the factory, and silent so",
         ),
     ),
     Rule(
         Match(model="DS-KV6113-WPE1(B)", firmware=VersionRange.parse("==2.2.53")),
-        BehaviourPatch(alert_stream=AlertStream.NONE),
+        BehaviourPatch(alert_stream=AlertStream.NONE, talk_path=TalkPath.NONE),
         Measured(
             "DS-KV6113-WPE1(B)",
             "V2.2.53",
             dt.date(2026, 11, 27),
-            "intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document",
+            "intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening "
+            "the two-way audio answers invalidOperation",
+        ),
+    ),
+    Rule(
+        Match(model="DS-KV6124*", firmware=VersionRange.parse("==3.9.0")),
+        BehaviourPatch(alert_stream=AlertStream.SUBSCRIPTION, door_number=DoorNumber.ACCESS_LOG),
+        Measured(
+            "DS-KV6124-WBE1",
+            "V3.9.0",
+            dt.date(2026, 12, 10),
+            "hikvision-isapi-bridge (MIT), README.md: its door contacts come by subscribeEvent alone, "
+            "which says door 1 for every door",
         ),
     ),
 )

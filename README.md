@@ -26,17 +26,26 @@ Python 3.13 or newer.
 | Built on it                                                                                          | In Home Assistant                                      |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Cameras, recorders and door stations                   |
-| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant as the indoor station of a door station |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Virtual indoor station of a door station |
+
+| Library | What it is | Covered |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's [hikvision](https://www.home-assistant.io/integrations/hikvision/) | 100% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | The legacy camera's motion detection of Home Assistant core's [hikvisioncam](https://www.home-assistant.io/integrations/hikvisioncam/) | 100% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
 
 | Project | What it is | Covered |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant | 100% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | The legacy camera's motion detection of Home Assistant core's [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) | 100% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 100% |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant; not maintained, migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant | 100% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | A SIP server for door stations, joined to the browser by WebRTC | 73% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Talks through a door station and plays files on it | 63% |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Doorbell and doors in Home Assistant, over ISAPI | 100% |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-wire intercoms in Home Assistant, through Hikvision's SDK | 100% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 93% |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Whether each door is open and locked, over MQTT | 100% |
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
@@ -51,7 +60,7 @@ More than 3,300 tests hold the library in place, and nothing is released while o
 - **Warnings are errors**: a deprecation in a dependency fails the tests before it reaches you.
 - **Python 3.13 and 3.14**, and the package installed alone, to prove that it needs nothing else.
 
-Of those tests, more than 650 run the other projects' own clients and this library against the same fake device, and compare what each reads and writes: that is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) are checked. The fake devices answer with what real ones said, anonymized, where we have it.
+Of those tests, more than 650 run the other projects' own clients and this library against the same fake device, and compare what each reads and writes: that is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) are checked, except for those of the last six projects, counted from the features listed on that page. The fake devices answer with what real ones said, anonymized, where we have it.
 
 ## What it reaches
 
@@ -597,6 +606,7 @@ back what they wrote.
 | `await door.hold_door_open(door, held=)` | Holds a door open, or brings it back to normal (*write*) |
 | `await door.read_door_modes()` | Whether each door follows its lock or is held |
 | `await door.call_status()` | Idle, ringing or in a call |
+| `async for ring in door.rings()` | Each ring as it starts, then answered or missed, from the call status alone: for a door station that calls another indoor station |
 | `await door.talk(on_end)` | Opens its speaker outside a call (ISAPI two-way audio): `send()`, `play()`, `close()` |
 | `await door.read_settings()`, `read_setting_values(settings)` | The settings it offers (volumes, door open time and name, image, voice prompt, streams, screen…) and their values |
 | `await door.write_setting(setting, value)` | Changes one (*write*) |
@@ -710,6 +720,7 @@ Every error is a `HikvisionError`:
 | `LockedOut` | It locked the account or our address; the library stops before it gets there |
 | `Forbidden` | The account lacks a privilege |
 | `Unreachable` | No connection, or no answer in time |
+| `SdkPortOnly` | It does not answer over HTTP, but port 8000 does: connect with `sdk=True`. It is an `Unreachable` |
 | `Unsupported` | Not on this device or firmware |
 | `DeviceRejected` | It understood and refused (bad value, busy); `VerifyMismatch` when it reads back another value, `PictureRefused` for a screen picture |
 | `InsecureAuth` | It asks for an authentication that would expose the password (Basic over plain HTTP) |

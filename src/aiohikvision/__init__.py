@@ -37,15 +37,18 @@ from aiohikvision.behaviours import (
     BehaviourPatch,
     Behaviours,
     CallStatusRead,
+    DoorNumber,
     Measured,
     PacketTime,
     SearchClock,
+    TalkChannelState,
+    TalkPath,
     TriggerSource,
 )
 from aiohikvision.behaviours.rules import KNOWN_RULES, Match, Resolved, Rule, VersionRange, resolve
 from aiohikvision.errors import HikvisionError, MissingExtra, NotImplementedYet, SessionsExhausted
 from aiohikvision.media.webcodecs import AudioChunk, AudioConfig, DecoderConfig, VideoChunk
-from aiohikvision.models.calls import CallStatus
+from aiohikvision.models.calls import CallStatus, Ring, RingState
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
 from aiohikvision.models.cloud import (
     CloudDevice,
@@ -55,7 +58,14 @@ from aiohikvision.models.cloud import (
     HikConnectDevice,
 )
 from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
-from aiohikvision.models.events import EventSource, EventState, Trigger
+from aiohikvision.models.events import (
+    EventSource,
+    EventState,
+    SubscribedEvent,
+    Subscription,
+    SubscriptionLimits,
+    Trigger,
+)
 from aiohikvision.models.firmware import Firmware
 from aiohikvision.models.identity import Identity
 from aiohikvision.models.io import Port, PortKind
@@ -80,6 +90,7 @@ if TYPE_CHECKING:
         InsecureAuth,
         LockedOut,
         NotIsapi,
+        SdkPortOnly,
         Unreachable,
         Unsupported,
     )
@@ -170,6 +181,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
             "InsecureAuth",
             "LockedOut",
             "NotIsapi",
+            "SdkPortOnly",
             "Unreachable",
             "Unsupported",
         ),
@@ -310,6 +322,7 @@ __all__ = [
     "Disk",
     "Domain",
     "DoorMode",
+    "DoorNumber",
     "DoorStation",
     "DoorStationHealth",
     "DoorStationInfo",
@@ -372,6 +385,8 @@ __all__ = [
     "Registration",
     "Relay",
     "Resolved",
+    "Ring",
+    "RingState",
     "RingbackLimits",
     "RingbackTone",
     "RtpPacket",
@@ -386,6 +401,7 @@ __all__ = [
     "ScreenPicture",
     "ScreenProgram",
     "ScreenText",
+    "SdkPortOnly",
     "SearchClock",
     "SessionBudget",
     "SessionsExhausted",
@@ -401,10 +417,15 @@ __all__ = [
     "StreamKind",
     "Streaming",
     "SubModule",
+    "SubscribedEvent",
+    "Subscription",
+    "SubscriptionLimits",
     "Support",
     "Supports",
+    "TalkChannelState",
     "TalkEnd",
     "TalkError",
+    "TalkPath",
     "TextOverlay",
     "Transport",
     "Trigger",

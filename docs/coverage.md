@@ -2,28 +2,28 @@
 
 This page lists what seven Hikvision projects for Python and Home Assistant do, and what
 aiohikvision offers for each of those features. It shows what a project would gain or lose by
-moving to aiohikvision, and what the library still lacks. The README's table gives the
-percentage of each project; the
+moving to aiohikvision, and what the library still lacks. **Covered** is the
+percentage of each project, as in the README; the
 [migration guides](https://github.com/webysther/aio-hikvision#migrating-to-it) give the code
 before and after. [Six projects for video intercoms](#the-intercom-projects) have a table of
 their own.
 
-| Project | What it is | Read at | License |
-|---|---|---|---|
-| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` integration: the event stream (`HikCamera`) and an ISAPI client (`ISAPIClient`) | 0.5.1, commit of 2026-12-07 | MIT |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | A Home Assistant integration for cameras and recorders, with its own ISAPI client | branch `dev`, 2026-02-09 (after 1.1.1) | none: facts only |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A library for the AX PRO alarm panel. This fork has every feature of [gunkutzeybek/hikaxpro](https://github.com/gunkutzeybek/hikaxpro) (last changed 2022) | 2.3.1, 2026-09-14 | MIT |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.4 (2020) | MIT |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors | 2021-07-06 | MIT |
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | The library of the Hik-Connect integration: devices through the cloud of the Hik-Connect app, by the user and password of a person | 3.5.2, commit 460a719 of 2026-12-10 | MIT up to that commit; AGPL-3.0 from the next one, which changes the license only |
+| Project | What it is | Read at | License | Covered |
+|---|---|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` integration: the event stream (`HikCamera`) and an ISAPI client (`ISAPIClient`) | 0.5.1, commit of 2026-12-07 | MIT | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | A Home Assistant integration for cameras and recorders, with its own ISAPI client | branch `dev`, 2026-02-09 (after 1.1.1) | none: facts only | 100% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A library for the AX PRO alarm panel. This fork has every feature of [gunkutzeybek/hikaxpro](https://github.com/gunkutzeybek/hikaxpro) (last changed 2022) | 2.3.1, 2026-09-14 | MIT | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.4 (2020) | MIT | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | A Home Assistant integration that shows the alert stream as binary sensors | 2021-07-06 | MIT | 100% |
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | The Hikvision Doorbell add-on: door and indoor stations in Home Assistant over MQTT, through Hikvision's proprietary SDK, with ISAPI tunnelled through it | 3.0.37, 2026-12-13 | MIT, except the bundled SDK: facts only | 100% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | The library of the Hik-Connect integration: devices through the cloud of the Hik-Connect app, by the user and password of a person | 3.5.2, commit 460a719 of 2026-12-10 | MIT up to that commit; AGPL-3.0 from the next one, which changes the license only | 100% |
 
 The table compares them with aiohikvision 0.3.0b2. A ● marks what a project does (🟡 when it
 does it only in part). The last column shows aiohikvision: ✅ covered, 🟡 in part, ❌ not
 yet. "L2" means level 2 (`hik.device`), where an integration reaches below what `connect()`
 returns.
 
-A project's percentage in the README counts its own features: each ✅ counts as 1, each 🟡
+A project's percentage counts its own features: each ✅ counts as 1, each 🟡
 as half, each ❌ as 0, divided by the number of its features.
 
 The parity tests (`pytest -m parity`) measure the rows of the seven projects: each project's
@@ -154,18 +154,19 @@ the add-on does, not how.
 ## The intercom projects
 
 Six projects more put a Hikvision video intercom in Home Assistant or HomeKit. They are
-applications, not libraries: no parity test runs them, so they have no percentage. The marks say
-what their code and documents do, at the commit read. Hikvision-Addons and hikconnect, which serve
+applications, not libraries: no parity test runs them, so their percentage counts the marks below,
+by the rule above, and no test measures it. The marks say what their code and documents do, at the
+commit read. Hikvision-Addons and hikconnect, which serve
 intercoms too, are in the table above.
 
-| Project | What it is | Read at | License |
-|---|---|---|---|
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) (SIS) | A SIP server for door stations, of Hikvision and other brands, joined to the browser by WebRTC. An [integration](https://github.com/arturzx/sip-indoor-station-integration), a [card](https://github.com/arturzx/sip-indoor-station-card) and an [add-on](https://github.com/arturzx/hass-addons) use it | 0.1.11, 2026-07-12 | none: facts only |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it | 2025-11-14 | Apache-2.0 |
-| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) (ISAPI) | An integration over ISAPI alone, made on a DS-KB8113-IME1(B) | 0.1.0, 2026-11-25 | MIT |
-| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) (2-wire) | An integration and an add-on for 2-wire kits without ISAPI over HTTP, through Hikvision's SDK | 0.1.0, 2026-07-31 | MIT, except the SDK it downloads: facts only |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) (HomeKit) | An add-on that makes a door station a HomeKit doorbell, made on a DS-KV6113-WPE1(B) | 0.7.1, 2026-11-18 | MIT, except the bundled SDK: facts only |
-| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) (bridge) | An add-on that tells over MQTT whether each door is open and locked, made on a DS-KV6124-WBE1 | 1.0.2, 2026-12-10 | MIT |
+| Project | What it is | Read at | License | Covered |
+|---|---|---|---|--:|
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) (SIS) | A SIP server for door stations, of Hikvision and other brands, joined to the browser by WebRTC. An [integration](https://github.com/arturzx/sip-indoor-station-integration), a [card](https://github.com/arturzx/sip-indoor-station-card) and an [add-on](https://github.com/arturzx/hass-addons) use it | 0.1.11, 2026-07-12 | none: facts only | 73% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it | 2025-11-14 | Apache-2.0 | 63% |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) (ISAPI) | An integration over ISAPI alone, made on a DS-KB8113-IME1(B) | 0.1.0, 2026-11-25 | MIT | 100% |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) (2-wire) | An integration and an add-on for 2-wire kits without ISAPI over HTTP, through Hikvision's SDK | 0.1.0, 2026-07-31 | MIT, except the SDK it downloads: facts only | 100% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) (HomeKit) | An add-on that makes a door station a HomeKit doorbell, made on a DS-KV6113-WPE1(B) | 0.7.1, 2026-11-18 | MIT, except the bundled SDK: facts only | 93% |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) (bridge) | An add-on that tells over MQTT whether each door is open and locked, made on a DS-KV6124-WBE1 | 1.0.2, 2026-12-10 | MIT | 100% |
 
 The marks are those of the table above.
 
@@ -177,18 +178,18 @@ The marks are those of the table above.
 | A password for the door station's registration | ● | | | | | | ❌ on purpose: `Transport(allowed_hosts=)` hears only the door stations you name |
 | Answer, reject, hang up | ● | | ● | ● | ● | | ✅ over SIP: `calls.answer()`, `reject()`, `hangup()`. The ISAPI request (`callSignal`) is for indoor stations alone: a DS-KD8003 accepts it and does nothing |
 | Call status | ● | | ● | | ● | | ✅ `door.call_status()` |
-| Whether a call was answered or missed | ● | | ● | | | | 🟡 of a call over SIP, `call.answered_at` and `end_reason`; of one only `call_status()` tells, not yet |
+| Whether a call was answered or missed | ● | | ● | | | | ✅ of a call over SIP, `call.answered_at` and `end_reason`; of one between the door and another indoor station, `door.rings()`, by how long it rang |
 | How long it rings, talks and records a message | | | ● | | | | ✅ settings `max_ring_time`, `talk_time`, `message_time` |
 | The calls of the past days | ● | | | | | | 🟡 `calls.calls` keeps the latest; storing them is the application's |
 | A fixed range of RTP ports, for a container without the host's network | ● | | | | | | ❌ each call takes a free port |
 | **Sound and picture** | | | | | | | |
 | Talk through the speaker | ● | ● | | | ● | | ✅ `door.talk()`; in a call over SIP, `call.push()` |
 | Play a recorded sound on it | | ● | | | | | ✅ `talk.play()`, at the pace of the speaker |
-| Talk to a model that refuses two-way audio over ISAPI (DS-KV61xx) | ● | | | | ● | | ✅ in a call over SIP, or through port 8000 (`connect(sdk=True)`); not tried on that model |
-| Switch on the two-way audio channel of a model that ships it off | | | ● | | | | ❌ needs a DS-KB8113-IME1(B) to measure: a DS-KD8003 talks with the channel marked off |
+| Talk to a model that refuses two-way audio over ISAPI (DS-KV61xx) | ● | | | | ● | | ✅ in a call over SIP, or through port 8000 (`connect(sdk=True)`); not tried on that model. Over ISAPI, `door.info.talk` is None on a DS-KV6113-WPE1(B), known to refuse it |
+| Switch on the two-way audio channel of a model that ships it off | | | ● | | | | ✅ `door.talk()` does, on a DS-KB8113-IME1(B), or where you say so (`talk_channel`): a DS-KD8003 talks with the channel marked off. Not tried on that model |
 | Hear the door | ● | ● | | | ● | | 🟡 in a call, `CallServer(on_audio=)`; at any time, the sound of the stream, `camera.live(audio=True)`; from the two-way audio channel over ISAPI, not yet |
 | WebRTC to the browser | ● | ● | | | | | ❌ on purpose: the library gives and takes G.711 frames, which a page can play by itself |
-| Snapshot | ● | | ● | | ● | | ✅ `camera.snapshot()` |
+| Snapshot | ● | | ● | | ● | | ✅ `camera.snapshot()`, within the seconds you give (`within=`) |
 | Address of the live video | | | ● | ● | ● | | ✅ `camera.stream_url()` |
 | **Doors** | | | | | | | |
 | Open a door | ● | | ● | ● | ● | | ✅ `door.open_door()` |
@@ -196,9 +197,9 @@ The marks are those of the table above.
 | Switch a relay | | | ● | | | | ✅ `hik.set_output(port, on=)` |
 | The name of each door | | | | | | ● | ✅ `door.info.door_names` |
 | Whether each door is open, and locked | | | | ● | | ● | ✅ `door.access_log.door_states()` to start from, then `door.read_access_events()` |
-| The door events of firmware that names door 1 for every door | | | | | | ● | 🟡 the access log names the right one; the events of the stream are not corrected |
+| The door events of firmware that names door 1 for every door | | | | | | ● | ✅ each event takes its door from the access log, on a DS-KV6124 with V3.9.0 or where you say so (`door_number`) |
 | **Events and the device** | | | | | | | |
-| Events by subscription (`subscribeEvent`) | | | | | | ● | ❌ `hik.events` reads the alert stream, and the access log has the events of the doors |
+| Events by subscription (`subscribeEvent`) | | | | | | ● | ✅ `device.events.subscribe()` (L2), every event or some; a DS-KV6124 with V3.9.0 is read so by itself. Tested against a double, not on a device yet |
 | Events posted to an address (`httpHosts`) | | | ● | | | | ✅ `device.events.set_alarm_server()` (L2), `hik.events.push()` |
 | Motion and tampering | | | | ● | | | ✅ `hik.events`, over HTTP or through port 8000 |
 | A firmware whose alert stream is empty | | | ● | | ● | | ✅ known by model and firmware: DS-KB8113-IME1(B), DS-KV6113-WPE1(B), DS-KV8113-WME1(B) |
@@ -206,7 +207,7 @@ The marks are those of the table above.
 | Volumes | | | | | ● | | ✅ settings `output_volume`, `talk_volume`, `input_volume` |
 | Who takes its few video sessions | | | | | ● | | 🟡 how many, `door.read_health()`; who is logged in, `device.accounts.logged_in()` (L2) |
 | Reboot | ● | | ● | ● | ● | | ✅ `hik.reboot()` |
-| A kit without ISAPI over HTTP | | | | ● | | | ✅ `connect(sdk=True)`, through port 8000, without Hikvision's SDK; not tried on a 2-wire kit |
+| A kit without ISAPI over HTTP | | | | ● | | | ✅ `connect(sdk=True)`, through port 8000, without Hikvision's SDK; without it, `SdkPortOnly` says to use it. Not tried on a 2-wire kit |
 
 ## What only aiohikvision does
 
@@ -260,9 +261,9 @@ never tried on a real device, and the log says so.
 | P2P, and the numbers it calls so; the sound codecs of a call | `voip.set_p2p()`, `p2p_numbers()`, `add_p2p_number()`, `change_p2p_number()`, `remove_p2p_numbers()`, `codecs()`, `set_codecs()` |
 | What any of its settings takes: ranges, lengths, options | `read_limits(IntercomSetting.…)` |
 
-Beyond those projects, Hikvision documents 847 writes that no service here implements. They are
+Beyond those projects, Hikvision documents 846 writes that no service here implements. They are
 listed in `aiohikvision.uncovered`, each with what it does; asking for one raises
-`NotImplementedYet`, and the report of a device says which of them it offers. The 46 most likely to
+`NotImplementedYet`, and the report of a device says which of them it offers. The 45 most likely to
 be asked for have their method already, in the service they belong to, which raises the same:
 
 | Service | Methods not implemented yet |
@@ -273,7 +274,7 @@ be asked for have their method already, in the service they belong to, which rai
 | `plates` | `import_lists()`, `import_entrance_lists()`, `switch_entrance_light()`, `show_text()`, `set_announcement()` |
 | `detections` | `switch_sound()` |
 | `areas` | `add_intrusion_area()`, `remove_intrusion_area()`, `add_line()`, `remove_line()`, `add_privacy_mask()`, `remove_privacy_mask()` |
-| `events` | `test_alarm_server()`, `remove_alarm_server()`, `subscribe()`, `add_alarm_sound()` |
+| `events` | `test_alarm_server()`, `remove_alarm_server()`, `add_alarm_sound()` |
 | `io` | `change_output()` |
 | `image` | `restore()`, `rename()` |
 | `ptz` | `return_after_power_cut()` |

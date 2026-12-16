@@ -114,7 +114,10 @@ src/aiohikvision/
                  tried on a real device, here or in another project (@untried,
                  SettingSpec.tried): the log says it once. A new write gets the
                  mark, and loses it once somebody tried it; events.py also holds EventStates, the pure
-                 state of each event                                           [isapi]
+                 state of each event; subscription.py SubscriptionFeed (the events a device
+                 sends when asked, subscribeEvent: feed.py's AlarmFeed with another request and
+                 other delays); intercom/rings.py RingTimeline, the pure state of a ring from
+                 the call status alone                                         [isapi]
   parsers/       the documents of a domain as models, without I/O; ids.py (ids
                  safe in a path), vocabulary.py (event types), acs_codes.py (the
                  access log's codes, an IntEnum per major type; generated, never
@@ -125,7 +128,7 @@ src/aiohikvision/
                  way a device writes them: never write another)                [isapi]
   models/        frozen models: identity.py Identity, firmware.py Firmware,
                  streaming.py Stream, StreamId, VideoFormat, events.py
-                 EventSource, EventState, Trigger, io.py Port, detections.py
+                 EventSource, EventState, Trigger, Subscription, calls.py CallStatus, Ring, io.py Port, detections.py
                  Detection, DetectionExclusion, Analysis, system.py Protocol, Holiday, AlarmServer, Disk,
                  media.py Recording, ImageSetting, Preset, TextOverlay, alarm_panel.py
                  PanelStatus, Partition, Zone, Peripheral, week.py Weekday,

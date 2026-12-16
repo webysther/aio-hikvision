@@ -21,6 +21,7 @@ from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode
 from aiohikvision.parsers.ids import seg
+from aiohikvision.services.write import patch_and_verify
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -139,9 +140,21 @@ class SoundWay(Protocol):
 class TwoWayAudio:
     """One open two-way audio session on a device: its speaker plays what is sent."""
 
-    def __init__(self, link: IsapiLink, channel: TalkChannel, on_end: Callable[[TalkEnd], None]) -> None:
-        """Prepare a session on a channel; ``on_end`` hears why it ended."""
+    def __init__(
+        self,
+        link: IsapiLink,
+        channel: TalkChannel,
+        on_end: Callable[[TalkEnd], None],
+        *,
+        switch_on: bool = False,
+    ) -> None:
+        """Prepare a session on a channel; ``on_end`` hears why it ended.
+
+        ``switch_on``: the device plays nothing while the channel is marked off, so it is switched
+        on first (``TalkChannelState.SWITCH_ON``).
+        """
         self.link = link
+        self._switch_on = switch_on
         self.channel = channel
         self._on_end = on_end
         self._upload: SoundWay | None = None
@@ -166,6 +179,8 @@ class TwoWayAudio:
         with suppress(HikvisionError):
             await self.link.call("PUT", f"{path}/close")
         try:
+            if self._switch_on:
+                await self._switch_channel_on()
             reply = await self.link.call("PUT", f"{path}/open")
             session = None
             if reply.body:
@@ -184,6 +199,13 @@ class TwoWayAudio:
             msg = "talk_failed"
             raise TalkError(msg) from err
         self._watch = asyncio.get_running_loop().create_task(self._watch_device(upload))
+
+    async def _switch_channel_on(self) -> None:
+        """Switch the channel on when the device marks it off; it stays on afterwards."""
+        channel = await self.link.read_xml(self.channel.path)
+        if channel is not None and channel.flag("enabled") is False:
+            await patch_and_verify(self.link, self.channel.path, {"enabled": "true"})
+            _LOGGER.info("The two-way audio channel of %s was off: switched on", self.link.endpoint.host)
 
     async def _watch_device(self, upload: SoundWay) -> None:
         """End the talk (:attr:`TalkEnd.DEVICE`) when the device closes the upload itself."""

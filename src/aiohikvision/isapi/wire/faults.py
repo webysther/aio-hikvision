@@ -28,6 +28,15 @@ class TlsUntrusted(Unreachable):
     translation_key = "tls_untrusted"
 
 
+class SdkPortOnly(Unreachable):
+    """Nothing answers over HTTP, but port 8000 does: connect with ``sdk=True``.
+
+    The kits of two wires are so, and a device whose web server was turned off.
+    """
+
+    translation_key = "sdk_port_only"
+
+
 class AuthHiccup(Unreachable):
     """A request was refused although these credentials worked before; tried again later."""
 

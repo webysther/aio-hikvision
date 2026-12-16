@@ -22,6 +22,7 @@ for its indoor station is here, on one authenticated link:
 - the pictures its touch screen shows while nobody uses it (``Intercom.screen``: ``Screen``);
 - the ringback tone a visitor hears while it rings (``read_ringback``, ``set_ringback``);
 - its picture and streams are those of any device: ``Device.streaming`` (``Streaming``);
+- its rings, and whether each was answered, for one that calls another indoor station (``rings``);
 - talking through its speaker outside a call (two-way audio). One talk at a time: a new one
   takes the speaker over, and the previous one ends as ``TalkEnd.REPLACED``.
 """
@@ -33,8 +34,9 @@ import contextlib
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from aiohikvision.behaviours import Behaviours, TalkChannelState, TalkPath
 from aiohikvision.errors import HikvisionError
-from aiohikvision.isapi.wire.faults import Unsupported
+from aiohikvision.isapi.wire.faults import BadCredentials, LockedOut, Unsupported
 from aiohikvision.models.calls import (
     CallStatus as CallStatus,  # noqa: TC001  # re-exported: its public home since 0.1
 )
@@ -55,6 +57,7 @@ from aiohikvision.services.intercom.limits import IntercomSetting, read_limits
 from aiohikvision.services.intercom.outputs import Output, OutputUse
 from aiohikvision.services.intercom.people import People
 from aiohikvision.services.intercom.phone_book import PhoneBook
+from aiohikvision.services.intercom.rings import FAILED_READS, READ_EVERY, UNANSWERED_AFTER, RingTimeline
 from aiohikvision.services.intercom.screen import Screen, SubModule
 from aiohikvision.services.intercom.station import Station
 from aiohikvision.services.intercom.talk import TalkChannel, TalkEnd, TalkError, TwoWayAudio
@@ -64,9 +67,11 @@ from aiohikvision.services.settings import buttons as call_buttons
 from aiohikvision.services.settings import doors as door_params
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import AsyncGenerator, Callable
+    from datetime import timedelta
 
     from aiohikvision.isapi.wire.link import IsapiLink
+    from aiohikvision.models.calls import Ring
     from aiohikvision.models.intercom import FieldLimits
     from aiohikvision.models.settings import SettingValue
     from aiohikvision.models.system import Clock
@@ -197,9 +202,10 @@ class DoorStationHealth:
 class Intercom:
     """The video intercom of a door station, on the link of its device."""
 
-    def __init__(self, link: IsapiLink) -> None:
-        """Talk to the door station through the link of its device."""
+    def __init__(self, link: IsapiLink, behaviours: Behaviours | None = None) -> None:
+        """Talk to the door station through the link of its device, the way its behaviours say."""
         self.link = link
+        self.behaviours = behaviours or Behaviours()
         self.settings = Settings(link)
         """Its settings (level 2), which ``read_settings`` and ``write_setting`` go through."""
         self.screen = Screen(link)
@@ -253,10 +259,12 @@ class Intercom:
     async def _read_talk(self) -> TalkChannel | None:
         """Read what its speaker takes: over ISAPI, or over port 8000, which carries no ISAPI audio.
 
-        None through the cloud, which carries no sound.
+        None through the cloud, which carries no sound, and over ISAPI for a device that refuses it.
         """
         port = through_port(self.link)
         if port is None:
+            if self.behaviours.talk_path is TalkPath.NONE:
+                return None
             return await two_way.read(self.link) if self.link.carries_streams else None
         from aiohikvision.sdk.voice import read_voice_channel  # noqa: PLC0415  # needs [sdk]
 
@@ -266,7 +274,8 @@ class Intercom:
         """Make the talk of the link: over ISAPI, or over port 8000."""
         port = through_port(self.link)
         if port is None:
-            return TwoWayAudio(self.link, channel, on_end)
+            switch_on = self.behaviours.talk_channel is TalkChannelState.SWITCH_ON
+            return TwoWayAudio(self.link, channel, on_end, switch_on=switch_on)
         from aiohikvision.sdk.voice import VoiceTalk  # noqa: PLC0415  # needs [sdk]
 
         return VoiceTalk(port, channel, on_end)
@@ -505,9 +514,46 @@ class Intercom:
         leaves a message (a DS-KB8113-IME1(B), V2.2.60, reportedly rings 31 s, then is on a call
         31 s more), so only how long it rang tells an answer from a miss. And it can stay
         ``IDLE`` while the door rings an indoor station (reported on a DS-KV6113). To know that
-        the door rings, and whether a call was answered, be its SIP server (``CallServer``).
+        the door rings, and whether a call was answered, be its SIP server (``CallServer``);
+        :meth:`rings` tells both from this status alone, where it can.
         """
         return await read_call_status(self.link)
+
+    async def rings(
+        self, *, every: float = READ_EVERY, unanswered_after: timedelta = UNANSWERED_AFTER
+    ) -> AsyncGenerator[Ring]:
+        """Yield each ring as it starts, then how it ended, from the call status alone.
+
+        For a door station that calls an indoor station or a phone, and posts no event of it. The
+        status is read ``every`` so many seconds. One that rings for ``unanswered_after`` was
+        missed: the default is for what was measured on a DS-KB8113-IME1(B), V2.2.60, which rings
+        31 seconds when nobody answers; log ``Ring.lasted`` of some you miss to set yours.
+        Raises ``Unsupported`` when the door station does not say its call status, and what a read
+        raises once :data:`FAILED_READS` in a row failed. Some never say they ring (reported on a
+        DS-KV6113): be their SIP server, or read ``hik.events`` through port 8000.
+        """
+        timeline = RingTimeline(unanswered_after)
+        loop = asyncio.get_running_loop()
+        failed = 0
+        while True:
+            started = loop.time()
+            try:
+                status = await self.call_status()
+            except (BadCredentials, LockedOut):
+                raise
+            except HikvisionError:
+                failed += 1
+                if failed >= FAILED_READS:
+                    raise
+            else:
+                if status is None and timeline.status is None:
+                    msg = "the door station does not say its call status"
+                    raise Unsupported(msg)
+                failed = 0
+                ring = timeline.follow(status, started) if status is not None else None
+                if ring is not None:
+                    yield ring
+            await asyncio.sleep(max(every - (loop.time() - started), 0))
 
     @property
     def talking(self) -> TwoWayAudio | None:

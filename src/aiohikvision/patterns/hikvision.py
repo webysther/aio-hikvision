@@ -212,9 +212,14 @@ class Camera:
         index = {StreamKind.MAIN: 1, StreamKind.SUB: 2, StreamKind.THIRD: 3}.get(stream, 1)
         return listed.id if listed else StreamId(self.channel, index)
 
-    async def snapshot(self, stream: StreamKind | StreamId = StreamKind.MAIN) -> bytes:
-        """Return a JPEG of the camera now, of its main stream unless told another."""
-        return await self.streaming.snapshot(self._id(stream))
+    async def snapshot(
+        self, stream: StreamKind | StreamId = StreamKind.MAIN, *, within: float | None = None
+    ) -> bytes:
+        """Return a JPEG of the camera now, of its main stream unless told another.
+
+        ``within`` is how many seconds to wait for it (``Unreachable`` past them).
+        """
+        return await self.streaming.snapshot(self._id(stream), within=within)
 
     async def stream_url(
         self,

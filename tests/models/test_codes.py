@@ -4,7 +4,18 @@ from __future__ import annotations
 
 import pytest
 
-from aiohikvision import AlertStream, CallStatusRead, Domain, PacketTime, Support, TriggerSource
+from aiohikvision import (
+    AlertStream,
+    CallStatusRead,
+    Domain,
+    DoorNumber,
+    PacketTime,
+    RingState,
+    Support,
+    TalkChannelState,
+    TalkPath,
+    TriggerSource,
+)
 from aiohikvision.behaviours import SearchClock
 from aiohikvision.behaviours.rules import Source
 from aiohikvision.models._coded import CodedEnum, coded
@@ -114,7 +125,11 @@ RELEASED = {
         "THERMAL": 12,
     },
     PacketTime: {"MS_20": 1, "MS_40": 2},
-    AlertStream: {"MULTIPART": 1, "NONE": 2},
+    AlertStream: {"MULTIPART": 1, "NONE": 2, "SUBSCRIPTION": 3},
+    DoorNumber: {"EVENT": 1, "ACCESS_LOG": 2},
+    TalkChannelState: {"AS_IS": 1, "SWITCH_ON": 2},
+    TalkPath: {"ISAPI": 1, "NONE": 2},
+    RingState: {"RINGING": 1, "ANSWERED": 2, "MISSED": 3},
     CallStatusRead: {"ADVERTISED": 1, "ALWAYS": 2},
     TriggerSource: {"EVENT_TRIGGERS": 1, "TRIGGERS_CAP": 2},
     SearchClock: {"WALL_CLOCK": 1, "UTC": 2},

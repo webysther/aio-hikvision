@@ -26,22 +26,26 @@ Python 3.13 или новее.
 | Что на ней построено                                                                                 | В Home Assistant                                              |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Камеры, регистраторы и вызывные панели                        |
-| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant как абонентская панель вызывной панели         |
-| Дополнение [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons)                    | Вызывные и абонентские панели; переходит на неё               |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Виртуальная абонентская панель для вызывной панели            |
 
-Переходите с другого проекта для Hikvision? Таблица показывает, какую долю его
-возможностей покрывает aiohikvision; [страница покрытия](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) расписывает это по
-функциям и называет, чего ещё нет (на английском).
+| Библиотека | Что это | Покрыто |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) из ядра Home Assistant | 100 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 100 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения старых камер для [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) из ядра Home Assistant | 100 % |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Устройства через облако приложения Hik-Connect | 100 % |
 
 | Проект | Что это | Покрыто |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | Библиотека интеграции `hikvision` из ядра Home Assistant | 100 % |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant | 100 % |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Охранная панель AX PRO | 100 % |
-| [hikvision](https://github.com/fbradyirl/hikvision) | Детекция движения камеры | 100 % |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Вызывные и абонентские панели: дополнение Hikvision Doorbell | 100 % |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Устройства через облако приложения Hik-Connect | 100 % |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Камеры и видеорегистраторы в Home Assistant; не поддерживается, переходите на [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Поток тревог в Home Assistant | 100 % |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | SIP-сервер для вызывных панелей, связанный с браузером через WebRTC | 73 % |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Говорит через вызывную панель и проигрывает на ней файлы | 63 % |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Звонок и двери в Home Assistant, через ISAPI | 100 % |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-проводные домофоны в Home Assistant, через SDK Hikvision | 100 % |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Вызывная панель как видеозвонок Apple HomeKit | 93 % |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Открыта ли и заперта ли каждая дверь, через MQTT | 100 % |
 
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
 что вы используете, с aiohikvision, с кодом до и после.
@@ -56,7 +60,7 @@ Python 3.13 или новее.
 - **Предупреждения считаются ошибками**: устаревшее в зависимости роняет тесты раньше, чем дойдёт до вас.
 - **Python 3.13 и 3.14**, и пакет, установленный отдельно, чтобы доказать, что ему больше ничего не нужно.
 
-Из этих тестов более 650 запускают клиенты других проектов и эту библиотеку против одного и того же имитируемого устройства и сравнивают, что каждый читает и пишет: так проверяются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md). Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
+Из этих тестов более 650 запускают клиенты других проектов и эту библиотеку против одного и того же имитируемого устройства и сравнивают, что каждый читает и пишет: так проверяются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) (кроме последних шести проектов: их проценты подсчитаны по функциям на той странице). Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
 
 ## До чего она достаёт
 
@@ -611,6 +615,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `await door.hold_door_open(door, held=)` | Удерживает дверь открытой или возвращает её в обычный режим (*write*) |
 | `await door.read_door_modes()` | Следует ли каждая дверь за своим замком или удерживается |
 | `await door.call_status()` | Свободна, звонит или в вызове |
+| `async for ring in door.rings()` | Каждый звонок, когда он начинается, затем принят он или пропущен, только по состоянию вызова: для вызывной панели, которая звонит на другую абонентскую панель |
 | `await door.talk(on_end)` | Открывает её динамик вне вызова (двусторонний звук ISAPI): `send()`, `play()`, `close()` |
 | `await door.read_settings()`, `read_setting_values(settings)` | Настройки, которые она предлагает (громкость, время открытия двери и имя, изображение, голосовая подсказка, потоки, экран…), и их значения |
 | `await door.write_setting(setting, value)` | Меняет одну из них (*write*) |
@@ -724,6 +729,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `LockedOut` | Оно заблокировало учётную запись или наш адрес; библиотека останавливается, не доходя до этого |
 | `Forbidden` | У учётной записи нет привилегии |
 | `Unreachable` | Нет соединения или нет ответа вовремя |
+| `SdkPortOnly` | Не отвечает по HTTP, но порт 8000 отвечает: подключайтесь с `sdk=True`. Это `Unreachable` |
 | `Unsupported` | Нет на этом устройстве или прошивке |
 | `DeviceRejected` | Оно поняло и отказало (неверное значение, занято); `VerifyMismatch`, когда при чтении обратно значение другое, `PictureRefused` для картинки экрана |
 | `InsecureAuth` | Оно требует аутентификацию, которая раскрыла бы пароль (Basic по обычному HTTP) |

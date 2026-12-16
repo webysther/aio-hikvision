@@ -53,3 +53,49 @@ class Trigger:
     """The event and its channel."""
     methods: frozenset[str]
     """How it notifies, in lower case: ``center`` (the alert stream), ``http``, ``record``…"""
+
+
+@dataclass(frozen=True, slots=True)
+class SubscribedEvent:
+    """A type of event of a subscription, and of an access controller event its codes."""
+
+    type: str
+    """The type, as the device writes it: ``AccessControllerEvent``, ``VMD``…"""
+    alarms: tuple[int, ...] = ()
+    """The minor codes of its alarms (major 1), for an ``AccessControllerEvent``."""
+    exceptions: tuple[int, ...] = ()
+    """The minor codes of its exceptions (major 2)."""
+    operations: tuple[int, ...] = ()
+    """The minor codes of its operations (major 3)."""
+    events: tuple[int, ...] = ()
+    """The minor codes of its events (major 5): who was let through, the doors."""
+
+
+@dataclass(frozen=True, slots=True)
+class SubscriptionLimits:
+    """What a device lets one subscribe to (``/ISAPI/Event/notification/subscribeEventCap``)."""
+
+    heartbeat_min: int | None
+    """The shortest time between heartbeats it takes, in seconds; None when it does not say."""
+    heartbeat_max: int | None
+    """The longest one."""
+    by_type: bool
+    """Whether it takes a list of events, instead of all of them."""
+    events: tuple[SubscribedEvent, ...]
+    """The events it lists, each with the codes it has. One it leaves out may come all the same when
+    all are asked for: the door contacts of a DS-KV6124 (V3.9.0) do."""
+
+    def event(self, kind: str) -> SubscribedEvent | None:
+        """Return an event it lists, by its type in any case; None when it does not list it."""
+        return next((event for event in self.events if event.type.lower() == kind.lower()), None)
+
+
+@dataclass(frozen=True, slots=True)
+class Subscription:
+    """What to ask a device for, to have its events as they happen (``subscribeEvent``)."""
+
+    heartbeat: int = 5
+    """Every how many seconds the device says it is there. It holds a subscription cut without a word
+    for three of them, refusing another meanwhile: a short one comes back sooner."""
+    events: tuple[SubscribedEvent, ...] = ()
+    """The events wanted, each from :class:`SubscriptionLimits`; every event when empty."""

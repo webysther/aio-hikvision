@@ -26,14 +26,14 @@ class DoorStation(Intercom):
 
     def __init__(self, device: Device, info: DoorStationInfo) -> None:
         """Make the door station of a device, with what was read of it."""
-        super().__init__(device.link)
+        super().__init__(device.link, device.behaviours)
         self.device = device
         self.info: DoorStationInfo = info
 
     @classmethod
     async def from_device(cls, device: Device) -> Self:
         """Read what the door station of a device has; ``NotADoorStation`` for another device."""
-        return cls(device, await Intercom(device.link).read(device.identity))
+        return cls(device, await Intercom(device.link, device.behaviours).read(device.identity))
 
     async def read_info(self) -> DoorStationInfo:
         """Read again what the door station has."""

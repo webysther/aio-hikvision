@@ -32,14 +32,17 @@ class PacketTime(CodedEnum):
         return {PacketTime.MS_20: 20, PacketTime.MS_40: 40}[self]
 
 
-@coded(MULTIPART=1, NONE=2)
+@coded(MULTIPART=1, NONE=2, SUBSCRIPTION=3)
 class AlertStream(CodedEnum):
-    """What ``/ISAPI/Event/notification/alertStream`` gives."""
+    """Where the events of a device are read: ``/ISAPI/Event/notification/alertStream``, or not there."""
 
     MULTIPART = "multipart"
     """A multipart stream of events, kept open."""
     NONE = "none"
     """No stream: a short answer, then the connection closes. The feed does not keep trying."""
+    SUBSCRIPTION = "subscription"
+    """The device is asked for its events (``/ISAPI/Event/notification/subscribeEvent``), and sends
+    them in the answer: the door contacts of a DS-KV6124 come there alone."""
 
 
 @coded(ADVERTISED=1, ALWAYS=2)
@@ -72,6 +75,37 @@ class SearchClock(CodedEnum):
     """Real UTC."""
 
 
+@coded(EVENT=1, ACCESS_LOG=2)
+class DoorNumber(CodedEnum):
+    """Where the door of an access controller event is read."""
+
+    EVENT = "event"
+    """The event's own ``doorNo``."""
+    ACCESS_LOG = "access_log"
+    """The entry of the access log for the same event: the event names door 1 whichever it was."""
+
+
+@coded(AS_IS=1, SWITCH_ON=2)
+class TalkChannelState(CodedEnum):
+    """What a two-way audio channel marked off (``enabled`` false) needs before a talk."""
+
+    AS_IS = "as_is"
+    """Nothing: devices mark it off while nobody talks, and play the sound all the same."""
+    SWITCH_ON = "switch_on"
+    """To be switched on, once: the device leaves the factory with it off, and stays silent."""
+
+
+@coded(ISAPI=1, NONE=2)
+class TalkPath(CodedEnum):
+    """Whether the speaker can be talked through outside a call, over ISAPI."""
+
+    ISAPI = "isapi"
+    """Through its two-way audio channel."""
+    NONE = "none"
+    """No: the device lists the channel and refuses to open it. Talk in a call over SIP, or
+    through port 8000 (``connect(sdk=True)``)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Behaviours:
     """How a device behaves; each default is what a generic Hikvision device does."""
@@ -80,13 +114,19 @@ class Behaviours:
     """How much sound each RTP packet sent to the device in a SIP call carries (its
     :class:`~aiohikvision.SipPeerProfile`)."""
     alert_stream: AlertStream = AlertStream.MULTIPART
-    """Whether the device has an alert stream to read its events from (without one, no feed is run)."""
+    """Where the device's events are read: its alert stream, a subscription, or nowhere (no feed is run)."""
     call_status: CallStatusRead = CallStatusRead.ADVERTISED
     """When the door station's call status is read."""
     triggers: TriggerSource = TriggerSource.EVENT_TRIGGERS
     """Where the events the device notifies are read."""
     search_clock: SearchClock = SearchClock.WALL_CLOCK
     """How the times of a search of recordings are read and written."""
+    door_number: DoorNumber = DoorNumber.EVENT
+    """Where the door of an access controller event is read."""
+    talk_channel: TalkChannelState = TalkChannelState.AS_IS
+    """What a two-way audio channel marked off needs before a talk."""
+    talk_path: TalkPath = TalkPath.ISAPI
+    """Whether the speaker can be talked through over ISAPI, outside a call."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +143,12 @@ class BehaviourPatch:
     """The new :attr:`Behaviours.triggers`; None leaves it."""
     search_clock: SearchClock | None = None
     """The new :attr:`Behaviours.search_clock`; None leaves it."""
+    door_number: DoorNumber | None = None
+    """The new :attr:`Behaviours.door_number`; None leaves it."""
+    talk_channel: TalkChannelState | None = None
+    """The new :attr:`Behaviours.talk_channel`; None leaves it."""
+    talk_path: TalkPath | None = None
+    """The new :attr:`Behaviours.talk_path`; None leaves it."""
 
     def apply(self, behaviours: Behaviours) -> Behaviours:
         """Return the behaviours with the ones of the patch changed."""
@@ -112,6 +158,9 @@ class BehaviourPatch:
             call_status=self.call_status or behaviours.call_status,
             triggers=self.triggers or behaviours.triggers,
             search_clock=self.search_clock or behaviours.search_clock,
+            door_number=self.door_number or behaviours.door_number,
+            talk_channel=self.talk_channel or behaviours.talk_channel,
+            talk_path=self.talk_path or behaviours.talk_path,
         )
 
     def changes(self) -> dict[str, CodedEnum]:

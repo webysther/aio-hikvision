@@ -26,22 +26,26 @@ Python 3.13 ou mais novo.
 | Construído sobre ela                                                                                 | No Home Assistant                                                  |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Câmeras, gravadores e porteiros                                    |
-| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | O Home Assistant como a estação interna de um porteiro             |
-| [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) add-on                        | Porteiros e estações internas; está migrando para ela              |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Estação interna virtual de um porteiro                             |
 
-Vem de outro projeto da Hikvision? A tabela diz quanto do que ele faz o aiohikvision
-cobre; [a página de cobertura](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) detalha funcionalidade por funcionalidade, com o
-que ainda falta (em inglês).
+| Biblioteca | O que é | Coberto |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | A biblioteca do [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) do núcleo do Home Assistant | 100% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento das câmeras antigas do [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) do núcleo do Home Assistant | 100% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Dispositivos pela nuvem do aplicativo Hik-Connect | 100% |
 
 | Projeto | O que é | Coberto |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | A biblioteca do `hikvision` do núcleo do Home Assistant | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Câmeras e gravadores no Home Assistant | 100% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A central de alarme AX PRO | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A detecção de movimento de uma câmera | 100% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Porteiros e estações internas: o add-on Hikvision Doorbell | 100% |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Dispositivos pela nuvem do aplicativo Hik-Connect | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Câmeras e gravadores no Home Assistant; sem manutenção, migre para a [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | O fluxo de alertas no Home Assistant | 100% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Um servidor SIP para porteiros, ligado ao navegador por WebRTC | 73% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Fala pelo porteiro e toca arquivos nele | 63% |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Campainha e portas no Home Assistant, por ISAPI | 100% |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Interfones de 2 fios no Home Assistant, pelo SDK da Hikvision | 100% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | O porteiro como campainha com vídeo do Apple HomeKit | 93% |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Se cada porta está aberta e trancada, por MQTT | 100% |
 
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
 que você usa em termos de aiohikvision, com o código antes e depois.
@@ -56,7 +60,7 @@ Mais de 3.300 testes seguram a biblioteca no lugar, e nada é lançado enquanto 
 - **Avisos são erros**: algo obsoleto em uma dependência derruba os testes antes de chegar a você.
 - **Python 3.13 e 3.14**, e o pacote instalado sozinho, para provar que não precisa de mais nada.
 
-Desses testes, mais de 650 rodam os clientes dos outros projetos e esta biblioteca contra o mesmo dispositivo simulado e comparam o que cada um lê e escreve: é assim que as [porcentagens acima](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) são conferidas. Os dispositivos simulados respondem o que os reais disseram, anonimizado, quando temos essa resposta.
+Desses testes, mais de 650 rodam os clientes dos outros projetos e esta biblioteca contra o mesmo dispositivo simulado e comparam o que cada um lê e escreve: é assim que as [porcentagens acima](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) são conferidas, menos as dos seis últimos projetos, contadas pelos recursos listados nessa página. Os dispositivos simulados respondem o que os reais disseram, anonimizado, quando temos essa resposta.
 
 ## O que ela alcança
 
@@ -601,6 +605,7 @@ leem de volta o que escreveram.
 | `await door.hold_door_open(door, held=)` | Mantém uma porta aberta, ou a devolve ao normal (*write*) |
 | `await door.read_door_modes()` | Se cada porta segue sua fechadura ou está mantida aberta |
 | `await door.call_status()` | Ocioso, tocando ou em chamada |
+| `async for ring in door.rings()` | Cada toque quando começa, depois atendido ou perdido, só pelo estado da chamada: para um porteiro que chama outra estação interna |
 | `await door.talk(on_end)` | Abre seu alto-falante fora de uma chamada (áudio bidirecional ISAPI): `send()`, `play()`, `close()` |
 | `await door.read_settings()`, `read_setting_values(settings)` | Os ajustes que ele oferece (volumes, tempo de abertura e nome da porta, imagem, aviso de voz, fluxos, tela…) e seus valores |
 | `await door.write_setting(setting, value)` | Altera um (*write*) |
@@ -714,6 +719,7 @@ Todo erro é um `HikvisionError`:
 | `LockedOut` | Ele bloqueou a conta ou o nosso endereço; a biblioteca para antes de chegar lá |
 | `Forbidden` | A conta não tem um privilégio |
 | `Unreachable` | Sem conexão, ou sem resposta a tempo |
+| `SdkPortOnly` | Não responde por HTTP, mas a porta 8000 responde: conecte com `sdk=True`. É um `Unreachable` |
 | `Unsupported` | Não existe neste dispositivo ou firmware |
 | `DeviceRejected` | Entendeu e recusou (valor inválido, ocupado); `VerifyMismatch` quando lê de volta outro valor, `PictureRefused` para uma imagem de tela |
 | `InsecureAuth` | Pede uma autenticação que exporia a senha (Basic sobre HTTP puro) |

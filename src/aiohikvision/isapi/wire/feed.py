@@ -11,13 +11,18 @@ from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import BadCredentials, LockedOut, Unsupported, detail
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
+
+if TYPE_CHECKING:
+    from contextlib import AbstractAsyncContextManager
+
+    import aiohttp
 
 _LOGGER = scrubbed_logger(__name__)
 _JSON = json.JSONDecoder()
@@ -49,6 +54,8 @@ PICTURE_WAIT = 2.0
 # Values plate cameras report when they saw a vehicle but could not read its plate.
 _NO_PLATE = {"", "unknown", "noplate", "none", "无车牌"}  # last: "no plate" (zh)
 ACCESS_EVENT = "accesscontrollerevent"
+# What a subscription sends as keep-alive (``eventType`` ``heartBeat``), stamped with the device's clock.
+HEARTBEAT = "heartbeat"
 # Events a door station posts as an access controller event, by (major, minor) type, and the
 # event they are. (1, 3): its motion detection, which its log names "Motion Detection Alarm
 # Started" (DS-KD8003-IME1(B) V3.7.3, measured 2026-12-07); posted active only.
@@ -306,6 +313,8 @@ class FeedFrame:
     posted, XML only), ``via`` (``duration`` when a duration alert carried the event), and for
     an access controller event its codes as the access log keeps them: ``major``, ``minor`` and
     ``door`` (None when it names none)."""
+    replayed: bool = False
+    """Whether the device says it happened before, while nobody listened (``currentEvent`` false)."""
     document: XmlNode | dict[str, Any] | None = field(default=None, repr=False, compare=False)
     """The whole document of the event (an XML tree, or the JSON object), for the parsers of what the
     fields above leave out: ``parsers.plates``, ``faces``, ``counting``, ``thermal``. Out of the
@@ -330,8 +339,12 @@ class FeedFrame:
 
     @property
     def heartbeat(self) -> bool:
-        """Devices send inactive video-loss notices as keep-alive."""
-        return self.raw_type.lower() == "videoloss" and not self.is_active
+        """Whether it only says the device is there.
+
+        An alert stream sends inactive video loss notices for that, a subscription a type of its own.
+        """
+        kind = self.raw_type.lower()
+        return kind == HEARTBEAT or (kind == "videoloss" and not self.is_active)
 
 
 def _device_clock(raw: str | None) -> datetime | None:
@@ -401,6 +414,11 @@ def _access_codes(raw_type: str, major: Any, minor: Any, door: Any) -> dict[str,
     return {"major": major, "minor": minor, "door": _whole(door) or None}
 
 
+def _is_replay(current: Any) -> bool:
+    """Whether ``currentEvent`` says an event is not happening now; one that does not say it is."""
+    return str(current).strip().lower() == "false"
+
+
 def frame_from_xml(node: XmlNode) -> FeedFrame | None:
     """Read an XML ``EventNotificationAlert``; None when it names no event type."""
     raw_type = node.text("eventType")
@@ -451,6 +469,7 @@ def frame_from_xml(node: XmlNode) -> FeedFrame | None:
         pictures_expected=announced,
         plate=_plate_from_xml(node),
         extra=extra,
+        replayed=_is_replay(next((n.value for n in node.walk("currentEvent")), None)),
         document=node,
     )
 
@@ -539,6 +558,7 @@ def frame_from_json(data: Any) -> FeedFrame | None:
         pictures_expected=_to_int(_json_find(data, "picNum")) or 0,
         plate=_plate_from_json(data),
         extra=extra,
+        replayed=_is_replay(_json_find(data, "currentEvent")),
         document=data,
     )
 
@@ -573,6 +593,8 @@ def boundary_of(content_type: str) -> str | None:
 
 FrameHandler = Callable[[FeedFrame], None]
 StateHandler = Callable[[bool, HikvisionError | None], Awaitable[None] | None]
+FrameFixer = Callable[[FeedFrame], Awaitable[FeedFrame]]
+"""What completes a frame before it is handed on: it may ask the device, and the next frames wait."""
 
 
 @dataclass(slots=True)
@@ -584,9 +606,9 @@ class FeedStats:
     frames: int = 0
     """Events delivered to the handler (heartbeats and dropped replays are not)."""
     heartbeats: int = 0
-    """Heartbeats received: inactive video loss notices, which some devices send as keep-alive."""
+    """Heartbeats received: what some devices send as keep-alive (:attr:`FeedFrame.heartbeat`)."""
     backlog_dropped: int = 0
-    """Events dropped as replays of the device's backlog: stamped before the connection."""
+    """Events dropped as replays of the device's backlog: stamped before the connection, or said so."""
     pictures: int = 0
     """Picture parts received."""
     last_frame: float | None = None
@@ -700,12 +722,17 @@ class Reconnects:
     """When to connect again to an event stream, from what its connections did.
 
     Pure, without I/O: the feed tells it each session or failure and follows the answer. The
-    delay starts at BACKOFF_FIRST and doubles up to BACKOFF_MAX until a connection works.
+    delay starts at the first one and doubles up to BACKOFF_MAX until a connection works.
     """
 
-    def __init__(self) -> None:
-        """Start at the first delay, with no bare answer seen."""
-        self._delay = BACKOFF_FIRST
+    def __init__(self, first: float | None = None, after_quiet: float = 0.0) -> None:
+        """Start at the ``first`` delay (BACKOFF_FIRST unless given), with no bare answer seen.
+
+        ``after_quiet`` is the delay after a silence: 0, unless the device says it is there.
+        """
+        self._first = BACKOFF_FIRST if first is None else first
+        self._after_quiet = after_quiet
+        self._delay = self._first
         self._bare_streak = 0
 
     def after(self, session: Session) -> Retry:
@@ -714,9 +741,9 @@ class Reconnects:
         if self._bare_streak >= BARE_LIMIT:
             return Retry(StreamBehaviour.NO_STREAM, UNSUPPORTED_RETRY)
         if session.worked:
-            self._delay = BACKOFF_FIRST
+            self._delay = self._first
         if session.end is SessionEnd.QUIET:
-            return Retry(StreamBehaviour.QUIET, 0.0)
+            return Retry(StreamBehaviour.QUIET, self._after_quiet)
         if self._bare_streak:
             behaviour = StreamBehaviour.BARE
         elif session.worked:
@@ -745,16 +772,21 @@ class AlarmFeed:
         on_frame: FrameHandler,
         on_state: StateHandler,
         path: str = STREAM_PATH,
+        *,
+        fix: FrameFixer | None = None,
     ) -> None:
         """Read the stream at ``path`` through ``link``; nothing is sent before :meth:`start` or :meth:`run`.
 
         ``on_frame`` is called with each event delivered, ``on_state`` (a function or a coroutine
         function) with whether the stream is connected and the fault that ended it, if any.
+        ``fix`` completes each event first, in the order they came.
         """
         self._link = link
         self._on_frame = on_frame
         self._on_state = on_state
         self._path = path
+        self._fix = fix
+        self._to_fix: asyncio.Queue[FeedFrame] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
         self._connected = False
         self._clock_offset = timedelta(0)
@@ -814,9 +846,50 @@ class AlarmFeed:
         if asyncio.iscoroutine(result):
             await result
 
+    def _stream(self) -> AbstractAsyncContextManager[aiohttp.ClientResponse]:
+        """Open a connection to the stream."""
+        return self._link.open_stream(self._path)
+
+    def _reconnects(self) -> Reconnects:
+        """Return when to connect again."""
+        return Reconnects()
+
+    @property
+    def silence_limit(self) -> float:
+        """Return how long the stream may say nothing before it is opened again, in seconds."""
+        return SILENCE_LIMIT
+
+    def _answered(self, part: Part) -> None:
+        """Read a part that is no event nor picture; nothing on an alert stream."""
+
     async def run(self) -> None:
         """Keep the stream open, reconnecting, until cancelled or the account is refused."""
-        reconnects = Reconnects()
+        if self._fix is None:
+            await self._keep_open()
+            return
+        fixing = asyncio.create_task(self._hand_on_fixed(self._fix))
+        try:
+            await self._keep_open()
+        finally:
+            fixing.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await fixing
+
+    async def _hand_on_fixed(self, fix: FrameFixer) -> None:
+        """Hand on each frame once completed; as it came when the device does not help."""
+        while True:
+            frame = await self._to_fix.get()
+            try:
+                frame = await fix(frame)
+            except HikvisionError as err:
+                _LOGGER.debug(
+                    "%s left %s as it came: %s", self._link.endpoint.host, frame.raw_type, detail(err)
+                )
+            self._hand_on(frame)
+
+    async def _keep_open(self) -> None:
+        """Open the stream again each time it ends, until cancelled or the account is refused."""
+        reconnects = self._reconnects()
         while True:
             try:
                 retry = reconnects.after(await self._session())
@@ -851,8 +924,8 @@ class AlarmFeed:
         self._behaviour = behaviour
         if behaviour.error is not None:
             self.stats.last_error = behaviour.error
-        if behaviour is StreamBehaviour.QUIET:
-            return
+        if behaviour is StreamBehaviour.QUIET and not retry.delay:
+            return  # reopened at once: the silence said nothing of the device
         if behaviour is not StreamBehaviour.NO_STREAM:
             await self._set_state(False, None)
             return
@@ -869,7 +942,7 @@ class AlarmFeed:
     async def _session(self) -> Session:
         """Run one connection, and say what it did."""
         host = self._link.endpoint.host
-        async with self._link.open_stream(self._path) as response:
+        async with self._stream() as response:
             connected_at = datetime.now(UTC)
             self.stats.connects += 1
             self.stats.connected_since = connected_at
@@ -894,7 +967,7 @@ class AlarmFeed:
             pending_until = 0.0
             last_chunk = time.monotonic()
             while True:
-                wait = SILENCE_LIMIT - (time.monotonic() - last_chunk)
+                wait = self.silence_limit - (time.monotonic() - last_chunk)
                 if pending is not None:
                     wait = min(wait, pending_until - time.monotonic())
                 try:
@@ -936,6 +1009,7 @@ class AlarmFeed:
                         self._deliver(pending, connected_at)
                         pending = None
                     if item is None:
+                        self._answered(part)
                         continue
                     self.stats.last_frame = time.monotonic()
                     if item.heartbeat:
@@ -964,6 +1038,10 @@ class AlarmFeed:
         then it is live, and its stamp gives the clock offset instead.
         """
         host = self._link.endpoint.host
+        if frame.replayed:
+            self.stats.backlog_dropped += 1
+            _LOGGER.debug("Event stream of %s dropped %s, which it says is not of now", host, frame.raw_type)
+            return
         if frame.device_time is not None:
             live = (
                 self._offset_source not in ("heartbeat", "clock")
@@ -997,6 +1075,13 @@ class AlarmFeed:
             frame.channel_id,
             frame.port_id,
         )
+        if self._fix is None:
+            self._hand_on(frame)
+        else:
+            self._to_fix.put_nowait(frame)
+
+    def _hand_on(self, frame: FeedFrame) -> None:
+        """Give a frame to ``on_frame``, logging what that raises so that the stream goes on."""
         try:
             self._on_frame(frame)
         except Exception:

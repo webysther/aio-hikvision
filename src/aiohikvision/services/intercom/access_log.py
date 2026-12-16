@@ -13,11 +13,12 @@ status" each time its status is read), so the newest entries are often not about
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any, Final
 
@@ -31,6 +32,10 @@ from aiohikvision.parsers.acs_codes import AcsAlarm, AcsCode, AcsEvent, acs_code
 SEARCH_PATH = "/ISAPI/AccessControl/AcsEvent?format=json"
 PAGE = 30
 MAX_PAGES = 10  # most entries read per poll: 300
+SAME_EVENT: Final = timedelta(seconds=5)
+"""How far apart the log and the stream may stamp one event, by the same clock of the device."""
+LOG_DELAY: Final = 0.3
+"""Seconds the device may take to write an event in its log after it posted it."""
 # The whole log: devices refuse a search without a period.
 _START, _END = "2000-01-01T00:00:00", "2037-12-31T23:59:59"
 
@@ -552,6 +557,17 @@ def _order(info: dict[str, Any]) -> float:
     return clock.timestamp() if clock else 0.0
 
 
+def _same_time(frame: FeedFrame, entry: dict[str, Any]) -> bool:
+    """Whether an event and an entry of the log are stamped together; True when one has no time.
+
+    Both are read as the device's wall clock: some firmware gives the zone in one and not in the other.
+    """
+    logged = _device_clock(entry.get("time"))
+    if frame.device_time is None or logged is None:
+        return True
+    return abs(frame.device_time.replace(tzinfo=None) - logged.replace(tzinfo=None)) <= SAME_EVENT
+
+
 @dataclass(slots=True)
 class LogStats:
     """How the reads of an :class:`AccessLog` went, for diagnostics."""
@@ -701,6 +717,34 @@ class AccessLog:
         return {
             door: frame for door, entry in newest.items() if (frame := frame_from_entry(entry)) is not None
         }
+
+    async def with_logged_door(self, frame: FeedFrame) -> FeedFrame:
+        """Return an access controller event of a stream with the door its entry in the log names.
+
+        For a firmware that posts every event as door 1 (``DoorNumber.ACCESS_LOG``). The entry is
+        the newest with the same codes, stamped at the same time; it is looked for once more after
+        a moment. An event that names no door, or whose entry is not found, comes back as it was.
+        Raises HikvisionError.
+        """
+        major, minor = _to_int(frame.extra.get("major")), _to_int(frame.extra.get("minor"))
+        if major is None or minor is None or frame.extra.get("door") is None:
+            return frame
+        for delay in (0.0, LOG_DELAY):
+            await asyncio.sleep(delay)
+            for entry in sorted(await self._latest_page(), key=_order, reverse=True):
+                codes = _to_int(entry.get("major")), _to_int(entry.get("minor"))
+                door = _door_of(entry)
+                if codes == (major, minor) and door is not None and _same_time(frame, entry):
+                    return replace(frame, extra={**frame.extra, "door": door})
+        return frame
+
+    async def _latest_page(self) -> list[dict[str, Any]]:
+        """Return the newest entries of the log, a page of them."""
+        total, entries = await self._search(0)
+        self._learn_order(entries)
+        if self.stats.newest_first is False and total > len(entries):
+            _, entries = await self._search(max(total - PAGE, 0))
+        return entries
 
     async def door_states(self, doors: Collection[int] = (1,)) -> dict[int | None, DoorState]:
         """Return each door's state from the newest entries of the log, to start from.

@@ -50,7 +50,6 @@ if TYPE_CHECKING:
 
 _LOGGER = scrubbed_logger(__name__)
 
-SDK_PORT: Final = 8000
 """The port a device serves Hikvision's SDK on, unless its settings say another."""
 LOG_OUT_WITHIN: Final = 5.0
 """Seconds the device has to answer a logout: closing must not wait for one that is gone."""

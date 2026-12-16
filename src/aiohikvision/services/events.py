@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
-from aiohikvision.behaviours import AlertStream, TriggerSource
+from aiohikvision.behaviours import AlertStream, DoorNumber, TriggerSource
 from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, Unsupported
 from aiohikvision.isapi.wire.feed import (
     AlarmFeed,
@@ -19,7 +19,7 @@ from aiohikvision.isapi.wire.feed import (
 )
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.capabilities import Support
-from aiohikvision.models.events import EventSource, EventState, Trigger
+from aiohikvision.models.events import EventSource, EventState, Subscription, Trigger
 from aiohikvision.parsers.events import (
     CHANNEL_TRIGGERS,
     EVENT_TRIGGERS,
@@ -32,6 +32,7 @@ from aiohikvision.parsers.events import (
     trigger_path,
     unlisted_events,
 )
+from aiohikvision.parsers.subscriptions import SUBSCRIBE_CAP, parse_subscription_limits
 from aiohikvision.parsers.system import (
     ALARM_SERVERS,
     DEFAULT_ALARM_PORT,
@@ -41,6 +42,8 @@ from aiohikvision.parsers.system import (
 )
 from aiohikvision.parsers.vocabulary import Kind
 from aiohikvision.services._port import through_port
+from aiohikvision.services.intercom.access_log import AccessLog
+from aiohikvision.services.subscription import SubscriptionFeed
 from aiohikvision.services.write import SHOWN_ON_MISMATCH, VerifyMismatch, reads_back_as
 from aiohikvision.uncovered import not_yet
 
@@ -49,9 +52,10 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from aiohikvision.behaviours import Behaviours
-    from aiohikvision.isapi.wire.feed import StateHandler
+    from aiohikvision.isapi.wire.feed import FrameFixer, StateHandler
     from aiohikvision.isapi.wire.link import IsapiLink
     from aiohikvision.models.capabilities import Capabilities
+    from aiohikvision.models.events import SubscriptionLimits
     from aiohikvision.models.system import AlarmServer
 
 _LOGGER = scrubbed_logger(__name__)
@@ -204,18 +208,44 @@ class Events:
     async def remove_alarm_server(self, server: int) -> None:
         """Not implemented yet: remove a server the device posts its events to."""
 
-    @not_yet("POST", "/ISAPI/Event/notification/subscribeEvent")
-    async def subscribe(self, *kinds: Kind) -> None:
-        """Not implemented yet: open an alert stream of some kinds of events alone."""
+    async def subscription_limits(self) -> SubscriptionLimits | None:
+        """Return what the device lets one subscribe to; None when it has no subscriptions."""
+        return parse_subscription_limits(await self.link.read_xml(SUBSCRIBE_CAP, optional=True))
+
+    def subscribe(
+        self,
+        on_frame: Callable[[Frame], None],
+        on_state: StateHandler,
+        subscription: Subscription | None = None,
+    ) -> SubscriptionFeed:
+        """Return a subscription to the events of the device (``subscribeEvent``), to run.
+
+        It delivers what :meth:`feed` does, and what some devices post nowhere else, such as the
+        door contacts of a DS-KV6124: ``access_event_of`` and ``door_event_of`` (of
+        ``aiohikvision.services.intercom.access_log``) read an access controller event. Every
+        event is asked for, unless ``subscription`` names some (:meth:`subscription_limits`).
+        Not through port 8000 nor the cloud, which carry no stream: ``Unsupported`` once run.
+        """
+        return SubscriptionFeed(
+            self.link, subscription or Subscription(), on_frame, on_state, fix=self._door_fixer()
+        )
+
+    def _door_fixer(self) -> FrameFixer | None:
+        """Return what gives an event its door, for a device that names door 1 for every one."""
+        if self.behaviours.door_number is DoorNumber.ACCESS_LOG:
+            return AccessLog(self.link).with_logged_door
+        return None
 
     @not_yet("POST", "/ISAPI/Event/triggers/notifications/AudioAlarm/customAudio")
     async def add_alarm_sound(self, name: str, sound: bytes) -> None:
         """Not implemented yet: add a sound of your own to those a camera plays at an alarm."""
 
     def feed(self, on_frame: Callable[[Frame], None], on_state: StateHandler) -> AlarmFeed | None:
-        """Return the alert stream of the device, to run; None when it has none.
+        """Return where the device posts its events, to run; None when it posts them nowhere.
 
-        Through port 8000 it is the device's alarm channel, which brings the same events.
+        That is its alert stream, or a subscription (:meth:`subscribe`) for a device known to post
+        there what its alert stream does not bring. Through port 8000 it is the device's alarm
+        channel, which brings the same events.
         """
         port = through_port(self.link)
         if port is not None:
@@ -224,7 +254,9 @@ class Events:
             return PortFeed(port, on_frame, on_state)
         if self.behaviours.alert_stream is AlertStream.NONE:
             return None
-        return AlarmFeed(self.link, on_frame, on_state)
+        if self.behaviours.alert_stream is AlertStream.SUBSCRIPTION:
+            return self.subscribe(on_frame, on_state)
+        return AlarmFeed(self.link, on_frame, on_state, fix=self._door_fixer())
 
 
 def _check_written(server: AlarmServer, written: AlarmServer | None) -> None:

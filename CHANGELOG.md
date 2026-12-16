@@ -8,6 +8,26 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- What four more intercom projects do and the library did not: hikvision-isapi-bridge,
+  hikvision-intercom-hass-integration, hikvision-intercom and intercom-homekit. It follows what they
+  measured on their devices, and was tested against doubles of them, not on those models yet:
+  - `device.events.subscribe(on_frame, on_state)` (level 2) asks a device for its events
+    (`subscribeEvent`) and delivers them as they come. Some devices send there what their alert stream
+    leaves out: the door contacts of a DS-KV6124 (V3.9.0), which is read so by itself.
+    `subscription_limits()` says what may be asked for; `Subscription(heartbeat, events)` asks for some;
+  - an event whose door is always 1, on that same firmware, takes its door from the access log;
+  - `door.rings()` tells each ring as it starts, then answered or missed, from the call status alone: for
+    a door station that calls another indoor station. `unanswered_after=` is how long yours rings by
+    itself (29 seconds, by what was measured on a DS-KB8113-IME1(B));
+  - `door.talk()` switches on the two-way audio channel of a DS-KB8113-IME1(B), which leaves the factory
+    with it off; and `door.info.talk` is None on a DS-KV6113-WPE1(B), which refuses to open it;
+  - `SdkPortOnly`, an `Unreachable`: nothing answers over HTTP but port 8000 does, as in the kits of two
+    wires, so connect with `sdk=True`;
+  - `camera.snapshot(within=…)`: how many seconds to wait for a picture.
+  Three new behaviours say where devices differ (`door_number`, `talk_channel`, `talk_path`), and
+  `alert_stream` may be `subscription`: your own rules and overrides set them for another model.
+- An event a device says is of before (`currentEvent` false) is left out of `hik.events`, whatever its
+  clock says.
 - A door station's whole video intercom: every documented resource of `/ISAPI/VideoIntercom/`, read
   and written, on `device.intercom` (level 2) and on the intercom of `hik.door_station`. Every read
   was checked on a DS-KD8003 (V3.7.3), or answers None there. So were changing a button of its touch
@@ -97,17 +117,20 @@ All notable changes to aiohikvision. The format follows
 - `python -m aiohikvision report <serial> --cloud --username <user>` writes the report of a device
   reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
 - The coverage page and the README have hikconnect, at 100%, with a guide to migrate from it.
+- The README and the coverage page give a percentage for six intercom projects too, counted from their
+  table: hikvision-intercom-hass-integration, hikvision-intercom and hikvision-isapi-bridge (100%),
+  intercom-homekit (93%), sip-indoor-station (73%) and hikvision-doorbell-server (63%).
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
 - The README says how the library is tested: more than 3,300 tests, 100% of lines and branches.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
-  `aiohikvision.uncovered` lists the 847 documented writes no service implements, each with what
+  `aiohikvision.uncovered` lists the 846 documented writes no service implements, each with what
   it does; `device.not_yet(method, path)` raises the error for one of them and logs it once,
   with how to get it: the report of the device, an issue, a test, a device to try it on. Nothing
   is sent to the device. Those that can lose the device, its data or the access to it (a factory
   reset, a format, a firmware, the accounts) say they were left out on purpose.
-- The 46 of those most likely to be asked for have their method already, in the service they belong
+- The 45 of those most likely to be asked for have their method already, in the service they belong
   to: `alarm_panel.switch_siren()`, `recorder_cameras.add()`, `areas.add_line()`,
   `plates.import_lists()`, `network.test_mail()`… Awaiting one raises `NotImplementedYet`; what it
   takes may change once it is written. `docs/coverage.md` lists them.

@@ -26,20 +26,26 @@ pip install "aiohikvision[isapi]"
 | 基于它的项目                                                                                         | 在 Home Assistant 中                                   |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | 摄像机、录像机和门口机                                 |
-| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 让 Home Assistant 成为门口机的室内机                   |
-| [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) 加载项                        | 门口机和室内机；正在迁移到它                           |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 门口机的虚拟室内机                                    |
 
-从其他 Hikvision 项目转过来？下表给出 aiohikvision 覆盖了它多少功能；[覆盖页面](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)逐项列出，并说明还缺什么（英文）。
+| 库 | 是什么 | 覆盖率 |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) 集成所用的库 | 100% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | Home Assistant 核心 [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) 中旧款摄像机的移动侦测 | 100% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | 通过 Hik-Connect 应用的云访问设备 | 100% |
 
 | 项目 | 是什么 | 覆盖率 |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | Home Assistant 核心 `hikvision` 集成所用的库 | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机 | 100% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | AX PRO 报警主机 | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | 摄像机的移动侦测开关 | 100% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | 门口机和室内机：Hikvision Doorbell 加载项 | 100% |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | 通过 Hik-Connect 应用的云访问设备 | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Home Assistant 中的摄像机和录像机；已不再维护，请迁移到 [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Home Assistant 中的报警事件流 | 100% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | 面向门口机的 SIP 服务器，通过 WebRTC 连接浏览器 | 73% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | 通过门口机讲话，并在其上播放文件 | 63% |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Home Assistant 中的门铃和门，通过 ISAPI | 100% |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Home Assistant 中的二线制对讲，通过 Hikvision 的 SDK | 100% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | 把门口机变成 Apple HomeKit 可视门铃 | 93% |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | 每扇门是否打开、是否锁上，通过 MQTT | 100% |
 
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
 
@@ -53,7 +59,7 @@ pip install "aiohikvision[isapi]"
 - **警告即错误**：依赖项中的弃用内容会先让测试失败，而不是先影响到你。
 - **Python 3.13 和 3.14**，并单独安装软件包，以证明它不需要其他任何东西。
 
-其中 650 多个测试让其他项目自己的客户端和本库面对同一台模拟设备运行，并比较各自读取和写入的内容：[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)就是这样核对的。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
+其中 650 多个测试让其他项目自己的客户端和本库面对同一台模拟设备运行，并比较各自读取和写入的内容：[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)就是这样核对的，最后六个项目除外：它们的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
 
 ## 它能访问什么
 
@@ -529,6 +535,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `await door.hold_door_open(door, held=)`                                         | 让门保持常开，或恢复正常（*write*）                                                                            |
 | `await door.read_door_modes()`                                                   | 每个门是跟随其锁还是处于常开                                                                                   |
 | `await door.call_status()`                                                       | 空闲、振铃或通话中                                                                                             |
+| `async for ring in door.rings()` | 每次响铃开始时给出，然后是已接听或未接，仅凭通话状态判断：适用于呼叫其他室内机的门口机 |
 | `await door.talk(on_end)`                                                        | 在通话之外打开它的扬声器（ISAPI 双向语音）：`send()`、`play()`、`close()`                                      |
 | `await door.read_settings()`, `read_setting_values(settings)`                    | 它提供的设置（音量、开门时间和名称、画面、语音提示、码流、屏幕……）及其值                                       |
 | `await door.write_setting(setting, value)`                                       | 修改其中一项（*write*）                                                                                        |
@@ -642,6 +649,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `LockedOut`                                                               | 它锁定了账号或我们的地址；库会在到达那一步之前停下                                         |
 | `Forbidden`                                                               | 账号缺少某项权限                                                                           |
 | `Unreachable`                                                             | 无法连接，或在规定时间内没有应答                                                           |
+| `SdkPortOnly` | HTTP 没有应答，但 8000 端口有：用 `sdk=True` 连接。它是一种 `Unreachable` |
 | `Unsupported`                                                             | 此设备或固件上没有                                                                         |
 | `DeviceRejected`                                                          | 它理解了但拒绝（值错误、设备忙）；读回的是另一个值时为 `VerifyMismatch`，屏幕图片被拒绝时为 `PictureRefused` |
 | `InsecureAuth`                                                            | 它要求一种会暴露密码的认证（明文 HTTP 上的 Basic）                                         |

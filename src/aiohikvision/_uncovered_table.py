@@ -433,7 +433,6 @@ WRITES: Final[dict[str, dict[str, str]]] = {
     },
     "/ISAPI/Event/notification/httpHosts/<ID>": {"DELETE": "Remove a server events are posted to."},
     "/ISAPI/Event/notification/httpHosts/<ID>/test": {"POST": "Try a server events are posted to."},
-    "/ISAPI/Event/notification/subscribeEvent": {"POST": "Subscribe to the events of a device."},
     "/ISAPI/Event/notification/subscribeEvent/<ID>": {
         "PUT": "Change a subscription to the events of a device."
     },
@@ -1610,7 +1609,6 @@ FLAGS: Final[dict[str, tuple[str, ...]]] = {
     "/ISAPI/DisplayDev/VideoWall/baseMap/<ID>": ("isSupportBaseMap",),
     "/ISAPI/DisplayDev/VideoWall/baseMap/circle": ("isSupportBaseMapCircle",),
     "/ISAPI/DisplayDev/VideoWall/baseMap/circle/<ID>": ("isSupportBaseMapCircle",),
-    "/ISAPI/Event/notification/subscribeEvent": ("isSupportSubscribeEvent",),
     "/ISAPI/Event/notification/subscribeEvent/<ID>": ("isSupportSubscribeEvent",),
     "/ISAPI/Event/schedules/faceLib/<ID>/<FDID>": ("isSupportFaceLib",),
     "/ISAPI/Event/triggers/notifications/AudioAlarm/customAudio": ("isSupportCustomAudio",),

@@ -28,21 +28,26 @@ pip install "aiohikvision[isapi]"
 | مبني عليها | في Home Assistant |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | الكاميرات وأجهزة التسجيل وأجهزة الباب |
-| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Home Assistant بوصفه المحطة الداخلية لجهاز الباب |
-| إضافة [Hikvision Doorbell](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية؛ وهي في طريقها إلى استخدامها |
+| [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | محطة داخلية افتراضية لجهاز الباب |
 
-هل تأتي من مشروع آخر لأجهزة Hikvision؟ يبيّن الجدول مقدار ما تغطيه aiohikvision مما
-يفعله؛ وتفصّل [صفحة التغطية](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) ذلك ميزةً ميزة، مع ما لا يزال ناقصًا (بالإنجليزية).
+| المكتبة | ما هو | التغطية |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | مكتبة تكامل [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) في نواة Home Assistant | 100% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرات القديمة لتكامل [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) في نواة Home Assistant | 100% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | الأجهزة عبر سحابة تطبيق Hik-Connect | 100% |
 
 | المشروع | ما هو | التغطية |
 |---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | مكتبة تكامل `hikvision` في نواة Home Assistant | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant | 100% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | لوحة الإنذار AX PRO | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | كشف الحركة في الكاميرا | 100% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
 | [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | أجهزة الباب والمحطات الداخلية: إضافة Hikvision Doorbell | 100% |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | الأجهزة عبر سحابة تطبيق Hik-Connect | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | الكاميرات وأجهزة التسجيل في Home Assistant؛ لم يعد يُصان، انتقل إلى [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | تدفق التنبيهات في Home Assistant | 100% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | خادم SIP لأجهزة الباب، متصل بالمتصفح عبر WebRTC | 73% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | يتحدث عبر جهاز الباب ويشغّل الملفات عليه | 63% |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | الجرس والأبواب في Home Assistant، عبر ISAPI | 100% |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | أنظمة إنترفون بسلكين في Home Assistant، عبر SDK الخاص بـ Hikvision | 100% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | جهاز الباب كجرس باب بالفيديو في Apple HomeKit | 93% |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | هل كل باب مفتوح ومقفل، عبر MQTT | 100% |
 
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
 بما يقابله في aiohikvision، مع الشيفرة قبل الترحيل وبعده.
@@ -57,7 +62,7 @@ pip install "aiohikvision[isapi]"
 - **التحذيرات أخطاء**: أي شيء مهجور في إحدى التبعيات يُفشل الاختبارات قبل أن يصل إليك.
 - **Python 3.13 و3.14**، والحزمة مثبّتة وحدها، لإثبات أنها لا تحتاج إلى شيء آخر.
 
-ومن هذه الاختبارات أكثر من 650 تشغّل عملاء المشاريع الأخرى وهذه المكتبة على الجهاز المحاكى نفسه، وتقارن ما يقرؤه كل منها ويكتبه: هكذا نتحقق من [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md). وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
+ومن هذه الاختبارات أكثر من 650 تشغّل عملاء المشاريع الأخرى وهذه المكتبة على الجهاز المحاكى نفسه، وتقارن ما يقرؤه كل منها ويكتبه: هكذا نتحقق من [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)، ما عدا نسب المشاريع الستة الأخيرة، فهي محسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
 
 ## ما الذي تصل إليه
 
@@ -601,6 +606,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `await door.hold_door_open(door, held=)` | يُبقي بابًا مفتوحًا، أو يعيده إلى وضعه العادي (*write*) |
 | `await door.read_door_modes()` | هل كل باب يتبع قفله أم مُبقى مفتوحًا |
 | `await door.call_status()` | خامل أو يرن أو في مكالمة |
+| `async for ring in door.rings()` | كل رنّة عند بدئها، ثم هل أُجيبت أم فاتت، من حالة المكالمة وحدها: لجهاز باب يتصل بمحطة داخلية أخرى |
 | `await door.talk(on_end)` | يفتح مكبر صوته خارج المكالمة (صوت ISAPI في الاتجاهين): `send()` و`play()` و`close()` |
 | `await door.read_settings()`, `read_setting_values(settings)` | الإعدادات التي يعرضها (مستويات الصوت، ومدة فتح الباب واسمه، والصورة، والتنبيه الصوتي، والتدفقات، والشاشة…) وقيمها |
 | `await door.write_setting(setting, value)` | يغيّر واحدًا منها (*write*) |
@@ -714,6 +720,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `LockedOut` | قفل الحساب أو عنواننا؛ وتتوقف المكتبة قبل أن تصل إلى ذلك |
 | `Forbidden` | ينقص الحساب صلاحية |
 | `Unreachable` | لا اتصال، أو لا إجابة في الوقت المناسب |
+| `SdkPortOnly` | لا يجيب عبر HTTP، لكن المنفذ 8000 يجيب: اتصل باستخدام `sdk=True`. وهو من نوع `Unreachable` |
 | `Unsupported` | غير موجود في هذا الجهاز أو البرنامج الثابت |
 | `DeviceRejected` | فهم ورفض (قيمة سيئة، أو مشغول)؛ و`VerifyMismatch` عندما يقرأ قيمة أخرى عند القراءة من جديد، و`PictureRefused` لصورة الشاشة |
 | `InsecureAuth` | يطلب مصادقة تكشف كلمة المرور (Basic عبر HTTP العادي) |

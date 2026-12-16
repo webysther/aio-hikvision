@@ -13,12 +13,15 @@ from aiohikvision import (
     BehaviourPatch,
     Behaviours,
     CallStatusRead,
+    DoorNumber,
     Firmware,
     Identity,
     Match,
     Measured,
     PacketTime,
     Rule,
+    TalkChannelState,
+    TalkPath,
     TriggerSource,
     VersionRange,
     resolve,
@@ -149,6 +152,10 @@ def test_every_door_station_takes_40_ms() -> None:
         (device("SF-VI111", "V2.2.53"), "call_status", CallStatusRead.ALWAYS),
         (device("DS-KV8113-WME1(B)", "V2.2.53"), "alert_stream", AlertStream.NONE),
         (device("DS-2CD3366WDV3-I", "V5.8.22", "IPCamera"), "triggers", TriggerSource.TRIGGERS_CAP),
+        (device("DS-KB8113-IME1(B)", "V2.2.60"), "talk_channel", TalkChannelState.SWITCH_ON),
+        (device("DS-KV6113-WPE1(B)", "V2.2.53"), "talk_path", TalkPath.NONE),
+        (device("DS-KV6124-WBE1", "V3.9.0"), "alert_stream", AlertStream.SUBSCRIPTION),
+        (device("DS-KV6124-WBE1", "V3.9.0"), "door_number", DoorNumber.ACCESS_LOG),
     ],
 )
 def test_the_devices_reported(identity: Identity, behaviour: str, value: object) -> None:
@@ -189,6 +196,9 @@ def test_a_patch_changes_what_it_names() -> None:
         call_status=CallStatusRead.ALWAYS,
         triggers=TriggerSource.TRIGGERS_CAP,
         search_clock=SearchClock.UTC,
+        door_number=DoorNumber.ACCESS_LOG,
+        talk_channel=TalkChannelState.SWITCH_ON,
+        talk_path=TalkPath.NONE,
     )
     changed = every.apply(Behaviours())
     for item in fields(Behaviours):
@@ -203,7 +213,7 @@ def test_the_known_rules_are_not_ambiguous() -> None:
     assert ambiguities(KNOWN_RULES) == []
     for rule in KNOWN_RULES:
         assert isinstance(rule.measured, Measured)
-        assert rule.measured.on <= dt.date(2026, 11, 27)
+        assert rule.measured.on <= dt.date(2026, 12, 10)
 
 
 def test_rules_that_clash() -> None:

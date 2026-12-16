@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 
+from aiohikvision.behaviours import Behaviours, TalkChannelState, TalkPath
 from aiohikvision.isapi.wire.faults import BadCredentials, Unreachable
 from aiohikvision.isapi.wire.link import UPLOAD_BACKLOG, Endpoint, IsapiLink
 from aiohikvision.isapi.wire.xmlview import parse
-from aiohikvision.services.intercom import talk
+from aiohikvision.services.intercom import Intercom, talk
 from aiohikvision.services.intercom.talk import PLAY_FRAME, TalkChannel, TalkEnd, TalkError, TwoWayAudio
 from tests.fakes import FakeIsapiDevice, FakeTalkDevice
 
@@ -219,3 +220,44 @@ async def test_a_talk_ended_before_it_opened(device, link) -> None:
     # The channel is freed all the same; nothing was opened
     assert device.requests[-1] == ("PUT", f"{CHANNEL.path}/close")
     assert not any(r[1].endswith(("/open", "/audioData")) for r in device.requests)
+
+
+# --- a channel off from the factory ------------------------------------------------------
+
+
+@pytest.mark.parametrize("enabled", ["false", "true"])
+async def test_a_channel_off_from_the_factory_is_switched_on(serve, enabled: str) -> None:
+    path = CHANNEL.path
+    channel = f"<TwoWayAudioChannel><id>1</id><enabled>{enabled}</enabled></TwoWayAudioChannel>"
+    fake = FakeIsapiDevice("door_station", documents={path: channel})
+    server = await serve(fake)
+    async with aiohttp.ClientSession() as session:
+        link = IsapiLink(session, Endpoint("127.0.0.1", server.port), fake.username, fake.password)
+        spoken = TwoWayAudio(link, CHANNEL, lambda _: None, switch_on=True)
+        await spoken.open()
+        await spoken.close(TalkEnd.STOPPED)
+    written = [(where, body) for _, where, body in fake.writes if where == path]
+    expected = [(path, channel.replace("false", "true"))] if enabled == "false" else []
+    assert written == expected
+
+
+@pytest.mark.parametrize(
+    ("behaviours", "talks"),
+    [
+        (Behaviours(), True),
+        (Behaviours(talk_channel=TalkChannelState.SWITCH_ON), True),
+        (Behaviours(talk_path=TalkPath.NONE), False),
+    ],
+)
+async def test_the_behaviours_of_the_speaker(serve, behaviours: Behaviours, *, talks: bool) -> None:
+    """A model that refuses the channel it lists has no talk outside a call."""
+    fake = FakeIsapiDevice("door_station")
+    server = await serve(fake)
+    async with aiohttp.ClientSession() as session:
+        link = IsapiLink(session, Endpoint("127.0.0.1", server.port), fake.username, fake.password)
+        door = Intercom(link, behaviours)
+        channel = await door._read_talk()
+        assert (channel is not None) is talks
+        if channel is not None:
+            spoken = door._new_talk(channel, lambda _: None)
+            assert spoken._switch_on is (behaviours.talk_channel is TalkChannelState.SWITCH_ON)

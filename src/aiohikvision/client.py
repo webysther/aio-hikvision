@@ -18,7 +18,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Self
+import asyncio
+import contextlib
+from typing import TYPE_CHECKING, Final, Self
 
 from aiohikvision._extras import require
 
@@ -27,6 +29,7 @@ require("isapi")
 import aiohttp  # noqa: E402
 
 from aiohikvision.device import Device  # noqa: E402
+from aiohikvision.isapi.wire.faults import SdkPortOnly, Unreachable  # noqa: E402
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink  # noqa: E402
 
 if TYPE_CHECKING:
@@ -42,6 +45,10 @@ if TYPE_CHECKING:
 
 HTTP_PORT = 80
 HTTPS_PORT = 443
+SDK_PORT: Final = 8000
+"""The port of Hikvision's SDK, unless the device was set otherwise."""
+SDK_PORT_WITHIN: Final = 3.0
+"""Seconds to wait for that port, asked only once HTTP did not answer."""
 
 
 class HikvisionClient:
@@ -104,6 +111,9 @@ class HikvisionClient:
         requests through port 8000, the one of Hikvision's SDK, instead of the web server
         (``aiohikvision[sdk]``); ``port`` is then that one, the options of HTTP say nothing,
         and :meth:`close` ends the session it opens on the device.
+
+        A device that does not answer over HTTP and does on port 8000 raises ``SdkPortOnly``, an
+        ``Unreachable``; with ``trusted``, only ``Unreachable``, as it may be restarting.
         """
         if sdk:
             return await self._connect_through_sdk_port(
@@ -119,7 +129,16 @@ class HikvisionClient:
             session_login=session_login,
             allow_basic_over_http=allow_basic_over_http,
         )
-        return await Device.from_link(link, rules=self.rules, overrides=self.overrides, rtsp_port=rtsp_port)
+        try:
+            return await Device.from_link(
+                link, rules=self.rules, overrides=self.overrides, rtsp_port=rtsp_port
+            )
+        except Unreachable as err:
+            # Only the fault itself: a name not resolved or an untrusted certificate says what is wrong
+            if type(err) is not Unreachable or trusted or not await _takes_connections(host, SDK_PORT):
+                raise
+            msg = f"nothing answers over HTTP, but port {SDK_PORT} does: connect with sdk=True"
+            raise SdkPortOnly(msg) from err
 
     async def _connect_through_sdk_port(
         self,
@@ -132,7 +151,7 @@ class HikvisionClient:
         rtsp_port: int | None,
     ) -> Device:
         """Connect through port 8000, ending the session on the device if that fails."""
-        from aiohikvision.sdk.link import SDK_PORT, SdkLink  # noqa: PLC0415  # needs [sdk]
+        from aiohikvision.sdk.link import SdkLink  # noqa: PLC0415  # needs [sdk]
 
         link = SdkLink(self.session, Endpoint(host, port or SDK_PORT), username, password, trusted=trusted)
         try:
@@ -185,3 +204,16 @@ class HikvisionClient:
     ) -> None:
         """Close the session the client opened."""
         await self.close()
+
+
+async def _takes_connections(host: str, port: int) -> bool:
+    """Tell whether a device takes connections on a port; nothing is sent."""
+    try:
+        async with asyncio.timeout(SDK_PORT_WITHIN):
+            _, writer = await asyncio.open_connection(host, port)
+    except (OSError, TimeoutError):
+        return False
+    writer.close()
+    with contextlib.suppress(OSError):
+        await writer.wait_closed()
+    return True

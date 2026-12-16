@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from aiohikvision.isapi.wire.faults import DeviceRejected, NotIsapi, Unreachable, Unsupported
+from aiohikvision.isapi.wire.feed import FeedFrame
 from aiohikvision.services.intercom import Intercom
 from aiohikvision.services.intercom import access_log as acslog
 
@@ -468,3 +470,42 @@ async def test_latest_reads_no_more_than_its_pages() -> None:
     # One search per page read, and the oldest pages never read
     limit = acslog.PAGE * acslog.MAX_PAGES
     assert [search[2] for search in link.searches] == list(range(0, limit, acslog.PAGE))
+
+
+# --- the door of an event of a stream ----------------------------------------------------
+
+
+def _posted(minor: int, time: str | None, door: int | None = 1) -> FeedFrame:
+    """An access controller event as a stream gives it."""
+    return FeedFrame(
+        "AccessControllerEvent",
+        "active",
+        device_time=datetime.fromisoformat(time) if time else None,
+        extra={"major": 5, "minor": minor, "door": door},
+    )
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_the_log_names_the_door_of_an_event(reverse: bool) -> None:
+    log = [{**_entry(n), "minor": 25, "doorNo": 1 if n % 2 else 2} for n in range(1, 2 * acslog.PAGE)]
+    access = acslog.AccessLog(FakeLink(log, reverse=reverse))
+    posted = _posted(25, log[-2]["time"])
+    log[-1]["minor"] = 26  # the other door closing, just after
+    named = await access.with_logged_door(posted)
+    assert named.extra["door"] == 2
+    assert posted.extra["door"] == 1  # the event given is left as it was
+    # Without a time, the newest entry with its codes
+    assert (await access.with_logged_door(_posted(25, None))).extra["door"] == 2
+
+
+async def test_an_event_the_log_does_not_have_yet(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(acslog, "LOG_DELAY", 0.0)
+    link = FakeLink([{**_entry(1), "minor": 25}])
+    access = acslog.AccessLog(link)
+    late = _posted(25, "2026-11-14T09:00:00+01:00")
+    assert await access.with_logged_door(late) is late
+    assert len(link.searches) == 2
+    # An event of no door, or no event of the access controller, is not looked for
+    for other in (_posted(25, None, door=None), FeedFrame("VMD", "active")):
+        assert await access.with_logged_door(other) is other
+    assert len(link.searches) == 2

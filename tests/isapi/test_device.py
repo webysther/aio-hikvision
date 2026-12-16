@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -17,8 +18,9 @@ from aiohikvision import (
     Rule,
     Support,
 )
+from aiohikvision import client as client_module
 from aiohikvision.behaviours.rules import Source
-from aiohikvision.isapi.wire.faults import BadCredentials, NotIsapi
+from aiohikvision.isapi.wire.faults import BadCredentials, NotIsapi, SdkPortOnly, Unreachable
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from tests.fakes import FakeIsapiDevice
 
@@ -88,3 +90,25 @@ async def test_what_is_no_device(serve: Serve) -> None:
             await client.connect("127.0.0.1", fake.username, fake.password, port=server.port)
         with pytest.raises(BadCredentials):
             await client.connect("127.0.0.1", fake.username, "wrong", port=server.port)
+
+
+@pytest.mark.parametrize("trusted", [False, True])
+async def test_a_device_on_port_8000_alone(monkeypatch: pytest.MonkeyPatch, *, trusted: bool) -> None:
+    """Nothing over HTTP, but port 8000 open: the error says how to connect; not of a device known to work."""
+    listening = await asyncio.start_server(lambda _, writer: writer.close(), "127.0.0.1", 0)
+    monkeypatch.setattr(client_module, "SDK_PORT", listening.sockets[0].getsockname()[1])
+    async with listening, HikvisionClient() as client:
+        with pytest.raises(Unreachable) as raised:
+            await client.connect("127.0.0.1", "operator", "x", port=9, trusted=trusted)
+    assert isinstance(raised.value, SdkPortOnly) is not trusted
+    if not trusted:
+        assert "sdk=True" in str(raised.value)
+
+
+async def test_a_device_that_is_away(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With port 8000 closed too, it is only unreachable."""
+    monkeypatch.setattr(client_module, "SDK_PORT", 9)
+    async with HikvisionClient() as client:
+        with pytest.raises(Unreachable) as raised:
+            await client.connect("127.0.0.1", "operator", "x", port=9)
+    assert type(raised.value) is Unreachable

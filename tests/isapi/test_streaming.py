@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, cast
 
 import aiohttp
@@ -10,7 +11,7 @@ from aiohttp import web
 
 import aiohikvision
 from aiohikvision import Device
-from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected, Unsupported
+from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected, Unreachable, Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink, Reply
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.streaming import (
@@ -418,3 +419,20 @@ async def test_the_video_encryption_of_a_device(serve: Serve) -> None:
     server = await serve(blind)
     async with aiohikvision.connect("127.0.0.1", blind.username, blind.password, port=server.port) as hik:
         assert await hik.video_encryption() is None
+
+
+async def test_a_picture_that_does_not_come_in_time(serve: Serve) -> None:
+    """``within`` bounds the wait for one picture, whatever the link gives every request."""
+
+    async def slow(_method: str, _body: str) -> web.StreamResponse:
+        await asyncio.sleep(0.2)
+        return web.Response(body=b"\xff\xd8late", content_type="image/jpeg")
+
+    fake = FakeIsapiDevice("door_station", responders={"/ISAPI/Streaming/channels/101/picture": slow})
+    server = await serve(fake)
+    async with aiohttp.ClientSession() as session:
+        link = IsapiLink(session, Endpoint("127.0.0.1", server.port), fake.username, fake.password)
+        streaming = Streaming(link)
+        with pytest.raises(Unreachable, match=r"no picture within 0\.05 seconds"):
+            await streaming.snapshot(within=0.05)
+        assert await streaming.snapshot(within=5) == b"\xff\xd8late"

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from yarl import URL
 
-from aiohikvision.isapi.wire.faults import DeviceRejected, Unsupported, read_status
+from aiohikvision.isapi.wire.faults import DeviceRejected, Unreachable, Unsupported, read_status
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.streaming import Stream, StreamId
 from aiohikvision.parsers.streaming import (
@@ -84,14 +84,32 @@ class Streaming:
         return next(iter(parse_streams(document, numbered=self.link.cgi)), None)
 
     async def snapshot(
-        self, stream: StreamId | str = MAIN, *, width: int | None = None, height: int | None = None
+        self,
+        stream: StreamId | str = MAIN,
+        *,
+        width: int | None = None,
+        height: int | None = None,
+        within: float | None = None,
     ) -> bytes:
         """Return a JPEG of a stream now, at a size of its own unless asked for one.
 
         The size is a wish: a camera that refuses it is asked again without one, and gives the
         size it has (read it from the picture). A recorder's channel without a picture of its
-        own gives its camera's, relayed.
+        own gives its camera's, relayed. ``within`` is how many seconds to wait for it all, for a
+        device that at times leaves a picture unanswered: ``Unreachable`` past them. Without it,
+        each request has the time the link gives any.
         """
+        if within is None:
+            return await self._snapshot(stream, width, height)
+        try:
+            async with asyncio.timeout(within):
+                return await self._snapshot(stream, width, height)
+        except TimeoutError as err:
+            msg = f"no picture within {within:g} seconds"
+            raise Unreachable(msg) from err
+
+    async def _snapshot(self, stream: StreamId | str, width: int | None, height: int | None) -> bytes:
+        """Return a picture, the channel's own or the one a recorder relays."""
         picture = f"{_id(stream).isapi}/picture"
         size = f"?videoResolutionWidth={width}&videoResolutionHeight={height}" if width and height else ""
         try:
