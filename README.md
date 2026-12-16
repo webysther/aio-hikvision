@@ -396,8 +396,11 @@ asyncio.run(main())
 
 Devices differ by model, and by firmware of the same model: a DS-KD8003 plays the sound
 of a call slowly unless each RTP packet carries 40 ms. Each difference is a behaviour,
-set by rules of model and firmware (`KNOWN_RULES`, each with where it was seen). For a
-device the library does not know yet, give your own rules:
+set by rules of model and firmware (`KNOWN_RULES`, each with where it was seen).
+
+![What most Hikvision devices do, as lines, and where each firmware breaks them: 7 devices, no two alike, three of them on the same V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.svg)
+
+For a device the library does not know yet, give your own rules:
 
 ```python
 import asyncio
@@ -803,8 +806,8 @@ its extra raises `MissingExtra`, which says what to install.
 | `cgi` | `[isapi]` | older cameras that have Hikvision's CGI and no ISAPI ([read this first](#the-cgi-extra)) |
 | `sdk` | cryptography | ISAPI and snapshots through port 8000, the one of Hikvision's SDK: only for what ISAPI over HTTP does not reach ([read this first](#the-sdk-extra)) |
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | a device your network does not reach, through Hikvision's cloud, with the user and password of the Hik-Connect app ([read this first](#the-cloud-extra)) |
-| `video` | `[rtp,rtsp]`, aiortc 1.17.0 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
-| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.0 | the sound of a door in a browser, both ways, over WebRTC (`BrowserSound`) |
+| `video` | `[rtp,rtsp]`, aiortc 1.17.2 | the video of a call, received with aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` needs PyAV only); aiortc's RTP parser (`RtpParser.AIORTC`) |
+| `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | the sound of a door in a browser, both ways, over WebRTC (`BrowserSound`) |
 | `all` | everything | |
 
 ### The `cgi` extra
