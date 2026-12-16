@@ -285,6 +285,11 @@ class Events:
         return AlarmFeed(self.link, on_frame, on_state, fix=self._door_fixer())
 
 
+def no_alert_stream() -> Unsupported:
+    """Return why :meth:`Events.feed` is None: the device is known to post its events nowhere."""
+    return Unsupported("the device is known to have no alert stream")
+
+
 def _check_written(server: AlarmServer, written: AlarmServer | None) -> None:
     """Raise :class:`VerifyMismatch` unless a notification host reads back as the one written.
 
