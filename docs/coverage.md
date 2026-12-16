@@ -7,10 +7,6 @@ percentage of each project, as in the README; the
 [migration guides](https://github.com/webysther/aio-hikvision#migrating-to-it) give the code
 before and after.
 
-![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
-
-The libraries, which other code imports:
-
 | Library | What it is | Read at | License | Covered |
 |---|---|---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` integration: the event stream (`HikCamera`) and an ISAPI client (`ISAPIClient`) | 0.5.1, commit of 2026-12-07 | MIT | 100% |
