@@ -8,7 +8,7 @@ import logging
 import os
 import time
 from contextlib import aclosing, suppress
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 from aiohikvision.cloud.app.login import APP_ID, PUSH_REGISTRATION, code_of
 from aiohikvision.cloud.app.login import OK as ACCEPTED
@@ -109,6 +109,22 @@ async def read_packet(reader: asyncio.StreamReader) -> tuple[int, bytes]:
     return first, await reader.readexactly(length)
 
 
+async def register(route: HikConnectApp) -> bool:
+    """Have the cloud send the account its messages; return whether it takes that."""
+    asked = {"pushRegisterJson": PUSH_REGISTRATION["pushRegisterJson"]}
+    return code_of(await route.ask("PUT", "/v3/push/token", data=asked)) == ACCEPTED
+
+
+async def read_server(route: HikConnectApp) -> tuple[str, int]:
+    """Ask which server the messages start at."""
+    info = block(await route.do("GET", "/v3/configurations/system/info"), "systemConfigInfo")
+    host, port = text(info.get("pushDasDomain")), integer(info.get("pushDasPort"))
+    if host is None or port is None:
+        msg = "the cloud did not say where its messages are"
+        raise Unreachable(msg)
+    return host, port
+
+
 class _Handshake:
     """The talk with the first server, which knows the account and gives the keys."""
 
@@ -184,11 +200,14 @@ class Push:
         route: HikConnectApp,
         state: Mapping[str, str] | None,
         on_state: Callable[[dict[str, str]], None] | None,
+        *,
+        connected: asyncio.Event | None = None,
     ) -> None:
-        """Go on from a state kept before, if there is one."""
+        """Go on from a state kept before, if there is one; ``connected`` is set while messages may come."""
         self._route = route
         self._state = dict(state or {})
         self._on_state = on_state
+        self._connected = connected or asyncio.Event()
         self._interval = INTERVAL
         self._upper = True
         self._first_time = True
@@ -197,14 +216,20 @@ class Push:
 
     async def messages(self) -> AsyncGenerator[CloudMessage]:
         """Give each message as it comes."""
+        async with aclosing(self.documents()) as documents:
+            async for document in documents:
+                yield parse_message(document)
+
+    async def documents(self) -> AsyncGenerator[dict[str, Any]]:
+        """Give each message as the cloud wrote it."""
         failures = 0
         while True:
             try:
                 async with aclosing(self._connection()) as connection:
-                    async for message in connection:
+                    async for document in connection:
                         failures = 0
-                        if message is not None:
-                            yield message
+                        if document is not None:
+                            yield document
             except BadCredentials:
                 raise
             except _FAILED as err:
@@ -233,7 +258,7 @@ class Push:
 
     # ------------------------------------------------------------ connection
 
-    async def _connection(self) -> AsyncGenerator[CloudMessage | None]:
+    async def _connection(self) -> AsyncGenerator[dict[str, Any] | None]:
         """Connect once, and give the messages until the connection is lost; None once it works."""
         server, port = await self._register()
         session = await self._route.session()
@@ -248,11 +273,13 @@ class Push:
         reader, writer = await _connect(*broker)
         try:
             await self._subscribe(reader, writer, client, key, server)
+            self._connected.set()
             yield None
             async for first, body in self._packets(reader, writer):
-                if first & 0xF0 == PUBLISH and (message := self._take(writer, first, body, key)) is not None:
-                    yield message
+                if first & 0xF0 == PUBLISH and (document := self._take(writer, first, body, key)) is not None:
+                    yield document
         finally:
+            self._connected.clear()
             with suppress(OSError):
                 writer.write(packet(DISCONNECT, b""))
             writer.close()
@@ -263,20 +290,12 @@ class Push:
         A login registers it, and so does a renewal of the session: one is made when the cloud does not
         take the registration again, but not more than every ten minutes.
         """
-        asked = {"pushRegisterJson": PUSH_REGISTRATION["pushRegisterJson"]}
         session = await self._route.session()
-        taken = session.gets_messages and (
-            code_of(await self._route.ask("PUT", "/v3/push/token", data=asked)) == ACCEPTED
-        )
+        taken = session.gets_messages and await register(self._route)
         if not taken and time.monotonic() - self._registered_at >= REGISTER_AGAIN_AFTER:
             self._registered_at = time.monotonic()
             await self._route.renew_session()
-        info = block(await self._route.do("GET", "/v3/configurations/system/info"), "systemConfigInfo")
-        host, port = text(info.get("pushDasDomain")), integer(info.get("pushDasPort"))
-        if host is None or port is None:
-            msg = "the cloud did not say where its messages are"
-            raise Unreachable(msg)
-        return host, port
+        return await read_server(self._route)
 
     async def _session_key(self, handshake: _Handshake, client: bytes, digest: bytes) -> bytes:
         """Get the key of a session: by the one kept before when it still holds, else by the account."""
@@ -359,7 +378,9 @@ class Push:
         finally:
             reading.cancel()
 
-    def _take(self, writer: asyncio.StreamWriter, first: int, body: bytes, key: bytes) -> CloudMessage | None:
+    def _take(
+        self, writer: asyncio.StreamWriter, first: int, body: bytes, key: bytes
+    ) -> dict[str, Any] | None:
         """Confirm a message and read it; None for one to this client itself, or that cannot be read."""
         topic, number, sealed = split_publish(first, body)
         if number:
@@ -371,7 +392,7 @@ class Push:
                 msg = "the server of the messages closed the connection"
                 raise Unreachable(msg)
             if about == (MOBILE, MESSAGE):
-                return parse_message(delivery.document())
+                return delivery.document()
             if about == (CONTROL, NEW_INTERVAL):
                 interval = integer(block(delivery.document(), "KeepAlive").get("Interval"))
                 if interval is not None and 0 < interval <= LONGEST_INTERVAL:

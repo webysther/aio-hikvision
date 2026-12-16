@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import threading
 import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from aiohttp import web
+from defusedxml import ElementTree
 
+from aiohikvision import HikvisionError
+from aiohikvision.isapi.wire.faults import Unreachable
 from aiohikvision.shim.pyhik import hikvision as module
 from aiohikvision.shim.pyhik.constants import CAM_DEVICE, NVR_DEVICE
-from aiohikvision.shim.pyhik.hikvision import HikCamera, VideoChannel, get_video_channels
+from aiohikvision.shim.pyhik.hikvision import HikCamera, RecordingDay, VideoChannel, get_video_channels
 from tests.fakes import FakeIsapiDevice
 from tests.fakes.isapi import event_xml, xml_part
 from tests.shim.conftest import call, until
@@ -129,6 +134,13 @@ def test_no_host() -> None:
     assert not cam.stream_auth_failed
     cam.start_stream()
     cam.disconnect()
+    assert cam.get_video_encryption() is None
+    assert cam.get_event_triggers_from_capabilities() is None
+    assert cam.get_device_info() is None
+    now = datetime.now(UTC)
+    assert cam.search_recordings(101, now, now) == []
+    with pytest.raises(Unreachable):
+        cam.download_recording("rtsp://192.0.2.10/1", io.BytesIO())
 
 
 async def test_a_refused_account_and_a_device_out_of_reach(serve: Serve) -> None:
@@ -338,10 +350,132 @@ async def test_the_channels(serve: Serve) -> None:
     assert fake.overrides.get(streams) is None
 
 
-def test_what_is_left_out() -> None:
-    """The error says what does it in aiohikvision."""
-    cam: Any = HikCamera()
-    with pytest.raises(AttributeError, match=r"use hik\.camera\.download\(recording\)"):
-        cam.download_recording("rtsp://192.0.2.10/")
-    with pytest.raises(AttributeError, match=r"HikCamera has no 'nothing'$"):
-        _ = cam.nothing
+SEARCH = "/ISAPI/ContentMgmt/search"
+DOWNLOAD = "/ISAPI/ContentMgmt/download"
+FOUND = """<CMSearchResult><matchList>
+<searchMatchItem><sourceID>a</sourceID><trackID>201</trackID>
+<timeSpan><startTime>2026-12-14T08:00:00Z</startTime><endTime>2026-12-14T08:10:00Z</endTime></timeSpan>
+<mediaSegmentDescriptor><contentType>video</contentType><playbackURI>rtsp://192.0.2.10/1</playbackURI>
+</mediaSegmentDescriptor></searchMatchItem>
+<searchMatchItem><timeSpan><startTime>2026-12-14T09:00:00Z</startTime><endTime>2026-12-14T09:10:00Z</endTime>
+</timeSpan></searchMatchItem>
+<searchMatchItem><timeSpan><startTime>soon</startTime></timeSpan></searchMatchItem>
+</matchList></CMSearchResult>"""
+
+
+async def test_the_recordings(serve: Serve) -> None:
+    """Those of a span and their days, the last first; none when the device cannot tell."""
+    asked = []
+
+    def search(_method: str, body: str) -> web.Response:
+        asked.append(body)
+        return web.Response(text=FOUND, content_type="application/xml")
+
+    fake = FakeIsapiDevice("nvr", responders={SEARCH: search})
+    cam = await camera(serve, fake)
+    start, end = datetime(2026, 12, 14, tzinfo=UTC), datetime(2026, 12, 15, 12, tzinfo=UTC)
+    last, first = await call(cam.search_recordings, 201, start, end, 7)
+    assert (first.track_id, first.source_id, first.playback_uri) == (201, "a", "rtsp://192.0.2.10/1")
+    assert (last.track_id, last.content_type, last.start_time.hour) == (101, "video", 9)
+    assert "<maxResults>7</maxResults>" in asked[0]
+    assert "<startTime>2026-12-14T00:00:00Z</startTime>" in asked[0]
+    days = await call(cam.get_recording_days, 201, start, end)
+    assert days == [RecordingDay(start, has_recordings=True)]
+    assert len(asked) == 3  # a search, then one per day of the span
+    for status in (404, 200):
+        fake.responders[SEARCH] = lambda *_, status=status: web.Response(status=status, text="words")
+        assert await call(cam.search_recordings, 201, start, end) == []
+
+
+class _Slow:
+    """A file written by a coroutine."""
+
+    def __init__(self) -> None:
+        self.held = b""
+
+    async def write(self, data: bytes) -> None:
+        await asyncio.sleep(0)
+        self.held += data
+
+
+async def test_a_download(serve: Serve) -> None:
+    """To a file, a piece at a time, or whole from a coroutine; an error when there is none."""
+    content = b"IMKH" * 5000
+    fake = FakeIsapiDevice("nvr", responders={DOWNLOAD: lambda *_: web.Response(body=content)})
+    cam = await camera(serve, fake)
+    pieces = await call(lambda: list(cam.download_recording("rtsp://192.0.2.10/1", chunk_size=1000)))
+    assert (b"".join(pieces), max(map(len, pieces)) <= 1000) == (content, True)
+    file = io.BytesIO()
+    assert await call(lambda: cam.download_recording("rtsp://192.0.2.10/1", file)) == len(content)
+    assert file.getvalue() == content
+    assert await cam.async_download_recording("rtsp://192.0.2.10/1") == content
+    file, slow = io.BytesIO(), _Slow()
+    assert await cam.async_download_recording("rtsp://192.0.2.10/1", file) == len(content)
+    assert await cam.async_download_recording("rtsp://192.0.2.10/1", slow) == len(content)
+    assert file.getvalue() == slow.held == content
+    fake.responders[DOWNLOAD] = lambda *_: web.Response(status=404)
+    with pytest.raises(HikvisionError):
+        await cam.async_download_recording("rtsp://192.0.2.10/1")
+
+
+async def test_the_encryption_of_the_video(serve: Serve) -> None:
+    """Whether it is on; None for a device that does not say, or fails to."""
+    path = "/ISAPI/Security/videoEncryption"
+    fake = FakeIsapiDevice("nvr", overrides={path: (200, "<V><enabled>true</enabled></V>")})
+    cam = await camera(serve, fake)
+    assert await call(cam.get_video_encryption) is True
+    fake.password = "changed"  # noqa: S105  # of the fake
+    assert await call(cam.get_video_encryption) is None
+
+
+async def test_the_events_a_device_can_notify(serve: Serve) -> None:
+    """Named as its triggers are, on channel 1; None when it names none, or fails to."""
+    path = "/ISAPI/Event/triggersCap"
+    names = "<motiondetectionTriggerCap/><fielddetectionTriggerCap/><newTriggerCap/><isSupport/>"
+    fake = called()
+    fake.overrides |= {path: (200, f"<T>{names}</T>"), TRIGGERS: (404, "")}
+    cam = await camera(serve, fake)
+    assert cam.get_type is None
+    assert await call(cam.get_event_triggers_from_capabilities) == {"VMD": [1], "fielddetection": [1]}
+    assert cam.get_type == CAM_DEVICE
+    fake.overrides[path] = (200, "<T/>")
+    assert await call(cam.get_event_triggers_from_capabilities) is None
+    fake.password = "changed"  # noqa: S105  # of the fake
+    assert await call(cam.get_event_triggers_from_capabilities) is None
+
+
+async def test_a_device_read_again(serve: Serve) -> None:
+    """One that refused the account is there once it takes it; one read keeps its events."""
+    fake = called()
+    server = await serve(fake)
+    cam = await call(HikCamera, "127.0.0.1", server.port, fake.username, "another")
+    assert (cam.get_id, cam.auth_failed) == (None, True)
+    assert await call(cam.get_device_info) is None
+    fake.password = "another"  # noqa: S105  # of the fake
+    await call(cam.initialize)
+    assert (cam.get_name, cam.auth_failed) == ("Yard", False)
+    assert await call(cam.get_device_info) == NAMES
+
+
+def test_attributes_set_by_hand() -> None:
+    """Who follows an event is called; one not followed is left alone."""
+    cam = HikCamera()
+    cam.inject_events({"Motion": [1, 2]})
+    heard: list[str] = []
+    cam.add_update_callback(heard.append, f"{cam.cam_id}.Motion.1")
+    attributes = [True, 1, 3, datetime(2026, 12, 16, tzinfo=UTC), "human"]
+    cam.update_attributes("Motion", 1, attributes)
+    cam.update_attributes("PIR Alarm", 1, attributes)
+    cam.publish_changes("Motion", 1)
+    cam.publish_changes("Motion", 2)
+    assert cam.fetch_attributes("Motion", 1) == attributes
+    assert cam.current_event_states is not None
+    assert "PIR Alarm" not in cam.current_event_states
+    assert heard == [f"{cam.cam_id}.Motion.1"]
+
+
+def test_an_element_in_any_namespace() -> None:
+    """Its text, None without any."""
+    cam = HikCamera()
+    tree = ElementTree.fromstring('<a xmlns="http://www.isapi.org/ver20/XMLSchema"><b> 1 </b><c/></a>')
+    assert [cam.element_text(tree, name) for name in ("b", "c", "d")] == ["1", None, None]

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from aiohttp import ClientError
+
 
 class HikConnectError(Exception):
     """Anything that went wrong with the cloud."""
@@ -33,3 +35,15 @@ class IsapiError(HikConnectError):
 
 class SnapshotError(HikConnectError):
     """There is no picture, or it cannot be read."""
+
+
+class StreamError(HikConnectError):
+    """There is no live video, or no talk."""
+
+
+class PushError(HikConnectError):
+    """The cloud does not say where its messages are."""
+
+
+class CloudUnreachable(HikConnectError, ClientError):  # noqa: N818  # named for what happened
+    """The cloud does not answer. hikconnect lets the error of aiohttp through: this is one too."""

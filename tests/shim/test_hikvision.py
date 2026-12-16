@@ -79,3 +79,16 @@ async def test_the_errors(serve: Serve) -> None:
     with pytest.raises(HikvisionError, match="Original exception: BadCredentials") as refused:
         await call(CreateDevice, "127.0.0.1", server.port, "operator", "another")
     assert refused.value.original is not None
+
+
+async def test_a_document_written_as_given(serve: Serve, caplog: pytest.LogCaptureFixture) -> None:
+    """Whole, with nothing read first; a refusal is logged."""
+    fake = FakeIsapiDevice("camera_g2")
+    server = await serve(fake)
+    device = await call(CreateDevice, "127.0.0.1", server.port, fake.username, fake.password)
+    document = "<MotionDetection><enabled>true</enabled></MotionDetection>"
+    await call(device.put_motion_detection_xml, document)
+    assert fake.writes == [("PUT", MOTION, document)]
+    fake.password = "changed"  # noqa: S105  # of the fake
+    await call(device.put_motion_detection_xml, document)
+    assert "Unable to set the motion detection" in caplog.text

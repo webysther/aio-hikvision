@@ -12,14 +12,16 @@ import contextlib
 import ssl
 import threading
 import weakref
-from functools import cache
+from functools import cache, partial
 from typing import TYPE_CHECKING, Any, Final
 from urllib.parse import urlsplit
+
+import aiohttp
 
 from aiohikvision.patterns.hikvision import connect
 
 if TYPE_CHECKING:
-    from collections.abc import Coroutine
+    from collections.abc import Callable, Coroutine, Mapping
 
     from aiohikvision.patterns.hikvision import Hikvision
 
@@ -27,8 +29,8 @@ CLOSE_WITHIN: Final = 2.0
 """Seconds the interpreter waits, as it exits, for the sessions still closing."""
 
 _STARTING: Final = threading.Lock()
-_OPEN: Final[weakref.WeakSet[Connection]] = weakref.WeakSet()
-"""The devices connected now, to close at exit."""
+_OPEN: Final[weakref.WeakSet[Held]] = weakref.WeakSet()
+"""What is open now, to close at exit."""
 
 
 @cache
@@ -86,24 +88,43 @@ def trusting(verify: bool | str) -> ssl.SSLContext | None:  # noqa: FBT001  # re
     return context
 
 
-async def _close(hik: Hikvision, tasks: set[asyncio.Task[None]]) -> None:
-    """End the work in progress on a device, and close its session."""
-    for task in tasks:
-        task.cancel()
-    await asyncio.gather(*tasks, return_exceptions=True)
-    await hik.close()
-
-
-def _close_later(loop: asyncio.AbstractEventLoop, hik: Hikvision, tasks: set[asyncio.Task[None]]) -> None:
-    """Close a device nobody holds any more, without waiting: the garbage collector runs anywhere.
+def _close_later(loop: asyncio.AbstractEventLoop, finish: Callable[[], Coroutine[Any, Any, None]]) -> None:
+    """Close what nobody holds any more, without waiting: the garbage collector runs anywhere.
 
     The loop is the one it was opened in, given, not asked for: that takes a lock its thread may hold.
     """
     if not loop.is_closed():
-        asyncio.run_coroutine_threadsafe(_close(hik, tasks), loop)
+        asyncio.run_coroutine_threadsafe(finish(), loop)
 
 
-class Connection:
+class Held:
+    """Something open in the loop, closed once nobody holds this, or as the interpreter exits."""
+
+    def __init__(self, finish: Callable[[], Coroutine[Any, Any, None]]) -> None:
+        """Keep how to close it: ``finish`` must not hold this, or it would never be let go."""
+        self._finish = finish
+        _OPEN.add(self)
+        # At exit, stop() closes it while the loop still runs
+        weakref.finalize(self, _close_later, _loop(), finish).atexit = False
+
+    async def close(self) -> None:
+        """Close it now, in the loop."""
+        await self._finish()
+
+
+async def _close(
+    hik: Hikvision, tasks: set[asyncio.Task[None]], session: aiohttp.ClientSession | None
+) -> None:
+    """End the work in progress on a device, and close its session, and the one it was given."""
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    await hik.close()
+    if session is not None:
+        await session.close()
+
+
+class Connection(Held):
     """A device, connected from synchronous code; its session closes once nobody holds this."""
 
     def __init__(  # what connect() takes
@@ -116,35 +137,39 @@ class Connection:
         https: bool = False,
         verify: bool | str = True,
         session_login: bool = False,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         """Connect, as :func:`aiohikvision.connect` does.
 
         Basic authentication is sent over plain HTTP to a device that offers nothing better, as the
-        originals do: the library says so in the log.
+        originals do: the library says so in the log. ``headers`` go with every request, the login too.
         """
         context = trusting(verify) if https else None
 
-        async def reach() -> Hikvision:
-            return await connect(
-                host,
-                username,
-                password,
-                port=port,
-                https=https,
-                ssl_context=context,
-                session_login=session_login,
-                allow_basic_over_http=True,
-            )
+        async def reach() -> tuple[Hikvision, aiohttp.ClientSession | None]:
+            # The library opens its own session, and closes it, unless every request has a header more
+            session = aiohttp.ClientSession(headers=headers) if headers else None
+            try:
+                hik = await connect(
+                    host,
+                    username,
+                    password,
+                    session=session,
+                    port=port,
+                    https=https,
+                    ssl_context=context,
+                    session_login=session_login,
+                    allow_basic_over_http=True,
+                )
+            except BaseException:
+                if session is not None:
+                    await session.close()
+                raise
+            return hik, session
 
-        self.hik = run(reach())
+        self.hik, session = run(reach())
         self._tasks: set[asyncio.Task[None]] = set()
-        _OPEN.add(self)
-        # At exit, stop() closes it while the loop still runs
-        weakref.finalize(self, _close_later, _loop(), self.hik, self._tasks).atexit = False
-
-    async def close(self) -> None:
-        """End its work and close its session, in the loop."""
-        await _close(self.hik, self._tasks)
+        super().__init__(partial(_close, self.hik, self._tasks, session))
 
     def start(self, work: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
         """Do ``work`` in the background, until :meth:`end`."""

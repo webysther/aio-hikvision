@@ -53,15 +53,17 @@ class AppDevice:
     device (:attr:`~aiohikvision.models.cloud.HikConnectDevice.answers_isapi`).
     """
 
-    def __init__(self, route: HikConnectApp, device: CloudDevice, verification_code: str | None) -> None:
-        """Reach a device; ``verification_code`` reads what it encrypts."""
+    def __init__(
+        self, route: HikConnectApp, device: CloudDevice, verification_code: str | None, *, channel: int = 1
+    ) -> None:
+        """Reach a device; ``verification_code`` reads what it encrypts, ``channel`` has its calls."""
         if verification_code:
             LOG_SCRUBBER.remember(verification_code)
         self._route = route
         self._code = verification_code
         self.device = device
         """The device, as the account lists it."""
-        self.link = CloudLink(route.account, device, verification_code=verification_code)
+        self.link = CloudLink(route.account, device, verification_code=verification_code, channel=channel)
         """The link its ISAPI goes through."""
         self.serial = device.serial or device.id
         self.areas = Areas(route, self.serial)

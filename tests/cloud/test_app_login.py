@@ -96,9 +96,10 @@ class OwnRoute(CloudRoute):
         content_type: str,
         body: str = "",
         limits: aiohttp.ClientTimeout | None = None,
+        channel: int = 1,
     ) -> str:
         """Answer with what was asked."""
-        assert (content_type, body, limits) == ("application/xml", "", None)
+        assert (content_type, body, limits, channel) == ("application/xml", "", None, 1)
         return f"<X>{device.id} {method} {path}</X>"
 
 

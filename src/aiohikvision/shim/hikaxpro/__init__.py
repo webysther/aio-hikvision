@@ -1,8 +1,8 @@
 """A stand-in for hikaxpro 2.3 (https://github.com/petrleocompel/hikaxpro): ``HikAxPro``, on aiohikvision.
 
-It answers with the panel's own JSON, as hikaxpro does. Differs: a panel out of reach raises
-``aiohikvision.Unreachable``, where hikaxpro lets the error of requests through; a refused account stops
-the requests before the panel locks it; ``user_level`` is not sent.
+It answers with the panel's own JSON, as hikaxpro does, and has its ``consts`` and ``errors``. Differs: a
+panel out of reach raises :class:`PanelUnreachable`, a ``ConnectionError``, where hikaxpro lets the one
+of requests through; a refused account stops the requests before the panel locks it.
 """
 
 from __future__ import annotations
@@ -25,9 +25,23 @@ from aiohikvision.isapi.wire.faults import (
 )
 from aiohikvision.isapi.wire.xmlview import XmlError, parse
 from aiohikvision.shim._background import Connection, address_of, run
+from aiohikvision.shim.hikaxpro import consts, errors
+from aiohikvision.shim.hikaxpro.errors import IncorrectResponseContentError, UnexpectedResponseCodeError
 
 if TYPE_CHECKING:
     from aiohikvision.patterns.hikvision import Hikvision
+
+__all__ = [
+    "USER_LEVEL_ADMIN_OPERATOR",
+    "USER_LEVEL_INSTALLER",
+    "HikAxPro",
+    "IncorrectResponseContentError",
+    "PanelUnreachable",
+    "Response",
+    "UnexpectedResponseCodeError",
+    "consts",
+    "errors",
+]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +50,8 @@ USER_LEVEL_ADMIN_OPERATOR: Final = 1
 
 _WHOLE_PANEL: Final = "0xffffffff"
 """What the panel calls all its areas."""
+_LEVEL_HEADER: Final = "X-Userlevel"
+"""The header that says whether the account is the installer's or an administrator's."""
 _STATUS: Final = "/ISAPI/SecurityCP/status/"
 _CONTROL: Final = "/ISAPI/SecurityCP/control/"
 _LOGOUT: Final = "/ISAPI/Security/sessionLogout"
@@ -49,22 +65,8 @@ _STATUS_OF: Final[dict[type[HikvisionError], HTTPStatus]] = {
 """The HTTP status each fault of the library stands for."""
 
 
-class IncorrectResponseContentError(Exception):
-    """The answer to the login was not one. Never raised here: :meth:`HikAxPro.connect` returns False."""
-
-    def __init__(self) -> None:
-        """Say so."""
-        super().__init__("Response content is not in expected form.")
-
-
-class UnexpectedResponseCodeError(Exception):
-    """The panel refused what it was asked."""
-
-    def __init__(self, response_code: int, response_text: str) -> None:
-        """Say what it answered."""
-        super().__init__(
-            f"Unexpected response status code {response_code} returned with message {response_text}"
-        )
+class PanelUnreachable(Unreachable, ConnectionError):  # noqa: N818  # named as the library's
+    """The panel did not answer: a ``ConnectionError`` too, which is what the users of hikaxpro catch."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,7 +90,7 @@ class HikAxPro:
     """An AX PRO alarm panel. ``host`` may carry a port; nothing is sent until it is asked something."""
 
     def __init__(self, host: str, username: str, password: str, user_level: int | None = None) -> None:
-        """Hold the address of a panel and an account of it."""
+        """Hold the address of a panel and an account of it; ``user_level`` is a ``USER_LEVEL_``."""
         self.host = host
         self.username = username
         self.password = password
@@ -103,9 +105,14 @@ class HikAxPro:
     # ----------------------------------------------------------------- login
 
     def connect(self) -> bool:
-        """Log in to the panel, as its web page does; False when it does not let the account in."""
+        """Log in to the panel, as its web page does; False when it does not let the account in.
+
+        A panel out of reach raises :class:`PanelUnreachable`: that says nothing of the account.
+        """
         try:
             self._reach()
+        except Unreachable as err:
+            raise PanelUnreachable(str(err)) from err
         except HikvisionError as err:
             _LOGGER.error("Unable to log in to %s: %s", self.host, err)  # noqa: TRY400  # said, not a bug
             return False
@@ -116,7 +123,13 @@ class HikAxPro:
         self._connection = None
         host, port, https = address_of(self.host, None)
         self._connection = Connection(
-            host, self.username, self.password, port=port, https=https, session_login=True
+            host,
+            self.username,
+            self.password,
+            port=port,
+            https=https,
+            session_login=True,
+            headers=None if self.user_level is None else {_LEVEL_HEADER: str(self.user_level)},
         )
         return self._connection.hik
 
@@ -153,8 +166,8 @@ class HikAxPro:
         try:
             hik = self._connection.hik if self._connection is not None else self._reach()
             reply = run(hik.device.link.call(method, path, body=body, content_type=content_type))
-        except Unreachable:
-            raise
+        except Unreachable as err:
+            raise PanelUnreachable(str(err)) from err
         except HikvisionError as err:
             return Response(_status_of(err), str(err).encode())
         return Response(reply.status, reply.body)

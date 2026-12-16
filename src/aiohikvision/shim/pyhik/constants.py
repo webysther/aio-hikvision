@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Final
 
+__version__: Final = "0.5.1"
+"""The release of pyHik this stands for."""
+
 DEFAULT_PORT: Final = 80
 DEFAULT_RTSP_PORT: Final = 554
 
@@ -12,6 +15,10 @@ NVR_DEVICE: Final = "NVR"
 
 VALID_NOTIFICATION_METHODS: Final = frozenset({"center", "HTTP", "record", "email", "beep"})
 """How a device may notify an event for it to count."""
+
+TRIGGERS_CAP_SUFFIX: Final = "TriggerCap"
+TRIGGERS_CAP_EVENTS: Final = {"motiondetection": "VMD", "illacces": "illaccess"}
+"""What the list of the events a device can notify spells another way than its triggers."""
 
 SENSOR_MAP: Final = {
     "vmd": "Motion",

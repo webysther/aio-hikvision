@@ -6,7 +6,7 @@ aiohikvision is the async Python library (asyncio) for Hikvision devices:
 cameras, recorders, door and indoor stations, access control and alarm panels,
 over ISAPI, RTSP, SIP and RTP, port 8000 (the SDK's) and Hikvision's cloud. It
 is fully typed, has no Home Assistant dependency and is published to PyPI. Its
-goal is to be the one library the Hikvision projects of Home Assistant need: the
+goal is to be the one library the Hikvision projects need: the
 integration `hikvision` of the core (today on pyHik), `hikvision_next` and
 Hikvision Bridge, besides the indoor station.
 

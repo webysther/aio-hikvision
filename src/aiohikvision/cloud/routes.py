@@ -83,8 +83,12 @@ class CloudRoute(ABC):
         content_type: str,
         body: str = "",
         limits: aiohttp.ClientTimeout | None = None,
+        channel: int = 1,
     ) -> str:
-        """Send an ISAPI request to a device; return its answer, whatever it says."""
+        """Send an ISAPI request to a device; return its answer, whatever it says.
+
+        ``channel`` is the one of the device the request is about, for a cloud that asks for it.
+        """
 
     # ------------------------------------------------- what not every way does
 

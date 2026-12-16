@@ -6,43 +6,51 @@ keeps (the unique ids of Home Assistant) stays. Differs:
 - an event is said once when it turns on and once when it turns off: the count and the time of its
   attributes are those of that moment, not of each post of the device;
 - a camera of before ISAPI has its motion on channel 1, where its alert stream says it: pyHik takes the
-  number of the trigger for the channel.
+  number of the trigger for the channel;
+- a recording that cannot be downloaded raises aiohikvision's ``HikvisionError``, not an error of requests;
+- the parts of its alert stream's thread (``alert_stream``, ``process_stream``, ``watchdog``, ``thrd``) and
+  its sessions of requests are not there: :meth:`HikCamera.start_stream` follows the events.
 """
 
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import queue
 import re
 import threading
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Final, NoReturn, cast
+from typing import TYPE_CHECKING, Any, Final, Protocol, cast, overload
 from urllib.parse import quote
 
 from aiohikvision.errors import HikvisionError
-from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected, LockedOut
+from aiohikvision.isapi.wire.faults import BadCredentials, DeviceRejected, LockedOut, Unreachable
+from aiohikvision.isapi.wire.xmlview import XmlError
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.events import EventSource
 from aiohikvision.parsers.events import EVENT_TRIGGERS, parse_triggers
 from aiohikvision.parsers.identity import DEVICE_INFO
+from aiohikvision.parsers.media import DOWNLOAD, SEARCH, download_document, search_document
 from aiohikvision.shim._background import Connection, address_of, run
-from aiohikvision.shim._missing import refuse
 from aiohikvision.shim.pyhik.constants import (
     CAM_DEVICE,
     DEFAULT_PORT,
     DEFAULT_RTSP_PORT,
     NVR_DEVICE,
     SENSOR_MAP,
+    TRIGGERS_CAP_EVENTS,
+    TRIGGERS_CAP_SUFFIX,
     VALID_NOTIFICATION_METHODS,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import AsyncGenerator, Callable, Generator, Iterable, Iterator, Mapping
+    from xml.etree.ElementTree import Element
 
     from aiohikvision.isapi.wire.xmlview import XmlNode
     from aiohikvision.patterns.hikvision import Hikvision
@@ -78,12 +86,33 @@ _CHANNEL_LISTS: Final = (
     ("/ISAPI/ContentMgmt/InputProxy/channels", "InputProxyChannel"),
 )
 
-_INSTEAD: Final = {
-    "get_video_encryption": "await hik.video_encryption()",
-    "get_recording_days": "await hik.camera.recorded_days(year, month)",
-    "search_recordings": "await hik.camera.recordings(start, end)",
-    "download_recording": "hik.camera.download(recording)",
-}
+TRIGGERS_CAPABILITIES: Final = "/ISAPI/Event/triggersCap"
+_DEFAULT_TRACK: Final = 101
+"""The track of a recording that does not say: the main stream of the first channel."""
+_CHUNK: Final = 65536
+"""How many bytes of a recording come at a time, unless told."""
+_DAYS_PAGE: Final = 500
+"""How many recordings of a day are asked for: one is enough to know it has some."""
+
+
+@dataclass
+class Recording:
+    """A recording, with the times as the device writes them."""
+
+    source_id: str
+    track_id: int
+    start_time: datetime
+    end_time: datetime
+    content_type: str
+    playback_uri: str
+
+
+@dataclass
+class RecordingDay:
+    """A day with recordings."""
+
+    date: datetime
+    has_recordings: bool
 
 
 @dataclass
@@ -131,12 +160,40 @@ def _device_id(info: XmlNode) -> str | uuid.UUID:
     return uuid.uuid5(_FALLBACK_ID_NAMESPACE, "|".join(known)) if known else uuid.uuid4()
 
 
+def _moment(written: str | None) -> datetime | None:
+    """Return a time as the device writes it; None for anything else."""
+    try:
+        return datetime.fromisoformat(written or "")
+    except ValueError:
+        return None
+
+
+async def _download(hik: Hikvision, playback_uri: str, size: int) -> AsyncGenerator[bytes]:
+    """Yield a recording as the device sends it, ``size`` bytes at a time at most."""
+    question = download_document(playback_uri)
+    async with hik.device.link.open_stream(DOWNLOAD, method="POST", body=question) as response:
+        async for chunk in response.content.iter_chunked(size):
+            yield chunk
+
+
+async def _next(stream: AsyncGenerator[bytes]) -> bytes:
+    """Return what comes next; nothing at the end."""
+    return await anext(stream, b"")
+
+
 def _by_type(sources: Iterable[EventSource], names: Mapping[str, str]) -> dict[str, list[int]]:
     """Return the channels of each type of event, named as the device writes it."""
     events: dict[str, list[int]] = {}
     for source in dict.fromkeys(sources):
         events.setdefault(names.get(source.type, source.type), []).append(source.channel)
     return events
+
+
+class SupportsWrite(Protocol):
+    """Where a recording is written: a file, or anything that takes bytes."""
+
+    def write(self, data: bytes, /) -> object:
+        """Take some bytes."""
 
 
 class HikCamera:
@@ -165,6 +222,7 @@ class HikCamera:
         self.serial_number = ""
         self.mac_address = ""
         self.motion_detection: bool | None = None
+        self._reach: Callable[[], Connection] | None = None
         self._connection: Connection | None = None
         self._stream_connected = False
         self._callbacks: list[tuple[Callable[[str], object], str]] = []
@@ -177,23 +235,37 @@ class HikCamera:
             _LOGGER.error("No host to connect to")
             return
         self.host, port, https = address_of(host, port)
+        self._reach = partial(
+            Connection, self.host, self.usr, self.pwd, port=port, https=https, verify=verify_ssl
+        )
+        self.initialize()
+
+    def initialize(self) -> None:
+        """Read the device again, all of it: one out of reach before may answer now."""
+        info = self._read_info()
+        if info is None:
+            self.name = self.cam_id = self.event_states = None
+            return
+        self.event_states = self.event_states or {}
+        self._read(info)
+
+    def _read_info(self) -> XmlNode | None:
+        """Read what the device says of itself; None, and whether it refused the account, when it cannot."""
+        if self._reach is None:
+            return None
+        self.auth_failed = False
         try:
-            self._connection = Connection(
-                self.host, self.usr, self.pwd, port=port, https=https, verify=verify_ssl
-            )
-            info = run(self._connection.hik.device.link.read_xml(DEVICE_INFO))
+            self._connection = self._connection or self._reach()
+            return run(self._connection.hik.device.link.read_xml(DEVICE_INFO))
         except HikvisionError as err:
             _LOGGER.error("Unable to read the device at %s: %s", self.host, err)  # noqa: TRY400  # said, not a bug
             self.auth_failed = isinstance(err, BadCredentials | LockedOut)
-            self.name = self.cam_id = self.event_states = None
-            return
-        self._read(cast("XmlNode", info))  # read_xml() raises rather than give none
+            return None
 
-    if not TYPE_CHECKING:  # pragma: no branch
-
-        def __getattr__(self, name: str) -> NoReturn:
-            """Say what does, in aiohikvision, what this stand-in leaves out."""
-            refuse("HikCamera", name, _INSTEAD)
+    def get_device_info(self) -> dict[str, str | None] | None:
+        """Return what the device says of itself, by element; None when it cannot be read."""
+        info = self._read_info()
+        return None if info is None else {node.name: node.element.text for node in info.children()}
 
     def _read(self, info: XmlNode) -> None:
         """Keep who the device is, and what it notifies."""
@@ -264,6 +336,124 @@ class HikCamera:
         stream = channel * 100 + stream_type if self.device_type == NVR_DEVICE else stream_type
         account = f"{quote(self.usr, safe='')}:{quote(self.pwd, safe='')}"
         return f"rtsp://{account}@{self.host}:{DEFAULT_RTSP_PORT}/Streaming/Channels/{stream}"
+
+    def get_video_encryption(self) -> bool | None:
+        """Return whether the video is encrypted; None for a device that does not say."""
+        if self._hik is None:
+            return None
+        try:
+            return run(self._hik.video_encryption())
+        except HikvisionError as err:
+            _LOGGER.debug("Unable to read the encryption of the video of %s: %s", self.name, err)
+            return None
+
+    # ------------------------------------------------------------- recordings
+
+    def get_recording_days(
+        self, track_id: int, start_date: datetime, end_date: datetime
+    ) -> list[RecordingDay]:
+        """Return the days with recordings of a track (101 is channel 1), the last first."""
+        days: dict[str, RecordingDay] = {}
+        while start_date < end_date:
+            until = min(start_date + timedelta(days=1), end_date)
+            for node in self._search(track_id, start_date, until, _DAYS_PAGE):
+                moment = _moment(node.text("timeSpan/startTime"))
+                if moment is not None:
+                    day = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+                    days.setdefault(f"{day:%Y-%m-%d}", RecordingDay(day, has_recordings=True))
+            start_date = until
+        return sorted(days.values(), key=lambda day: day.date, reverse=True)
+
+    def search_recordings(
+        self, track_id: int, start_time: datetime, end_time: datetime, max_results: int = 100
+    ) -> list[Recording]:
+        """Return the recordings of a track (101 is channel 1), the last first.
+
+        The times go as given and come back as written: on the clock the device records by.
+        """
+        found = [
+            Recording(
+                source_id=node.text("sourceID") or "",
+                track_id=node.numeric("trackID", _DEFAULT_TRACK) or _DEFAULT_TRACK,
+                start_time=start,
+                end_time=end,
+                content_type=node.text("mediaSegmentDescriptor/contentType") or "video",
+                playback_uri=node.text("mediaSegmentDescriptor/playbackURI") or "",
+            )
+            for node in self._search(track_id, start_time, end_time, max_results)
+            if (start := _moment(node.text("timeSpan/startTime"))) is not None
+            and (end := _moment(node.text("timeSpan/endTime"))) is not None
+        ]
+        return sorted(found, key=lambda recording: recording.start_time, reverse=True)
+
+    def _search(self, track: int, start: datetime, end: datetime, limit: int) -> list[XmlNode]:
+        """Return the entries of one page of a search; none when the device cannot tell."""
+        if self._hik is None:
+            return []
+        question = search_document(
+            str(track), f"{start:%Y-%m-%dT%H:%M:%S}Z", f"{end:%Y-%m-%dT%H:%M:%S}Z", 0, limit
+        )
+        try:
+            answer = run(self._hik.device.link.call("POST", SEARCH, body=question)).xml()
+        except (HikvisionError, XmlError) as err:
+            _LOGGER.warning("Unable to search the recordings of %s: %s", self.name, err)
+            return []
+        return list(answer.walk("searchMatchItem"))
+
+    def _chunks(self, playback_uri: str, size: int) -> Generator[bytes]:
+        """Yield a recording, as much at a time; the download ends with the iterator."""
+        if self._hik is None:
+            msg = f"{self.host} could not be read"
+            raise Unreachable(msg)
+        stream = _download(self._hik, playback_uri, size)
+        try:
+            while chunk := run(_next(stream)):
+                yield chunk
+        finally:
+            run(stream.aclose())
+
+    @overload
+    def download_recording(
+        self, playback_uri: str, output_stream: None = None, chunk_size: int = ...
+    ) -> Iterator[bytes]: ...
+
+    @overload
+    def download_recording(
+        self, playback_uri: str, output_stream: SupportsWrite, chunk_size: int = ...
+    ) -> int: ...
+
+    def download_recording(
+        self, playback_uri: str, output_stream: SupportsWrite | None = None, chunk_size: int = _CHUNK
+    ) -> Iterator[bytes] | int:
+        """Write a recording to a file and return how many bytes it has, or yield it without a file.
+
+        Raises a ``HikvisionError`` when the device gives none.
+        """
+        chunks = self._chunks(playback_uri, chunk_size)
+        if output_stream is None:
+            return chunks
+        total = 0
+        for chunk in chunks:
+            output_stream.write(chunk)
+            total += len(chunk)
+        return total
+
+    async def async_download_recording(
+        self, playback_uri: str, output_stream: SupportsWrite | None = None, chunk_size: int = _CHUNK
+    ) -> bytes | int:
+        """Return a recording, or write it to a file and return its size; ``write`` may be a coroutine."""
+        chunks = self._chunks(playback_uri, chunk_size)
+        total, whole = 0, bytearray()
+        try:
+            while chunk := await asyncio.to_thread(next, chunks, b""):
+                total += len(chunk)
+                if output_stream is None:
+                    whole += chunk
+                elif inspect.isawaitable(written := output_stream.write(chunk)):
+                    await written
+        finally:
+            await asyncio.to_thread(chunks.close)
+        return bytes(whole) if output_stream is None else total
 
     # ------------------------------------------------------- motion detection
 
@@ -337,6 +527,37 @@ class HikCamera:
         )
         return _by_type((trigger.source for trigger in triggers if trigger.methods & wanted), names)
 
+    def get_event_triggers_from_capabilities(self) -> dict[str, list[int]] | None:
+        """Return the events a device says it can notify, all of channel 1; None when it does not tell."""
+        if self._hik is None:
+            return None
+        try:
+            document = run(self._hik.device.link.read_xml(TRIGGERS_CAPABILITIES, optional=True))
+        except HikvisionError as err:
+            _LOGGER.debug("Unable to read the events %s can notify: %s", self.name, err)
+            return None
+        names = [node.name for node in document.children()] if document is not None else []
+        keys = [
+            name.removesuffix(TRIGGERS_CAP_SUFFIX).lower()
+            for name in names
+            if name.endswith(TRIGGERS_CAP_SUFFIX)
+        ]
+        events = [TRIGGERS_CAP_EVENTS.get(key, key) for key in keys]
+        found = {event: [1] for event in events if event.lower() in SENSOR_MAP}
+        if not found:
+            return None
+        self.device_type = self.device_type or CAM_DEVICE
+        return found
+
+    def element_query(self, element: str, context: str | None = None) -> str:
+        """Return the path of an element in any namespace, for ElementTree."""
+        _ = context
+        return f"{{*}}{element}"
+
+    def element_text(self, tree: Element, element: str, context: str | None = None) -> str | None:
+        """Return the text of an element; None when it has none, or is not there."""
+        return (tree.findtext(self.element_query(element, context)) or "").strip() or None
+
     def inject_events(self, events: Mapping[str, Iterable[int]]) -> None:
         """Follow more events, by the names of ``SENSOR_MAP`` and their channels."""
         states = self.event_states if self.event_states is not None else {}
@@ -350,6 +571,18 @@ class HikCamera:
         """Return how an event of a channel stands; None for one not followed."""
         entries = (self.event_states or {}).get(event, [])
         return next((entry for entry in entries if entry[1] == int(channel)), None)
+
+    def update_attributes(self, event: str, channel: int, attr: Attributes) -> None:
+        """Set how an event of a channel stands; nothing for one not followed."""
+        entries = (self.event_states or {}).get(event, [])
+        entries[:] = [attr if entry[1] == int(channel) else entry for entry in entries]
+
+    def publish_changes(self, etype: str, echid: int) -> None:
+        """Call who follows an event of a channel."""
+        changed = f"{self.cam_id}.{etype}.{echid}"
+        for callback, sensor in list(self._callbacks):
+            if sensor == changed:
+                _call(callback, sensor)
 
     def add_update_callback(self, callback: Callable[[str], object], sensor: str) -> None:
         """Call ``callback`` when an event changes: ``sensor`` is ``<id>.<name>.<channel>``.
@@ -436,12 +669,8 @@ class HikCamera:
 
         In a list of its own, as pyHik does: a callback may keep the one it read, to look at it later.
         """
-        entries = (self.event_states or {}).get(name, [])
-        entries[:] = [attributes if entry[1] == attributes[1] else entry for entry in entries]
-        changed = f"{self.cam_id}.{name}.{attributes[1]}"
-        for callback, sensor in list(self._callbacks):
-            if sensor == changed:
-                _call(callback, sensor)
+        self.update_attributes(name, attributes[1], attributes)
+        self.publish_changes(name, attributes[1])
 
 
 def _call(callback: Callable[[str], object], sensor: str) -> None:

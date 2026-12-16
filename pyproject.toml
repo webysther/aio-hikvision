@@ -81,7 +81,8 @@ sdk = ["aiohikvision[isapi]", "cryptography>=42"]
 # the app's login, and the encryption of its video and messages
 cloud = ["aiohikvision[isapi]", "cryptography>=42"]
 # Stand-ins for pyHik, hikvision, hikaxpro and hikconnect, with the names of each
-shim = ["aiohikvision[isapi,cloud]"]
+# (xmltodict: the answers of pyHik's ISAPIClient are its dictionaries; Home Assistant ships it)
+shim = ["aiohikvision[isapi,cloud]", "xmltodict>=0.13"]
 all = ["aiohikvision[isapi,cgi,rtp,rtsp,sip,video,webrtc,crypto,sdk,cloud,shim]"]
 
 [project.urls]
@@ -109,6 +110,7 @@ dev = [
   "pytest-xdist>=3.8",
   "ruff==0.14.4",
   "types-defusedxml>=0.7",
+  "xmltodict>=0.13",
 ]
 # The parity tests (pytest -m parity, .github/workflows/parity.yml): the dependencies of the
 # projects compared. Their code comes from their clones at pinned commits (PARITY_SOURCES), not

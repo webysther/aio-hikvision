@@ -129,6 +129,7 @@ class HikConnectTeams(CloudRoute):
         content_type: str,
         body: str = "",
         limits: aiohttp.ClientTimeout | None = None,
+        channel: int = 1,  # noqa: ARG002  # this cloud does not ask for it
     ) -> str:
         """Send an ISAPI request to a device of the account; return its answer, whatever it says."""
         answer = await self._ask(

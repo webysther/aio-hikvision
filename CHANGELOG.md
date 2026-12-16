@@ -8,12 +8,15 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
-- The `shim` extra: stand-ins for pyHik, hikvision, hikaxpro and hikconnect. Code written for one of
-  them changes its import (`from aiohikvision.shim.pyhik.hikvision import HikCamera`) and keeps the rest:
-  the names, the arguments, the answers and the errors are the original's, for what the Home Assistant
-  integrations use of it, checked against each on the same doubles. pyHik's `ISAPIClient` and recordings
-  are left out, and so are hikconnect's live video, talk, push messages, relays, scenes and alarm areas:
-  aiohikvision does them itself. The docstring of each says where it differs.
+- The `shim` extra: stand-ins for pyHik, hikvision, hikaxpro and hikconnect, complete: every method, with
+  the names, the arguments, the answers and the errors of the original, checked against each on the same
+  doubles. Code written for one of them changes its import (`from aiohikvision.shim.pyhik.hikvision import
+  HikCamera`) and keeps the rest. The docstring of each module says where it differs:
+  - pyHik's has its `ISAPIClient`, the image settings and the recordings too, and everything `pyhik` itself
+    exports;
+  - hikconnect's has live video, talk, push messages (a stored state goes on being used), relays, scenes and
+    alarm areas too. At the debug level it logs each answer of the cloud, the secrets and the serial numbers
+    hidden, as hikconnect does. It was tested against a double of the cloud, not with a real account yet.
 - What four more intercom projects do and the library did not: hikvision-isapi-bridge,
   hikvision-intercom-hass-integration, hikvision-intercom and intercom-homekit. It follows what they
   measured on their devices, and was tested against doubles of them, not on those models yet:
@@ -440,6 +443,15 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- `cloud.talk()` closed as it opens ends: whoever read its sound waited forever.
+- A door or a call of another channel than the first goes to that channel through the Hik-Connect cloud.
+- The stand-in for hikaxpro (`aiohikvision.shim.hikaxpro`) does what its Home Assistant integration needs:
+  - it has `hikaxpro.consts` (`Endpoints`, `Method`) and `hikaxpro.errors`, so only the import changes;
+  - `user_level` is sent, in the `X-Userlevel` header of every request;
+  - `connect()` raises when the panel does not answer, as hikaxpro does. It returned False, which reads as
+    a wrong password;
+  - that error, there and in every request, is an `Unreachable` and a `ConnectionError`, which its
+    integration catches to try again later.
 - The pyHik stand-in no longer changes the attributes a callback has read (`fetch_attributes()`) when the
   event changes again: each change is a new list, as in pyHik. An event that turned on and off before
   an application looked at it was lost.

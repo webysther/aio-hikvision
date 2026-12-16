@@ -217,6 +217,7 @@ class CloudTalk:
         self._listening.cancel()
         with suppress(asyncio.CancelledError):
             await self._listening
+        self._heard.put_nowait(None)  # a talk closed as it opens never listened: its reader ends too
 
     async def __aenter__(self) -> Self:
         """Use the talk in ``async with``."""

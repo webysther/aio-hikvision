@@ -318,7 +318,8 @@ class FakeAppCloud:
             case "GET", ["list"]:
                 return done(list=list(self.areas.values()))
             case "GET", [area]:
-                return done(list=[{"memberId": camera} for camera in self.members[int(area)]])
+                known = {"groupId": int(area), "groupDevSerial": SERIAL}
+                return done(list=[known | {"memberId": camera} for camera in self.members[int(area)]])
             case "POST", ["switchDefenceMode"]:
                 assert content["mode"] in MODES
                 self.areas[content["groupId"]]["mode"] = content["mode"]

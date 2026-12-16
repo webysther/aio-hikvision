@@ -47,12 +47,14 @@ class CloudLink(CarriedLink):
         device: CloudDevice,
         *,
         verification_code: str | None = None,
+        channel: int = 1,
         request_timeout: float = REQUEST_TIMEOUT,
         write_timeout: float = REQUEST_TIMEOUT,
     ) -> None:
         """Reach a device of the account.
 
         ``verification_code`` (on the label of the device) reads the pictures of one that encrypts them.
+        ``channel`` is the one its calls are asked on.
         """
         address = account.address
         super().__init__(
@@ -66,6 +68,7 @@ class CloudLink(CarriedLink):
         self.account = account
         self.cloud_device = device
         self._verification_code = verification_code
+        self._channel = channel
 
     @property
     def blocked(self) -> HikvisionError | None:
@@ -143,6 +146,7 @@ class CloudLink(CarriedLink):
                 content_type=kind,
                 body=(body or b"").decode(),
                 limits=limits,
+                channel=self._channel,
             )
         except RelayRefused as err:
             said = device_status_of(err.code)

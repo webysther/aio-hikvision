@@ -814,7 +814,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 
 ## الترحيل إليها
 
-تطمح aiohikvision إلى أن تكون المكتبة الوحيدة التي تحتاجها مشاريع Hikvision في Home Assistant.
+تطمح aiohikvision إلى أن تكون المكتبة الوحيدة التي تحتاجها مشاريع Hikvision.
 للانتقال من مكتبة أخرى، ثبّت الـ extra `shim` وغيّر سطر الاستيراد، وتبقى شيفرتك كما هي:
 
 ```bash
@@ -828,13 +828,8 @@ pip install "aiohikvision[shim]"
 | hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
-لكل بديل أسماء الأصل ووسائطه وإجاباته، في ما تستخدمه منه تكاملات Home Assistant، وaiohikvision هي
-التي تنجز العمل. وما لا يشمله:
-
-- من pyHik: ‏`ISAPIClient` والتسجيلات؛
-- من hikconnect: الفيديو المباشر والتحدث والرسائل الفورية والمرحّلات والمشاهد ومناطق الإنذار.
-
-تفعل aiohikvision كل ذلك بنفسها: يذكر `AttributeError` للدالة غير المشمولة ما يجب استخدامه.
+لكل بديل جميع دوال الأصل، بالأسماء والوسائط والإجابات والأخطاء نفسها، وaiohikvision هي التي تنجز
+العمل. وتوضّح docstring كل وحدة مواضع الاختلاف.
 وللشيفرة الجديدة، الأفضل استخدام واجهة aiohikvision نفسها.
 
 ## الإضافات الاختيارية (Extras)
@@ -854,7 +849,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#الـ-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | صوت جهاز الباب في المتصفح، في الاتجاهين، عبر WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]` | بدائل pyHik وhikvision وhikaxpro وhikconnect ([طريقة استخدامها](#الترحيل-إليها)) |
+| `shim` | `[isapi,cloud]`, xmltodict | بدائل pyHik وhikvision وhikaxpro وhikconnect ([طريقة استخدامها](#الترحيل-إليها)) |
 | `all` | كل شيء | |
 
 <a id="cgi-extra"></a>
@@ -1025,7 +1020,9 @@ MIT، باستثناء الأجزاء المشتقة من
 تسجيل الدخول فيه وترويسة أوامره من ملاحظات البروتوكول في
 [hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001، MIT).
 
-الحزمة `aiohikvision.cloud.app` مقتبسة من [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich والمساهمون فيه، MIT)، من آخر commit له بهذا الترخيص، 460a719.
+الحزمة `aiohikvision.cloud.app` و`aiohikvision.shim.hikconnect.redact` مقتبستان من [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich والمساهمون فيه، MIT)، من آخر commit له بهذا الترخيص، 460a719.
+
+الأسماء والنصوص في `aiohikvision.shim.pyhik.image` و`aiohikvision.shim.pyhik.isapi` هي نفسها في [pyHik](https://github.com/mezz64/pyHik) (John Mihalic، MIT)، وبعض ما في الأولى من [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi) (JoshADC، MIT).
 
 الإجابات التي تنشرها مشاريع أخرى، والمنسوخة للاختبارات في `tests/fixtures/upstream`، تحتفظ بتراخيص MIT الخاصة بها: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic)، و[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola والمساهمون فيه)، و[hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha)؛ ويحتوي كل مجلد على ترخيصه.
 

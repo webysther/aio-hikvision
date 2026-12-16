@@ -73,6 +73,8 @@ _KEYS: Final = (
     ("PUT", re.compile(r"/ISAPI/VideoIntercom/callSignal"), "100113"),
 )
 """The requests the app sends with a key of their own; it sends the others without one."""
+_KEYS_WITH_CHANNEL: Final = frozenset({"100044", "100112", "100113"})
+"""Those of doors and calls: the app says which channel of the device they are about."""
 _CHANNEL: Final = re.compile(r"<channelNo>(\d+)</channelNo>")
 
 
@@ -336,6 +338,7 @@ class HikConnectApp(CloudRoute):
         content_type: str,  # noqa: ARG002  # the cloud of the app does not ask for it
         body: str = "",
         limits: aiohttp.ClientTimeout | None = None,
+        channel: int = 1,
     ) -> str:
         """Send an ISAPI request to a device of the account; return its answer, whatever it says."""
         # The app writes a space before an XML document, and none before JSON
@@ -350,13 +353,10 @@ class HikConnectApp(CloudRoute):
                 said = text(answer.get("resultDes"))
                 raise RelayRefused(str(code), f"the cloud answered {code}" + (f": {said}" if said else ""))
         else:
-            found = _CHANNEL.search(body)
-            form = {
-                "deviceSerial": serial,
-                "apiKey": key,
-                "apiData": request,
-                "channelNo": found[1] if found else "1",
-            }
+            form = {"deviceSerial": serial, "apiKey": key, "apiData": request}
+            if key in _KEYS_WITH_CHANNEL:
+                found = _CHANNEL.search(body)
+                form["channelNo"] = found[1] if found else str(channel)
             answer = await self.do("POST", _KEYED_PATH, data=form, limits=limits)
         data = answer.get("data")
         if data is None:

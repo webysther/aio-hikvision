@@ -814,7 +814,7 @@ Todo erro é um `HikvisionError`:
 
 ## Migrando para ela
 
-O aiohikvision quer ser a única biblioteca de que os projetos Hikvision do Home Assistant precisam.
+O aiohikvision quer ser a única biblioteca de que os projetos Hikvision precisam.
 Para vir de outra biblioteca, instale o extra `shim` e troque o import; o seu código continua o mesmo:
 
 ```bash
@@ -828,13 +828,8 @@ pip install "aiohikvision[shim]"
 | hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
-Cada substituto tem os nomes, os argumentos e as respostas do original, no que as integrações do
-Home Assistant usam dele, e quem faz o trabalho é o aiohikvision. Ficam de fora:
-
-- do pyHik, o `ISAPIClient` e as gravações;
-- do hikconnect, o vídeo ao vivo, a fala, as mensagens push, os relés, as cenas e as áreas de alarme.
-
-O próprio aiohikvision faz tudo isso: o `AttributeError` de um método que ficou de fora diz o que usar.
+Cada substituto tem todos os métodos do original, com os mesmos nomes, argumentos, respostas e erros, e
+quem faz o trabalho é o aiohikvision. A docstring de cada módulo diz em que ele difere.
 Em código novo, prefira a API do aiohikvision.
 
 ## Extras
@@ -854,7 +849,7 @@ o seu extra levanta `MissingExtra`, que diz o que instalar.
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | um dispositivo que a sua rede não alcança, pela nuvem da Hikvision, com o usuário e a senha do aplicativo Hik-Connect ([leia isto antes](#o-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | o vídeo de uma chamada, recebido com aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` precisa só do PyAV); o parser de RTP do aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | o som de um porteiro num navegador, nos dois sentidos, por WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]` | substitutos de pyHik, hikvision, hikaxpro e hikconnect ([como usar](#migrando-para-ela)) |
+| `shim` | `[isapi,cloud]`, xmltodict | substitutos de pyHik, hikvision, hikaxpro e hikconnect ([como usar](#migrando-para-ela)) |
 | `all` | tudo | |
 
 ### O extra `cgi`
@@ -1022,7 +1017,9 @@ escrito a partir de testes que chegam ao mesmo resultado do tráfego lido do SDK
 cabeçalho dos comandos partiram das notas de protocolo do
 [hikvision-rs](https://github.com/pccr10001/hikvision-rs) (pccr10001, MIT).
 
-O pacote `aiohikvision.cloud.app` é adaptado do [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich e seus colaboradores, MIT), do último commit sob essa licença, 460a719.
+O pacote `aiohikvision.cloud.app` e `aiohikvision.shim.hikconnect.redact` são adaptados do [hikconnect](https://github.com/tomasbedrich/hikconnect) (Tomas Bedrich e seus colaboradores, MIT), do último commit sob essa licença, 460a719.
+
+Os nomes e os textos de `aiohikvision.shim.pyhik.image` e `aiohikvision.shim.pyhik.isapi` são os do [pyHik](https://github.com/mezz64/pyHik) (John Mihalic, MIT), alguns do primeiro vindos do [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi) (JoshADC, MIT).
 
 As respostas que outros projetos publicam, copiadas para os testes em `tests/fixtures/upstream`, mantêm suas licenças MIT: [pyHik](https://github.com/mezz64/pyHik) (John Mihalic), [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) (Fabio Pergola e seus colaboradores) e [hikaxpro](https://github.com/petrleocompel/hikaxpro) (smartha); cada pasta traz sua licença.
 

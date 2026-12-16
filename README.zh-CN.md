@@ -739,7 +739,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 
 ## 迁移到它
 
-aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需的唯一一个库。
+aiohikvision 的目标是成为各个海康威视项目所需的唯一一个库。
 要从其他库迁移过来，请安装 `shim` extra 并更改导入；您的代码保持不变：
 
 ```bash
@@ -753,13 +753,8 @@ pip install "aiohikvision[shim]"
 | hikaxpro | `from hikaxpro import HikAxPro` | `from aiohikvision.shim.hikaxpro import HikAxPro` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
-每个替代模块都具有原库的名称、参数和返回值，范围是 Home Assistant 集成所用到的部分，实际工作由
-aiohikvision 完成。未包含的有：
-
-- pyHik 的 `ISAPIClient` 和录像；
-- hikconnect 的实时视频、对讲、推送消息、继电器、场景和报警区域。
-
-这些 aiohikvision 本身都能做到：调用未包含的方法时，`AttributeError` 会说明该用什么。
+每个替代模块都具有原库的全部方法，名称、参数、返回值和错误都相同，实际工作由 aiohikvision 完成。
+各模块的 docstring 说明了与原库的不同之处。
 新代码请直接使用 aiohikvision 自己的 API。
 
 ## Extras
@@ -778,7 +773,7 @@ aiohikvision 完成。未包含的有：
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | 您的网络无法到达的设备：通过海康威视的云，使用 Hik-Connect 应用的用户名和密码（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.2 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | 通过 WebRTC 在浏览器中双向传送门口机的声音（`BrowserSound`） |
-| `shim` | `[isapi,cloud]` | pyHik、hikvision、hikaxpro 和 hikconnect 的替代模块（[用法](#迁移到它)） |
+| `shim` | `[isapi,cloud]`, xmltodict | pyHik、hikvision、hikaxpro 和 hikconnect 的替代模块（[用法](#迁移到它)） |
 | `all`    | 全部                        |                                                                                                                                           |
 
 ### `cgi` extra
@@ -892,7 +887,9 @@ MIT，但源自
 
 `aiohikvision.sdk` 不含海康威视 SDK 的任何文件，也不需要它们：它根据测试编写，这些测试得到的结果与从 SDK 读取的流量相同。其登录和命令头部始于 [hikvision-rs](https://github.com/pccr10001/hikvision-rs)（pccr10001，MIT）的协议笔记。
 
-`aiohikvision.cloud.app` 包改编自 [hikconnect](https://github.com/tomasbedrich/hikconnect)（Tomas Bedrich 及其贡献者，MIT），取自其采用该许可证的最后一个提交 460a719。
+`aiohikvision.cloud.app` 包和 `aiohikvision.shim.hikconnect.redact` 改编自 [hikconnect](https://github.com/tomasbedrich/hikconnect)（Tomas Bedrich 及其贡献者，MIT），取自其采用该许可证的最后一个提交 460a719。
+
+`aiohikvision.shim.pyhik.image` 和 `aiohikvision.shim.pyhik.isapi` 中的名称与文本沿用 [pyHik](https://github.com/mezz64/pyHik)（John Mihalic，MIT），前者有一部分来自 [hikvision_isapi](https://github.com/JoshADC/hikvision_isapi)（JoshADC，MIT）。
 
 其他项目发布的回答复制到 `tests/fixtures/upstream` 供测试使用，保留各自的 MIT 许可证：[pyHik](https://github.com/mezz64/pyHik)（John Mihalic）、[Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons)（Fabio Pergola 及其贡献者）和 [hikaxpro](https://github.com/petrleocompel/hikaxpro)（smartha）；每个文件夹都附有其许可证。
 

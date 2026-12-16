@@ -139,7 +139,7 @@ async def test_the_end_of_the_session(serve: Serve) -> None:
 
 
 async def test_an_account_refused_and_a_panel_out_of_reach(serve: Serve) -> None:
-    """``connect`` says False; a request says 401, or raises what reaching the panel raised."""
+    """``connect`` says False of the account only; out of reach, it raises as any request does."""
     server = await serve(panel())
     ours = HikAxPro(f"127.0.0.1:{server.port}", "operator", "another")
     assert await call(ours.connect) is False
@@ -147,9 +147,48 @@ async def test_an_account_refused_and_a_panel_out_of_reach(serve: Serve) -> None
     with pytest.raises(UnexpectedResponseCodeError, match="401"):
         await call(ours.zone_status)
     await server.close()
+    for ask in (ours.connect, ours.zone_status):
+        with pytest.raises(ConnectionError) as caught:
+            await call(ask)
+        assert isinstance(caught.value, Unreachable)
+    assert not ours.is_logged_in()
+
+
+@pytest.mark.parametrize(
+    ("level", "said"),
+    [(None, None), (hikaxpro.USER_LEVEL_INSTALLER, "0"), (hikaxpro.USER_LEVEL_ADMIN_OPERATOR, "1")],
+)
+async def test_the_level_of_the_account(serve: Serve, level: int | None, said: str | None) -> None:
+    """Said in every request, the login's too; not at all when nobody gave it."""
+    heard = set()
+
+    class Listening(FakeIsapiDevice):
+        async def handle(self, request: web.Request) -> web.StreamResponse:
+            heard.add(
+                (request.path.startswith("/ISAPI/Security/session"), request.headers.get("X-Userlevel"))
+            )
+            return await super().handle(request)
+
+    fake = Listening("camera_noio", session_login=True, overrides={f"{STATUS}host?format=json": (200, "{}")})
+    server = await serve(fake)
+    ours = HikAxPro(f"127.0.0.1:{server.port}", fake.username, fake.password, user_level=level)
+    assert await call(ours.host_status) == {}
+    assert heard == {(True, said), (False, said)}
+
+
+async def test_an_account_refused_with_its_level(serve: Serve) -> None:
+    """The session opened for the header is closed when the panel lets nobody in."""
+    server = await serve(panel())
+    ours = HikAxPro(f"127.0.0.1:{server.port}", "operator", "another", hikaxpro.USER_LEVEL_INSTALLER)
     assert await call(ours.connect) is False
-    with pytest.raises(Unreachable):
-        await call(ours.zone_status)
+    assert not ours.is_logged_in()
+
+
+def test_the_modules_of_hikaxpro() -> None:
+    """``consts`` and ``errors``, as attributes: what its integration reads."""
+    assert hikaxpro.consts.Endpoints.OutputControl.format(2) == "/ISAPI/SecurityCP/control/outputs/2"
+    assert hikaxpro.consts.Method.PUT == "PUT"
+    assert hikaxpro.errors.UnexpectedResponseCodeError is UnexpectedResponseCodeError
 
 
 def test_the_small_things() -> None:

@@ -90,6 +90,14 @@ class CreateDevice:
         """Turn the motion detection off."""
         self._switch(on=False)
 
+    def put_motion_detection_xml(self, xml: str) -> None:
+        """Write the document of the motion detection as it is given."""
+        path = next(iter(paths(Detection.MOTION, 1)))
+        try:
+            run(self._hik.device.link.write_xml(path, xml))
+        except errors.HikvisionError as err:
+            _LOGGER.error("Unable to set the motion detection of %s: %s", self._host, err)  # noqa: TRY400
+
     def _switch(self, *, on: bool) -> None:
         try:
             run(self._switch_motion(on=on))

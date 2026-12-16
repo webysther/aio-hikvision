@@ -86,15 +86,15 @@ def wall_offset(local_time: str | None, now: datetime) -> timedelta:
     return timedelta(seconds=round((wall - now).total_seconds() / QUARTER_HOUR) * QUARTER_HOUR)
 
 
-def search_document(track: str, start: str, end: str, position: int) -> str:
-    """Return a ``CMSearchDescription`` of one page of recordings of a track."""
+def search_document(track: str, start: str, end: str, position: int, limit: int = PAGE) -> str:
+    """Return a ``CMSearchDescription`` of one page of recordings of a track, ``limit`` at most."""
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<CMSearchDescription version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">'
         f"<searchID>{{{uuid.uuid4()}}}</searchID>"
         f"<trackList><trackID>{escape(track)}</trackID></trackList>"
         f"<timeSpanList><timeSpan><startTime>{start}</startTime><endTime>{end}</endTime></timeSpan></timeSpanList>"
-        f"<maxResults>{PAGE}</maxResults><searchResultPostion>{position}</searchResultPostion>"
+        f"<maxResults>{limit}</maxResults><searchResultPostion>{position}</searchResultPostion>"
         "<metadataList><metadataDescriptor>//recordType.meta.std-cgi.com</metadataDescriptor></metadataList>"
         "</CMSearchDescription>"
     )
