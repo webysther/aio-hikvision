@@ -48,8 +48,8 @@
 | src/aiohikvision/isapi/wire/carried.py                   |       29 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/codes.py                     |       18 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/faults.py                    |      141 |        0 |       32 |        0 |     100% |           |
-| src/aiohikvision/isapi/wire/feed.py                      |      666 |        0 |      174 |        0 |     100% |           |
-| src/aiohikvision/isapi/wire/link.py                      |      697 |        0 |      198 |        0 |     100% |           |
+| src/aiohikvision/isapi/wire/feed.py                      |      666 |        0 |      168 |        0 |     100% |           |
+| src/aiohikvision/isapi/wire/link.py                      |      699 |        0 |      198 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/scrub.py                     |       64 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/xmlview.py                   |      187 |        0 |       66 |        0 |     100% |           |
 | src/aiohikvision/media/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |     100% |           |
@@ -193,7 +193,7 @@
 | src/aiohikvision/services/intercom/call\_buttons.py      |       94 |        0 |       22 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/call\_signal.py       |       44 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/caller.py             |       33 |        0 |        2 |        0 |     100% |           |
-| src/aiohikvision/services/intercom/capabilities.py       |       76 |        0 |       24 |        0 |     100% |           |
+| src/aiohikvision/services/intercom/capabilities.py       |       79 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/door\_mode.py         |       19 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/indoor.py             |      167 |        0 |       14 |        0 |     100% |           |
 | src/aiohikvision/services/intercom/inputs.py             |       53 |        0 |       14 |        0 |     100% |           |
@@ -220,7 +220,7 @@
 | src/aiohikvision/services/network.py                     |       86 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/services/overlays.py                    |       53 |        0 |       20 |        0 |     100% |           |
 | src/aiohikvision/services/plates.py                      |      131 |        0 |       26 |        0 |     100% |           |
-| src/aiohikvision/services/privacy.py                     |       69 |        0 |       14 |        0 |     100% |           |
+| src/aiohikvision/services/privacy.py                     |       92 |        0 |       24 |        0 |     100% |           |
 | src/aiohikvision/services/ptz.py                         |      199 |        0 |       24 |        0 |     100% |           |
 | src/aiohikvision/services/recorder\_cameras.py           |       38 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/services/recording.py                   |      101 |        0 |       32 |        0 |     100% |           |
@@ -284,7 +284,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **28884** |    **0** | **5000** |    **0** | **100%** |           |
+| **TOTAL**                                                | **28912** |    **0** | **4992** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
