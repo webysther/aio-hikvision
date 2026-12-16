@@ -106,7 +106,7 @@ def parse_patrol_state(document: XmlNode | None) -> PatrolState | None:
     """Return what a patrol does (``PTZPatrolStatus``); None without a document."""
     if document is None:
         return None
-    written = (document.text("patrolStatus") or "").lower()
+    written = (document.text("patrolStatus") or document.text("PTZPatrolStatus/patrolStatus") or "").lower()
     return PatrolState(written) if written in set(PatrolState) else PatrolState.OTHER
 
 

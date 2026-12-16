@@ -77,6 +77,9 @@ class Area:
     """How much better a region of interest is encoded, from 1 to 6."""
     mask: str | None = None
     """What covers a privacy mask, as the device names it (``black``, ``mosaic``…)."""
+    excluded: bool | None = None
+    """Whether a region of motion is taken out of the others instead of watched, on a camera of
+    before ISAPI."""
 
     @property
     def drawn(self) -> bool:

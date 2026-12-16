@@ -39,6 +39,8 @@ class FakeTalkDevice:
     # Close the upload after this many bytes of sound (the device ending the talk).
     hang_up_after: int | None = None
     requests: list[tuple[str, str]] = field(default_factory=list)
+    # What the upload said its sound is.
+    upload_type: str = ""
     audio: bytearray = field(default_factory=bytearray)
     uploads_closed: asyncio.Event = field(default_factory=asyncio.Event)
     nonces: set[str] = field(default_factory=set)
@@ -85,7 +87,7 @@ class FakeTalkDevice:
         length = int(headers.get("content-length", "0"))
         if length:
             await reader.readexactly(length)
-        upload = path.split("?", 1)[0].endswith("/audioData")
+        upload = path.split("?", 1)[0].endswith(("/audioData", "/sendData"))  # ISAPI's, CGI's
         if not self._signed(method, path, headers.get("authorization", "")) or (
             upload and self.refuse_upload > 0
         ):
@@ -96,6 +98,7 @@ class FakeTalkDevice:
             writer.close()
             return
         if upload:
+            self.upload_type = headers.get("content-type", "")
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\n\r\n")
             await writer.drain()
             await self._receive(reader)

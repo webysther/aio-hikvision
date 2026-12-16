@@ -72,7 +72,7 @@ Python 3.13 или новее.
 | Путь | Extra | Для чего |
 |---|---|---|
 | HTTP и HTTPS (ISAPI) | `isapi` | всё, кроме вызовов и видео в реальном времени |
-| HTTP с путями, которые были до ISAPI (CGI) | `cgi` | старые камеры без ISAPI: сведения о камере, её детектор движения и события |
+| HTTP с путями, которые были до ISAPI (CGI) | `cgi` | старые камеры без ISAPI: видео, изображение, PTZ, детектор движения и события |
 | RTSP | `rtsp` | видео в реальном времени для браузеров |
 | SIP и RTP | `sip` | вызовы вызывных панелей |
 | Порт 8000, порт SDK Hikvision, без самого SDK | `sdk` | устройства, до которых ISAPI не достаёт по HTTP, звонки и сообщения |
@@ -750,8 +750,7 @@ aiohikvision, с кодом до и после:
 - [с hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), для охранных панелей AX PRO;
 - [с homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), пользовательской интеграции;
 - [с Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), дополнения Hikvision Doorbell;
-- [с hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md), библиотеки интеграции Hik-Connect;
-- [для проектов домофонов](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) Home Assistant.
+- [с hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md), библиотеки интеграции Hik-Connect.
 
 ## Extras
 
@@ -789,10 +788,19 @@ CGI — это то, чем был ISAPI, пока у него не появил
 
 | Путь CGI | Что вы получаете |
 |---|---|
-| `/System/deviceInfo` | сведения о камере: `hik.name`, `hik.model`, `hik.firmware` |
-| `/MotionDetection/<n>` | её детектор движения, чтение и изменение: `hik.camera.switch(Detection.MOTION, on=True)` |
-| `/Event/triggers` | события, о которых она умеет сообщать |
-| `/Event/notification/alertStream` | события в момент, когда они происходят: `hik.events` |
+| `/System` | сведения о камере, её часы, журнал и диски: `hik.name`, `hik.reboot()`, `hik.device.system`, `hik.device.logs`, `hik.device.storage` |
+| `/Streaming` | её снимки и видео: `hik.camera.snapshot()`, `hik.camera.live()` |
+| `/Image`, `/Video` | настройки изображения и то, что пишется поверх него: `hik.device.image`, `hik.device.overlays` |
+| `/MotionDetection` | её детектор движения и области, за которыми он следит: `hik.camera.switch(Detection.MOTION, on=True)`, `hik.device.areas` |
+| `/Event` | события в момент, когда они происходят, и расписание каждого из них: `hik.events`, `hik.device.schedules` |
+| `/Record` | расписание записи: `hik.device.recorder` |
+| `/PTZCtrl` | поворот камеры и её предустановки: `hik.camera.move()`, `hik.camera.presets()`, `hik.device.ptz` |
+| `/IO` | её тревожные входы и выходы: `hik.ports`, `hik.set_output()` |
+| `/Network` | её сеть: `hik.device.network` |
+
+Больше в нём ничего нет: того, что появилось в ISAPI позже, например интеллектуальных детекторов и
+поиска записей, не хватает. Кроме включения и выключения детектора движения, изменение камеры таким
+способом ни разу не проверялось на настоящей: журнал сообщает об этом в первый раз.
 
 ![От PSIA через SDK и CGI к ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.ru.svg)
 

@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from aiohikvision.models.streaming import AudioCodec, Stream, StreamId, VideoCodec, VideoFormat
+from aiohikvision.models.streaming import (
+    STREAMS_PER_CHANNEL,
+    AudioCodec,
+    Stream,
+    StreamId,
+    VideoCodec,
+    VideoFormat,
+)
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.xmlview import XmlNode
@@ -24,22 +31,27 @@ FRAME_RATE_SCALE: Final = 100
 """ISAPI writes frame rates in hundredths: ``maxFrameRate`` 3000 is 30 frames a second."""
 
 
-def parse_streams(document: XmlNode | None) -> tuple[Stream, ...]:
+def parse_streams(document: XmlNode | None, *, numbered: bool = False) -> tuple[Stream, ...]:
     """Return the enabled streams of a list (or of one ``StreamingChannel``), in order of id.
 
-    A stream turned off, or without a stream id ISAPI uses, is left out.
+    A stream turned off, or without a stream id ISAPI uses, is left out. ``numbered``: an id
+    may be only the stream's place (``1``), on the one channel of a camera of before ISAPI.
     """
     if document is None:
         return ()
     nodes = [document] if document.name == "StreamingChannel" else document.all("StreamingChannel")
-    streams = [stream for node in nodes if (stream := _stream(node)) is not None]
+    streams = [stream for node in nodes if (stream := _stream(node, numbered=numbered)) is not None]
     return tuple(sorted(streams, key=lambda stream: stream.id))
 
 
-def _stream(node: XmlNode) -> Stream | None:
+def _stream(node: XmlNode, *, numbered: bool) -> Stream | None:
     """Return the stream of a ``StreamingChannel``; None when its id is no stream's or it is disabled."""
+    written = node.text("id") or ""
+    place = node.numeric("id") or 0
     try:
-        stream_id = StreamId.parse(node.text("id") or "")
+        stream_id = (
+            StreamId(1, place) if numbered and 0 < place < STREAMS_PER_CHANNEL else StreamId.parse(written)
+        )
     except ValueError:
         return None
     if node.flag("enabled") is False:
@@ -66,7 +78,8 @@ def _video(video: XmlNode) -> VideoFormat:
         height=video.numeric("videoResolutionHeight"),
         fps=rate / FRAME_RATE_SCALE if rate else None,
         gop_frames=video.numeric("GovLength"),
-        bitrate_kbps=video.numeric("vbrUpperCap" if variable else "constantBitRate"),
+        # Before ISAPI a variable rate had no element of its own for its cap
+        bitrate_kbps=(video.numeric("vbrUpperCap") if variable else None) or video.numeric("constantBitRate"),
     )
 
 
@@ -81,6 +94,12 @@ def parse_rtsp_port(accesses: XmlNode | None) -> int:
         if (node.text("protocol") or "").upper() == "RTSP" and node.flag("enabled", default=True):
             return node.numeric("portNo") or RTSP_PORT
     return RTSP_PORT
+
+
+def parse_stream_rtsp_port(streams: XmlNode | None) -> int:
+    """Return the RTSP port a camera of before ISAPI gives with its streams (``rtspPortNo``), else 554."""
+    nodes = streams.all("StreamingChannel") if streams is not None else []
+    return next((port for node in nodes if (port := node.numeric("Transport/rtspPortNo"))), RTSP_PORT)
 
 
 def parse_stream_encryption(document: object) -> bool | None:

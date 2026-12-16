@@ -160,7 +160,7 @@ class Device:
             f" (type {identity.device_type or '?'}, hardware {identity.hardware or '?'})"
         ]
         if self.link.cgi:
-            lines.append("No ISAPI, only CGI: who it is, its motion detection and its events")
+            lines.append("No ISAPI, only CGI: what ISAPI added later is missing")
         if not self.capabilities.tree:
             lines.append("Domains: unknown, the device sent no capabilities: each service asks it")
         else:

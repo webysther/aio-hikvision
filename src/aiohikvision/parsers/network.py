@@ -229,6 +229,18 @@ def parse_ddns(document: XmlNode | None) -> tuple[Ddns, ...]:
     )
 
 
+def parse_interface_ddns(interface: int, document: XmlNode) -> Ddns:
+    """Return the dynamic DNS of an interface (``DDNS``), as a camera of before ISAPI keeps it."""
+    return Ddns(
+        interface,
+        enabled=document.flag("enabled"),
+        provider=document.text("provider"),
+        server=_address(document.text("serverIPAddress")),
+        port=document.numeric("portNo") or None,
+        domain=document.text("domainName"),
+    )
+
+
 def parse_upnp(settings: XmlNode | None, ports: XmlNode | None, status: XmlNode | None) -> Upnp | None:
     """Return the ports asked of the router, from ``UPnP``, its ``ports`` and their ``portsStatus``.
 
@@ -302,7 +314,12 @@ def parse_ftp(document: XmlNode | None) -> tuple[FtpServer, ...]:
 
 
 def parse_mail(document: XmlNode | None) -> tuple[MailSettings, ...]:
-    """Return the e-mail settings of a ``mailingList``, without the passwords of the accounts."""
+    """Return the e-mail settings of a ``mailingList``, without the passwords of the accounts.
+
+    Or of a ``MailingNotificationList``, as a camera of before ISAPI writes them.
+    """
+    if notifications := _entries(document, "MailingNotification"):
+        return tuple(_mail_notification(number, node) for number, node in _numbered(notifications))
     return tuple(
         MailSettings(
             number,
@@ -320,6 +337,25 @@ def parse_mail(document: XmlNode | None) -> tuple[MailSettings, ...]:
             pictures=node.flag("attachment/snapshot/enabled"),
         )
         for number, node in _numbered(_entries(document, "mailing"))
+    )
+
+
+def _mail_notification(number: int, node: XmlNode) -> MailSettings:
+    """Return the e-mail settings of a ``MailingNotification``, flat but for its addresses."""
+    addresses = node.first("EmailFormatExt") or node.first("EmailFormat") or node
+    return MailSettings(
+        number,
+        server=_host(node),
+        port=node.numeric("portNo") or None,
+        encrypted=node.flag("sslEnable"),
+        user_name=node.text("accountName"),
+        sender=addresses.text("senderEmailAddress"),
+        recipients=tuple(
+            address
+            for receiver in addresses.walk("receiverEmailAddress")
+            if (address := receiver.text("EmailAddress") or receiver.value)
+        ),
+        pictures=node.flag("attachmentEnable"),
     )
 
 

@@ -11,6 +11,8 @@ from aiohikvision.models.areas import PictureRegion
 from aiohikvision.models.detections import Detection
 from aiohikvision.models.streaming import StreamId
 from aiohikvision.parsers.areas import (
+    CGI_MOTION_REGION,
+    CGI_MOTION_SENSITIVITY,
     GRID,
     MOTION_REGION,
     MOTION_SENSITIVITY,
@@ -22,6 +24,7 @@ from aiohikvision.parsers.areas import (
     grid_map,
     parse_area,
     parse_areas,
+    parse_cgi_motion,
     parse_limits,
     parse_motion,
     parse_screen,
@@ -51,6 +54,8 @@ if TYPE_CHECKING:
     )
     from aiohikvision.parsers.areas import AreaSource
 
+RECTANGLE_POINTS: Final = 4
+"""The points of a region of motion of a camera of before ISAPI, which only draws rectangles."""
 POINT_TOLERANCE: Final = 0.01
 """How far from where it was written a point may read back, as a share of the screen's side: a
 camera keeps points in its own units (a mask drawn over the whole picture reads 1 for 0)."""
@@ -81,7 +86,8 @@ class Areas:
     async def limits(self, kind: AreaKind, channel: int = 1) -> AreaLimits | None:
         """Return what the areas of a kind accept, motion's too; None when the device does not say."""
         if kind is Detection.MOTION:
-            item, tried = MOTION_REGION.item, [f"{path}/capabilities" for path in paths(kind, channel)]
+            region = CGI_MOTION_REGION if self.link.cgi else MOTION_REGION
+            item, tried = region.item, [f"{path}/capabilities" for path in paths(kind, channel)]
         elif (source := SOURCES.get(kind)) is not None:
             item, tried = source.item, [source.limits.format(path=_path(source, channel, 1))]
         else:
@@ -165,6 +171,9 @@ class Areas:
 
     async def motion(self, channel: int = 1) -> MotionArea | None:
         """Return where a channel looks for motion; None when it does not."""
+        if self.link.cgi:
+            document = await self.link.read_xml(paths(Detection.MOTION, channel)[0], optional=True)
+            return parse_cgi_motion(document) if document is not None else None
         for path in paths(Detection.MOTION, channel):
             document = await self.link.read_xml(path, optional=True)
             if document is not None and document.first("MotionDetectionLayout") is not None:
@@ -188,19 +197,19 @@ class Areas:
         ``area_id``, on a camera that draws polygons. One or the other (``ValueError``). A grid
         written to a camera that draws polygons takes their place; changing the rest keeps them.
         Raises ``Unsupported`` when the channel has no such setting, and ``VerifyMismatch`` when
-        the device kept another value.
+        the device kept another value. A camera of before ISAPI has regions and no map of cells,
+        each of them a rectangle of four points.
         """
         if cells is not None and points is not None:
             msg = "motion takes cells or points, not both"
             raise ValueError(msg)
+        if self.link.cgi:
+            refused = cells is not None or targets is not None
+            return await self._change_cgi_motion(channel, area_id, points, sensitivity, refused=refused)
         path, text = await self._motion_text(channel)
         document = parse(text)
         area = parse_motion(document)
-        wanted: dict[str, str] = {}
-        if sensitivity is not None:
-            wanted[MOTION_SENSITIVITY] = str(sensitivity)
-        if targets is not None:
-            wanted[MOTION_TARGETS] = ",".join(targets)
+        wanted = _motion_edits(sensitivity, targets)
         if cells is not None:
             wanted[GRID] = _grid(cells, area, document.text(GRID) or "", path)
         edits = dict(wanted)
@@ -226,6 +235,40 @@ class Areas:
             _check(back, MOTION_REGION, area_id, {}, points, screen=area.screen)
         return parse_motion(parse(back))
 
+    async def _change_cgi_motion(
+        self,
+        channel: int,
+        area_id: str,
+        points: Sequence[Point] | None,
+        sensitivity: int | None,
+        *,
+        refused: bool,
+    ) -> MotionArea:
+        """Change a region, or how sensitive they all are, on a camera of before ISAPI.
+
+        ``refused``: what it does not have was asked for too.
+        """
+        if refused:
+            msg = "a camera of before ISAPI takes the points of its regions, not cells nor targets"
+            raise Unsupported(msg)
+        path = paths(Detection.MOTION, channel)[0]
+        text = await self.link.read_text(path) or ""
+        screen = parse_cgi_motion(parse(text)).screen
+        wanted = {} if sensitivity is None else {CGI_MOTION_SENSITIVITY: str(sensitivity)}
+        if points is not None:
+            if len(points) != RECTANGLE_POINTS:
+                msg = f"a region of motion has {RECTANGLE_POINTS} points, not {len(points)}"
+                raise ValueError(msg)
+            text = _edited(text, CGI_MOTION_REGION, area_id, {}, points)
+        raw = RawDocument(text)
+        _apply(raw, wanted, path)
+        await self.link.write_xml(path, raw.text)
+        back = await self.link.read_text(path) or ""
+        _check_elements(RawDocument(back), wanted)
+        if points is not None:
+            _check(back, CGI_MOTION_REGION, area_id, {}, points, screen=screen)
+        return parse_cgi_motion(parse(back))
+
     async def _motion_text(self, channel: int) -> tuple[str, str]:
         """Return where the motion detection of a channel is, and its document."""
         for path in paths(Detection.MOTION, channel):
@@ -239,6 +282,16 @@ class Areas:
 def _path(source: AreaSource, channel: int, stream: int) -> str:
     """Return the document of the areas of a channel, or of one of its streams."""
     return source.path.format(channel=channel, stream=StreamId(channel, stream).isapi)
+
+
+def _motion_edits(sensitivity: int | None, targets: Sequence[str] | None) -> dict[str, str]:
+    """Return what changes how motion is looked for; what is None stays as it is."""
+    edits: dict[str, str] = {}
+    if sensitivity is not None:
+        edits[MOTION_SENSITIVITY] = str(sensitivity)
+    if targets is not None:
+        edits[MOTION_TARGETS] = ",".join(targets)
+    return edits
 
 
 def _grid(cells: Sequence[Sequence[bool]], area: MotionArea, written: str, path: str) -> str:

@@ -42,7 +42,8 @@ PROJECTS: Final = ("pyHik", "next", "AX PRO", "hikvision", "corvis", "Addons", "
 """The project columns of the feature table, in its order."""
 STREAM_WAIT: Final = 5.0
 """Seconds an alert stream of the fake device takes at most to bring its first event, with room."""
-_ROW: Final = re.compile(rf"^\|\s*([^|*\s][^|]*?)\s*\|((?:[^|]*\|){{{len(PROJECTS)}}})")
+_ROW: Final = re.compile(rf"^\|\s*([^|*\s][^|]*?)\s*\|((?:[^|]*\|){{{len(PROJECTS)}}})[^|]*\|\s*$")
+"""A row of that table, by its columns: the intercom projects have another, of fewer."""
 
 
 @cache

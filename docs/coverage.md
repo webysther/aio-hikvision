@@ -5,7 +5,8 @@ aiohikvision offers for each of those features. It shows what a project would ga
 moving to aiohikvision, and what the library still lacks. The README's table gives the
 percentage of each project; the
 [migration guides](https://github.com/webysther/aio-hikvision#migrating-to-it) give the code
-before and after.
+before and after. [Six projects for video intercoms](#the-intercom-projects) have a table of
+their own.
 
 | Project | What it is | Read at | License |
 |---|---|---|---|
@@ -52,7 +53,7 @@ query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik 
 | HTTPS with the device's own certificate | ● | ● | | ● | ● | | | ✅ `https=`, `ssl_context=`, `trusted=` |
 | Stops before the device locks the account | ● | | | | | | | ✅ `LockedOut`, with the time the device gives |
 | Raw ISAPI request | ● | ● | ● | | | ● | | ✅ L2 `device.link`: `read_xml()`, `read_json()`, `write_xml()`, `call()` |
-| Hikvision's CGI, the paths without `/ISAPI` of older cameras | ● | | | ● | | | | ✅ `connect()` finds it when the camera has no ISAPI (`[cgi]`): `hik.name`, `hik.events`, `camera.switch(Detection.MOTION, on=)`; `hik.device.link.cgi` |
+| Hikvision's CGI, the paths without `/ISAPI` of older cameras | ● | | | ● | | | | ✅ `connect()` finds it when the camera has no ISAPI (`[cgi]`); `hik.device.link.cgi`. The projects read who it is, its motion detection and its events; aiohikvision the rest of it too ([below](#what-only-aiohikvision-does)) |
 | **The device** | | | | | | | | |
 | Name, model, serial, firmware | ● | ● | | ● | ● | ● | | ✅ `hik.name`, `model`, `serial`, `firmware` |
 | MAC address | ● | ● | ● | | | | | ✅ L2 `device.identity.mac` |
@@ -150,9 +151,66 @@ its code does not. The add-on gets rings, door events and talk from the SDK; aio
 them without it, over SIP and ISAPI or through the SDK's port in Python, so those rows count what
 the add-on does, not how.
 
+## The intercom projects
+
+Six projects more put a Hikvision video intercom in Home Assistant or HomeKit. They are
+applications, not libraries: no parity test runs them, so they have no percentage. The marks say
+what their code and documents do, at the commit read. Hikvision-Addons and hikconnect, which serve
+intercoms too, are in the table above.
+
+| Project | What it is | Read at | License |
+|---|---|---|---|
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) (SIS) | A SIP server for door stations, of Hikvision and other brands, joined to the browser by WebRTC. An [integration](https://github.com/arturzx/sip-indoor-station-integration), a [card](https://github.com/arturzx/sip-indoor-station-card) and an [add-on](https://github.com/arturzx/hass-addons) use it | 0.1.11, 2026-07-12 | none: facts only |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) (server) | A server in Go that talks through a door station, and plays files on it. An [integration](https://github.com/acardace/hikvision-doorbell-integration) uses it | 2025-11-14 | Apache-2.0 |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) (ISAPI) | An integration over ISAPI alone, made on a DS-KB8113-IME1(B) | 0.1.0, 2026-11-25 | MIT |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) (2-wire) | An integration and an add-on for 2-wire kits without ISAPI over HTTP, through Hikvision's SDK | 0.1.0, 2026-07-31 | MIT, except the SDK it downloads: facts only |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) (HomeKit) | An add-on that makes a door station a HomeKit doorbell, made on a DS-KV6113-WPE1(B) | 0.7.1, 2026-11-18 | MIT, except the bundled SDK: facts only |
+| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) (bridge) | An add-on that tells over MQTT whether each door is open and locked, made on a DS-KV6124-WBE1 | 1.0.2, 2026-12-10 | MIT |
+
+The marks are those of the table above.
+
+| Feature | SIS | server | ISAPI | 2-wire | HomeKit | bridge | aiohikvision |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| **Calls** | | | | | | | |
+| A visitor rings | ● | | ● | ● | ● | | ✅ over SIP, `CallServer`; through port 8000, `hik.events` (`doorbell`) |
+| The door station's SIP server, without a PBX | ● | | | | | | ✅ `CallServer` with its `Registrar`; a repeated INVITE stays one call |
+| A password for the door station's registration | ● | | | | | | ❌ on purpose: `Transport(allowed_hosts=)` hears only the door stations you name |
+| Answer, reject, hang up | ● | | ● | ● | ● | | ✅ over SIP: `calls.answer()`, `reject()`, `hangup()`. The ISAPI request (`callSignal`) is for indoor stations alone: a DS-KD8003 accepts it and does nothing |
+| Call status | ● | | ● | | ● | | ✅ `door.call_status()` |
+| Whether a call was answered or missed | ● | | ● | | | | 🟡 of a call over SIP, `call.answered_at` and `end_reason`; of one only `call_status()` tells, not yet |
+| How long it rings, talks and records a message | | | ● | | | | ✅ settings `max_ring_time`, `talk_time`, `message_time` |
+| The calls of the past days | ● | | | | | | 🟡 `calls.calls` keeps the latest; storing them is the application's |
+| A fixed range of RTP ports, for a container without the host's network | ● | | | | | | ❌ each call takes a free port |
+| **Sound and picture** | | | | | | | |
+| Talk through the speaker | ● | ● | | | ● | | ✅ `door.talk()`; in a call over SIP, `call.push()` |
+| Play a recorded sound on it | | ● | | | | | ✅ `talk.play()`, at the pace of the speaker |
+| Talk to a model that refuses two-way audio over ISAPI (DS-KV61xx) | ● | | | | ● | | ✅ in a call over SIP, or through port 8000 (`connect(sdk=True)`); not tried on that model |
+| Switch on the two-way audio channel of a model that ships it off | | | ● | | | | ❌ needs a DS-KB8113-IME1(B) to measure: a DS-KD8003 talks with the channel marked off |
+| Hear the door | ● | ● | | | ● | | 🟡 in a call, `CallServer(on_audio=)`; at any time, the sound of the stream, `camera.live(audio=True)`; from the two-way audio channel over ISAPI, not yet |
+| WebRTC to the browser | ● | ● | | | | | ❌ on purpose: the library gives and takes G.711 frames, which a page can play by itself |
+| Snapshot | ● | | ● | | ● | | ✅ `camera.snapshot()` |
+| Address of the live video | | | ● | ● | ● | | ✅ `camera.stream_url()` |
+| **Doors** | | | | | | | |
+| Open a door | ● | | ● | ● | ● | | ✅ `door.open_door()` |
+| Keep it open | | | ● | | | | ✅ `door.hold_door_open(door, held=)` |
+| Switch a relay | | | ● | | | | ✅ `hik.set_output(port, on=)` |
+| The name of each door | | | | | | ● | ✅ `door.info.door_names` |
+| Whether each door is open, and locked | | | | ● | | ● | ✅ `door.access_log.door_states()` to start from, then `door.read_access_events()` |
+| The door events of firmware that names door 1 for every door | | | | | | ● | 🟡 the access log names the right one; the events of the stream are not corrected |
+| **Events and the device** | | | | | | | |
+| Events by subscription (`subscribeEvent`) | | | | | | ● | ❌ `hik.events` reads the alert stream, and the access log has the events of the doors |
+| Events posted to an address (`httpHosts`) | | | ● | | | | ✅ `device.events.set_alarm_server()` (L2), `hik.events.push()` |
+| Motion and tampering | | | | ● | | | ✅ `hik.events`, over HTTP or through port 8000 |
+| A firmware whose alert stream is empty | | | ● | | ● | | ✅ known by model and firmware: DS-KB8113-IME1(B), DS-KV6113-WPE1(B), DS-KV8113-WME1(B) |
+| What the model can do, asked of it | | | ● | | ● | | ✅ `door.info`, `hik.supports` |
+| Volumes | | | | | ● | | ✅ settings `output_volume`, `talk_volume`, `input_volume` |
+| Who takes its few video sessions | | | | | ● | | 🟡 how many, `door.read_health()`; who is logged in, `device.accounts.logged_in()` (L2) |
+| Reboot | ● | | ● | ● | ● | | ✅ `hik.reboot()` |
+| A kit without ISAPI over HTTP | | | | ● | | | ✅ `connect(sdk=True)`, through port 8000, without Hikvision's SDK; not tried on a 2-wire kit |
+
 ## What only aiohikvision does
 
-None of the seven projects does what follows, so no percentage counts it. All of it is on level 2
+None of the seven projects of the first table does what follows, so no percentage counts it. All of it is on level 2
 (`hik.device`), tested against the documents devices answer with. A door station's part was read
 on a DS-KD8003; the rest was not tried on a device yet. A write neither we nor another project is
 known to have tried says so in the log the first time it is used, and is sent all the same.
@@ -169,6 +227,7 @@ known to have tried says so in the log the first time it is used, and is sent al
 | `thermal` | Temperatures, measuring rules, fire, smoke and ship detection, people screening |
 | `faces`, `plates` | Face libraries and recognised faces; number plates and barrier gates |
 | `alarm_panel_config` | The configuration of an alarm panel, its everyday settings and its log |
+| a camera with CGI and no ISAPI (`[cgi]`) | Its pictures and video, the settings of its picture and what is written over it, where it looks for motion and when each detection is armed, when it records, its disks, log, PTZ, speaker, inputs, outputs and network: the same methods, on documents it names its own way. No such camera was at hand |
 
 ## What aiohikvision still lacks
 
@@ -229,12 +288,11 @@ These stay out on purpose:
 
 - **What an integration does on unload.** hikvision_next resets the notification host when it
   is removed. That belongs to the integration: aiohikvision gives it `set_alarm_server()`.
-- **The rest of Hikvision's CGI.** Of the API of before ISAPI, aiohikvision reads what pyHik and
-  hikvision read (`aiohikvision[cgi]`). It has more (streams, pictures, PTZ, inputs and outputs),
-  added when somebody with such a camera can try it. Hikvision ended CGI in its IP cameras in
-  June 2022 and points integrations to ISAPI or ONVIF:
-  [official notice](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)
-  (PDF).
+- **What loses something, by Hikvision's CGI.** On a camera of before ISAPI, restoring the factory
+  settings, updating the firmware, formatting a disk, and changing its accounts, network or mail
+  have no method of their own: `device.link` sends them by the path of ISAPI, under its name in CGI.
+  Hikvision ended CGI in its IP cameras in June 2022
+  ([official notice](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)).
 - **PSIA** (`/PSIA/…`), the API CGI came from. None of the seven projects calls it. If your device
   has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues).
 - **Hikvision's SDK**, which the add-on bundles: aiohikvision reaches the same over ISAPI and

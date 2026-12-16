@@ -134,6 +134,7 @@ def parse_area(node: XmlNode, source: AreaSource) -> Area:
         name=node.text(source.name),
         quality=node.numeric(ELEMENTS["quality"]),
         mask=node.text(ELEMENTS["mask"]),
+        excluded=node.flag("maskEnabled"),
     )
 
 
@@ -279,6 +280,29 @@ MOTION_REGION: Final = AreaSource("", "Region")
 GRID: Final = "MotionDetectionLayout/layout/gridMap"
 MOTION_SENSITIVITY: Final = "MotionDetectionLayout/sensitivityLevel"
 MOTION_TARGETS: Final = "MotionDetectionLayout/targetType"
+
+
+CGI_MOTION_REGION: Final = AreaSource("", "MotionDetectionRegion")
+"""A region of the motion detection of a camera of before ISAPI: a rectangle."""
+CGI_MOTION_SENSITIVITY: Final = "MotionDetectionRegionList/sensitivityLevel"
+
+
+def parse_cgi_motion(document: XmlNode) -> MotionArea:
+    """Return where a camera of before ISAPI looks for motion: in regions, with no map of the grid.
+
+    Their points count in cells of the grid; in pixels of the picture on a camera whose points go
+    past it, whose ``screen`` is then as far as they go.
+    """
+    areas = parse_areas(document, CGI_MOTION_REGION).areas
+    points = [point for area in areas for point in area.points]
+    columns = document.numeric("Grid/columnGranularity", 0) or 0
+    rows = document.numeric("Grid/rowGranularity", 0) or 0
+    return MotionArea(
+        areas=areas,
+        region_type="region",
+        sensitivity=document.numeric(CGI_MOTION_SENSITIVITY),
+        screen=(max([columns, *(x for x, _ in points)]), max([rows, *(y for _, y in points)])),
+    )
 
 
 def parse_motion(document: XmlNode) -> MotionArea:

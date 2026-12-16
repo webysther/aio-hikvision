@@ -14,7 +14,6 @@ from aiohttp.test_utils import TestServer
 
 import aiohikvision
 from aiohikvision import Detection, EventSource
-from aiohikvision.cgi.paths import cgi_path
 from aiohikvision.isapi.wire.faults import NotIsapi, Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from tests.fakes import FakeIsapiDevice
@@ -90,15 +89,15 @@ async def test_a_camera_of_before_isapi_is_read_by_cgi(
     with caplog.at_level(logging.INFO, logger="aiohikvision.isapi.wire.link"):
         info = await link.read_xml("/ISAPI/System/deviceInfo")
         motion = await link.read_xml("/ISAPI/System/Video/inputs/channels/2/motionDetection")
-        streams = await link.read_xml("/ISAPI/Streaming/channels", optional=True)
+        capabilities = await link.read_xml("/ISAPI/System/capabilities", optional=True)
     assert link.cgi
     assert info is not None
     assert info.text("deviceName") == "Old"
     assert motion is not None
     assert motion.flag("enabled") is True
-    assert streams is None  # a path without a CGI name goes as it is, and is missing
+    assert capabilities is None  # a path without a CGI name goes as it is, and is missing
     assert "/MotionDetection/2" in camera.asked
-    assert "/ISAPI/Streaming/channels" in camera.asked
+    assert "/ISAPI/System/capabilities" in camera.asked
     assert sum(ANNOUNCED in record.getMessage() for record in caplog.records) == 1
     assert "/ISAPI/System/deviceInfo" in link.served  # known by its ISAPI name
     assert "/ISAPI/System/deviceInfo" not in link.unsupported
@@ -141,39 +140,23 @@ async def test_only_a_read_of_who_the_device_is_looks_for_cgi(
     assert "/System/deviceInfo" not in camera.asked
 
 
-@pytest.mark.parametrize(
-    ("path", "name"),
-    [
-        ("/ISAPI/System/deviceInfo", "/System/deviceInfo"),
-        ("/ISAPI/system/DeviceInfo", "/System/deviceInfo"),
-        ("/ISAPI/System/Video/inputs/channels/1/motionDetection", "/MotionDetection/1"),
-        ("/ISAPI/System/Video/Inputs/channels/12/motionDetection", "/MotionDetection/12"),
-        ("/ISAPI/System/Video/inputs/channels/1/motionDetection/capabilities", None),
-        ("/ISAPI/Event/triggers", "/Event/triggers"),
-        ("/ISAPI/Event/triggers/VMD-1", None),
-        ("/ISAPI/Event/triggersCap", None),
-        ("/ISAPI/Event/notification/alertStream", "/Event/notification/alertStream"),
-        ("/ISAPI/Streaming/channels", None),
-    ],
-)
-def test_the_cgi_name_of_a_path(path: str, name: str | None) -> None:
-    """The four paths CGI has, whatever their case; any other keeps its own."""
-    assert cgi_path(path) == (name or path)
-
-
 async def test_a_camera_of_before_isapi_through_connect(
-    serve: Callable[[FakeIsapiDevice], Awaitable[TestServer]],
+    serve: Callable[[FakeIsapiDevice], Awaitable[TestServer]], caplog: pytest.LogCaptureFixture
 ) -> None:
-    """``connect()`` reads who it is, says so in its summary, and switches its motion detection."""
+    """``connect()`` reads who it is, says so in its summary, and switches its motion detection.
+
+    Nothing is said about that switch, the one write of CGI that was tried on real devices.
+    """
     fake = FakeIsapiDevice("camera_g2").only_cgi()
     server = await serve(fake)
     async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
         assert hik.device.link.cgi
         assert hik.name == "Back Fence"
-        assert "No ISAPI, only CGI: who it is, its motion detection and its events" in hik.device.summary()
+        assert "No ISAPI, only CGI: what ISAPI added later is missing" in hik.device.summary()
         assert hik.camera is not None
         await hik.camera.switch(Detection.MOTION, on=False)
     assert [(method, path) for method, path, _ in fake.writes] == [("PUT", "/MotionDetection/1")]
+    assert "never tried" not in caplog.text
 
 
 @pytest.mark.parametrize("digest", [True, False], ids=["digest", "basic"])

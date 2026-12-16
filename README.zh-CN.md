@@ -69,7 +69,7 @@ pip install "aiohikvision[isapi]"
 | 途径 | Extra | 用途 |
 |---|---|---|
 | HTTP 和 HTTPS（ISAPI） | `isapi` | 除呼叫和实时视频外的一切 |
-| HTTP，使用 ISAPI 之前的路径（CGI） | `cgi` | 没有 ISAPI 的旧摄像机：设备信息、移动侦测和事件 |
+| HTTP，使用 ISAPI 之前的路径（CGI） | `cgi` | 没有 ISAPI 的旧摄像机：视频、图像、云台、移动侦测和事件 |
 | RTSP | `rtsp` | 面向浏览器的实时视频 |
 | SIP 和 RTP | `sip` | 门口机的呼叫 |
 | 8000 端口，即海康威视 SDK 的端口，无需 SDK | `sdk` | ISAPI 无法经 HTTP 到达的设备、响铃和通知 |
@@ -666,8 +666,7 @@ aiohikvision 的目标是成为 Home Assistant 上各个海康威视项目所需
 - [从 hikaxpro 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md)，用于 AX PRO 报警主机；
 - [从 homeassistant_hikvision 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md)，即该自定义集成；
 - [从 Hikvision-Addons 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md)，即 Hikvision Doorbell 加载项；
-- [从 hikconnect 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md)，即 Hik-Connect 集成所用的库；
-- Home Assistant 的[对讲项目指南](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md)。
+- [从 hikconnect 迁移](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md)，即 Hik-Connect 集成所用的库。
 
 ## Extras
 
@@ -698,10 +697,17 @@ CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/I
 
 | CGI 路径 | 你能得到什么 |
 |---|---|
-| `/System/deviceInfo` | 摄像机的设备信息：`hik.name`, `hik.model`, `hik.firmware` |
-| `/MotionDetection/<n>` | 它的移动侦测，可读取和修改：`hik.camera.switch(Detection.MOTION, on=True)` |
-| `/Event/triggers` | 它能上报的事件 |
-| `/Event/notification/alertStream` | 实时发生的事件：`hik.events` |
+| `/System` | 设备信息、时钟、日志和硬盘：`hik.name`, `hik.reboot()`, `hik.device.system`, `hik.device.logs`, `hik.device.storage` |
+| `/Streaming` | 图片和视频：`hik.camera.snapshot()`, `hik.camera.live()` |
+| `/Image`, `/Video` | 图像设置，以及叠加在画面上的内容：`hik.device.image`, `hik.device.overlays` |
+| `/MotionDetection` | 移动侦测及其检测区域：`hik.camera.switch(Detection.MOTION, on=True)`, `hik.device.areas` |
+| `/Event` | 实时发生的事件，以及每种事件的布防时间：`hik.events`, `hik.device.schedules` |
+| `/Record` | 录像计划：`hik.device.recorder` |
+| `/PTZCtrl` | 转动摄像机及其预置点：`hik.camera.move()`, `hik.camera.presets()`, `hik.device.ptz` |
+| `/IO` | 报警输入和输出：`hik.ports`, `hik.set_output()` |
+| `/Network` | 网络：`hik.device.network` |
+
+仅此而已：ISAPI 后来增加的功能（例如智能侦测和录像搜索）都没有。除移动侦测的开关外，以这种方式修改摄像机尚未在真实设备上试过：第一次修改时日志会说明这一点。
 
 ![从 PSIA，经由 SDK 和 CGI，到 ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.zh-CN.svg)
 

@@ -131,6 +131,8 @@ SIZE = "?videoResolutionWidth=640&videoResolutionHeight=360"
 class _FixedSizeCamera:
     """A link to a camera that refuses any picture asked for at a size."""
 
+    cgi = False
+
     def __init__(self, refusal: Exception | bytes) -> None:
         self.refusal = refusal
         self.asked: list[str] = []

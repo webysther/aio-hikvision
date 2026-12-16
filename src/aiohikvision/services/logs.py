@@ -12,10 +12,11 @@ and the smart lock beside it (:attr:`~aiohikvision.models.logs.LogEntry.alarm`):
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timezone
 from typing import TYPE_CHECKING, Final
 
-from aiohikvision.isapi.wire.faults import DeviceRejected, NotIsapi
+from aiohikvision.cgi.resources import log_queries, parse_log
+from aiohikvision.isapi.wire.faults import DeviceRejected, NotIsapi, Unsupported
 from aiohikvision.isapi.wire.xmlview import XmlError
 from aiohikvision.parsers.logs import (
     LOG_SEARCH,
@@ -72,11 +73,19 @@ class Logs:
         Pages are asked for as they are read: stop reading, and no more are. Raises ``Unsupported``
         on a device without this log, since an empty log says something else, and
         ``DeviceRejected`` when the search fails, even halfway. Times need their time zone.
+
+        A camera of before ISAPI has alarms, exceptions and operations, each type answered whole
+        (it keeps 2000 entries): the three come together, the oldest first. ``minor`` is there
+        the number of a type (``0x3``), and it has no ``security`` log.
         """
         until = end if end is not None else datetime.now(UTC)
         if start.tzinfo is None or until.tzinfo is None:
             msg = "a search of the log needs times with a time zone"
             raise ValueError(msg)
+        if self.link.cgi:
+            for entry in await self._entries_by_cgi(start, until, category, minor, security=security):
+                yield entry
+            return
         search = _Search(
             SECURITY_LOG_SEARCH if security else LOG_SEARCH,
             log_type(category, minor),
@@ -95,6 +104,26 @@ class Logs:
             # A device may send its last page again and again
             if page.entries == before.entries:
                 return
+
+    async def _entries_by_cgi(
+        self,
+        start: datetime,
+        end: datetime,
+        category: LogCategory | str | None,
+        minor: str | None,
+        *,
+        security: bool,
+    ) -> list[LogEntry]:
+        """Return the entries of a camera of before ISAPI, one request for each major type."""
+        if security:
+            msg = "a camera of before ISAPI keeps no security log apart"
+            raise Unsupported(msg)
+        offset = await self._offset()
+        clock = timezone(offset)
+        found: list[LogEntry] = []
+        for path in log_queries(category, minor, start.astimezone(clock), end.astimezone(clock)):
+            found.extend(parse_log(await self.link.read_xml(path), offset))
+        return sorted(found, key=lambda entry: entry.time or start)
 
     async def server(self) -> LogServer | None:
         """Return the server the log is sent to; None when the device sends it to none."""

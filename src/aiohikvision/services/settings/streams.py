@@ -114,6 +114,8 @@ def _resolutions(document: XmlNode) -> tuple[str, ...]:
     widths, heights = _options(document, WIDTH_FIELD), _options(document, HEIGHT_FIELD)
     if len(widths) != len(heights):
         return ()  # no way to tell which goes with which
+    if widths and all("*" in width for width in widths):  # each already whole, before ISAPI
+        return tuple(width.replace("*", RESOLUTION_SEPARATOR) for width in widths)
     return tuple(f"{w}{RESOLUTION_SEPARATOR}{h}" for w, h in zip(widths, heights, strict=True))
 
 
@@ -129,6 +131,8 @@ def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]
     }
     for key, field in LEVELS.items():
         node = document.first(field)
+        if node is None and key == "max_bitrate":
+            node = document.first(CONSTANT_RATE_FIELD)  # the one rate there was before ISAPI
         if node is None:
             continue
         low, high, _ = limits(node)
@@ -140,7 +144,9 @@ def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]
 def _rate_field(document: XmlNode) -> str:
     """The element of the maximum bitrate under the stream's bitrate control."""
     constant = (document.text(CONTROL_FIELD) or "").upper() == CONSTANT
-    return CONSTANT_RATE_FIELD if constant else VARIABLE_CAP_FIELD
+    if constant or document.first(VARIABLE_CAP_FIELD) is None:  # before ISAPI, both used it
+        return CONSTANT_RATE_FIELD
+    return VARIABLE_CAP_FIELD
 
 
 def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict[str, SettingValue]:

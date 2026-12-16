@@ -73,7 +73,7 @@ pip install "aiohikvision[isapi]"
 | الطريق | Extra | لأجل |
 |---|---|---|
 | HTTP وHTTPS ‏(ISAPI) | `isapi` | كل شيء عدا المكالمات والفيديو المباشر |
-| HTTP، بمسارات ما قبل ISAPI ‏(CGI) | `cgi` | الكاميرات القديمة من دون ISAPI: ما هي، واكتشاف الحركة فيها وأحداثها |
+| HTTP، بمسارات ما قبل ISAPI ‏(CGI) | `cgi` | الكاميرات القديمة من دون ISAPI: الفيديو والصورة وPTZ واكتشاف الحركة والأحداث |
 | RTSP | `rtsp` | الفيديو المباشر للمتصفحات |
 | SIP وRTP | `sip` | مكالمات أجهزة الباب |
 | المنفذ 8000، منفذ SDK الخاص بـ Hikvision، من دون الـ SDK | `sdk` | الأجهزة التي لا تصل إليها ISAPI عبر HTTP، والرنين والإشعارات |
@@ -739,8 +739,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 - [من hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md)، للوحات الإنذار AX PRO؛
 - [من homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md)، التكامل المخصّص؛
 - [من Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md)، الإضافة Hikvision Doorbell؛
-- [من hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md)، مكتبة تكامل Hik-Connect؛
-- [لمشاريع الإنترفون](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) في Home Assistant.
+- [من hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md)، مكتبة تكامل Hik-Connect.
 
 ## الإضافات الاختيارية (Extras)
 
@@ -780,10 +779,18 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 
 | مسار CGI | ما تحصل عليه |
 |---|---|
-| `/System/deviceInfo` | ما هي الكاميرا: `hik.name`, `hik.model`, `hik.firmware` |
-| `/MotionDetection/<n>` | اكتشاف الحركة فيها، قراءةً وتغييرًا: `hik.camera.switch(Detection.MOTION, on=True)` |
-| `/Event/triggers` | الأحداث التي تستطيع الإبلاغ عنها |
-| `/Event/notification/alertStream` | الأحداث لحظة وقوعها: `hik.events` |
+| `/System` | ما هي الكاميرا، وساعتها وسجلّها وأقراصها: `hik.name`, `hik.reboot()`, `hik.device.system`, `hik.device.logs`, `hik.device.storage` |
+| `/Streaming` | صورها والفيديو: `hik.camera.snapshot()`, `hik.camera.live()` |
+| `/Image`, `/Video` | إعدادات الصورة وما يُكتب فوقها: `hik.device.image`, `hik.device.overlays` |
+| `/MotionDetection` | اكتشاف الحركة فيها وأين تبحث عنها: `hik.camera.switch(Detection.MOTION, on=True)`, `hik.device.areas` |
+| `/Event` | الأحداث لحظة وقوعها، ومتى يكون كل منها مفعّلًا: `hik.events`, `hik.device.schedules` |
+| `/Record` | متى تسجّل: `hik.device.recorder` |
+| `/PTZCtrl` | تحريكها ومواضعها المحفوظة: `hik.camera.move()`, `hik.camera.presets()`, `hik.device.ptz` |
+| `/IO` | مداخل الإنذار ومخارجه: `hik.ports`, `hik.set_output()` |
+| `/Network` | شبكتها: `hik.device.network` |
+
+ولا يوجد أكثر من ذلك: ينقص ما أضافته ISAPI لاحقًا، مثل الاكتشافات الذكية والبحث في التسجيلات. وباستثناء
+تشغيل اكتشاف الحركة وإيقافه، لم يُجرَّب تغيير كاميرا بهذه الطريقة على جهاز حقيقي: يذكر السجل ذلك في المرة الأولى.
 
 ![من PSIA إلى ISAPI مرورًا بالـ SDK وCGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.ar.svg)
 

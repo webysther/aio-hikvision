@@ -30,6 +30,9 @@ if TYPE_CHECKING:
 _LOGGER = scrubbed_logger(__name__)
 
 PATH = "/ISAPI/System/TwoWayAudio/channels"
+AUDIO_CHANNELS: Final = "/ISAPI/System/Audio/channels"
+CGI_SOUND: Final = "audio/basic"
+"""How a camera of before ISAPI is told what the sound is: G.711 mu-law, 8000 samples a second (RFC 2046)."""
 # The codecs the browser encodes; devices offering only others (G.726, AAC) get no microphone.
 CODECS = ("G.711ulaw", "G.711alaw")
 # G.711 is one byte a sample, 8000 samples a second.
@@ -69,7 +72,13 @@ def parse_channels(document: XmlNode | None) -> TalkChannel | None:
 
 
 async def read(link: IsapiLink) -> TalkChannel | None:
-    """Read the two-way audio channel to talk through; None without one."""
+    """Read the two-way audio channel to talk through; None without one.
+
+    A camera of before ISAPI lists its sound channels only, and takes one codec (``audio/basic``).
+    """
+    if link.cgi:
+        sound = await link.read_xml(AUDIO_CHANNELS, optional=True)
+        return TalkChannel("1", CODECS[0]) if sound is not None and sound.first("AudioChannel") else None
     document = await link.read_xml(PATH, optional=True)
     channel = parse_channels(document)
     if channel is None:
@@ -163,7 +172,11 @@ class TwoWayAudio:
                 with suppress(XmlError):
                     session = session_id(reply.xml())
             data_path = f"{path}/audioData" + (f"?sessionId={session}" if session else "")
-            self._upload = upload = await self.link.open_upload(data_path)
+            self._upload = upload = (
+                await self.link.open_upload(data_path, content_type=CGI_SOUND)
+                if self.link.cgi
+                else await self.link.open_upload(data_path)
+            )
         except HikvisionError as err:
             _LOGGER.debug("Two-way audio did not open on %s: %r", self.link.endpoint.host, err)
             with suppress(HikvisionError):

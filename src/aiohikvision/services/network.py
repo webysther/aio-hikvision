@@ -36,6 +36,7 @@ from aiohikvision.parsers.network import (
     parse_ddns,
     parse_enabled,
     parse_ftp,
+    parse_interface_ddns,
     parse_interfaces,
     parse_mail,
     parse_mobile,
@@ -142,6 +143,15 @@ class Network:
 
     async def ddns(self) -> tuple[Ddns, ...]:
         """Return the dynamic DNS services the device has settings for."""
+        if self.link.cgi:  # each interface has its own
+            numbers = [interface.id for interface in await self.interfaces()]
+            paths = [f"{INTERFACES}/{number}/ddns" for number in numbers]
+            found = await asyncio.gather(*(self.link.read_xml(path, optional=True) for path in paths))
+            return tuple(
+                parse_interface_ddns(number, document)
+                for number, document in zip(numbers, found, strict=True)
+                if document is not None
+            )
         return parse_ddns(await self._read("DDNS"))
 
     async def upnp(self) -> Upnp | None:

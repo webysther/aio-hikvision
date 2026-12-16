@@ -16,6 +16,7 @@ from aiohikvision.parsers.streaming import (
     VIDEO_ENCRYPTION,
     parse_rtsp_port,
     parse_stream_encryption,
+    parse_stream_rtsp_port,
     parse_streams,
     parse_video_encryption,
 )
@@ -66,7 +67,8 @@ class Streaming:
 
     async def streams(self) -> tuple[Stream, ...]:
         """Return the enabled streams of every channel, in order of id."""
-        streams = parse_streams(await self.link.read_xml(STREAMING_CHANNELS, optional=True))
+        document = await self.link.read_xml(STREAMING_CHANNELS, optional=True)
+        streams = parse_streams(document, numbered=self.link.cgi)
         if streams != self._described:
             # Logged when the list changes: the first time, and after a change on the device
             self._described = streams
@@ -78,7 +80,8 @@ class Streaming:
     async def stream(self, stream: StreamId | str) -> Stream | None:
         """Return one stream; None when it is off or the device does not describe it."""
         path = f"{STREAMING_CHANNELS}/{_id(stream).isapi}"
-        return next(iter(parse_streams(await self.link.read_xml(path, optional=True))), None)
+        document = await self.link.read_xml(path, optional=True)
+        return next(iter(parse_streams(document, numbered=self.link.cgi)), None)
 
     async def snapshot(
         self, stream: StreamId | str = MAIN, *, width: int | None = None, height: int | None = None
@@ -143,7 +146,11 @@ class Streaming:
     async def rtsp_port(self) -> int:
         """Return the RTSP port: the one given by hand, else the device's (554 unless it says), read once."""
         if self._rtsp_port is None:
-            self._rtsp_port = parse_rtsp_port(await self.link.read_xml(ADMIN_ACCESSES, optional=True))
+            if self.link.cgi:
+                listed = await self.link.read_xml(STREAMING_CHANNELS, optional=True)
+                self._rtsp_port = parse_stream_rtsp_port(listed)
+            else:
+                self._rtsp_port = parse_rtsp_port(await self.link.read_xml(ADMIN_ACCESSES, optional=True))
         return self._rtsp_port
 
     async def rtsp_url(self, stream: StreamId | str = MAIN, *, credentials: bool = True) -> str:
@@ -159,6 +166,9 @@ class Streaming:
             self.link.raise_if_blocked()
         account = self.link.credentials  # read even when left out: without one there is no address
         username, password = account if credentials else (None, None)
+        if self.link.cgi and self._described is None:
+            await self.streams()  # the link learns from them how the device numbers a stream
+        number = self.link.sent_path(f"{STREAMING_CHANNELS}/{_id(stream).isapi}").rpartition("/")[2]
         return str(
             URL.build(
                 scheme="rtsp",
@@ -166,7 +176,7 @@ class Streaming:
                 password=password,
                 host=self.link.endpoint.host,
                 port=await self.rtsp_port(),
-                path=f"/Streaming/Channels/{_id(stream).isapi}",
+                path=f"/Streaming/Channels/{number}",
             )
         )
 

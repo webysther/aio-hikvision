@@ -19,21 +19,30 @@ TWENTY_FOUR_HOURS: Final = "24hour"
 
 def parse_overlays(document: XmlNode) -> PictureOverlays:
     """Return the date and name overlays of a channel."""
-    date, name = document.first(DATE), document.first(NAME)
+    return parse_overlay_parts(document.first(DATE), document.first(NAME), parse_screen(document))
+
+
+def parse_overlay_parts(
+    date: XmlNode | None, name: XmlNode | None, screen: tuple[int, int] | None, *, style: str | None = None
+) -> PictureOverlays:
+    """Return the overlays of a channel, from each alone.
+
+    ``style`` is how the date is written, where its own document does not name it.
+    """
     return PictureOverlays(
-        _date(date) if date is not None else None,
+        _date(date, style) if date is not None else None,
         NameOverlay(name.flag("enabled"), _position(name), name.text("name")) if name is not None else None,
-        parse_screen(document),
+        screen,
     )
 
 
-def _date(node: XmlNode) -> DateOverlay:
+def _date(node: XmlNode, style: str | None) -> DateOverlay:
     """Return the overlay of the date and time."""
     hours = node.text("timeStyle")
     return DateOverlay(
         node.flag("enabled"),
         _position(node),
-        node.text("dateStyle"),
+        node.text("dateStyle") or style,
         None if hours is None else hours.lower() == TWELVE_HOURS,
         node.flag("displayWeek"),
     )

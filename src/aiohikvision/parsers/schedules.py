@@ -120,10 +120,10 @@ def parse_week(node: XmlNode) -> WeekSchedule:
 
 def _blocks(nodes: Iterable[XmlNode]) -> tuple[TimeBlock, ...]:
     """Return the blocks that last: a device fills its unused ones with 00:00 to 00:00."""
-    return tuple(block for node in nodes if (block := _block(node)) is not None)
+    return tuple(block for node in nodes if (block := parse_block(node)) is not None)
 
 
-def _block(node: XmlNode) -> TimeBlock | None:
+def parse_block(node: XmlNode) -> TimeBlock | None:
     """Return a ``TimeBlock``; None when it lasts nothing or its times cannot be read."""
     begin = _seconds(node.text("TimeRange/beginTime"))
     end = _seconds(node.text("TimeRange/endTime"))
@@ -168,7 +168,7 @@ def with_week(text: str, week: WeekSchedule) -> str | None:
     seconds = written is None or written[3] is not None
 
     def entries(blocks: tuple[TimeBlock, ...]) -> Callable[[str], str]:
-        return lambda prefix: "".join(_block_document(block, prefix, seconds=seconds) for block in blocks)
+        return lambda prefix: "".join(block_document(block, prefix, seconds=seconds) for block in blocks)
 
     edited = refill(text, "TimeBlockList", entries(week.sorted().blocks))
     if edited is None or week.holidays is None:
@@ -176,7 +176,7 @@ def with_week(text: str, week: WeekSchedule) -> str | None:
     return refill(edited, "HolidayBlockList", entries(week.holidays))
 
 
-def _block_document(block: TimeBlock, prefix: str, *, seconds: bool) -> str:
+def block_document(block: TimeBlock, prefix: str, *, seconds: bool) -> str:
     """Return a ``TimeBlock``, its elements in the document's namespace prefix."""
     kept = len("00:00:00") if seconds else len("00:00")
     begin = block.begin.strftime("%H:%M:%S")[:kept]

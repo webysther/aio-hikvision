@@ -42,16 +42,17 @@ _ENABLED = re.compile(r"(<enabled(?:\s[^<>]*)?>)\s*([^<>]*?)\s*(</enabled>)", re
 
 
 def parse_protocols(document: XmlNode | None) -> tuple[Protocol, ...]:
-    """Return the protocols of an ``AdminAccessProtocolList``."""
+    """Return the protocols of an ``AdminAccessProtocolList``, or the one of a document."""
     if document is None:
         return ()
+    alone = document.name == "AdminAccessProtocol"
     return tuple(
         Protocol(
             (node.text("protocol") or "").lower(),
             port,
             node.flag("enabled") is not False,
         )
-        for node in document.all("AdminAccessProtocol")
+        for node in ([document] if alone else document.all("AdminAccessProtocol"))
         if node.text("protocol") and (port := node.numeric("portNo"))
     )
 

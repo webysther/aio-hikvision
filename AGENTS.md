@@ -136,11 +136,16 @@ src/aiohikvision/
                  rules.py Rule, Match, VersionRange, resolve(), KNOWN_RULES
   auth/          digest.py: HTTP digest, for ISAPI (from Hikvision Bridge);
                  session.py: the web session login (SessionSigner, the hashed answer)
-  cgi/           paths.py: Hikvision's CGI, the API of before ISAPI (the same resources without
-                 the prefix): the name there of each path the link sends so once
-                 /ISAPI/System/deviceInfo is missing and /System/deviceInfo answers
-                 (IsapiLink.cgi). Only the paths the projects of docs/coverage.md
-                 use; its trigger ids are places in a list, never a channel      [cgi]
+  cgi/           Hikvision's CGI, the API of before ISAPI (the same resources without the
+                 prefix), which the link speaks once /ISAPI/System/deviceInfo is missing
+                 and /System/deviceInfo answers (IsapiLink.cgi): paths.py: the name there
+                 of each path; documents.py CgiDialect: the elements it spells its own
+                 way, renamed in what is read and back in what is written, and how the
+                 camera numbers its streams (1 or 101); resources.py: what it keeps
+                 elsewhere or in other documents, which the services branch on link.cgi
+                 for. A trigger's id is a place in a list, never a channel. Nothing but
+                 the switch of the motion detection was written to a real camera: the
+                 link says so at the first other write                              [cgi]
   sdk/           ISAPI through port 8000, the one of Hikvision's SDK, in Python and with no
                  file of the SDK (none may enter the repository nor a release): frames.py
                  (the bytes, pure; AES is in _aes.py, shared with cloud/), session.py (login, command, logout),

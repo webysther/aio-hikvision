@@ -72,7 +72,7 @@ Parmi ces tests, plus de 650 exécutent les clients des autres projets et cette 
 | Chemin | Extra | Pour |
 |---|---|---|
 | HTTP et HTTPS (ISAPI) | `isapi` | tout sauf les appels et la vidéo en direct |
-| HTTP, avec les chemins d'avant ISAPI (CGI) | `cgi` | les anciennes caméras sans ISAPI : qui elles sont, leur détection de mouvement et leurs événements |
+| HTTP, avec les chemins d'avant ISAPI (CGI) | `cgi` | les anciennes caméras sans ISAPI : leur vidéo, leur image, leur PTZ, leur détection de mouvement et leurs événements |
 | RTSP | `rtsp` | la vidéo en direct pour les navigateurs |
 | SIP et RTP | `sip` | les appels des portiers vidéo |
 | Port 8000, celui du SDK de Hikvision, sans le SDK | `sdk` | les appareils qu'ISAPI n'atteint pas par HTTP, faire sonner et avis |
@@ -740,8 +740,7 @@ Ces guides associent ce que chacun utilise à aiohikvision, avec le code avant e
 - [depuis hikaxpro](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikaxpro.md), pour les centrales d'alarme AX PRO ;
 - [depuis homeassistant_hikvision](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-homeassistant-hikvision.md), l'intégration personnalisée ;
 - [depuis Hikvision-Addons](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikvision-addons.md), le module complémentaire Hikvision Doorbell ;
-- [depuis hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md), la bibliothèque de l'intégration Hik-Connect ;
-- [pour les projets d'interphone](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/intercom-projects.md) de Home Assistant.
+- [depuis hikconnect](https://github.com/webysther/aio-hikvision/blob/main/docs/migration/from-hikconnect.md), la bibliothèque de l'intégration Hik-Connect.
 
 ## Extras
 
@@ -780,10 +779,19 @@ a rien à choisir : quand une caméra n'a pas ISAPI, `connect()` cherche son CGI
 
 | Chemin CGI | Ce que vous obtenez |
 |---|---|
-| `/System/deviceInfo` | qui est la caméra : `hik.name`, `hik.model`, `hik.firmware` |
-| `/MotionDetection/<n>` | sa détection de mouvement, lue et modifiée : `hik.camera.switch(Detection.MOTION, on=True)` |
-| `/Event/triggers` | les événements qu'elle sait signaler |
-| `/Event/notification/alertStream` | les événements au moment où ils se produisent : `hik.events` |
+| `/System` | qui est la caméra, son horloge, son journal et ses disques : `hik.name`, `hik.reboot()`, `hik.device.system`, `hik.device.logs`, `hik.device.storage` |
+| `/Streaming` | ses images et sa vidéo : `hik.camera.snapshot()`, `hik.camera.live()` |
+| `/Image`, `/Video` | les réglages de l'image et ce qui est écrit dessus : `hik.device.image`, `hik.device.overlays` |
+| `/MotionDetection` | sa détection de mouvement et où elle regarde : `hik.camera.switch(Detection.MOTION, on=True)`, `hik.device.areas` |
+| `/Event` | les événements au moment où ils se produisent, et quand chacun est armé : `hik.events`, `hik.device.schedules` |
+| `/Record` | quand elle enregistre : `hik.device.recorder` |
+| `/PTZCtrl` | la déplacer, et ses positions prédéfinies : `hik.camera.move()`, `hik.camera.presets()`, `hik.device.ptz` |
+| `/IO` | ses entrées et sorties d'alarme : `hik.ports`, `hik.set_output()` |
+| `/Network` | son réseau : `hik.device.network` |
+
+Il n'y a rien de plus : il manque ce qu'ISAPI a ajouté ensuite, comme les détections intelligentes et la
+recherche des enregistrements. À part l'interrupteur de la détection de mouvement, modifier
+une caméra ainsi n'a jamais été essayé sur une vraie : le journal le dit la première fois.
 
 ![De PSIA à ISAPI, en passant par le SDK et CGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.fr.svg)
 

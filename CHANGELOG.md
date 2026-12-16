@@ -210,16 +210,24 @@ All notable changes to aiohikvision. The format follows
   when the device says so (a motion sensitivity of 0, 20, 40… to 100); 1 otherwise. A number in
   between is sent as before.
 - Older cameras without ISAPI, which have Hikvision's CGI instead (the same resources without
-  `/ISAPI` in front), with the new extra `aiohikvision[cgi]`: every path of it that pyHik and
-  hikvision, the libraries of Home Assistant core's `hikvision` and `hikvisioncam`, read:
-  `/System/deviceInfo`, `/MotionDetection/<channel>`, `/Event/triggers` and
-  `/Event/notification/alertStream`. There is nothing to turn on: when `/ISAPI/System/deviceInfo`
-  is missing and `/System/deviceInfo` answers, the link sends those four by their CGI name from then
-  on. Such a camera connects (was `NotIsapi` or `Unsupported`) with its name, model, serial and
-  firmware, switches its motion detection with `camera.switch(Detection.MOTION, on=)`, and tells
-  its events with `hik.events`; the log, `hik.device.link.cgi` and the device's summary say so. It was
-  tested against doubles only, not on a camera yet.
-  - In the betas of 0.3 `hik.device.link.cgi` was `hik.device.link.legacy_paths`, and these cameras had no events.
+  `/ISAPI` in front), with the new extra `aiohikvision[cgi]`. There is nothing to turn on: when
+  `/ISAPI/System/deviceInfo` is missing and `/System/deviceInfo` answers, the link speaks CGI from
+  then on; the log, `hik.device.link.cgi` and the device's summary say so. Such a camera connects (was
+  `NotIsapi` or `Unsupported`), and the methods of any other camera work on what it has:
+  - who it is, its clock, its log, its disks, restarting it, its network and its protocols;
+  - its streams, snapshots and RTSP address, also on a camera that numbers its streams `1` and `2`
+    (they are `101` and `102` here), and the settings of each stream;
+  - the settings of its picture, the date, name and texts written over it, its privacy mask;
+  - its motion detection, the regions it looks in (`Area.excluded` tells those taken out of the
+    others) and their sensitivity; tampering; the week each detection is armed in; its events;
+  - its recording schedule, as that of the track `101`;
+  - moving it, its presets, patrols, focus, iris and auxiliaries; its inputs and outputs; its speaker.
+
+  What ISAPI added later is missing: the smart detections, the search of the recordings. It was
+  tested against doubles only, not on a camera yet, and the log says so the first time something is
+  changed (but for the switch of the motion detection, which the project hikvision has long sent).
+  In the betas of 0.3 `hik.device.link.cgi` was `hik.device.link.legacy_paths`, and these cameras
+  had their motion detection only.
 - The README says what to know before using `cgi`, why a library supports something this old, and
   draws how Hikvision's APIs follow each other: PSIA, then the SDK and CGI, now ISAPI. PSIA is not
   supported: open an issue if your camera has nothing newer.
@@ -380,6 +388,9 @@ All notable changes to aiohikvision. The format follows
 
 - `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
   `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
+- The guide for the intercom projects of Home Assistant. What each of them does, and what
+  aiohikvision has for it, is now a table of
+  [the coverage](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md#the-intercom-projects).
 
 ### Fixed
 

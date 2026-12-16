@@ -22,6 +22,8 @@ from aiohikvision.services.write import patch_and_verify
 MOTION_PATH = "/ISAPI/System/Video/inputs/channels/{channel}/motionDetection"
 ENABLED_FIELD = "enabled"
 SENSITIVITY_FIELD = "MotionDetectionLayout/sensitivityLevel"
+REGIONS_SENSITIVITY_FIELD = "MotionDetectionRegionList/sensitivityLevel"
+"""The same on a camera of before ISAPI, whose motion detection has regions and no layout."""
 
 SETTINGS: tuple[SettingSpec, ...] = (
     SettingSpec(
@@ -38,7 +40,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
         SettingKind.NUMBER,
         "",
         "",
-        (SENSITIVITY_FIELD,),
+        (SENSITIVITY_FIELD, REGIONS_SENSITIVITY_FIELD),
         enabled_default=True,
         source="motion",
     ),
@@ -58,7 +60,7 @@ def parse_capabilities(document: XmlNode | None) -> dict[str, SettingCapability]
     choices = {choice.strip() for choice in (enabled.attrs.get("opt", "") if enabled else "").split(",")}
     if {"true", "false"} <= choices:
         found["motion_detection"] = SettingCapability("motion_detection")
-    level = document.first(SENSITIVITY_FIELD)
+    level = document.first(SENSITIVITY_FIELD) or document.first(REGIONS_SENSITIVITY_FIELD)
     if level is not None:
         try:
             low, high = int(level.attrs["min"]), int(level.attrs["max"])
@@ -77,10 +79,11 @@ def parse_values(document: XmlNode | None, keys: set[str] | None = None) -> dict
         return {}
     values: dict[str, SettingValue] = {}
     for setting in SETTINGS:
-        field = setting.fields[0]
-        text = document.text(field)
-        if (keys is None or setting.key in keys) and text is not None:
-            values[setting.key] = SettingValue(field, text)
+        for field in setting.fields:
+            text = document.text(field)
+            if (keys is None or setting.key in keys) and text is not None:
+                values[setting.key] = SettingValue(field, text)
+                break
     return values
 
 

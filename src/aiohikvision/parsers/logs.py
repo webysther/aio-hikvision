@@ -144,7 +144,7 @@ def _entry(item: XmlNode, offset: timedelta) -> LogEntry:
         major=major,
         minor=minor or None,
         meaning=log_name(minor) if minor else None,
-        time=_read_time(item.text("StartDateTime"), offset),
+        time=read_time(item.text("StartDateTime"), offset),
         user=item.text("userName"),
         address=item.text("ipAddress"),
         channel=item.text("localID"),
@@ -161,7 +161,7 @@ def _entry(item: XmlNode, offset: timedelta) -> LogEntry:
     )
 
 
-def _read_time(written: str | None, offset: timedelta) -> datetime | None:
+def read_time(written: str | None, offset: timedelta) -> datetime | None:
     """Return the time of an entry in UTC; None without one.
 
     A time with its offset says when it was; with a ``Z``, or nothing, it is the device's clock.

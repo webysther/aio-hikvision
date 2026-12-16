@@ -34,8 +34,9 @@ from aiohikvision.auth.session import (
     login_document,
     session_cookie,
 )
-from aiohikvision.cgi.paths import CGI_PROBE_PATH, cgi_path
-from aiohikvision.errors import HikvisionError
+from aiohikvision.cgi.documents import STREAMS, CgiDialect
+from aiohikvision.cgi.paths import CGI_PROBE_PATH
+from aiohikvision.errors import ISSUE_URL, HikvisionError
 from aiohikvision.isapi.wire.faults import (
     AuthHiccup,
     BadCredentials,
@@ -60,6 +61,8 @@ from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
 _LOGGER = scrubbed_logger(__name__)
 
 PROBE_PATH = "/ISAPI/System/deviceInfo"
+CGI_TRIED_WRITES = "/MotionDetection/"
+"""What was written by CGI on real devices: the switch of the motion detection."""
 # One request at a time: digest nonce counts then reach the device in order.
 MAX_PARALLEL = 1
 # How long a command that waits for a person keeps its turn: enough to reach the device, signed
@@ -278,8 +281,9 @@ class IsapiLink:
         self._session_login = session_login
         self._allow_basic_over_http = allow_basic_over_http
         self._warned_basic_over_http = False
-        # A device of before ISAPI: the paths that CGI has are sent by their name there.
-        self._cgi = False
+        # A device of before ISAPI: what CGI names its own way goes and comes by those names.
+        self._cgi: CgiDialect | None = None
+        self._said_untried_by_cgi = False
         self._blocked: HikvisionError | None = None
         # Monotonic time a lockout lifts (None: the block is permanent, like bad credentials).
         self._blocked_until: float | None = None
@@ -328,14 +332,29 @@ class IsapiLink:
     @property
     def cgi(self) -> bool:
         """Whether the device has no ISAPI, and is spoken to by Hikvision's CGI (:mod:`aiohikvision.cgi`)."""
-        return self._cgi
+        return self._cgi is not None
 
     def _announce_cgi(self) -> None:
         """Say once that the link speaks CGI."""
         _LOGGER.info(
-            "%s has no ISAPI, only Hikvision's older CGI: who it is, its motion detection and its"
-            " events. A newer firmware may bring ISAPI",
+            "%s has no ISAPI, only Hikvision's older CGI: what ISAPI added later is missing."
+            " A newer firmware may bring it",
             self.endpoint.host,
+        )
+
+    def _say_untried_by_cgi(self, path: str) -> None:
+        """Say once that what is written by CGI was never tried on a real device.
+
+        The switch of the motion detection was: the project ``hikvision`` has sent it for years.
+        """
+        if self._said_untried_by_cgi or self.sent_path(path).startswith(CGI_TRIED_WRITES):
+            return
+        self._said_untried_by_cgi = True
+        _LOGGER.warning(
+            "Changing a device of before ISAPI (%s) was never tried on a real one, it follows what Hikvision"
+            " documents: check on the device that it did what you asked, and tell us whether it worked (%s)",
+            path,
+            ISSUE_URL,
         )
 
     def replace_credentials(self, username: str, password: str) -> None:
@@ -383,9 +402,9 @@ class IsapiLink:
 
     # ------------------------------------------------------------ transport
 
-    def _sent_path(self, path: str) -> str:
-        """The path a request goes by: its CGI name on a device of before ISAPI."""
-        return cgi_path(path) if self._cgi else path
+    def sent_path(self, path: str) -> str:
+        """Return the path a request goes by: its CGI name on a device of before ISAPI."""
+        return self._cgi.path(path) if self._cgi else path
 
     def _url(self, path: str) -> URL:
         """The URL of a path, kept as written: ids in it are already escaped (``parsers.ids``)."""
@@ -442,7 +461,7 @@ class IsapiLink:
             if status == 404:
                 cgi = await self._raw("GET", CGI_PROBE_PATH, {}, None, self._read_timeout)
                 if cgi[0] in (200, 401):
-                    self._cgi = True
+                    self._cgi = CgiDialect()
                     self._announce_cgi()
                     status, headers, payload = cgi
             ctype = headers.get("Content-Type", "")
@@ -595,6 +614,8 @@ class IsapiLink:
         limits = self._write_timeout if method != "GET" else self._read_timeout
         if answer_within is not None:
             limits = aiohttp.ClientTimeout(total=answer_within, connect=self._connect_timeout)
+        if self._cgi:
+            await self._prepare_cgi(self._cgi, method, path)
 
         try:
             try:
@@ -613,6 +634,16 @@ class IsapiLink:
             raise
         self._note_answer(method, path)
         return reply
+
+    async def _prepare_cgi(self, cgi: CgiDialect, method: str, path: str) -> None:
+        """Learn how the device numbers its streams before one is named; say what was never tried."""
+        if cgi.needs_streams(path):
+            try:
+                await self.call("GET", STREAMS)
+            except Unsupported:
+                cgi.streams_known = True  # it has no list: they go by ISAPI's numbers
+        if method != "GET":
+            self._say_untried_by_cgi(path)
 
     async def _send(
         self,
@@ -652,11 +683,11 @@ class IsapiLink:
         with a challenge, so the missing ISAPI path shows only now. When CGI answers, the
         link keeps to it; else None, and nothing changes.
         """
-        self._cgi = True
+        self._cgi = CgiDialect()
         try:
             reply = await self._send("GET", PROBE_PATH, payload, content_type, limits)
         except HikvisionError as err:
-            self._cgi = False
+            self._cgi = None
             _LOGGER.debug("No CGI either: %s", detail(err))
             return None
         self.unsupported.discard(PROBE_PATH)
@@ -705,11 +736,12 @@ class IsapiLink:
                 headers["Content-Type"] = content_type
             signed = self._signed_state()
             # Sent by its CGI name, but known (served, unsupported, timed) by its own.
-            sent = self._sent_path(path)
+            sent = self.sent_path(path)
+            body = self._cgi.body(path, payload) if self._cgi and payload else payload
             if self._signer is not None:
                 headers[self._signer.header] = self._signer.authorization(method, sent)
             try:
-                status, answer, data = await self._raw(method, sent, headers, payload, limits)
+                status, answer, data = await self._raw(method, sent, headers, body, limits)
             except HikvisionError as err:
                 self.stats.failures += 1
                 self.stats.last_error = type(err).__name__
@@ -720,6 +752,8 @@ class IsapiLink:
                 self.stats.last_success = time.monotonic()
                 self.stats.latency_ms[path.split("?", maxsplit=1)[0]] = round(elapsed, 1)
                 ctype = answer.get("Content-Type", "")
+                if self._cgi and method == "GET":
+                    data = self._cgi.answer(path, data)
                 return self._finish(method, path, Reply(status, ctype, data, elapsed))
             fault = self._after_refusal(attempt, answer.getall("WWW-Authenticate", []), data, signed)
             if fault is not None:
@@ -974,7 +1008,7 @@ class IsapiLink:
                 if payload is not None:
                     headers["Content-Type"] = content_type
                 signed = self._signed_state()
-                sent = self._sent_path(path)
+                sent = self.sent_path(path)
                 if self._signer is not None:
                     headers[self._signer.header] = self._signer.authorization(method, sent)
                 try:
@@ -1030,6 +1064,7 @@ class IsapiLink:
                 if not self._auth_checked:
                     await self._establish()
                 signed = self._signed_state()
+                sent = self.sent_path(path)
                 headers = {
                     "Host": URL(self.endpoint.base).raw_authority,
                     "Accept": "*/*",
@@ -1037,10 +1072,10 @@ class IsapiLink:
                     "Content-Length": "0",
                 }
                 if self._signer is not None:
-                    headers[self._signer.header] = self._signer.authorization("PUT", path)
+                    headers[self._signer.header] = self._signer.authorization("PUT", sent)
                 upload = await self._connect()
                 try:
-                    status, reply_headers, data = await upload.request("PUT", path, headers)
+                    status, reply_headers, data = await upload.request("PUT", sent, headers)
                 except BaseException:
                     upload.close()
                     raise

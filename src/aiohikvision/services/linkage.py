@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from aiohikvision.cgi.resources import next_notification_id
 from aiohikvision.isapi.wire.link import IsapiLink
 from aiohikvision.isapi.wire.xmlview import XmlNode, parse
 from aiohikvision.parsers.ids import seg, token_id
@@ -21,11 +22,15 @@ _LIST_EMPTY = re.compile(
 )
 
 
-def _center_entry(prefix: str) -> str:
+CGI_METHOD = "HTTP"
+"""How a camera of before ISAPI says that an event goes to its alert stream, where ISAPI has ``center``."""
+
+
+def _center_entry(prefix: str, notification_id: str, method: str) -> str:
     """The center notification, its elements in the list's namespace prefix (none: ``""``)."""
     return (
-        f"<{prefix}EventTriggerNotification><{prefix}id>center</{prefix}id>"
-        f"<{prefix}notificationMethod>center</{prefix}notificationMethod>"
+        f"<{prefix}EventTriggerNotification><{prefix}id>{notification_id}</{prefix}id>"
+        f"<{prefix}notificationMethod>{method}</{prefix}notificationMethod>"
         f"<{prefix}notificationRecurrence>beginning</{prefix}notificationRecurrence>"
         f"</{prefix}EventTriggerNotification>"
     )
@@ -48,8 +53,11 @@ class TriggerLink:
 
     @property
     def notifies_center(self) -> bool:
-        """Whether the device posts the event to its alert stream (the center)."""
-        return "center" in self.methods
+        """Whether the device posts the event to its alert stream (the center).
+
+        A camera of before ISAPI calls it ``http``.
+        """
+        return bool(self.methods & {"center", CGI_METHOD.lower()})
 
 
 def parse_triggers(document: XmlNode | None) -> list[TriggerLink]:
@@ -76,18 +84,23 @@ def parse_triggers(document: XmlNode | None) -> list[TriggerLink]:
     return links
 
 
-def add_center(document_text: str) -> str | None:
+def add_center(document_text: str, *, cgi: bool = False) -> str | None:
     """Return the trigger document with a center notification added, or None if present.
+
+    ``cgi``: the document is that of a camera of before ISAPI, whose notifications have a number
+    and another name for the center (:data:`CGI_METHOD`).
 
     None too when the trigger has no notification list to add it to. The document is edited as
     text, so the rest of it reaches the device as it came.
     """
-    if any((m.value or "").lower() == "center" for m in parse(document_text).walk("notificationMethod")):
+    method = CGI_METHOD if cgi else "center"
+    if _notifies(parse(document_text), method):
         return None
+    number = next_notification_id(document_text) if cgi else "center"
     closes = list(_LIST_CLOSE.finditer(document_text))
     if closes:
         close = closes[-1]
-        entry = _center_entry(close["prefix"] or "")
+        entry = _center_entry(close["prefix"] or "", number, method)
         return document_text[: close.start()] + entry + document_text[close.start() :]
     empties = list(_LIST_EMPTY.finditer(document_text))
     if not empties:
@@ -98,25 +111,28 @@ def add_center(document_text: str) -> str | None:
     return (
         document_text[: empty.start()]
         + f"<{name}{empty['attrs'] or ''}>"
-        + _center_entry(prefix)
+        + _center_entry(prefix, number, method)
         + f"</{name}>"
         + document_text[empty.end() :]
     )
+
+
+def _notifies(document: XmlNode, method: str) -> bool:
+    """Whether a trigger has a notification method."""
+    return any((m.value or "").lower() == method.lower() for m in document.walk("notificationMethod"))
 
 
 async def ensure_center(link: IsapiLink, trigger_id: str, *, dry_run: bool) -> bool:
     """Add the center linkage to one trigger. Returns True when a change is (or would be) made."""
     path = f"{LIST_PATH}/{seg(trigger_id)}"
     current = (await link.call("GET", path)).text
-    updated = add_center(current)
+    updated = add_center(current, cgi=link.cgi)
     if updated is None:
         return False
     if dry_run:
         return True
     await link.write_xml(path, updated)
     check = await link.read_xml(path)
-    if check is None or not any(
-        (m.value or "").lower() == "center" for m in check.walk("notificationMethod")
-    ):
+    if check is None or not _notifies(check, CGI_METHOD if link.cgi else "center"):
         raise VerifyMismatch(f"trigger {trigger_id} still lacks the center linkage", 200)
     return True

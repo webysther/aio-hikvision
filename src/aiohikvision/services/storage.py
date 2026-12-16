@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
+from aiohikvision.cgi.resources import VOLUMES, parse_volumes, volume_ids
 from aiohikvision.models.storage import SmartTest
 from aiohikvision.parsers.ids import seg
 from aiohikvision.parsers.storage import (
@@ -60,7 +62,19 @@ class Storage:
 
     async def disks(self) -> tuple[Disk, ...]:
         """Return the disks of the device; none for a device without storage."""
-        return parse_disks(await self.link.read_xml(STORAGE, optional=True))
+        document = await self.link.read_xml(STORAGE, optional=True)
+        if not self.link.cgi:
+            return parse_disks(document)
+        volumes = volume_ids(document)
+        statuses = await asyncio.gather(
+            *(self.link.read_xml(f"{VOLUMES}/{volume}/status", optional=True) for volume in volumes)
+        )
+        free = {
+            volume: status.numeric("freeSpace")
+            for volume, status in zip(volumes, statuses, strict=True)
+            if status is not None
+        }
+        return parse_volumes(document, free)
 
     async def details(self) -> tuple[DiskDetails, ...]:
         """Return what each disk is: its model, what it is used for, whether it is encrypted."""

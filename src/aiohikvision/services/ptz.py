@@ -23,12 +23,18 @@ import asyncio
 import contextlib
 from typing import TYPE_CHECKING, Final
 
+from aiohikvision.cgi.resources import (
+    AUXILIARY,
+    AUXILIARY_IDS,
+    auxiliary_document,
+    parse_auxiliary,
+)
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.models.media import PTZ_DIRECTIONS, PtzCapability
 from aiohikvision.models.ptz import PtzPosition
 from aiohikvision.parsers.ids import seg
-from aiohikvision.parsers.media import PTZ, move_document, parse_presets
+from aiohikvision.parsers.media import IMAGE, PTZ, move_document, parse_presets
 from aiohikvision.parsers.ptz import (
     AUTO_TRACKING,
     LENS,
@@ -115,8 +121,14 @@ class Ptz:
         """Return continuous movement and the presets a channel offers, if it says so.
 
         A recorder may say only that the control of a camera is on, not what moves: None then,
-        with ``controllable`` in :meth:`features`.
+        with ``controllable`` in :meth:`features`. A camera of before ISAPI says only whether it
+        moves, not how: it then pans, tilts and zooms.
         """
+        if self.link.cgi:
+            moves = await self.link.read_xml(f"{IMAGE.format(channel=channel)}/PTZ", optional=True)
+            can = moves is not None and moves.flag("enabled") is True
+            found = PtzCapability(can, can, await self.presets(channel))
+            return found if can or found.presets else None
         return parse_ptz_capabilities(
             await self.link.read_xml(self._path(channel, "capabilities"), optional=True),
             await self.link.read_xml(self._path(channel, "presets"), optional=True),
@@ -331,11 +343,19 @@ class Ptz:
 
     async def auxiliaries(self, channel: int = 1) -> tuple[Auxiliary, ...]:
         """Return the wipers, lights, fans and heaters of a channel."""
+        if self.link.cgi:
+            each = await asyncio.gather(*(self._read_auxiliary(channel, kind) for kind in AUXILIARY_IDS))
+            return tuple(auxiliary for auxiliary in each if auxiliary is not None)
         return parse_auxiliaries(await self.link.read_xml(self._path(channel, "auxcontrols"), optional=True))
 
     @untried
     async def switch_auxiliary(self, auxiliary_id: str, channel: int = 1, *, on: bool) -> None:
         """Switch an auxiliary on or off, by its ``id``."""
+        if self.link.cgi:
+            path = self._auxiliary(channel, auxiliary_id)
+            await self.link.write_xml(path, auxiliary_document(on=on))
+            await read_back(self.link, path, {"enabled": "true" if on else "false"})
+            return
         path = self._path(channel, "auxcontrols", auxiliary_id)
         await patch_and_verify(self.link, path, {"status": "on" if on else "off"})
 
@@ -367,6 +387,22 @@ class Ptz:
     @not_yet("PUT", "/ISAPI/PTZCtrl/channels/<ID>/saveptzpoweroff")
     async def return_after_power_cut(self, channel: int = 1, *, on: bool) -> None:
         """Not implemented yet: have a channel go back where it looked after a power cut."""
+
+    async def _read_auxiliary(self, channel: int, auxiliary_id: str) -> Auxiliary | None:
+        """Return an auxiliary of a camera of before ISAPI; None when the channel does not have it.
+
+        They share a path and differ in its query, so one missing says nothing of the others: each
+        is asked for without what the link remembers of the path.
+        """
+        try:
+            reply = await self.link.call("GET", self._auxiliary(channel, auxiliary_id))
+        except Unsupported:
+            return None
+        return parse_auxiliary(auxiliary_id, reply.xml())
+
+    def _auxiliary(self, channel: int, auxiliary_id: str) -> str:
+        """Return the switch of an auxiliary of a camera of before ISAPI."""
+        return f"{self._path(channel)}/{AUXILIARY.format(auxiliary=seg(auxiliary_id))}"
 
     def _tracking_path(self, channel: int) -> str:
         """Return where the tracking of a channel is, which is JSON."""
