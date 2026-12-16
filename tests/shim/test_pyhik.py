@@ -249,7 +249,9 @@ async def test_the_attributes_a_callback_keeps(serve: Serve) -> None:
     )
     cam = await camera(serve, fake)
     kept: list[list[Any] | None] = []
-    cam.add_update_callback(lambda _: kept.append(cam.fetch_attributes("Motion", 1)), f"{cam.get_id}.Motion.1")
+    cam.add_update_callback(
+        lambda _: kept.append(cam.fetch_attributes("Motion", 1)), f"{cam.get_id}.Motion.1"
+    )
     await call(cam.start_stream)
     await until(lambda: len(kept) >= 3)
     assert [attributes and attributes[0] for attributes in kept] == [False, True, False]  # it opens, on, off
