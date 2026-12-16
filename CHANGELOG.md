@@ -135,7 +135,7 @@ All notable changes to aiohikvision. The format follows
   table: hikvision-intercom-hass-integration, hikvision-intercom, hikvision-isapi-bridge,
   intercom-homekit, sip-indoor-station and hikvision-doorbell-server, 100% each.
   Both list the libraries apart from the projects (integrations, add-ons and servers).
-- The README and the coverage page draw the projects as circles inside aiohikvision's: as large as the
+- The README draws the projects as circles inside aiohikvision's: as large as the
   features each has, in the colour of what it is for (cameras, door stations, others). The README also
   shows how those projects overlap without it: none of them does it all.
 - The README says which devices the library reaches and by which ways in, and lists what indoor

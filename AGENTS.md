@@ -241,9 +241,10 @@ docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  a call over SIP, for players without the RTSP sound);
                  images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
                  CGI and ISAPI, in each language: run it after changing it;
-                 images/coverage*.svg draw the projects of coverage.md as sets, in each
-                 language, and images/projects*.svg how they overlap without us: when
-                 a mark changes, they and the percentages change
+                 images/coverage.py draws coverage*.svg, the projects of coverage.md as
+                 sets, and images/projects.py draws projects*.svg, how they overlap
+                 without us (about a minute), both for the READMEs, in each language:
+                 run them when a mark changes, and change the percentages
                  (tests/test_coverage_page.py);
                  images/xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
                  never in the wheel nor the sdist

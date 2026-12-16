@@ -1,34 +1,29 @@
-#!/usr/bin/env python3
 """Draw how much of each other project aiohikvision covers, as sets.
 
-One SVG per language of its READMEs: docs/images/coverage.svg in English, which its
-docs/coverage.md shows too, and coverage.<language>.svg for the others.
+One SVG per language of the READMEs (coverage.svg in English, coverage.<language>.svg for the
+others), from the marks of docs/coverage.md.
 
-Each project is a circle, as large as the features it has in aiohikvision's docs/coverage.md.
-What aiohikvision covers of it is inside aiohikvision's circle, and what it lacks is outside, in
-proportion: a project it covers whole is inside. Run it after changing a mark of that page, look
-at the figures, and commit them there::
+Each project is a circle, as large as the features it has in that page. What aiohikvision covers of
+it is inside aiohikvision's circle, and what it lacks is outside, in proportion: a project it covers
+whole is inside. Run it after changing a mark of the page, look at the figures, and commit them:
 
-    python scripts/coverage_figure.py                     # in the aiohikvision next to this folder
-    python scripts/coverage_figure.py --library FOLDER    # in another copy of it
+    python3 docs/images/coverage.py
 
-It needs nothing but Python.
+It needs only the standard library.
 """
 
-# The texts are in Cyrillic, Arabic and Chinese too, with their own punctuation
-# ruff: noqa: RUF001
+# The texts are in Cyrillic, Arabic and Chinese too, with their own punctuation and wider letters
+# ruff: noqa: RUF001, E501
 
 from __future__ import annotations
 
-import argparse
 import math
 from pathlib import Path
 from typing import NamedTuple
 from xml.sax.saxutils import escape, quoteattr
 
-LIBRARY = Path(__file__).resolve().parents[2] / "aiohikvision"
-PAGE = "docs/coverage.md"
-IMAGES = "docs/images"
+HERE = Path(__file__).resolve().parent
+PAGE = HERE.parent / "coverage.md"
 
 # The texts of each language, in the words of its README
 TEXTS: dict[str, dict[str, str]] = {
@@ -378,11 +373,6 @@ def features_of(page: str) -> dict[str, set[str]]:
     return found
 
 
-def count_ours(page: str) -> int:
-    """Count the features of the two tables aiohikvision has."""
-    return len(features_of(page)["aiohikvision"])
-
-
 def overlap(radius: float, distance: float) -> float:
     """Return the part of a circle that is inside aiohikvision's, whose centre is that far."""
     if distance <= RADIUS - radius:
@@ -469,9 +459,10 @@ def legend(words: dict[str, str], features: dict[str, set[str]]) -> list[str]:
     return parts
 
 
-def file_of(language: str) -> str:
-    """Return the name of the SVG of a language."""
-    return "coverage.svg" if language == "en" else f"coverage.{language}.svg"
+def file_of(language: str) -> Path:
+    """Name the file of a language: coverage.svg in English."""
+    suffix = "" if language == "en" else f".{language}"
+    return HERE / f"coverage{suffix}.svg"
 
 
 def document(label: str, language: str, parts: list[str]) -> str:
@@ -513,13 +504,10 @@ def figure(page: str, language: str) -> str:
 
 
 def main() -> None:
-    """Write the figure of each language."""
-    parser = argparse.ArgumentParser(description="Draw the projects aiohikvision covers, as sets.")
-    parser.add_argument("--library", type=Path, default=LIBRARY, help="the folder of aiohikvision")
-    library: Path = parser.parse_args().library
-    page = (library / PAGE).read_text(encoding="utf-8")
+    """Write the figure in every language."""
+    page = PAGE.read_text(encoding="utf-8")
     for language in TEXTS:
-        (library / IMAGES / file_of(language)).write_text(figure(page, language), encoding="utf-8")
+        file_of(language).write_text(figure(page, language), encoding="utf-8")
 
 
 if __name__ == "__main__":
