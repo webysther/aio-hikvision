@@ -263,7 +263,7 @@
 | src/aiohikvision/shim/hikvision/error.py                 |       12 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/shim/pyhik/\_\_init\_\_.py              |        0 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/shim/pyhik/constants.py                 |       10 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/hikvision.py                 |      311 |        0 |       76 |        0 |     100% |           |
+| src/aiohikvision/shim/pyhik/hikvision.py                 |      310 |        0 |       74 |        0 |     100% |           |
 | src/aiohikvision/sip/\_\_init\_\_.py                     |        2 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/call\_video.py                      |       43 |        0 |       18 |        0 |     100% |           |
 | src/aiohikvision/sip/calls.py                            |      450 |        0 |      132 |        0 |     100% |           |
@@ -278,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **27564** |    **0** | **4722** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27563** |    **0** | **4720** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
