@@ -114,6 +114,9 @@ DOMAIN_IMPLIED_BY: Final[Mapping[Domain, tuple[Domain, ...]]] = {
     # /ISAPI/Streaming/channels even when its capabilities show neither isSupportSnapshot nor
     # VideoCap. An indoor station shows the calls too, and may have no camera: only asked
     Domain.STREAMING: (Domain.VIDEO_INTERCOM,),
+    # Its doors and its calls are events, which it may send (the alert stream, subscribeEvent)
+    # though its capabilities show no EventCap
+    Domain.EVENTS: (Domain.VIDEO_INTERCOM, Domain.ACCESS_CONTROL),
 }
 """The domains a document may leave out when it shows another: UNKNOWN then, not ABSENT.
 

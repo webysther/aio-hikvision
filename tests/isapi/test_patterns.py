@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -269,6 +270,19 @@ async def test_a_door_station_without_video_nor_streams(serve: Serve, status: in
         assert hik.cameras == ()
         assert hik.camera is None
         assert hik.door_station is not None
+
+
+async def test_a_door_station_whose_capabilities_show_no_events(serve: Serve) -> None:
+    """Its calls and doors imply them: the device is asked, and may be subscribed to."""
+    document = re.sub(r"<EventCap>.*?</EventCap>", "", DOOR_STATION_CAPABILITIES.read_text(), flags=re.DOTALL)
+    assert "EventCap" not in document
+    fake = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/capabilities": (200, document)})
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.events is not None
+        assert hik.events is not None
+        assert hik.events.sources
+        assert hik.supports.events is None  # not shown, nor ruled out
 
 
 async def test_a_refused_account_closes_what_it_opened(serve: Serve) -> None:

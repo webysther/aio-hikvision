@@ -457,6 +457,16 @@ async def test_a_poll_reads_no_more_than_its_pages() -> None:
     assert [search[2] for search in link.searches[before:]] == list(range(0, limit, acslog.PAGE))
 
 
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_a_poll_reads_back_to_the_oldest_entry_once(reverse: bool) -> None:
+    """A log read from its end is read to its first entry, and no entry comes twice."""
+    log: list[dict[str, Any]] = [_entry(1), _entry(2)]
+    access = acslog.AccessLog(FakeLink(log, reverse=reverse))
+    await access.poll()
+    log.extend(_entry(n) for n in range(3, 46))  # 45 in all: a page and a half
+    assert [frame.extra["serial"] for frame in await access.poll()] == list(range(3, 46))
+
+
 async def test_latest_reads_no_more_than_its_pages() -> None:
     # Door 1 opened many times; door 2 never: the search stops before the oldest entries
     log = [_at(n, acslog.DoorEvent.OPENED, 1) for n in range(400)]
@@ -470,6 +480,25 @@ async def test_latest_reads_no_more_than_its_pages() -> None:
     # One search per page read, and the oldest pages never read
     limit = acslog.PAGE * acslog.MAX_PAGES
     assert [search[2] for search in link.searches] == list(range(0, limit, acslog.PAGE))
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_a_higher_limit_finds_a_door_seldom_used(reverse: bool) -> None:
+    # Door 2 opened once, before the 400 times door 1 did
+    log = [_at(n, acslog.DoorEvent.OPENED, 1 if n else 2) for n in range(401)]
+    access = acslog.AccessLog(FakeLink(log, reverse=reverse))
+
+    assert (await access.latest(acslog.DoorEvent.OPENED, doors=(1, 2))).keys() == {1}
+    assert (await access.latest(acslog.DoorEvent.OPENED, doors=(1, 2), limit=450)).keys() == {1, 2}
+    assert (await access.door_states(doors=(1, 2))).keys() == {1}
+    assert (await access.door_states(doors=(1, 2), limit=450))[2] == acslog.DoorState(open=True)
+
+
+@pytest.mark.parametrize(("limit", "pages"), [(0, 1), (1, 1), (30, 1), (31, 2), (60, 2)])
+async def test_a_limit_is_read_in_whole_pages(limit: int, pages: int) -> None:
+    link = FakeLink([_at(n, acslog.DoorEvent.OPENED, 1) for n in range(200)])
+    await acslog.AccessLog(link).latest(acslog.DoorEvent.OPENED, doors=(1, 2), limit=limit)
+    assert len(link.searches) == pages
 
 
 # --- the door of an event of a stream ----------------------------------------------------

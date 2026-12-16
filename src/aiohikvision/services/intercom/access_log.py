@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
@@ -32,6 +33,8 @@ from aiohikvision.parsers.acs_codes import AcsAlarm, AcsCode, AcsEvent, acs_code
 SEARCH_PATH = "/ISAPI/AccessControl/AcsEvent?format=json"
 PAGE = 30
 MAX_PAGES = 10  # most entries read per poll: 300
+LATEST_LIMIT: Final = PAGE * MAX_PAGES
+"""The most entries of one event :meth:`AccessLog.latest` reads, unless told otherwise."""
 SAME_EVENT: Final = timedelta(seconds=5)
 """How far apart the log and the stream may stamp one event, by the same clock of the device."""
 LOG_DELAY: Final = 0.3
@@ -548,6 +551,17 @@ def _keep_newest(newest: dict[int | None, dict[str, Any]], entries: list[dict[st
             newest[door] = entry
 
 
+def _next_page(position: int, step: int, total: int) -> int | None:
+    """Return where the page after one starts; None when the log has no more.
+
+    Read backwards (a negative step), the last page starts at the oldest entry, and so holds
+    again some of the page read before it.
+    """
+    if step < 0:
+        return max(position + step, 0) if position > 0 else None
+    return position + step if position + step < total else None
+
+
 def _order(info: dict[str, Any]) -> float:
     """Position of an entry in the log: its serial number, else its time."""
     serial = _to_int(info.get("serialNo"))
@@ -674,10 +688,13 @@ class AccessLog:
         for _ in range(MAX_PAGES - 1):
             if not entries or self._last is None or any(_order(e) <= self._last for e in entries):
                 break
-            position += step
-            if position < 0 or position >= total:
+            following = _next_page(position, step, total)
+            if following is None:
                 break
-            _, entries = await self._search(position)
+            _, entries = await self._search(following)
+            if step < 0:
+                entries = entries[: position - following]  # the rest was on the page before
+            position = following
             found.extend(entries)
         return sorted(found, key=_order)
 
@@ -690,13 +707,17 @@ class AccessLog:
         ):
             self.stats.newest_first = _order(entries[0]) > _order(entries[-1])
 
-    async def latest(self, event: DoorEvent, doors: Collection[int] = (1,)) -> dict[int | None, FeedFrame]:
+    async def latest(
+        self, event: DoorEvent, doors: Collection[int] = (1,), *, limit: int = LATEST_LIMIT
+    ) -> dict[int | None, FeedFrame]:
         """Return the newest entry of one event for each door, as a frame.
 
         The device searches for the event's code itself. The pages are read until every door of
         ``doors`` has its entry; an entry that names no door is filed under None and ends the
         search, since the device does not tell its doors apart. A door
-        without the event in the log is missing. Raises HikvisionError.
+        without the event in the log is missing, and so is one whose entry is older than the
+        ``limit`` newest of the event (read in whole pages of :data:`PAGE`): raise it for a door
+        seldom used next to a busy one. Raises HikvisionError.
         """
         total, entries = await self._search(0, event.major, event.minor)
         self._learn_order(entries)
@@ -707,11 +728,12 @@ class AccessLog:
             _, entries = await self._search(position, event.major, event.minor)
         newest: dict[int | None, dict[str, Any]] = {}
         _keep_newest(newest, entries)
-        # The page read already is the first of MAX_PAGES: a page is searched only to be read
-        for _ in range(MAX_PAGES - 1):
-            position += step
-            if None in newest or set(doors) <= newest.keys() or not entries or not 0 <= position < total:
+        # The page read already is the first of them: a page is searched only to be read
+        for _ in range(math.ceil(limit / PAGE) - 1):
+            following = _next_page(position, step, total)
+            if None in newest or set(doors) <= newest.keys() or not entries or following is None:
                 break
+            position = following
             _, entries = await self._search(position, event.major, event.minor)
             _keep_newest(newest, entries)
         return {
@@ -746,17 +768,19 @@ class AccessLog:
             _, entries = await self._search(max(total - PAGE, 0))
         return entries
 
-    async def door_states(self, doors: Collection[int] = (1,)) -> dict[int | None, DoorState]:
+    async def door_states(
+        self, doors: Collection[int] = (1,), *, limit: int = LATEST_LIMIT
+    ) -> dict[int | None, DoorState]:
         """Return each door's state from the newest entries of the log, to start from.
 
         One search per event of :data:`SEED_EVENTS`; each door's newest entries are replayed in
         the order they happened. A door the log says nothing about is missing; None holds what
-        the entries that name no door add up to (they may be any door's). Raises
-        HikvisionError.
+        the entries that name no door add up to (they may be any door's). ``limit`` is how many
+        entries of each event are read at most (:meth:`latest`). Raises HikvisionError.
         """
         frames: dict[int | None, list[tuple[float, DoorEvent]]] = {}
         for event in SEED_EVENTS:
-            for door, frame in (await self.latest(event, doors)).items():
+            for door, frame in (await self.latest(event, doors, limit=limit)).items():
                 moment = frame.device_time.timestamp() if frame.device_time else 0.0
                 frames.setdefault(door, []).append((moment, event))
         states: dict[int | None, DoorState] = {}

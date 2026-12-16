@@ -405,11 +405,13 @@ class EventStates:
         else:
             self._posted.pop(source, None)
         turned = frame.is_active != before.active
+        # A new detection that names no target does not keep the one of the detection before
+        known = None if turned and frame.is_active else before.target
         self._states[source] = EventState(
             active=frame.is_active,
             changed=frame.received if turned else before.changed,
             count=frame.extra.get("active_count") or before.count,
-            target=frame.targets[0] if frame.targets else before.target,
+            target=frame.targets[0] if frame.targets else known,
         )
         return source if turned else None
 

@@ -110,6 +110,24 @@ def test_a_device_without_calls_nor_video() -> None:
     assert not Capabilities().implied(Domain.STREAMING)
 
 
+@pytest.mark.parametrize(
+    "shown",
+    [
+        "<VideoIntercomCap><isSupportCallStatus>true</isSupportCallStatus></VideoIntercomCap>",
+        "<isSupportAccessControlCap>true</isSupportAccessControlCap>",
+    ],
+)
+def test_a_device_with_doors_that_shows_no_events(shown: str) -> None:
+    """Its calls or its doors imply its events: unknown, asked, not absent."""
+    capabilities = parse_capabilities(parse(f"<DeviceCap>{shown}</DeviceCap>"))
+    assert capabilities.support(Domain.EVENTS) is Support.UNKNOWN
+    assert capabilities.implied(Domain.EVENTS)
+    assert Domain.EVENTS not in capabilities.domains
+    # A device with neither has no events when it shows none
+    camera = parse_capabilities(parse("<DeviceCap><VideoCap/></DeviceCap>"))
+    assert camera.support(Domain.EVENTS) is Support.ABSENT
+
+
 def test_an_implication_never_chains() -> None:
     """A domain that implies another is not itself implied: each is judged by its own evidence."""
     assert not set(DOMAIN_IMPLIED_BY) & {other for others in DOMAIN_IMPLIED_BY.values() for other in others}

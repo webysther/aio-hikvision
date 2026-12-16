@@ -24,6 +24,8 @@ All notable changes to aiohikvision. The format follows
     (`subscribeEvent`) and delivers them as they come. Some devices send there what their alert stream
     leaves out: the door contacts of a DS-KV6124 (V3.9.0), which is read so by itself.
     `subscription_limits()` says what may be asked for; `Subscription(heartbeat, events)` asks for some;
+  - `door.access_log.latest()` and `door_states()` take `limit=`: how many entries of an event to look
+    through, 300 unless you say. A door seldom used next to a busy one may need more;
   - an event whose door is always 1, on that same firmware, takes its door from the access log;
   - `door.rings()` tells each ring as it starts, then answered or missed, from the call status alone: for
     a door station that calls another indoor station. `unanswered_after=` is how long yours rings by
@@ -443,6 +445,13 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- A detection that names no target says none (`EventState.target`), instead of the target of the detection
+  before. The stand-in for pyHik does so too.
+- `device.events` and `hik.events` are there for a door station or an access controller whose capabilities
+  show no events (`EventCap`): its doors and calls imply them, so the device is asked. They were None, though
+  it may send them by its alert stream or a subscription.
+- The access log of a device that lists its oldest entry first is read to its very first entry. The last
+  few were skipped: an event could be lost after a busy moment, and a door's state be unknown.
 - `cloud.talk()` closed as it opens ends: whoever read its sound waited forever.
 - A door or a call of another channel than the first goes to that channel through the Hik-Connect cloud.
 - The stand-in for hikaxpro (`aiohikvision.shim.hikaxpro`) does what its Home Assistant integration needs:
