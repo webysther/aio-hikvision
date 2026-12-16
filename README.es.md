@@ -47,6 +47,20 @@ Python 3.13 o posterior.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | El videoportero como timbre con vídeo de Apple HomeKit | 93% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Si cada puerta está abierta y bloqueada, por MQTT | 100% |
 
+Ninguno basta por sí solo:
+
+![Trece proyectos para Hikvision en círculos que se cruzan en parte: el mayor tiene 41 de las 106 funciones y hacen falta 11 proyectos para tenerlas todas](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.es.svg)
+
+Así que pasó lo de siempre:
+
+[![Viñeta: hay 14 estándares que compiten; alguien crea uno que cubre los casos de uso de todos; pronto hay 15 estándares que compiten](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), de Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+Con una diferencia: esta hace [lo que hace cada uno de los demás](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![Lo que aiohikvision cubre de cada proyecto, en conjuntos: cada uno es un círculo del tamaño de sus funciones, entero dentro del de aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.es.svg)
+
 [Migrar a ella](https://github.com/webysther/aio-hikvision/blob/main/README.es.md#migrar-a-ella) relaciona lo que
 usas con aiohikvision, con el código antes y después.
 

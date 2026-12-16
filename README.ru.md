@@ -47,6 +47,20 @@ Python 3.13 или новее.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Вызывная панель как видеозвонок Apple HomeKit | 93 % |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Открыта ли и заперта ли каждая дверь, через MQTT | 100 % |
 
+Ни одного из них недостаточно:
+
+![Тринадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 106 функций, а чтобы собрать все, нужно 11 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.ru.svg)
+
+И случилось то, что случается всегда:
+
+[![Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), автор Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ru.svg)
+
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) сопоставляет то,
 что вы используете, с aiohikvision, с кодом до и после.
 

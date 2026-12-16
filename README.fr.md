@@ -47,6 +47,20 @@ Python 3.13 ou plus récent.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Le portier vidéo comme sonnette vidéo Apple HomeKit | 93 % |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Si chaque porte est ouverte et verrouillée, en MQTT | 100 % |
 
+Aucun ne suffit à lui seul :
+
+![Treize projets pour Hikvision en cercles qui se croisent en partie : le plus grand a 41 des 106 fonctions, et il faut 11 projets pour les avoir toutes](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.fr.svg)
+
+Il est donc arrivé ce qui arrive toujours :
+
+[![Bande dessinée : il y a 14 standards concurrents ; quelqu'un en crée un qui couvre les besoins de tous ; bientôt, il y a 15 standards concurrents](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), de Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+À une différence près : celle-ci fait [ce que fait chacun des autres](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) :
+
+![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.fr.svg)
+
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) associe ce que vous
 utilisez à aiohikvision, avec le code avant et après.
 

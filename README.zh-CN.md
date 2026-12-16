@@ -47,6 +47,20 @@ pip install "aiohikvision[isapi]"
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | 把门口机变成 Apple HomeKit 可视门铃 | 93% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | 每扇门是否打开、是否锁上，通过 MQTT | 100% |
 
+没有一个单独就够用：
+
+![十三个海康威视项目，以部分重叠的圆表示：最大的有 106 项功能中的 41 项，要凑齐全部需要 11 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.zh-CN.svg)
+
+于是发生了总会发生的事：
+
+[![漫画：现有 14 个互相竞争的标准；有人做了一个涵盖所有人需求的标准；很快就有了 15 个互相竞争的标准](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), 作者 Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+但有一点不同：[其他每个项目能做的](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)，本库都能做：
+
+![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.zh-CN.svg)
+
 [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)把你所用的功能对应到 aiohikvision，并给出前后的代码。
 
 ## 质量

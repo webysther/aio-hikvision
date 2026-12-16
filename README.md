@@ -47,6 +47,20 @@ Python 3.13 or newer.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 93% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Whether each door is open and locked, over MQTT | 100% |
 
+None of them is enough on its own:
+
+![Thirteen projects for Hikvision as circles that overlap in part: the largest has 41 of the 106 features, and it takes 11 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.svg)
+
+So what always happens happened:
+
+[![Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), by Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
+
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) maps what you
 use to aiohikvision, with the code before and after.
 

@@ -7,6 +7,8 @@ percentage of each project, as in the README; the
 [migration guides](https://github.com/webysther/aio-hikvision#migrating-to-it) give the code
 before and after.
 
+![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
+
 The libraries, which other code imports:
 
 | Library | What it is | Read at | License | Covered |

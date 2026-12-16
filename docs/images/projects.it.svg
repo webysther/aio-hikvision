@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 930" width="1000" height="930" role="img" aria-label="Nessun progetto fa tutto. 106 funzioni in 13 progetti: il più grande ne ha 41, ne servono 11 per averle tutte. pyHik 41, hikvision_next 39, homeassistant_hikvision 11, hikvision 6, Hikvision-Addons 25, sip-indoor-station 15, hikvision-doorbell-server 4, hikvision-intercom-hass-integration 15, hikvision-intercom 8, intercom-homekit 14, hikvision-isapi-bridge 4, hikaxpro 7, hikconnect 15">
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 40px; font-weight: 700; fill: #ffffff; }
+    .sub { font-size: 20px; fill: #a8a8ad; }
+    .claim { font-size: 20px; fill: #ffffff; }
+    .name { font-size: 15px; font-weight: 600; fill: #ffffff; }
+    .count { font-size: 15px; fill: #ffffff; }
+    .name, .count { paint-order: stroke; stroke: #1c1c1e; stroke-width: 3.5px; stroke-linejoin: round; }
+    .key { font-size: 18px; fill: #d5d5da; text-anchor: start; }
+    .leader { stroke: #ffffff; stroke-width: 1.5; }
+    .cameras { fill: #f58f86; stroke: #f58f86; }
+    .doors { fill: #ffc4bd; stroke: #ffc4bd; }
+    .others { fill: #ffffff; stroke: #ffffff; }
+    .project { fill-opacity: 0.3; stroke-width: 2.5; }
+  </style>
+
+  <rect width="1000" height="930" rx="28" fill="#1c1c1e"/>
+  <text class="title" x="500" y="70">Nessun progetto fa tutto</text>
+  <text class="claim" x="500" y="106">106 funzioni in 13 progetti: il più grande ne ha 41, ne servono 11 per averle tutte</text>
+  <text class="sub" x="500" y="134">Cerchio più grande, più funzioni; dove due si incrociano, ciò che fanno entrambi (circa)</text>
+  <g><title>pyHik (41)</title><circle class="project cameras" cx="588.6" cy="665.5" r="172.9"/></g>
+  <g><title>hikvision_next (39)</title><circle class="project cameras" cx="526.2" cy="698.4" r="168.6"/></g>
+  <g><title>Hikvision-Addons (25)</title><circle class="project doors" cx="470.3" cy="482.4" r="135.0"/></g>
+  <g><title>hikconnect (15)</title><circle class="project others" cx="611.3" cy="391.2" r="104.6"/></g>
+  <g><title>sip-indoor-station (15)</title><circle class="project doors" cx="350.9" cy="532.0" r="104.6"/></g>
+  <g><title>hikvision-intercom-hass-integration (15)</title><circle class="project doors" cx="400.7" cy="602.4" r="104.6"/></g>
+  <g><title>intercom-homekit (14)</title><circle class="project doors" cx="396.0" cy="555.3" r="101.0"/></g>
+  <g><title>homeassistant_hikvision (11)</title><circle class="project cameras" cx="616.8" cy="596.4" r="89.5"/></g>
+  <g><title>hikvision-intercom (8)</title><circle class="project doors" cx="441.8" cy="513.9" r="76.4"/></g>
+  <g><title>hikaxpro (7)</title><circle class="project others" cx="711.4" cy="515.1" r="71.4"/></g>
+  <g><title>hikvision (6)</title><circle class="project cameras" cx="557.1" cy="641.1" r="66.1"/></g>
+  <g><title>hikvision-doorbell-server (4)</title><circle class="project doors" cx="313.6" cy="474.0" r="54.0"/></g>
+  <g><title>hikvision-isapi-bridge (4)</title><circle class="project doors" cx="354.9" cy="367.4" r="54.0"/></g>
+  <text class="name" x="725" y="659">pyHik</text>
+  <text class="count" x="725" y="677">41 · 39%</text>
+  <text class="name" x="446" y="761">hikvision_next</text>
+  <text class="count" x="446" y="779">39 · 37%</text>
+  <text class="name" x="478" y="413">Hikvision-Addons</text>
+  <text class="count" x="478" y="431">25 · 24%</text>
+  <text class="name" x="627" y="377">hikconnect</text>
+  <text class="count" x="627" y="395">15 · 14%</text>
+  <line class="leader" x1="244" y1="542" x2="271" y2="542"/>
+  <circle cx="271" cy="542" r="3.5" fill="#ffffff"/>
+  <text class="name" x="193" y="530">sip-indoor-</text>
+  <text class="name" x="193" y="548">station</text>
+  <text class="count" x="193" y="566">15 · 14%</text>
+  <line class="leader" x1="298" y1="700" x2="339" y2="660"/>
+  <circle cx="339" cy="660" r="3.5" fill="#ffffff"/>
+  <text class="name" x="269" y="716">hikvision-intercom-</text>
+  <text class="name" x="269" y="734">hass-integration</text>
+  <text class="count" x="269" y="752">15 · 14%</text>
+  <line class="leader" x1="291" y1="628" x2="313" y2="610"/>
+  <circle cx="313" cy="610" r="3.5" fill="#ffffff"/>
+  <text class="name" x="256" y="644">intercom-</text>
+  <text class="name" x="256" y="662">homekit</text>
+  <text class="count" x="256" y="680">14 · 13%</text>
+  <text class="name" x="614" y="584">homeassistant_</text>
+  <text class="name" x="614" y="602">hikvision</text>
+  <text class="count" x="614" y="620">11 · 10%</text>
+  <text class="name" x="447" y="476">hikvision-</text>
+  <text class="name" x="447" y="494">intercom</text>
+  <text class="count" x="447" y="512">8 · 8%</text>
+  <text class="name" x="714" y="491">hikaxpro</text>
+  <text class="count" x="714" y="509">7 · 7%</text>
+  <text class="name" x="544" y="647">hikvision</text>
+  <text class="count" x="544" y="665">6 · 6%</text>
+  <line class="leader" x1="278" y1="422" x2="296" y2="432"/>
+  <circle cx="296" cy="432" r="3.5" fill="#ffffff"/>
+  <text class="name" x="228" y="380">hikvision-</text>
+  <text class="name" x="228" y="398">doorbell-server</text>
+  <text class="count" x="228" y="416">4 · 4%</text>
+  <line class="leader" x1="342" y1="308" x2="343" y2="361"/>
+  <circle cx="343" cy="361" r="3.5" fill="#ffffff"/>
+  <text class="name" x="341" y="266">hikvision-</text>
+  <text class="name" x="341" y="284">isapi-bridge</text>
+  <text class="count" x="341" y="302">4 · 4%</text>
+  <circle class="cameras" cx="32" cy="844" r="9"/>
+  <text class="key" x="48" y="850">Telecamere: 51 (pyHik: 41)</text>
+  <circle class="doors" cx="32" cy="872" r="9"/>
+  <text class="key" x="48" y="878">Citofoni: 48 (Hikvision-Addons: 25)</text>
+  <circle class="others" cx="32" cy="900" r="9"/>
+  <text class="key" x="48" y="906">Altri: 22 (hikconnect: 15)</text>
+</svg>

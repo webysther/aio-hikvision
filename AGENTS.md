@@ -235,7 +235,11 @@ docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
                  a call over SIP, for players without the RTSP sound);
                  images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
-                 CGI and ISAPI, in each language: run it after changing it
+                 CGI and ISAPI, in each language: run it after changing it;
+                 images/coverage*.svg draw the projects of coverage.md as sets, in each
+                 language, and images/projects*.svg how they overlap without us: when
+                 a mark changes, they and the percentages change
+                 (tests/test_coverage_page.py)
 ```
 
 The public API is what `aiohikvision/__init__.py` exports in `__all__`, plus

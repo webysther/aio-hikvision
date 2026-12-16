@@ -47,6 +47,20 @@ Python 3.13 ou mais novo.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | O porteiro como campainha com vídeo do Apple HomeKit | 93% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Se cada porta está aberta e trancada, por MQTT | 100% |
 
+Nenhum deles basta sozinho:
+
+![Treze projetos para Hikvision em círculos que se cruzam em parte: o maior tem 41 dos 106 recursos, e só juntando 11 projetos se tem todos](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.pt-BR.svg)
+
+Então aconteceu o de sempre:
+
+[![Tirinha: existem 14 padrões concorrentes; alguém cria um que atende todos os casos de uso; logo existem 15 padrões concorrentes](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), de Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+Com uma diferença: esta faz [o que cada um dos outros faz](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![O que a aiohikvision cobre de cada projeto, em conjuntos: cada um é um círculo do tamanho dos seus recursos, inteiro dentro do da aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.pt-BR.svg)
+
 [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) mostra o
 que você usa em termos de aiohikvision, com o código antes e depois.
 

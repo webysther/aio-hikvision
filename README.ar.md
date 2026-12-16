@@ -49,6 +49,20 @@ pip install "aiohikvision[isapi]"
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | جهاز الباب كجرس باب بالفيديو في Apple HomeKit | 93% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | هل كل باب مفتوح ومقفل، عبر MQTT | 100% |
 
+لا يكفي أيٌّ منها وحده:
+
+![ثلاثة عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 106 ميزات، ولا تكتمل إلا بجمع 11 مشروعًا](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.ar.svg)
+
+فحدث ما يحدث دائمًا:
+
+[![رسم هزلي: هناك 14 معيارًا متنافسًا؛ يضع أحدهم معيارًا يغطي حالات استخدام الجميع؛ وسرعان ما يصبح هناك 15 معيارًا متنافسًا](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), بريشة Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+مع فارق واحد: هذه المكتبة تفعل [ما يفعله كل مشروع من المشاريع الأخرى](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ar.svg)
+
 يربط [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) ما تستخدمه
 بما يقابله في aiohikvision، مع الشيفرة قبل الترحيل وبعده.
 

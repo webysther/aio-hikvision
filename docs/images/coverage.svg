@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1000" width="880" height="1000" role="img" aria-label="What aiohikvision covers of other projects, as sets. Whole, inside its circle: hikvision_next, homeassistant_hikvision, hikconnect, pyHik, hikvision, hikaxpro, Hikvision-Addons, sip-indoor-station, hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, hikvision-doorbell-server, hikvision-isapi-bridge.">
+  <defs>
+    <linearGradient id="library" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3242b"/>
+      <stop offset="1" stop-color="#8a0d12"/>
+    </linearGradient>
+    <clipPath id="covered"><circle cx="440" cy="560" r="375"/></clipPath>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 40px; font-weight: 700; fill: #ffffff; }
+    .sub { font-size: 20px; fill: #a8a8ad; }
+    .library { font-size: 34px; font-weight: 700; fill: #ffffff; }
+    .ours { font-size: 24px; fill: #ffffff; }
+    .name { font-size: 16px; font-weight: 600; fill: #ffffff; }
+    .count { font-size: 17px; fill: #ffffff; }
+    .lacking { fill: #2c2c2f; stroke: #a8a8ad; stroke-width: 2; stroke-dasharray: 7 6; }
+    .covered { stroke: #ffffff; stroke-width: 2; }
+    .cameras { fill: #f58f86; }
+    .doors { fill: #ffc4bd; }
+    .others { fill: #ffffff; }
+    .inside { fill: #1c1c1e; }
+    .key { font-size: 18px; fill: #d5d5da; text-anchor: start; }
+  </style>
+
+  <rect width="880" height="1000" rx="28" fill="#1c1c1e"/>
+  <text class="title" x="440" y="76">What aiohikvision covers</text>
+  <text class="sub" x="440" y="112">Each circle is a project, as large as the features it has (the number)</text>
+  <text class="sub" x="440" y="140">aiohikvision covers every one of them whole</text>
+  <circle cx="440" cy="560" r="375" fill="url(#library)"/>
+  <text class="library" x="440" y="538">aiohikvision</text>
+  <text class="ours" x="440" y="568">100+</text>
+  <g>
+    <title>hikvision_next (39): 100%</title>
+    <circle class="covered cameras" cx="502.0" cy="325.0" r="87.4" clip-path="url(#covered)"/>
+    <text class="name inside" x="502" y="320">hikvision_next</text>
+    <text class="count inside" x="502" y="342">39</text>
+  </g>
+  <g>
+    <title>homeassistant_hikvision (11): 100%</title>
+    <circle class="covered cameras" cx="215.0" cy="645.0" r="46.4" clip-path="url(#covered)"/>
+    <text class="count inside" x="215" y="651">11</text>
+    <text class="name" x="215" y="712">homeassistant_</text>
+    <text class="name" x="215" y="733">hikvision</text>
+  </g>
+  <g>
+    <title>hikconnect (15): 100%</title>
+    <circle class="covered others" cx="172.0" cy="535.0" r="54.2" clip-path="url(#covered)"/>
+    <text class="name inside" x="172" y="530">hikconnect</text>
+    <text class="count inside" x="172" y="552">15</text>
+  </g>
+  <g>
+    <title>pyHik (41): 100%</title>
+    <circle class="covered cameras" cx="275.0" cy="355.0" r="89.6" clip-path="url(#covered)"/>
+    <text class="name inside" x="275" y="350">pyHik</text>
+    <text class="count inside" x="275" y="372">41</text>
+  </g>
+  <g>
+    <title>hikvision (6): 100%</title>
+    <circle class="covered cameras" cx="462.0" cy="640.0" r="34.3" clip-path="url(#covered)"/>
+    <text class="count inside" x="462" y="646">6</text>
+    <text class="name" x="462" y="695">hikvision</text>
+  </g>
+  <g>
+    <title>hikaxpro (7): 100%</title>
+    <circle class="covered others" cx="355.0" cy="640.0" r="37.0" clip-path="url(#covered)"/>
+    <text class="count inside" x="355" y="646">7</text>
+    <text class="name" x="355" y="698">hikaxpro</text>
+  </g>
+  <g>
+    <title>Hikvision-Addons (25): 100%</title>
+    <circle class="covered doors" cx="675.0" cy="460.0" r="70.0" clip-path="url(#covered)"/>
+    <text class="name inside" x="675" y="445">Hikvision-</text>
+    <text class="name inside" x="675" y="466">Addons</text>
+    <text class="count inside" x="675" y="487">25</text>
+  </g>
+  <g>
+    <title>sip-indoor-station (15): 100%</title>
+    <circle class="covered doors" cx="275.0" cy="805.0" r="54.2" clip-path="url(#covered)"/>
+    <text class="name inside" x="275" y="790">sip-indoor-</text>
+    <text class="name inside" x="275" y="811">station</text>
+    <text class="count inside" x="275" y="832">15</text>
+  </g>
+  <g>
+    <title>hikvision-intercom-hass-integration (15): 100%</title>
+    <circle class="covered doors" cx="420.0" cy="775.0" r="54.2" clip-path="url(#covered)"/>
+    <text class="count inside" x="420" y="781">15</text>
+    <text class="name" x="420" y="850">hikvision-intercom-</text>
+    <text class="name" x="420" y="871">hass-integration</text>
+  </g>
+  <g>
+    <title>hikvision-intercom (8): 100%</title>
+    <circle class="covered doors" cx="565.0" cy="625.0" r="39.6" clip-path="url(#covered)"/>
+    <text class="count inside" x="565" y="631">8</text>
+    <text class="name" x="565" y="686">hikvision-</text>
+    <text class="name" x="565" y="707">intercom</text>
+  </g>
+  <g>
+    <title>intercom-homekit (14): 100%</title>
+    <circle class="covered doors" cx="720.0" cy="605.0" r="52.4" clip-path="url(#covered)"/>
+    <text class="name inside" x="720" y="590">intercom-</text>
+    <text class="name inside" x="720" y="611">homekit</text>
+    <text class="count inside" x="720" y="632">14</text>
+  </g>
+  <g>
+    <title>hikvision-doorbell-server (4): 100%</title>
+    <circle class="covered doors" cx="590.0" cy="755.0" r="28.0" clip-path="url(#covered)"/>
+    <text class="count inside" x="590" y="761">4</text>
+    <text class="name" x="590" y="804">hikvision-</text>
+    <text class="name" x="590" y="825">doorbell-server</text>
+  </g>
+  <g>
+    <title>hikvision-isapi-bridge (4): 100%</title>
+    <circle class="covered doors" cx="685.0" cy="700.0" r="28.0" clip-path="url(#covered)"/>
+    <text class="count inside" x="685" y="706">4</text>
+    <text class="name" x="685" y="749">hikvision-</text>
+    <text class="name" x="685" y="770">isapi-bridge</text>
+  </g>
+  <circle class="covered cameras" cx="28" cy="868" r="9"/>
+  <text class="key" x="44" y="874">Cameras: 51</text>
+  <circle class="covered doors" cx="28" cy="896" r="9"/>
+  <text class="key" x="44" y="902">Door stations: 48</text>
+  <circle class="covered others" cx="28" cy="924" r="9"/>
+  <text class="key" x="44" y="930">Others: 22</text>
+  <text class="sub" x="440" y="972">Projects share features with each other too, which is not drawn</text>
+</svg>

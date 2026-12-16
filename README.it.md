@@ -47,6 +47,20 @@ Python 3.13 o più recente.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Il citofono come campanello video di Apple HomeKit | 93% |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Se ogni porta è aperta e bloccata, via MQTT | 100% |
 
+Nessuno basta da solo:
+
+![Tredici progetti per Hikvision come cerchi che si incrociano in parte: il più grande ha 41 delle 106 funzioni, e servono 11 progetti per averle tutte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.it.svg)
+
+Così è successo quello che succede sempre:
+
+[![Vignetta: ci sono 14 standard in concorrenza; qualcuno ne crea uno che copre i casi d'uso di tutti; presto ci sono 15 standard in concorrenza](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), di Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+Con una differenza: questa fa [quello che fa ciascuno degli altri](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![Che cosa copre aiohikvision di ogni progetto, come insiemi: ognuno è un cerchio grande quanto le sue funzioni, per intero dentro quello di aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.it.svg)
+
 [Migrare ad aiohikvision](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#migrare-ad-aiohikvision) associa ciò che
 usi ad aiohikvision, con il codice prima e dopo.
 

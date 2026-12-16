@@ -47,6 +47,20 @@ Python 3.13 oder neuer.
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Eine Türstation als Apple-HomeKit-Videotürklingel | 93 % |
 | [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Ob jede Tür offen und verriegelt ist, über MQTT | 100 % |
 
+Keines davon reicht allein:
+
+![Dreizehn Projekte für Hikvision als Kreise, die sich teilweise überschneiden: Das größte hat 41 der 106 Funktionen, und für alle braucht es 11 Projekte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.de.svg)
+
+Also geschah, was immer geschieht:
+
+[![Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards](https://imgs.xkcd.com/comics/standards.png)](https://xkcd.com/927/)
+
+[xkcd 927](https://xkcd.com/927/), von Randall Munroe ([CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/))
+
+Mit einem Unterschied: Diese hier kann, [was jedes der anderen kann](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+
+![Was aiohikvision von jedem Projekt abdeckt, als Mengen: jedes ein Kreis, so groß wie seine Funktionen, ganz in dem von aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.de.svg)
+
 [Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) ordnet das, was
 du nutzt, aiohikvision zu, mit dem Code davor und danach.
 
