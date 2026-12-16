@@ -173,9 +173,23 @@ async def test_stream_end_reconnects_after_backoff(run_feed, monkeypatch) -> Non
     device = FakeIsapiDevice(stream_parts=[xml_part(event_xml("VMD", when=_now()))])
     alarm, frames, states = await run_feed(device)
     await _until(lambda: alarm.stats.connects >= 2)
-    assert (True, None) in states
-    assert (False, None) in states
+    assert states == [(True, None)]  # a stream that worked: no drop while it is opened again
+    assert alarm.connected
     assert frames
+
+
+async def test_a_stream_that_ends_and_does_not_open_again(run_feed, monkeypatch) -> None:
+    """The failed reconnect is the drop."""
+    monkeypatch.setattr(feed, "BACKOFF_FIRST", 0.05)
+    device = FakeIsapiDevice(stream_parts=[xml_part(event_xml("VMD", when=_now()))])
+    alarm, _, states = await run_feed(device)
+    await _until(lambda: states)
+    device.overrides[feed.STREAM_PATH] = (500, "")
+    await _until(lambda: len(states) >= 2)
+    assert states[0] == (True, None)
+    assert states[1][0] is False
+    assert states[1][1] is not None
+    assert not alarm.connected
 
 
 async def test_quiet_stream_reconnects_without_dropping(run_feed, monkeypatch) -> None:

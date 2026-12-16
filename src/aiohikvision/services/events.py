@@ -117,6 +117,18 @@ class Events:
         _LOGGER.debug("Events of %s: %s", self.link.endpoint.host, describe(sources))
         return sources
 
+    async def triggers(self) -> tuple[Trigger, ...] | None:
+        """Return every event trigger the device lists, also those that do not notify.
+
+        None when the device does not serve the list. :meth:`sources` are those that notify, with
+        the ones the list leaves out.
+        """
+        try:
+            document = await self.link.read_xml(EVENT_TRIGGERS, needed=True)
+        except (Unsupported, Forbidden, DeviceRejected):
+            return None
+        return parse_triggers(document, numbered=self.link.cgi)
+
     async def channel_capabilities(self) -> dict[int, tuple[str, ...]]:
         """Return event types each video channel advertises, whether or not it notifies them."""
         return parse_channel_capabilities(

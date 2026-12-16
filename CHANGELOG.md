@@ -8,6 +8,7 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- `device.events.triggers()`: every event trigger a device lists, also those that do not notify.
 - The `shim` extra: stand-ins for pyHik, hikvision, hikaxpro and hikconnect, complete: every method, with
   the names, the arguments, the answers and the errors of the original, checked against each on the same
   doubles. Code written for one of them changes its import (`from aiohikvision.shim.pyhik.hikvision import
@@ -445,6 +446,11 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- An event stream that worked and that the device ends is no longer told as a drop while it is opened again:
+  `hik.events.connected` turns off only when the reconnect fails. Some devices end it from time to time, and
+  their entities were unavailable for five seconds each time. The stand-in for pyHik does so too, as pyHik.
+- `hik.events.fault` is `Unsupported` for a device known to have no event stream, as for one that turns out to
+  have none: it was None, as if the stream were fine.
 - A detection that names no target says none (`EventState.target`), instead of the target of the detection
   before. The stand-in for pyHik does so too.
 - `device.events` and `hik.events` are there for a door station or an access controller whose capabilities

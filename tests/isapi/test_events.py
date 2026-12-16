@@ -227,6 +227,24 @@ async def test_a_device_that_fails_on_its_triggers(
         assert hik.events.sources == expected
 
 
+async def test_every_trigger_of_the_list(serve: Serve) -> None:
+    """Also one that does not notify; None for a device that does not serve the list."""
+    fake = FakeIsapiDevice("camera_g3")
+    fake.overrides["/ISAPI/Event/triggers"] = (
+        200,
+        """<EventTriggerList><EventTrigger><id>IO-2</id><eventType>IO</eventType><inputIOPortID>2</inputIOPortID>
+        <EventTriggerNotificationList/></EventTrigger></EventTriggerList>""",
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == ()
+        assert await hik.events.events.triggers() == (Trigger(EventSource("io", 2), frozenset()),)
+        for status in (404, 403, 500):
+            fake.overrides["/ISAPI/Event/triggers"] = (status, "")
+            assert await hik.events.events.triggers() is None
+
+
 async def test_a_rule_reads_triggers_cap_first(serve: Serve) -> None:
     fake = FakeIsapiDevice("camera_g3")
     fake.overrides["/ISAPI/Event/triggersCap"] = (200, TRIGGERS_CAP)
@@ -381,7 +399,11 @@ async def test_a_device_without_an_alert_stream(serve: Serve) -> None:
         "127.0.0.1", fake.username, fake.password, port=server.port, rules=[rule]
     ) as hik:
         assert hik.events is not None
-        await hik.events.run()  # returns at once
+        told: list[bool] = []
+        hik.events.subscribe(lambda: told.append(hik.events is not None and hik.events.connected))
+        await hik.events.run()  # returns at once, and says why
+        assert isinstance(hik.events.fault, faults.Unsupported)
+        assert told == [False]
         assert [change async for change in hik.events.watch()] == []
         assert ("GET", "/ISAPI/Event/notification/alertStream") not in fake.requests
 

@@ -682,7 +682,8 @@ class StreamBehaviour(Enum):
     """
 
     LIVE = "live"
-    """Frames, or a connection that lasted: connect again after the first delay."""
+    """Frames, or a connection that lasted: connect again after the first delay. The feed stays
+    connected meanwhile, as for ``QUIET``."""
     QUIET = "quiet"
     """Nothing for ``SILENCE_LIMIT``: door stations send no heartbeats. Reopened at once, and the
     feed stays connected (a failing reconnect still reports the drop)."""
@@ -798,7 +799,7 @@ class AlarmFeed:
 
     @property
     def connected(self) -> bool:
-        """Tell whether the stream is open now (a quiet stream being reopened counts as open)."""
+        """Tell whether the stream is open now (one that worked, being reopened, counts as open)."""
         return self._connected
 
     @property
@@ -924,8 +925,8 @@ class AlarmFeed:
         self._behaviour = behaviour
         if behaviour.error is not None:
             self.stats.last_error = behaviour.error
-        if behaviour is StreamBehaviour.QUIET and not retry.delay:
-            return  # reopened at once: the silence said nothing of the device
+        if behaviour is StreamBehaviour.LIVE or (behaviour is StreamBehaviour.QUIET and not retry.delay):
+            return  # some devices end a stream that works from time to time: only a failed reconnect is a drop
         if behaviour is not StreamBehaviour.NO_STREAM:
             await self._set_state(False, None)
             return

@@ -25,6 +25,7 @@ import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.services.events import OFF_AFTER, EventStates, posted_frames
 
 if TYPE_CHECKING:
@@ -35,6 +36,8 @@ if TYPE_CHECKING:
     from aiohikvision.services.events import Events, Frame, OffAfter
 
 _LOGGER = logging.getLogger(__name__)
+
+NO_ALERT_STREAM = "the device is known to have no alert stream"
 
 
 class EventMonitor:
@@ -109,6 +112,7 @@ class EventMonitor:
         """
         feed = self.events.feed(self._on_frame, self._on_state)
         if feed is None:
+            self._on_state(connected=False, fault=Unsupported(NO_ALERT_STREAM))
             return
         self._running = True
         try:
