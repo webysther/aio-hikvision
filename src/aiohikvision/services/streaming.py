@@ -7,7 +7,14 @@ from typing import TYPE_CHECKING, Final
 
 from yarl import URL
 
-from aiohikvision.isapi.wire.faults import DeviceRejected, Unreachable, Unsupported, read_status
+from aiohikvision.isapi.wire.faults import (
+    DeviceRejected,
+    Unavailable,
+    Unreachable,
+    Unsupported,
+    may_work_later,
+    read_status,
+)
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.streaming import Stream, StreamId
 from aiohikvision.parsers.streaming import (
@@ -38,7 +45,8 @@ SNAPSHOT_RETRY_STATUS_CODE: Final = 3
 """``statusCode`` a device can return while it is momentarily unable to take a picture."""
 
 SNAPSHOT_RETRY_DELAY: Final = 0.3
-"""Seconds before asking for the picture again after ``statusCode`` 3 ("Device Error").
+"""Seconds before asking for the picture again after ``statusCode`` 3 ("Device Error"), or a
+device that says it is busy (HTTP 503): it refuses a picture while it takes one for another client.
 
 The device said it cannot take a picture now (its encoder busy, as when a stream starts):
 asked again at once it tends to answer the same. A few hundred milliseconds is short next to
@@ -55,19 +63,31 @@ ADMIN_ACCESSES: Final = "/ISAPI/Security/adminAccesses"
 class Streaming:
     """The streams of a device."""
 
-    def __init__(self, link: IsapiLink, *, rtsp_port: int | None = None) -> None:
+    def __init__(self, link: IsapiLink, *, rtsp_port: int | None = None, shown: bool = True) -> None:
         """Talk to the device through its link.
 
         ``rtsp_port``: the RTSP port to use instead of the one the device reports, which is
         wrong from outside when it is reached through port forwarding or a proxy.
+        ``shown``: whether the device's capabilities show video; when they do not, a device that
+        stays busy has no streams (it may answer so for good).
         """
         self.link = link
         self._rtsp_port = rtsp_port
+        self._shown = shown
         self._described: tuple[Stream, ...] | None = None
 
     async def streams(self) -> tuple[Stream, ...]:
-        """Return the enabled streams of every channel, in order of id."""
-        document = await self.link.read_xml(STREAMING_CHANNELS, optional=True)
+        """Return the enabled streams of every channel, in order of id.
+
+        A device that says it is busy is waited for; one that stays so raises
+        (``DeviceRejected``, ``retryable``), rather than seem to have no stream.
+        """
+        try:
+            document = await self.link.read_xml(STREAMING_CHANNELS, optional=True, needed=True)
+        except DeviceRejected as err:
+            if self._shown or not err.retryable:
+                raise
+            document = None
         streams = parse_streams(document, numbered=self.link.cgi)
         if streams != self._described:
             # Logged when the list changes: the first time, and after a change on the device
@@ -143,17 +163,19 @@ class Streaming:
         return reply.body
 
     async def _answer(self, path: str) -> Reply:
-        """Ask for a picture, once more after the transient ISAPI result some cameras send.
+        """Ask for a picture, once more when the device cannot take it for a moment.
 
-        Some answer HTTP 200 with a ``ResponseStatus`` of ``statusCode`` 3: with a
-        ``subStatusCode`` (``deviceError``) the link raises it as :class:`DeviceRejected`,
-        without one it hands the document on. Either is retried here, once, and only for a
-        picture: the link does not take every ``statusCode`` 3 as retryable.
+        A busy one answers 503, as while it takes a picture for another client. Some answer
+        HTTP 200 with a ``ResponseStatus`` of ``statusCode`` 3: with a ``subStatusCode``
+        (``deviceError``) the link raises it as :class:`DeviceRejected`, without one it hands the
+        document on. Each is retried here, once, and the last only for a picture: the link does
+        not take every ``statusCode`` 3 as retryable.
         """
         try:
             reply = await self.link.read_bytes(path)
-        except DeviceRejected as err:
-            if err.status_code != SNAPSHOT_RETRY_STATUS_CODE:
+        except (DeviceRejected, Unavailable) as err:
+            failed = isinstance(err, DeviceRejected) and err.status_code == SNAPSHOT_RETRY_STATUS_CODE
+            if not failed and not may_work_later(err):
                 raise
         else:
             if read_status(reply.text).status_code != SNAPSHOT_RETRY_STATUS_CODE:

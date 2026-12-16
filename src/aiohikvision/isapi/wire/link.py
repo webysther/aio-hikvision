@@ -10,6 +10,7 @@ import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from typing import Any, TypedDict
 from urllib.parse import quote
 
@@ -48,11 +49,13 @@ from aiohikvision.isapi.wire.faults import (
     NameNotResolved,
     NotIsapi,
     TlsUntrusted,
+    Unavailable,
     Unreachable,
     Unsupported,
     classify,
     detail,
     is_lock,
+    may_work_later,
     read_status,
 )
 from aiohikvision.isapi.wire.scrub import LOG_SCRUBBER, scrubbed_logger
@@ -77,6 +80,10 @@ HICCUP_PAUSE = 20.0
 # Failed logins left to the person who types the password: once the device says only this
 # many remain before it locks the account, the link stops at once instead of retrying.
 LOGIN_ATTEMPTS_KEPT = 2
+# Seconds before each new try of a document a connection needs, while the device says it is
+# busy: long enough for a picture or a restarting service to end, short next to the minute Home
+# Assistant gives a setup. No device was measured.
+BUSY_WAITS = (0.5, 1.0, 2.0)
 # Seconds a lockout holds when the device does not say how long.
 LOCK_FALLBACK = 1800.0
 
@@ -297,6 +304,8 @@ class IsapiLink:
         self._write_timeout = aiohttp.ClientTimeout(total=write_timeout, connect=connect_timeout)
         self._connect_timeout = connect_timeout
         self.unsupported: set[str] = set()
+        # Optional paths that answered 503 twice in a row: asked once a read from then on.
+        self._unavailable: set[str] = set()
         # The requests failing now, each logged once (see _note_failure)
         self._failing: set[str] = set()
         # Paths that answered a GET once: a later refusal there is a hiccup, not "unsupported".
@@ -491,7 +500,7 @@ class IsapiLink:
                         self._signer = build_signer(self._username, self._password, chosen)
             elif status in (301, 302, 307, 308):
                 raise NotIsapi("redirected; try HTTPS")
-            elif status == 404 or "html" in ctype:
+            elif status == 404 or ("html" in ctype and status != HTTPStatus.SERVICE_UNAVAILABLE):
                 raise NotIsapi(f"HTTP {status}")
             else:
                 raise Unreachable(f"HTTP {status} during authentication probe")
@@ -622,8 +631,8 @@ class IsapiLink:
                 reply = await self._send(
                     method, path, payload, content_type, limits, alone=not waits_for_someone
                 )
-            except Unsupported:
-                if method != "GET" or path != PROBE_PATH or self._cgi:
+            except Unsupported as err:
+                if method != "GET" or path != PROBE_PATH or self._cgi or isinstance(err, Unavailable):
                     raise
                 cgi = await self._cgi_instead(payload, content_type, limits)
                 if cgi is None:
@@ -883,7 +892,7 @@ class IsapiLink:
             if method == "GET":
                 self.served.add(base)
             return reply
-        if isinstance(fault, Unsupported):
+        if isinstance(fault, Unsupported) and not isinstance(fault, Unavailable):
             if path == base and base not in self.served:
                 self.unsupported.add(base)
             elif path != base:
@@ -902,15 +911,43 @@ class IsapiLink:
         """Whether an optional read may answer None, i.e. the path never worked."""
         return optional and path.split("?", maxsplit=1)[0] not in self.served
 
-    async def read_xml(self, path: str, *, optional: bool = False) -> XmlNode | None:
+    async def _read(self, path: str, *, optional: bool, needed: bool) -> Reply:
+        """GET a document, again while the device says it is busy (``BUSY_WAITS``).
+
+        One ``needed`` is asked for until the waits run out, and then raises a
+        :class:`DeviceRejected` that is ``retryable``: never an ``Unsupported``, which a caller
+        would take for a device without it. An ``optional`` one is asked for once more, the
+        first time only: a device may answer 503 for good of what it does not serve.
+        """
+        base = path.split("?", maxsplit=1)[0]
+        waits = BUSY_WAITS if needed else BUSY_WAITS[:1] if optional and base not in self._unavailable else ()
+        for wait in waits:
+            try:
+                return await self.call("GET", path)
+            except (Unavailable, DeviceRejected) as err:
+                if not may_work_later(err):
+                    raise
+            await asyncio.sleep(wait)
+        try:
+            return await self.call("GET", path)
+        except Unavailable as err:
+            if needed:
+                msg = f"the device is busy: {path} answers 503"
+                raise DeviceRejected(msg, HTTPStatus.SERVICE_UNAVAILABLE, "serviceUnavailable") from err
+            self._unavailable.add(base)
+            raise
+
+    async def read_xml(self, path: str, *, optional: bool = False, needed: bool = False) -> XmlNode | None:
         """GET an XML document. With ``optional`` unsupported or forbidden resources return None.
 
         A path that answered before is not taken for unsupported later: its errors are raised.
+        With ``needed`` a busy device is waited for, and raises if it stays busy: for what
+        decides what the device has (:meth:`_read`).
         """
         if optional and self._known_unsupported(path):
             return None
         try:
-            reply = await self.call("GET", path)
+            reply = await self._read(path, optional=optional, needed=needed)
             return reply.xml()
         except Unsupported:
             if self._absent(path, optional):
@@ -939,7 +976,7 @@ class IsapiLink:
         if optional and self._known_unsupported(path):
             return None
         try:
-            return (await self.call("GET", path)).text
+            return (await self._read(path, optional=optional, needed=False)).text
         except Unsupported:
             if self._absent(path, optional):
                 return None

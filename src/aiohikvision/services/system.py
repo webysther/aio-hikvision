@@ -89,11 +89,11 @@ class System:
 
     async def identity(self) -> Identity:
         """Return who the device is; an answer without device information is no ISAPI device."""
-        return parse_identity(await self.link.read_xml(DEVICE_INFO))
+        return parse_identity(await self.link.read_xml(DEVICE_INFO, needed=True))
 
     async def capabilities(self) -> Capabilities:
         """Return what the device says it can do; a device that does not say has UNKNOWN domains."""
-        return parse_capabilities(await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True))
+        return parse_capabilities(await self.link.read_xml(SYSTEM_CAPABILITIES, optional=True, needed=True))
 
     async def protocols(self) -> tuple[Protocol, ...]:
         """Return the protocols the device is reached by, with their ports."""

@@ -96,14 +96,23 @@ class Unsupported(HikvisionError):
     translation_key = "unsupported"
 
 
+class Unavailable(Unsupported):
+    """The device answered that the service is unavailable (HTTP 503), and nothing more.
+
+    Devices say so both when they are busy for a moment and of a resource they never serve (a
+    recorder, of where it posts its events). It is an :class:`Unsupported` for whoever asks for
+    what a device may lack, but not remembered as one: the same request may work later.
+    """
+
+
 class DeviceRejected(HikvisionError):
     """The device understood the request but refused it (bad parameters, busy, conflict).
 
     ``status`` is the HTTP status; ``status_code``, ``sub_status`` and ``error_code`` are what
     the device's ``ResponseStatus`` said (``statusCode`` 3 is "Device Error", ``subStatusCode``
     its detail, ``errorCode`` the number of that detail), when it said. ``retryable`` is True
-    when the device said it is busy (``deviceBusy``, ``upgrading``, ``noMemory``): the same
-    request may work later.
+    when the device said it is busy (``deviceBusy``, ``serviceUnavailable``, ``upgrading``,
+    ``noMemory``): the same request may work later.
     """
 
     translation_key = "device_rejected"
@@ -124,6 +133,11 @@ class DeviceRejected(HikvisionError):
         self.error_code = error_code
         detail = sub_status or sub_status_of(error_code) or ""
         self.retryable = detail.lower() in _BUSY_SUB
+
+
+def may_work_later(err: HikvisionError) -> bool:
+    """Whether the device refused a request for being busy, or may have (:class:`Unavailable`)."""
+    return isinstance(err, Unavailable) or (isinstance(err, DeviceRejected) and err.retryable)
 
 
 def detail(err: BaseException) -> str:
@@ -171,7 +185,7 @@ _PRIVILEGE_SUB = {"lowprivilege", "nopermission", "privilegeerror", "permissiond
 _LOCK_SUB = {"userlocked", "iplocked", "userlock", "locked"}
 # The sub statuses that say the device is busy, not that the request is wrong (statusCode 2,
 # "Device Busy", and noMemory).
-_BUSY_SUB = {"devicebusy", "upgrading", "nomemory"}
+_BUSY_SUB = {"devicebusy", "serviceunavailable", "upgrading", "nomemory"}
 
 
 def _xml_value(text: str, name: str) -> str | None:
@@ -285,7 +299,7 @@ def _from_sub_status(http_status: int, status: DeviceStatus) -> HikvisionError:
     if http_status == 403 and not sub:
         return Forbidden("HTTP 403")
     if http_status == 503 and sub in {"serviceunavailable", ""}:
-        return Unsupported("serviceUnavailable")
+        return Unavailable("serviceUnavailable")
     if http_status == 501 and not sub:
         # "Not implemented" with nothing more: the firmware has no such resource
         return Unsupported("HTTP 501")

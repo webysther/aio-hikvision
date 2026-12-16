@@ -86,7 +86,12 @@ class Device:
         self.capabilities = capabilities
         self.resolved = resolved
         self.system = System(link)
-        self.streaming = self._service(Domain.STREAMING, lambda link: Streaming(link, rtsp_port=rtsp_port))
+        shows_video = capabilities.support(Domain.STREAMING) is Support.PRESENT and not capabilities.implied(
+            Domain.STREAMING
+        )
+        self.streaming = self._service(
+            Domain.STREAMING, lambda link: Streaming(link, rtsp_port=rtsp_port, shown=shows_video)
+        )
         self.events = self._service(
             Domain.EVENTS, lambda link: Events(link, resolved.behaviours, capabilities)
         )

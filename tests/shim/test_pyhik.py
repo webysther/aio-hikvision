@@ -242,6 +242,17 @@ async def test_the_alert_stream(serve: Serve, caplog: pytest.LogCaptureFixture) 
     await call(cam.disconnect)  # nothing more to stop
 
 
+async def test_a_stream_said_open_twice(serve: Serve) -> None:
+    """Two changes found before the first is told: the callbacks hear of it once."""
+    cam = await camera(serve, FakeIsapiDevice("camera_g2"))
+    heard: list[str] = []
+    cam.add_update_callback(heard.append, "any")
+    cam._set_stream_connected(connected=True)
+    cam._set_stream_connected(connected=True)
+    assert cam.stream_connected
+    assert heard == ["any"]
+
+
 async def test_a_callback_that_disconnects(serve: Serve) -> None:
     """It does not wait for the thread it runs in."""
     cam = await camera(serve, FakeIsapiDevice("camera_g2", stream_parts=[posted()], stream_hold=30))

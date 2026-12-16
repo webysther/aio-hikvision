@@ -440,6 +440,13 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- A device busy for a moment as it connects (HTTP 503) no longer loses part of itself until the next
+  connection, without an error: a recorder could have one camera of its six, or no event, and a camera
+  be taken for one of before ISAPI. Who it is, what it can do, its streams and its events are asked for
+  again, for 3.5 seconds at most. One that stays busy raises `DeviceRejected`, with `retryable` true:
+  connect again later. Anything else a device may lack is asked for once more.
+- A picture refused by a busy device (HTTP 503), as while it takes one for another client, is asked for
+  once more.
 - `VoipLine.number` and `VoipLine.user_name` were swapped: the number is what the line registers as (the
   **Number** of the web page), the user name what it logs in with (**Register User Name**). Nothing
   changes for a line whose two are the same.

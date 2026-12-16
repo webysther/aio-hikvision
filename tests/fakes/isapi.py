@@ -50,6 +50,13 @@ CGI_TRIGGERS = """<EventTriggerList version="1.0" xmlns="http://www.hikvision.co
 _PARAM = re.compile(r'(\w+)=(?:"([^"]*)"|([^\s,]+))')
 
 
+BUSY = (
+    "<ResponseStatus><statusCode>2</statusCode><statusString>Device Busy</statusString>"
+    "<subStatusCode>serviceUnavailable</subStatusCode></ResponseStatus>"
+)
+"""What a busy device answers, with HTTP 503; the recorder of ``nvr`` says so for good of a path."""
+
+
 def _md5(text: str) -> str:
     return hashlib.md5(text.encode(), usedforsecurity=False).hexdigest()
 
@@ -74,6 +81,8 @@ class FakeIsapiDevice:
     session_login: bool = False
     sessions: set[str] = field(default_factory=set)
     overrides: dict[str, tuple[int, str]] = field(default_factory=dict)
+    # How many times a path answers BUSY before its own answer (a device busy for a moment).
+    busy: dict[str, int] = field(default_factory=dict)
     # Parts of the alert stream; callables are made when the stream is opened (events stamped
     # then: ones from before the connection are dropped as backlog).
     stream_parts: list[bytes | Callable[[], bytes]] = field(default_factory=list)
@@ -206,6 +215,9 @@ class FakeIsapiDevice:
         denied = None if signed_in else self._check(request)
         if denied is not None:
             return denied
+        if self.busy.get(request.path, 0) > 0:
+            self.busy[request.path] -= 1
+            return web.Response(status=503, text=BUSY, content_type="application/xml")
         path = self._resolve(self.aliases.get(request.path_qs, request.path_qs))
         if request.path in ALERT_STREAMS and path not in self.overrides:
             return await self._stream(request)

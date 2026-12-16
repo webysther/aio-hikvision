@@ -18,7 +18,7 @@ from aiohikvision.isapi.wire.feed import (
     frame_from_part,
 )
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
-from aiohikvision.models.capabilities import Support
+from aiohikvision.models.capabilities import Domain, Support
 from aiohikvision.models.events import EventSource, EventState, Subscription, Trigger
 from aiohikvision.parsers.events import (
     CHANNEL_TRIGGERS,
@@ -127,10 +127,11 @@ class Events:
         """Return the sources that notify, from the list of event triggers.
 
         Empty when the device does not serve the list; a server error falls back to the triggers'
-        capabilities (:meth:`_from_cap`), which some cameras without storage still answer.
+        capabilities (:meth:`_from_cap`), which some cameras without storage still answer. So does
+        a device that stays busy.
         """
         try:
-            document = await self.link.read_xml(EVENT_TRIGGERS)
+            document = await self.link.read_xml(EVENT_TRIGGERS, needed=True)
             triggers = parse_triggers(document, numbered=self.link.cgi)
         except (Unsupported, Forbidden):
             return ()
@@ -174,8 +175,21 @@ class Events:
         return parse_trigger(await self.link.read_xml(trigger_path(kind, channel), optional=True))
 
     async def _from_cap(self) -> tuple[EventSource, ...]:
-        """Return the sources the capabilities of the event triggers list."""
-        return parse_triggers_cap(await self.link.read_xml(TRIGGERS_CAP, optional=True))
+        """Return the sources the capabilities of the event triggers list.
+
+        A device that stays busy raises (``DeviceRejected``, ``retryable``), rather than seem to
+        notify nothing; unless its capabilities show no events: it may answer so for good.
+        """
+        try:
+            return parse_triggers_cap(await self.link.read_xml(TRIGGERS_CAP, optional=True, needed=True))
+        except DeviceRejected as err:
+            if (
+                not err.retryable
+                or self.capabilities is None
+                or self.capabilities.support(Domain.EVENTS) is Support.PRESENT
+            ):
+                raise
+            return ()
 
     async def alarm_servers(self) -> tuple[AlarmServer, ...]:
         """Return where the device posts its events over HTTP."""
