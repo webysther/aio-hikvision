@@ -120,6 +120,7 @@ All notable changes to aiohikvision. The format follows
 - The README and the coverage page give a percentage for six intercom projects too, counted from their
   table: hikvision-intercom-hass-integration, hikvision-intercom and hikvision-isapi-bridge (100%),
   intercom-homekit (93%), sip-indoor-station (73%) and hikvision-doorbell-server (63%).
+  Both list the libraries apart from the projects (integrations, add-ons and servers).
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
 - The README says how the library is tested: more than 3,300 tests, 100% of lines and branches.
