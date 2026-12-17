@@ -219,7 +219,7 @@ known to have tried says so in the log the first time it is used, and is sent al
 |---|---|
 | `ptz`, `relayed_ptz` | Patrols, positions, focus, iris, wiper and light, presets stored, the cameras of a recorder too |
 | `areas`, `schedules` | The regions and lines of the detections, privacy masks, regions of interest; the week each detection is armed in |
-| `image.settings()`, `overlays` | 85 more picture settings; the date and the name written over the picture |
+| `image.settings()`, `overlays` | 87 more picture settings; the date and the name written over the picture |
 | `recorder`, `storage`, `recorder_cameras` | What is recorded and when, recording by hand, locks; disk health and quotas; the cameras a recorder reaches |
 | `plans`, `biometrics`, `readers` | The weekly plans of doors, people and readers, anti-passback, interlock; fingerprints and faces; card readers |
 | `system`, `accounts`, `logs`, `network` | Clock, time servers, restart, language; who is logged in or locked out; the device's log; how it is connected |

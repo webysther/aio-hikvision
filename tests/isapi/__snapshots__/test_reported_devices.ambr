@@ -435,6 +435,26 @@
           ]),
           'value': None,
         }),
+        'smart_ir_light_brightness_limit': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            100,
+            1,
+          ]),
+          'value': None,
+        }),
+        'smart_white_light_brightness_limit': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            100,
+            1,
+          ]),
+          'value': None,
+        }),
         'stabilization': dict({
           'field': None,
           'kind': 'switch',

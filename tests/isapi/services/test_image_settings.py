@@ -31,7 +31,13 @@ CAPS = (
 ROOT = "/ISAPI/Image/channels/1"
 WITHOUT_LIGHT = f"<ImageChannel {NS}><id>1</id></ImageChannel>"
 """A channel's image document that leaves the supplement light out: it is read from its own resource."""
-LIMITS = ("white_light_brightness_limit", "ir_light_brightness_limit")
+LIMITS = (
+    "white_light_brightness_limit",
+    "ir_light_brightness_limit",
+    "smart_white_light_brightness_limit",
+    "smart_ir_light_brightness_limit",
+)
+"""The limit of each light, one per light mode: the white light's, the infrared's and the smart mode's two."""
 REPORTED = (
     FIXTURES
     / "reports"
@@ -42,6 +48,31 @@ REPORTED = (
 of each light mode."""
 WHITE_LIMIT = '<whiteLightbrightLimit min="0" max="100"/>'
 IR_LIMIT = '<irLightbrightLimit min="0" max="100"/>'
+EVERY_BLOCK = f"""<?xml version="1.0" encoding="UTF-8"?>
+<SupplementLight {NS}>
+<supplementLightMode>eventIntelligence</supplementLightMode>
+<mixedLightBrightnessRegulatMode>auto</mixedLightBrightnessRegulatMode>
+<whiteLightBrightness>100</whiteLightBrightness>
+<irLightBrightness>100</irLightBrightness>
+<colorVuWhiteLightModeCfg>
+<whiteLightbrightLimit>100</whiteLightbrightLimit>
+</colorVuWhiteLightModeCfg>
+<IrLightModeCfg>
+<irLightbrightLimit>100</irLightbrightLimit>
+</IrLightModeCfg>
+<EventIntelligenceModeCfg>
+<brightnessRegulatMode>auto</brightnessRegulatMode>
+<whiteLightBrightness>100</whiteLightBrightness>
+<irLightBrightness>100</irLightBrightness>
+<whiteLightTime>60</whiteLightTime>
+<associatedVMDHuman>true</associatedVMDHuman>
+<whiteLightbrightLimit>50</whiteLightbrightLimit>
+<irLightbrightLimit>5</irLightbrightLimit>
+</EventIntelligenceModeCfg>
+</SupplementLight>
+"""
+"""The supplement light of a DS-2CD2347G3-LIS2UY/SL (V5.11.1) as its user read it: the block of every
+light mode at once, each with its own limits, whatever the mode on (the same in its four modes)."""
 
 
 @pytest.fixture
@@ -101,7 +132,7 @@ async def test_a_channel_without_image_settings(serve, session) -> None:
 
 
 def test_the_limits_of_the_lights_are_shown_and_tried() -> None:
-    """A user read and wrote both on a camera: shown from the start, as the brightness of each light."""
+    """A user read and wrote them on a camera: shown from the start, as the brightness of each light."""
     for key in LIMITS:
         assert image.BY_KEY[key].tried
         assert image.BY_KEY[key].enabled_default
@@ -126,8 +157,14 @@ def test_the_limits_of_the_lights_are_shown_and_tried() -> None:
         pytest.param(
             f'<ImageChannel {NS}><SupplementLight><whiteLightbrightnessLimit min="0" max="100"/>'
             '<irLightbrightnessLimit min="0" max="100"/></SupplementLight></ImageChannel>',
-            LIMITS,
+            ("white_light_brightness_limit", "ir_light_brightness_limit"),
             id="documented",
+        ),
+        pytest.param(
+            f"<ImageChannel {NS}><SupplementLight><EventIntelligenceModeCfg>{WHITE_LIMIT}{IR_LIMIT}"
+            "</EventIntelligenceModeCfg></SupplementLight></ImageChannel>",
+            ("smart_white_light_brightness_limit", "smart_ir_light_brightness_limit"),
+            id="smart-alone",
         ),
     ],
 )
@@ -145,14 +182,14 @@ def test_the_limits_offered(described: str, offered: tuple[str, ...]) -> None:
         pytest.param(
             "camera_g3",
             {
-                "white_light_brightness_limit": SettingValue(
+                "smart_white_light_brightness_limit": SettingValue(
                     "EventIntelligenceModeCfg/whiteLightbrightLimit", "100"
                 ),
-                "ir_light_brightness_limit": SettingValue(
+                "smart_ir_light_brightness_limit": SettingValue(
                     "EventIntelligenceModeCfg/irLightbrightLimit", "100"
                 ),
             },
-            id="event-intelligence",
+            id="smart",
         ),
         pytest.param(
             "camera_noio",
@@ -162,62 +199,56 @@ def test_the_limits_offered(described: str, offered: tuple[str, ...]) -> None:
         pytest.param("camera_g2", {}, id="off"),
     ],
 )
-async def test_the_limits_follow_the_light_mode(
+async def test_the_limits_of_the_block_a_camera_holds(
     serve: Serve, session: aiohttp.ClientSession, profile: str, expected: dict[str, SettingValue]
 ) -> None:
-    """Each is read from the block of the light mode that is on; with the light off, neither is there."""
+    """A camera that holds only the block of the light mode on has only that mode's limits; off, none."""
     link = await _link(serve, session, FakeIsapiDevice(profile, documents={ROOT: WITHOUT_LIGHT}))
     assert await image.read_values(link, "1", set(LIMITS)) == expected
 
 
-@pytest.mark.parametrize(
-    ("blocks", "expected"),
-    [
-        pytest.param(
-            "<EventIntelligenceModeCfg><whiteLightbrightLimit>30</whiteLightbrightLimit>"
-            "<irLightbrightLimit>30</irLightbrightLimit></EventIntelligenceModeCfg>"
-            "<colorVuWhiteLightModeCfg><whiteLightbrightLimit>50</whiteLightbrightLimit></colorVuWhiteLightModeCfg>"
-            "<IrLightModeCfg><irLightbrightLimit>50</irLightbrightLimit></IrLightModeCfg>"
-            "<whiteLightbrightnessLimit>70</whiteLightbrightnessLimit>"
-            "<irLightbrightnessLimit>70</irLightbrightnessLimit>",
-            {
-                "white_light_brightness_limit": SettingValue(
-                    "EventIntelligenceModeCfg/whiteLightbrightLimit", "30"
-                ),
-                "ir_light_brightness_limit": SettingValue(
-                    "EventIntelligenceModeCfg/irLightbrightLimit", "30"
-                ),
-            },
-            id="event-intelligence-first",
+def test_each_mode_has_its_own_limits() -> None:
+    """In a document that holds every mode's block, each limit is read from its own mode's block."""
+    supplement_light = EVERY_BLOCK.split("?>", 1)[1]
+    document = parse(f"<ImageChannel {NS}>{supplement_light}</ImageChannel>")
+    assert image.parse_values(document, set(LIMITS)) == {
+        "white_light_brightness_limit": SettingValue("colorVuWhiteLightModeCfg/whiteLightbrightLimit", "100"),
+        "ir_light_brightness_limit": SettingValue("IrLightModeCfg/irLightbrightLimit", "100"),
+        "smart_white_light_brightness_limit": SettingValue(
+            "EventIntelligenceModeCfg/whiteLightbrightLimit", "50"
         ),
-        pytest.param(
-            "<colorVuWhiteLightModeCfg><whiteLightbrightLimit>50</whiteLightbrightLimit></colorVuWhiteLightModeCfg>"
-            "<IrLightModeCfg><irLightbrightLimit>50</irLightbrightLimit></IrLightModeCfg>"
-            "<whiteLightbrightnessLimit>70</whiteLightbrightnessLimit>"
-            "<irLightbrightnessLimit>70</irLightbrightnessLimit>",
-            {
-                "white_light_brightness_limit": SettingValue(
-                    "colorVuWhiteLightModeCfg/whiteLightbrightLimit", "50"
-                ),
-                "ir_light_brightness_limit": SettingValue("IrLightModeCfg/irLightbrightLimit", "50"),
-            },
-            id="mode-block-before-documented",
-        ),
-    ],
-)
-def test_a_measured_block_wins_over_the_documented_spelling(
-    blocks: str, expected: dict[str, SettingValue]
-) -> None:
-    """With several blocks in one document, the measured ones are read first, the documented spelling last."""
+        "smart_ir_light_brightness_limit": SettingValue("EventIntelligenceModeCfg/irLightbrightLimit", "5"),
+    }
+
+
+def test_a_mode_block_wins_over_the_documented_spelling() -> None:
+    """The white light's and the infrared's limits are read in their mode's block, then as documented."""
+    blocks = (
+        "<colorVuWhiteLightModeCfg><whiteLightbrightLimit>50</whiteLightbrightLimit></colorVuWhiteLightModeCfg>"
+        "<IrLightModeCfg><irLightbrightLimit>50</irLightbrightLimit></IrLightModeCfg>"
+        "<whiteLightbrightnessLimit>70</whiteLightbrightnessLimit>"
+        "<irLightbrightnessLimit>70</irLightbrightnessLimit>"
+    )
     document = parse(f"<ImageChannel {NS}><SupplementLight>{blocks}</SupplementLight></ImageChannel>")
-    assert image.parse_values(document, set(LIMITS)) == expected
+    assert image.parse_values(document, set(LIMITS)) == {
+        "white_light_brightness_limit": SettingValue("colorVuWhiteLightModeCfg/whiteLightbrightLimit", "50"),
+        "ir_light_brightness_limit": SettingValue("IrLightModeCfg/irLightbrightLimit", "50"),
+    }
+    documented = parse(
+        f"<ImageChannel {NS}><SupplementLight><whiteLightbrightnessLimit>70</whiteLightbrightnessLimit>"
+        "<irLightbrightnessLimit>70</irLightbrightnessLimit></SupplementLight></ImageChannel>"
+    )
+    assert image.parse_values(documented, set(LIMITS)) == {
+        "white_light_brightness_limit": SettingValue("whiteLightbrightnessLimit", "70"),
+        "ir_light_brightness_limit": SettingValue("irLightbrightnessLimit", "70"),
+    }
 
 
 @pytest.mark.parametrize(
     ("profile", "key", "field"),
     [
-        ("camera_g3", "white_light_brightness_limit", "EventIntelligenceModeCfg/whiteLightbrightLimit"),
-        ("camera_g3", "ir_light_brightness_limit", "EventIntelligenceModeCfg/irLightbrightLimit"),
+        ("camera_g3", "smart_white_light_brightness_limit", "EventIntelligenceModeCfg/whiteLightbrightLimit"),
+        ("camera_g3", "smart_ir_light_brightness_limit", "EventIntelligenceModeCfg/irLightbrightLimit"),
         ("camera_noio", "ir_light_brightness_limit", "IrLightModeCfg/irLightbrightLimit"),
     ],
 )
@@ -243,3 +274,37 @@ async def test_no_white_limit_while_the_infrared_is_on(serve: Serve, session: ai
     with pytest.raises(Unsupported):
         await Settings(link).write(setting, 40)
     assert device.writes == []
+
+
+@pytest.mark.parametrize(
+    ("key", "written", "kept"),
+    [
+        pytest.param(
+            "white_light_brightness_limit",
+            "<colorVuWhiteLightModeCfg>\n<whiteLightbrightLimit>40</whiteLightbrightLimit>",
+            "<whiteLightbrightLimit>50</whiteLightbrightLimit>",
+            id="white",
+        ),
+        pytest.param(
+            "smart_white_light_brightness_limit",
+            "<whiteLightbrightLimit>40</whiteLightbrightLimit>\n<irLightbrightLimit>5</irLightbrightLimit>",
+            "<colorVuWhiteLightModeCfg>\n<whiteLightbrightLimit>100</whiteLightbrightLimit>",
+            id="smart-white",
+        ),
+    ],
+)
+async def test_a_limit_is_written_in_its_mode_block_alone(
+    serve: Serve, session: aiohttp.ClientSession, key: str, written: str, kept: str
+) -> None:
+    """Writing one mode's limit leaves the other modes' limits as they were."""
+    device = FakeIsapiDevice(
+        "camera_g3", documents={ROOT: WITHOUT_LIGHT, f"{ROOT}/supplementLight": EVERY_BLOCK}
+    )
+    link = await _link(serve, session, device)
+    current = (await image.read_values(link, "1", {key}) or {})[key]
+    setting = Setting(key, "1", SettingCapability(key, minimum=0, maximum=100))
+    await Settings(link).write(setting, 40, current=current)
+    [(method, path, body)] = device.writes
+    assert (method, path) == ("PUT", f"{ROOT}/supplementLight")
+    assert written in body
+    assert kept in body

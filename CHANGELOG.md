@@ -328,7 +328,7 @@ All notable changes to aiohikvision. The format follows
   motion is looked for (a grid or a polygon). `device.schedules` reads and writes the week in
   which each detection is armed (26 detections).
 - `device.overlays`: how and where the date and the channel's name are written over the picture.
-- 85 more settings of a camera's picture, each offered only when the camera describes it:
+- 87 more settings of a camera's picture, each offered only when the camera describes it:
   corridor mode, gamma, HDR, slow shutter, dark and bright enhancement, contrast and detail
   enhancement, iris, focus, lens correction, capture mode, e-PTZ, thermal palettes, JPEG size and
   the details of noise reduction, exposure and supplement light. A section a camera names only by
@@ -472,13 +472,17 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
-- `white_light_brightness_limit` and `ir_light_brightness_limit` are found where a DS-2CD2347G3-LIS2UY/SL
-  (V5.11.1) keeps them, in the block of the light mode that is on (`EventIntelligenceModeCfg`,
-  `colorVuWhiteLightModeCfg`, `IrLightModeCfg`). The betas of 0.3.0 looked only directly under
-  `SupplementLight`, so that camera had neither. Its user read and wrote them: the limit is what dims the
-  light while `light_brightness_control` is `auto`, the brightness while it is `manual`. Both are offered
-  whatever the control, shown from the start (`enabled_default`) as the brightness is, and the log no longer
-  says they were never tried.
+- The limits of the supplement light are found where a DS-2CD2347G3-LIS2UY/SL (V5.11.1) keeps them: a
+  limit per light mode, each in the block of its mode, all in the same document whatever the mode on. The
+  betas of 0.3.0 looked only directly under `SupplementLight`, so that camera had none.
+  `white_light_brightness_limit` is the white light mode's (`colorVuWhiteLightModeCfg`),
+  `ir_light_brightness_limit` the infrared mode's (`IrLightModeCfg`), each then as documented; the new
+  `smart_white_light_brightness_limit` and `smart_ir_light_brightness_limit` are the smart mode's
+  (`eventIntelligence`). Each is read and written in its own block, so changing one mode's limit leaves the
+  others as they were. Its user read and wrote them: a limit is what dims the light while
+  `light_brightness_control` is `auto`, the brightness while it is `manual`. All four are offered whatever
+  the mode and the control, shown from the start (`enabled_default`) as the brightness is, and the log no
+  longer says they were never tried.
 - An event stream that worked and that the device ends is no longer told as a drop while it is opened again:
   `hik.events.connected` turns off only when the reconnect fails. Some devices end it from time to time, and
   their entities were unavailable for five seconds each time. A subscription (`device.events.subscribe()`, and
