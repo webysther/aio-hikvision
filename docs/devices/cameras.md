@@ -59,7 +59,7 @@ temperatures and the rules that watch them, and `Detection.THERMOMETRY` switches
 
 | Model | Firmware | Report | What it showed | What came of it |
 |---|---|---|---|---|
-| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | [aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1) | Its `deviceType` is `IPCamera`; the report was made with aiohikvision 0.2.11, through Hikvision Bridge, and sent on 2026-12-16. Its supplement light has four modes: `eventIntelligence`, `colorVuWhiteLight`, `irLight` and `close`. With the brightness regulated automatically, the white and IR brightness stay at 100, and the camera offers limits instead, `whiteLightbrightLimit` and `irLightbrightLimit` (0 to 100), which each mode keeps in a block of its own. `/ISAPI/Event/triggers` answered HTTP 500. The reporter asks for the two limits, and can test a beta. | A fix: a limit per light mode, each read and written in its own mode's block (the camera's document holds every mode's block at once, each with its own values), the smart mode's two as new settings, all offered from the start; the report now also reads the picture's channel, its `supplementLight` and `/ISAPI/Event/triggersCap`. No rule: the 500 looks like the installation rather than the model, and the events fall back on `triggersCap`, and without it on the events its channel advertises (`/ISAPI/Event/channels/capabilities`), each trigger read alone. The report is kept in [data/reports](../../data/reports/DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826.json). |
+| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | [aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1) | Its `deviceType` is `IPCamera`; the report was made with aiohikvision 0.2.11, through Hikvision Bridge, and sent on 2026-12-16. Its supplement light has four modes: `eventIntelligence`, `colorVuWhiteLight`, `irLight` and `close`. With the brightness regulated automatically, the white and IR brightness stay at 100, and the camera offers limits instead, `whiteLightbrightLimit` and `irLightbrightLimit` (0 to 100), which each mode keeps in a block of its own. `/ISAPI/Event/triggers` answered HTTP 500. The reporter asks for the two limits, and can test a beta. | A fix: a limit per light mode, each read and written in its own mode's block (the camera's document holds every mode's block at once, each with its own values), the smart mode's two as new settings, all offered from the start; the report now also reads the picture's channel, its `supplementLight` and `/ISAPI/Event/triggersCap`. No rule: the 500 looks like the installation rather than the model, and the events fall back on `triggersCap`, and without it on the events its channel advertises (`/ISAPI/Event/channels/capabilities`), each trigger read alone. The report is kept outside the repository; its profile is in the test data. |
 
 ## Rules
 
@@ -83,8 +83,9 @@ camera, anonymized:
 - [`camera_noio`](../../tests/fakes/fixtures/camera_noio): another, DS-0000CAM-G3B, V1.0.0, whose
   inputs and outputs answer 403.
 
-The profiles made of the reports, by `scripts/profile_from_report.py`, the model and firmware as
-reported, its serial numbers and addresses made up:
+The profiles made of the reports, each once, from the report kept outside the repository (its
+`_source.json` names the issue), the model and firmware as reported, its serial numbers and
+addresses made up:
 
 - [`DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826`](../../tests/fakes/fixtures/reports/DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826):
   the camera of issue #1, what its report read (a report of 0.2.11, so not the picture's own

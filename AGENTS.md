@@ -245,13 +245,8 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
 scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal), sip_probe.py (the measuring tool of the findings),
                  parity_report.py (the percentage of hikvision and hikconnect, from the
-                 parity tests), clone_projects.py (the clones of tests/clones.py, at
-                 their commits) and profile_from_report.py (a stored device report made
-                 a profile of the fake device, once)
-data/reports/    the device reports users attached to their issues, as they came,
-                 one per model and firmware, listed in its README.md with their issues;
-                 no test makes a device of them (they use their profiles), and the
-                 sdist leaves them out
+                 parity tests) and clone_projects.py (the clones of tests/clones.py, at
+                 their commits)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
@@ -413,15 +408,15 @@ for code no input can reach, with a comment saying why.
   a new capture, anonymized as the ground rules say. Other projects' answers go in
   `tests/fixtures/upstream`, never there; a project without a license is read from its
   clone at test time and never copied.
-- A device report attached to an issue (`python -m aiohikvision report`) is stored as it came, byte
-  for byte, in `data/reports/<model>_<firmware>.json` (the rule of `data/reports/README.md`), with
-  a row of its table naming the issue; a value the anonymizer let through is masked in the file and
-  said in the row, the only change a report gets. `python scripts/profile_from_report.py
-  data/reports/<file>` then makes it, once, the profile `tests/fakes/fixtures/reports/<model>_<firmware>`,
-  which the tests use as the others: no test makes a device of a report
-  (`tests/test_stored_reports.py` only checks their names, rows, profiles and privacy). When the
-  format of the profiles changes, the script changes with it and is run again over every report
-  (`python scripts/profile_from_report.py data/reports/*.json`); it reads every report since 0.2.11's.
+- A device report attached to an issue (`python -m aiohikvision report`) is not kept in the
+  repository: the maintainer stores it outside, as it came, and the profile tool kept beside it
+  makes from it, once, the profile `tests/fakes/fixtures/reports/<model>_<firmware>` of this
+  checkout, which the tests use as the others. Its `_source.json` names the issues the report came in and the version of the
+  library that made it. `tests/test_stored_reports.py` checks each profile's name, its issue, its row
+  in the Reports table of its device page, and that nothing in it identifies a home. The other way
+  too: every row of a Reports table that links an issue of the library is a report received, with
+  its profile; an issue that came without its JSON gets no row. When the format of the profiles
+  changes, the maintainer makes them again from the reports.
 - `tests/isapi/test_reported_devices.py` snapshots what the library makes of each reported device:
   a change of the library that alters one fails its snapshot, and `pytest --snapshot-update` writes
   them again (a new profile's too), their diff read device by device before committing.
@@ -506,11 +501,11 @@ or from the issue, the reporter's included. To triage one:
 5. What comes of it: a rule in `KNOWN_RULES` whose `Measured` has the reporter's
    model and firmware, the date and the issue as its source
    (`"aiohikvision issue #<number>: …"`); a fix; a feature; or a question back.
-6. In the same change: the report itself in `data/reports/` and its profile (see
-   Tests), the report's row in the Reports table of its page (and its rule and test
-   data, the profile included, in their sections), and the changelog when users see it. A
-   rule also changes the output of the READMEs' example of `KNOWN_RULES`, in all
-   nine, and the figure `docs/images/firmware.py` draws
+6. In the same change: the report, which the maintainer stores outside the repository,
+   and its profile, made with the profile tool (see Tests); the report's row in the Reports
+   table of its page (and its rule and test data, the profile included, in their sections),
+   and the changelog when users see it. A rule also changes the output of the READMEs'
+   example of `KNOWN_RULES`, in all nine, and the figure `docs/images/firmware.py` draws
    (`tests/test_firmware_figure.py`).
 
 Anything posted on the issue, a question included, is approved by the maintainer

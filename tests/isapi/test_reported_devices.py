@@ -1,9 +1,9 @@
 """What the library makes of each device a report came from, compared with its snapshot.
 
-Each profile of ``tests/fakes/fixtures/reports`` was made once from a report of ``data/reports``
-(``scripts/profile_from_report.py``). A change of the library that changes what it makes of a real
-device shows here, device by device: ``pytest --snapshot-update`` writes the snapshots again, and
-their diff is read before committing.
+Each profile of ``tests/fakes/fixtures/reports`` was made once from a report attached to an issue,
+stored outside the repository (``_source.json`` names the issue). A change of the library that changes
+what it makes of a real device shows here, device by device: ``pytest --snapshot-update`` writes the
+snapshots again, and their diff is read before committing.
 """
 
 from __future__ import annotations

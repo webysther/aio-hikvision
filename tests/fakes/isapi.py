@@ -28,8 +28,9 @@ from aiohikvision.auth.session import SessionChallenge, session_password
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REPORT_PROFILES = FIXTURES / "reports"
-"""The profiles made from the device reports of ``data/reports``, once, by ``scripts/profile_from_report.py``:
-a folder each, named by model and firmware as its report."""
+"""The profiles made once from the device reports attached to issues, which are stored outside the
+repository: a folder each, named by model and firmware as its report, its ``_source.json`` naming its
+issues."""
 SESSION_LOGIN = "/ISAPI/Security/sessionLogin"
 SESSION_ID = "1d2c3b4a"
 SESSION_CHALLENGE = "c0ffee"

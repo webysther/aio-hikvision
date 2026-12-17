@@ -3,8 +3,6 @@
 
 # Answers of real devices (anonymized): kept byte for byte
 tests/fakes/fixtures/** -text
-# Device reports as they were attached to their issues (data/reports): kept byte for byte
-data/reports/*.json -text
 # Answers other projects published (MIT), copied as they wrote them
 tests/fixtures/upstream/** -text
 

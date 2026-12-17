@@ -32,7 +32,7 @@ INDEX: Final = PAGES / "README.md"
 GROUPS: Final = sorted(path for path in PAGES.glob("*.md") if path != INDEX)
 """The page of each group of devices."""
 FIXTURES: Final = ROOT / "tests/fakes/fixtures"
-# The profiles scripts/profile_from_report.py makes of the device reports, one folder each
+# The profiles made of the device reports, one folder each
 REPORT_PROFILES: Final = FIXTURES / "reports"
 
 SECTIONS: Final = ("Series", "Reports", "Rules", "Test data", "Still unknown")

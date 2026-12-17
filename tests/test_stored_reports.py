@@ -1,27 +1,37 @@
-"""The device reports of data/reports: named, listed, each with its profile, none identifying a home."""
+"""The profiles made from device reports: named, on their pages, naming their issues, identifying nobody.
+
+A device report attached to an issue is stored outside the repository; what stays here is the profile
+made from it, once, in tests/fakes/fixtures/reports, with ``_source.json``: the issues the report came in
+and the version of the library that made it.
+"""
 
 from __future__ import annotations
 
 import ipaddress
 import json
 import re
-import sys
-from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from aiohikvision.__main__ import file_safe
+from aiohikvision.isapi.wire.xmlview import parse
+from aiohikvision.parsers.identity import parse_identity
 from tests.fakes.isapi import REPORT_PROFILES
-from tests.scripts import load_script
+from tests.test_device_pages import GROUPS, rows, sections, targets
 
-DATA: Final = Path(__file__).parents[1] / "data"
-REPORTS: Final = DATA / "reports"
-REPORT_CELL: Final = re.compile(r"^\[(?P<file>[^\]]+\.json)\]\((?P=file)\)$")
-"""The first cell of a row of the README's table: the report, linked to itself."""
-ISSUE_COLUMN: Final = 4
-"""The column of the issues in the README's table: Report, Model, Firmware, Library, Issue, Masked here."""
-ISSUE_LINK: Final = re.compile(r"\[#(?P<number>\d+)\]\((?P<url>[^)]+)\)")
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from aiohikvision.models.identity import Identity
+
+SOURCE: Final = "_source.json"
+"""The file of a profile that names where its report came from."""
 ISSUES: Final = "https://github.com/webysther/aio-hikvision/issues/"
+ISSUE_URL: Final = re.compile(re.escape(ISSUES) + r"[1-9]\d*")
+"""An issue of the library: a device report comes in one."""
+VERSION: Final = re.compile(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?")
+"""A version of the library, as a report names the one that made it."""
 
 IPV4: Final = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
 DOCUMENTATION: Final = tuple(
@@ -43,31 +53,31 @@ SERIAL_LIKE: Final = (
 )
 
 
-def rows() -> dict[str, list[tuple[str, str]]]:
-    """Return the reports the README lists, each with the issues it came from: their number and address."""
-    listed = {}
-    for line in (REPORTS / "README.md").read_text().splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        report = REPORT_CELL.match(cells[0])
-        if line.startswith("|") and report is not None:
-            listed[report["file"]] = [
-                (link["number"], link["url"]) for link in ISSUE_LINK.finditer(cells[ISSUE_COLUMN])
-            ]
-    return listed
+def profiles() -> list[Path]:
+    """Return the folders of the profiles made from reports."""
+    return sorted(folder for folder in REPORT_PROFILES.iterdir() if folder.is_dir())
 
 
-def stored() -> list[Path]:
-    """Return the report files."""
-    return sorted(REPORTS.glob("*.json"))
+def identity_of(profile: Path) -> Identity:
+    """Return who the device of a profile is, from its device information."""
+    return parse_identity(parse((profile / "ISAPI_System_deviceInfo.xml").read_text(encoding="utf-8")))
 
 
-def strings(data: Any) -> list[str]:  # noqa: ANN401  # any JSON
-    """Return every text of a JSON document: a report's documents are texts within it."""
-    if isinstance(data, dict):
-        return [text for value in data.values() for text in strings(value)]
-    if isinstance(data, list):
-        return [text for value in data for text in strings(value)]
-    return [data] if isinstance(data, str) else []
+def issues_of(profile: Path) -> list[str]:
+    """Return the issues a profile's report came in, as its source names them."""
+    issues: list[str] = json.loads((profile / SOURCE).read_text(encoding="utf-8"))["issues"]
+    return issues
+
+
+def reported() -> list[tuple[str, str, list[str]]]:
+    """Return each report the device pages list from an issue of the library: model, firmware, issues."""
+    found = []
+    for page in GROUPS:
+        for row in rows(sections(page)["Reports"]):
+            issues = [target for target in targets([row["Report"]]) if target.startswith(ISSUES)]
+            if issues:
+                found.append((row["Model"], row["Firmware"], issues))
+    return found
 
 
 def kept(address: str) -> bool:
@@ -114,47 +124,47 @@ def identifying(text: str) -> list[str]:
     ]
 
 
-def test_every_report_is_listed_with_its_issue() -> None:
-    """The README's table and the folder hold the same reports, each from an issue of the library."""
-    listed = rows()
-    assert sorted(listed) == [path.name for path in stored()]
-    for issues in listed.values():
-        assert issues  # at least one
-        assert all(url == f"{ISSUES}{number}" for number, url in issues)
+def test_there_are_profiles_of_reports() -> None:
+    """The tests below check something: at least one report was made a profile."""
+    assert profiles()
 
 
-def test_a_row_may_name_several_issues(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """A newer report of the same model and firmware names the issues of both, as the README says."""
-    readme = tmp_path / "README.md"
-    readme.write_text(
-        "| Report | Model | Firmware | Library | Issue | Masked here |\n|---|---|---|---|---|---|\n"
-        f"| [A_B.json](A_B.json) | A | B | 0.3.0 | [#1]({ISSUES}1), [#7]({ISSUES}7) | nothing |\n"
+@pytest.mark.parametrize("profile", profiles(), ids=lambda path: path.name)
+def test_a_profile_is_named_by_its_model_and_firmware(profile: Path) -> None:
+    """Its name is its report's: the model and firmware as the report command writes them in a file's name."""
+    identity = identity_of(profile)
+    model, firmware = file_safe(identity.model, "device"), file_safe(str(identity.firmware), "firmware")
+    assert profile.name == f"{model}_{firmware}"
+    assert (profile / "_index.json").is_file()
+
+
+@pytest.mark.parametrize("profile", profiles(), ids=lambda path: path.name)
+def test_a_profile_names_the_issue_of_its_report(profile: Path) -> None:
+    """Its source names at least one issue of the library, and the version that made the report."""
+    source = json.loads((profile / SOURCE).read_text(encoding="utf-8"))
+    assert source["issues"]
+    assert [issue for issue in source["issues"] if not ISSUE_URL.fullmatch(issue)] == []
+    assert VERSION.fullmatch(source["library"])
+
+
+def test_every_report_of_the_pages_has_one_profile() -> None:
+    """Each report a device page lists from an issue of the library is a profile: model, firmware, issues."""
+    made = sorted(
+        (identity.model, str(identity.firmware), issues_of(profile))
+        for profile in profiles()
+        for identity in [identity_of(profile)]
     )
-    monkeypatch.setattr(sys.modules[__name__], "REPORTS", tmp_path)
-    assert rows() == {"A_B.json": [("1", f"{ISSUES}1"), ("7", f"{ISSUES}7")]}
+    assert made == sorted(reported())
 
 
-@pytest.mark.parametrize("path", stored(), ids=lambda path: path.stem)
-def test_a_report_is_named_by_its_model_and_firmware(path: Path) -> None:
-    """Its name is the one the script gives its profile, from the report's device."""
-    assert (
-        load_script("profile_from_report").name_of(json.loads(path.read_text(encoding="utf-8"))) == path.stem
-    )
-
-
-def test_every_report_has_its_profile() -> None:
-    """Each report was made a profile, under its name, and each profile of reports has its report."""
-    profiles = sorted(folder.name for folder in REPORT_PROFILES.iterdir() if folder.is_dir())
-    assert profiles == [path.stem for path in stored()]
-    assert all((REPORT_PROFILES / name / "_index.json").is_file() for name in profiles)
-
-
-@pytest.mark.parametrize("path", sorted(DATA.rglob("*.*")), ids=lambda path: path.name)
-def test_nothing_in_data_identifies_a_home(path: Path) -> None:
-    """Nothing identifying in a file of data/, nor in the documents a report holds as texts."""
-    raw = path.read_text(encoding="utf-8")
-    texts = [raw, *(strings(json.loads(raw)) if path.suffix == ".json" else ())]
-    assert [found for text in texts for found in identifying(text)] == []
+@pytest.mark.parametrize(
+    "path",
+    [path for profile in profiles() for path in sorted(profile.iterdir())],
+    ids=lambda path: f"{path.parent.name}/{path.name}",
+)
+def test_nothing_in_a_profile_identifies_a_home(path: Path) -> None:
+    """Nothing identifying in a file of a profile made from a report."""
+    assert identifying(path.read_text(encoding="utf-8")) == []
 
 
 @pytest.mark.parametrize(
