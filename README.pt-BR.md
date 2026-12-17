@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![testes: 4300+](https://img.shields.io/badge/testes-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#qualidade)
+[![testes: 4400+](https://img.shields.io/badge/testes-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#qualidade)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ hikvision ou hikconnect é trocar o import.
 
 ## Qualidade
 
-Mais de 4.300 testes seguram a biblioteca no lugar, e nada é lançado enquanto um destes falhar:
+Mais de 4.400 testes seguram a biblioteca no lugar, e nada é lançado enquanto um destes falhar:
 
 - **100% de cobertura, de linhas e de ramificações.** É o mínimo, não uma meta: com 99,99% o CI falha.
 - **mypy strict**, na biblioteca e nos testes dela.
@@ -75,7 +75,7 @@ Desses testes, mais de 100 rodam os clientes de hikvision e hikconnect, as duas 
 
 ## O que ela alcança
 
-| Dispositivo | | O que você tem | Testado num dispositivo real |
+| Dispositivo | | O que você tem | Testado |
 |---|---|---|---|
 | [Câmeras](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | imagens, vídeo ao vivo, gravações, detecções, PTZ; contagem de pessoas, rostos, placas, temperaturas | Sim |
 | [Gravadores](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | o mesmo para cada câmera que ele grava, seus discos e as câmeras que alcança | Sim |
@@ -84,7 +84,9 @@ Desses testes, mais de 100 rodam os clientes de hikvision e hikconnect, as duas 
 | [Controle de acesso](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | digitais, rostos, leitores de cartão, os planos semanais de portas e pessoas | Parcial |
 | [Centrais de alarme AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | suas partições e zonas, armar, desarmar, anular zonas | Parcial |
 
-| Modelo | Firmware | Testado num dispositivo real |
+<!-- device_tables.py: tested devices -->
+
+| Modelo | Firmware | Testado |
 |---|---|---|
 | DS-2CD1047G3H-LIU | V5.11.0 build 260701 | Parcial |
 | DS-2CD1343G2-LIU | V5.8.10 build 250714 | Parcial |
@@ -183,7 +185,9 @@ Desses testes, mais de 100 rodam os clientes de hikvision e hikconnect, as duas 
 | DS-K1T342MFWX | V3.16.1 build 230802 | Parcial |
 | DS-K1T343MWX | V3.14.0 build 230117 | Parcial |
 
-De onde vem cada um: [Dispositivos testados](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried).
+De onde vem cada um: [Dispositivos testados](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+
+<!-- /device_tables.py -->
 
 Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e o que ainda não se sabe: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 

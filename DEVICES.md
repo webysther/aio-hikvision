@@ -8,31 +8,32 @@ series that grows may get a section of its own.
 
 ## Supported devices
 
-What the library gives for each kind of device, and whether it was tried on a real one: Yes when the
-library ran against a real device of that kind and its main features were tried, Partial when what
-real devices of that kind answered stands in its tests (the profiles of its test data, made from their
-reports) though none was tried, No when only doubles stand in. What was never tried follows Hikvision's
-documents, or what other projects and their users measured: the log says so the first time it is used.
+What the library gives for each kind of device, and whether it was tested: Yes when the library ran
+against a real device of that kind, confirmed by a project built on it, Partial when the answers of real
+devices of that kind stand in its test data (the profiles made from their reports), No when only doubles
+stand in. What was never tried follows Hikvision's documents, or what other projects and their users
+measured: the log says so the first time it is used.
 
-| Kind | What the library gives | Tried on a real device | Section |
+| Kind | What the library gives | Tested | Section |
 |---|---|---|---|
-| Network cameras | `hik.camera`: a picture and its RTSP address, live video, events, detections, recordings, the settings of its picture, privacy mask and texts; inputs and outputs; CGI for those without ISAPI | Yes: nine cameras in Hikvision Bridge ([below](#devices-tried)), and the report a user ran on theirs ([aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1)); over CGI, only the switch of motion detection | [Cameras](#cameras) |
-| PTZ cameras | the same, and `hik.camera` moves it: presets, `goto()`, `move()`, `stop()`, `step()` | Yes: a DS-2DE5425IW-AE(T5)(B) in Hikvision Bridge ([below](#devices-tried)) | [Cameras](#ptz-cameras) |
+| Network cameras | `hik.camera`: a picture and its RTSP address, live video, events, detections, recordings, the settings of its picture, privacy mask and texts; inputs and outputs; CGI for those without ISAPI | Yes: nine cameras in Hikvision Bridge ([below](#tested-devices)), and the report a user ran on theirs ([aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1)); over CGI, only the switch of motion detection | [Cameras](#cameras) |
+| PTZ cameras | the same, and `hik.camera` moves it: presets, `goto()`, `move()`, `stop()`, `step()` | Yes: a DS-2DE5425IW-AE(T5)(B) in Hikvision Bridge ([below](#tested-devices)) | [Cameras](#ptz-cameras) |
 | Thermal cameras | the same, and their temperatures and thermometry (`device.thermal`) | Partial: the answers of a DS-2TD1228-2/QA, in the [test data](#cameras-test-data) | [Cameras](#thermal-cameras) |
-| Recorders (NVR, DVR) | `hik.cameras`, a camera per channel, and where each comes from; events, inputs and outputs, disks; at level 2, what it records, the health of its disks, the cameras it reaches and their PTZ | Yes: two NVRs and a DVR in Hikvision Bridge ([below](#devices-tried)) | [Recorders](#recorders) |
-| Door stations | `hik.door_station`: doors and speaker, settings, people, cards and door passwords, touch screen, VoIP lines and the rest of the video intercom; its calls over SIP; its alarms through port 8000 | Yes: a DS-KD8003-IME1(B), [measured](#door-stations-measured), and those of Hikvision Virtual Indoor Station and Hikvision Bridge ([below](#devices-tried)); some writes not yet | [Door stations](#door-stations) |
+| Recorders (NVR, DVR) | `hik.cameras`, a camera per channel, and where each comes from; events, inputs and outputs, disks; at level 2, what it records, the health of its disks, the cameras it reaches and their PTZ | Yes: two NVRs and a DVR in Hikvision Bridge ([below](#tested-devices)) | [Recorders](#recorders) |
+| Door stations | `hik.door_station`: doors and speaker, settings, people, cards and door passwords, touch screen, VoIP lines and the rest of the video intercom; its calls over SIP; its alarms through port 8000 | Yes: a DS-KD8003-IME1(B), [measured](#door-stations-measured), and those of Hikvision Virtual Indoor Station and Hikvision Bridge ([below](#tested-devices)); some writes not yet | [Door stations](#door-stations) |
 | Indoor stations | `hik.indoor_station`: its scene, alarm, relays and calls, a door of its door station opened; ringing it and a notice on its screen through port 8000; the call server as one of its extensions | Partial: the answers of a DS-KH6320-WTE1 and a DS-KH8301-WT, in the [test data](#indoor-stations-test-data) | [Indoor stations](#indoor-stations) |
 | Alarm panels (AX PRO, AX Hub) | `hik.alarm_panel`: partitions, zones and peripherals, armed, disarmed and bypassed, alarms cleared; its configuration at level 2 | Partial: the answers of the panels its users posted on other projects' issues, in the [test data](#other-devices-test-data) | [Other devices](#other-devices) |
 | Access control | at level 2, the weekly plans of doors and people, fingerprints, faces and card readers; its events through port 8000 | Partial: the answers of the terminals other projects' users posted, in the [test data](#other-devices-test-data); on a real device, only a door station's card reader and the limits of its plans were read | [Other devices](#other-devices) |
-| Others: encoders, master stations… | what their capabilities show: events, inputs and outputs | No | [Other devices](#other-devices) |
 
-### Devices tried
+### Tested devices
 
 The devices known to answer the library: Yes for those the projects built on aiohikvision confirm in
 their READMEs (as they write them), Partial for those whose answers, from their reports, stand in the
 test data.
 
-| Kind | Model | Firmware | Tried on a real device | Source |
+<!-- device_tables.py: tested devices -->
+
+| Kind | Model | Firmware | Tested | Source |
 |---|---|---|---|---|
 | Network cameras | DS-2CD1047G3H-LIU | V5.11.0 build 260701 | Partial | [test data](#cameras-test-data) |
 | Network cameras | DS-2CD1343G2-LIU | V5.8.10 build 250714 | Partial | [test data](#cameras-test-data) |
@@ -131,6 +132,8 @@ test data.
 | Access control | DS-K1T342MFWX | V3.16.1 build 230802 | Partial | [test data](#other-devices-test-data) |
 | Access control | DS-K1T343MWX | V3.14.0 build 230117 | Partial | [test data](#other-devices-test-data) |
 
+<!-- /device_tables.py -->
+
 ## Find your device
 
 | A model that starts with | Is | Section |
@@ -226,7 +229,7 @@ temperatures and the rules that watch them, and `Detection.THERMOMETRY` switches
 | Prefix | What it is | What we know |
 |---|---|---|
 | another `DS-2` or `iDS-2` | the cameras no section above takes | A DS-2SC3Q140MY-TE and a DS-2SE4C425MWG-E/26 (`IPDome`) in the [test data](#cameras-test-data) |
-| `DS-I` | other network cameras | A DS-I253M(C) runs with Hikvision Bridge ([Devices tried](#devices-tried)) |
+| `DS-I` | other network cameras | A DS-I253M(C) runs with Hikvision Bridge ([Tested devices](#tested-devices)) |
 
 ### Cameras: reports
 
@@ -258,6 +261,8 @@ and the first 8 hex digits of its uid, the sha256 of its report, which ties it t
 issue. Of the reports of a model and firmware, the most complete made a profile, and so did each other
 that answers a path or a section the ones before it do not.
 
+<!-- device_tables.py: cameras test data -->
+
 | Profile | Model | Firmware | UID |
 |---|---|---|---|
 | [`camera_g2.json`](tests/fakes/fixtures/camera_g2.json) | DS-0000CAM-G2A | V1.0.0 build 260101 | `96c0e4bb` |
@@ -269,8 +274,8 @@ that answers a path or a section the ones before it do not.
 | [`DS-2CD2046G2-IU_b747f8fb.json`](tests/fakes/fixtures/reports/DS-2CD2046G2-IU_b747f8fb.json) | DS-2CD2046G2-IU | V5.7.17 build 240424 | `b747f8fb` |
 | [`DS-2CD2132F-IS_d44cd8be.json`](tests/fakes/fixtures/reports/DS-2CD2132F-IS_d44cd8be.json) | DS-2CD2132F-IS | V5.2.5 build 141201 | `d44cd8be` |
 | [`DS-2CD2146G2-ISU_b5447b9a.json`](tests/fakes/fixtures/reports/DS-2CD2146G2-ISU_b5447b9a.json) | DS-2CD2146G2-ISU | V5.7.17 build 240606 | `b5447b9a` |
-| [`DS-2CD2347G3-LIS2UY-SL_525c60b3.json`](tests/fakes/fixtures/reports/DS-2CD2347G3-LIS2UY-SL_525c60b3.json) | DS-2CD2347G3-LIS2UY/SL | V5.8.13 build 250725 | `525c60b3` |
 | [`DS-2CD2347G3-LIS2UY-SL_e89aef6d.json`](tests/fakes/fixtures/reports/DS-2CD2347G3-LIS2UY-SL_e89aef6d.json) | DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | `e89aef6d` |
+| [`DS-2CD2347G3-LIS2UY-SL_525c60b3.json`](tests/fakes/fixtures/reports/DS-2CD2347G3-LIS2UY-SL_525c60b3.json) | DS-2CD2347G3-LIS2UY/SL | V5.8.13 build 250725 | `525c60b3` |
 | [`DS-2CD2347G3-LIY_22f72f8b.json`](tests/fakes/fixtures/reports/DS-2CD2347G3-LIY_22f72f8b.json) | DS-2CD2347G3-LIY | V5.8.13 build 250725 | `22f72f8b` |
 | [`DS-2CD2366G2-ISU-SL_a7cc6bbb.json`](tests/fakes/fixtures/reports/DS-2CD2366G2-ISU-SL_a7cc6bbb.json) | DS-2CD2366G2-ISU/SL | V5.7.13 build 230504 | `a7cc6bbb` |
 | [`DS-2CD2386G2-ISU-SL_98b4f6ee.json`](tests/fakes/fixtures/reports/DS-2CD2386G2-ISU-SL_98b4f6ee.json) | DS-2CD2386G2-ISU/SL | V5.7.18 build 240826 | `98b4f6ee` |
@@ -284,6 +289,8 @@ that answers a path or a section the ones before it do not.
 | [`DS-2SE4C425MWG-E-26_5f3c7bd9.json`](tests/fakes/fixtures/reports/DS-2SE4C425MWG-E-26_5f3c7bd9.json) | DS-2SE4C425MWG-E/26 | V5.8.1 build 240929 | `5f3c7bd9` |
 | [`DS-2TD1228-2-QA_5682b7ce.json`](tests/fakes/fixtures/reports/DS-2TD1228-2-QA_5682b7ce.json) | DS-2TD1228-2/QA | V5.5.98 build 240726 | `5682b7ce` |
 | [`PTZ-N4MP-P_ae642082.json`](tests/fakes/fixtures/reports/PTZ-N4MP-P_ae642082.json) | PTZ-N4MP-P | V5.8.1 build 240116 | `ae642082` |
+
+<!-- /device_tables.py -->
 
 ### Cameras: still unknown
 
@@ -305,7 +312,7 @@ that answers a path or a section the ones before it do not.
   and `thermal` ([changelog](CHANGELOG.md)).
 - No PTZ or thermal camera has sent a report through an issue of aiohikvision: those of the test
   data were made from what other projects' issues recorded, a few documents each. A PTZ camera runs
-  with Hikvision Bridge ([Devices tried](#devices-tried)); reading a thermal camera's
+  with Hikvision Bridge ([Tested devices](#tested-devices)); reading a thermal camera's
   temperatures was tested against doubles only.
 - The writes a camera may offer and the library does not do yet raise `NotImplementedYet`; among
   them `device.areas.add_line()`, `add_intrusion_area()`, `add_privacy_mask()` and their
@@ -369,18 +376,20 @@ and the first 8 hex digits of its uid, the sha256 of its report, which ties it t
 issue. Of the reports of a model and firmware, the most complete made a profile, and so did each other
 that answers a path or a section the ones before it do not.
 
+<!-- device_tables.py: recorders test data -->
+
 | Profile | Model | Firmware | UID |
 |---|---|---|---|
 | [`nvr.json`](tests/fakes/fixtures/nvr.json) | DS-0000NVR-T8 | V1.0.0 build 260101 | `7df2749e` |
 | [`DS-7108HQHI-K1_5ed48c9d.json`](tests/fakes/fixtures/reports/DS-7108HQHI-K1_5ed48c9d.json) | DS-7108HQHI-K1 | V4.20.000 build 181129 | `5ed48c9d` |
 | [`DS-7108HQHI-K1_a818d760.json`](tests/fakes/fixtures/reports/DS-7108HQHI-K1_a818d760.json) | DS-7108HQHI-K1 | V4.30.301 build 210423 | `a818d760` |
 | [`DS-7108N-SN-P_4272a905.json`](tests/fakes/fixtures/reports/DS-7108N-SN-P_4272a905.json) | DS-7108N-SN/P | V3.0.13 build 150503 | `4272a905` |
-| [`DS-7208HQHI-K1-E_6359cceb.json`](tests/fakes/fixtures/reports/DS-7208HQHI-K1-E_6359cceb.json) | DS-7208HQHI-K1/E | V4.30.210 build 210111 | `6359cceb` |
 | [`DS-7208HQHI-K1_ae7408c5.json`](tests/fakes/fixtures/reports/DS-7208HQHI-K1_ae7408c5.json) | DS-7208HQHI-K1 | V4.20.000 build 181129 | `ae7408c5` |
+| [`DS-7208HQHI-K1-E_6359cceb.json`](tests/fakes/fixtures/reports/DS-7208HQHI-K1-E_6359cceb.json) | DS-7208HQHI-K1/E | V4.30.210 build 210111 | `6359cceb` |
 | [`DS-7608NI-E2-A_d83aac42.json`](tests/fakes/fixtures/reports/DS-7608NI-E2-A_d83aac42.json) | DS-7608NI-E2/A | V3.4.92 build 170228 | `d83aac42` |
+| [`DS-7608NI-I2_9c44d17a.json`](tests/fakes/fixtures/reports/DS-7608NI-I2_9c44d17a.json) | DS-7608NI-I2 | V4.31.108 build 210823 | `9c44d17a` |
 | [`DS-7608NI-I2-8P_57774f11.json`](tests/fakes/fixtures/reports/DS-7608NI-I2-8P_57774f11.json) | DS-7608NI-I2/8P | V4.50.015 build 210511 | `57774f11` |
 | [`DS-7608NI-I2-8P_b536e348.json`](tests/fakes/fixtures/reports/DS-7608NI-I2-8P_b536e348.json) | DS-7608NI-I2/8P | V4.50.015 build 210511 | `b536e348` |
-| [`DS-7608NI-I2_9c44d17a.json`](tests/fakes/fixtures/reports/DS-7608NI-I2_9c44d17a.json) | DS-7608NI-I2 | V4.31.108 build 210823 | `9c44d17a` |
 | [`DS-7608NI-K1-8P_fda2c75e.json`](tests/fakes/fixtures/reports/DS-7608NI-K1-8P_fda2c75e.json) | DS-7608NI-K1/8P | V4.75.206 build 240119 | `fda2c75e` |
 | [`DS-7608NI-K2_2a6c6661.json`](tests/fakes/fixtures/reports/DS-7608NI-K2_2a6c6661.json) | DS-7608NI-K2 | V4.32.115 build 211129 | `2a6c6661` |
 | [`DS-7608NI-Q2-8P_2c6e6f46.json`](tests/fakes/fixtures/reports/DS-7608NI-Q2-8P_2c6e6f46.json) | DS-7608NI-Q2/8P | V4.75.200 build 231110 | `2c6e6f46` |
@@ -390,8 +399,8 @@ that answers a path or a section the ones before it do not.
 | [`DS-7616NI-M2-16P_2734704d.json`](tests/fakes/fixtures/reports/DS-7616NI-M2-16P_2734704d.json) | DS-7616NI-M2/16P | V4.61.430 build 231017 | `2734704d` |
 | [`DS-7616NI-M2-16P_d5dc11ef.json`](tests/fakes/fixtures/reports/DS-7616NI-M2-16P_d5dc11ef.json) | DS-7616NI-M2/16P | V4.61.430 build 240315 | `d5dc11ef` |
 | [`DS-7616NI-Q2-16P_0b1b2202.json`](tests/fakes/fixtures/reports/DS-7616NI-Q2-16P_0b1b2202.json) | DS-7616NI-Q2/16P | V4.30.097 build 240401 | `0b1b2202` |
-| [`DS-7616NXI-K2-D_7f657b82.json`](tests/fakes/fixtures/reports/DS-7616NXI-K2-D_7f657b82.json) | DS-7616NXI-K2(D) | V4.84.100 build 250918 | `7f657b82` |
 | [`DS-7616NXI-K2_6c5f27ea.json`](tests/fakes/fixtures/reports/DS-7616NXI-K2_6c5f27ea.json) | DS-7616NXI-K2 | V4.76.005 build 231012 | `6c5f27ea` |
+| [`DS-7616NXI-K2-D_7f657b82.json`](tests/fakes/fixtures/reports/DS-7616NXI-K2-D_7f657b82.json) | DS-7616NXI-K2(D) | V4.84.100 build 250918 | `7f657b82` |
 | [`DS-7732NI-M4_e22c9640.json`](tests/fakes/fixtures/reports/DS-7732NI-M4_e22c9640.json) | DS-7732NI-M4 | V5.03.010 build 240606 | `e22c9640` |
 | [`DS-7732NI-M4_033c7d4f.json`](tests/fakes/fixtures/reports/DS-7732NI-M4_033c7d4f.json) | DS-7732NI-M4 | V5.03.020 build 240904 | `033c7d4f` |
 | [`DS-7932N-Z4-X-B_400212dc.json`](tests/fakes/fixtures/reports/DS-7932N-Z4-X-B_400212dc.json) | DS-7932N-Z4/X(B) | V4.84.000 build 250409 | `400212dc` |
@@ -399,12 +408,14 @@ that answers a path or a section the ones before it do not.
 | [`HWN-2108MH-8P_21bca43b.json`](tests/fakes/fixtures/reports/HWN-2108MH-8P_21bca43b.json) | HWN-2108MH-8P | V4.30.300 build 210813 | `21bca43b` |
 | [`HWN-2108MH-8P_8529449f.json`](tests/fakes/fixtures/reports/HWN-2108MH-8P_8529449f.json) | HWN-2108MH-8P | V4.74.115 build 240106 | `8529449f` |
 | [`HWN-4108MH_aaeb67fa.json`](tests/fakes/fixtures/reports/HWN-4108MH_aaeb67fa.json) | HWN-4108MH | V4.32.110 build 211009 | `aaeb67fa` |
-| [`N46PCK_efeefad2.json`](tests/fakes/fixtures/reports/N46PCK_efeefad2.json) | N46PCK | V4.30.216 build 211029 | `efeefad2` |
-| [`NVR-104MH-C-4P_4876dcf9.json`](tests/fakes/fixtures/reports/NVR-104MH-C-4P_4876dcf9.json) | NVR-104MH-C/4P | V4.83.006 build 240910 | `4876dcf9` |
 | [`iDS-7204HUHI-M1-E_1d583475.json`](tests/fakes/fixtures/reports/iDS-7204HUHI-M1-E_1d583475.json) | iDS-7204HUHI-M1/E | V4.75.011 build 240625 | `1d583475` |
 | [`iDS-7204HUHI-M1-FA-A_a3347b19.json`](tests/fakes/fixtures/reports/iDS-7204HUHI-M1-FA-A_a3347b19.json) | iDS-7204HUHI-M1/FA/A | V4.26.120 build 210304 | `a3347b19` |
 | [`iDS-7208HQHI-M1-A-S-C_10e8c6ab.json`](tests/fakes/fixtures/reports/iDS-7208HQHI-M1-A-S-C_10e8c6ab.json) | iDS-7208HQHI-M1(A)/S(C) | V4.75.011 build 240625 | `10e8c6ab` |
 | [`iDS-7208HUHI-M1-S_b88135cb.json`](tests/fakes/fixtures/reports/iDS-7208HUHI-M1-S_b88135cb.json) | iDS-7208HUHI-M1/S | V4.26.131 build 210811 | `b88135cb` |
+| [`N46PCK_efeefad2.json`](tests/fakes/fixtures/reports/N46PCK_efeefad2.json) | N46PCK | V4.30.216 build 211029 | `efeefad2` |
+| [`NVR-104MH-C-4P_4876dcf9.json`](tests/fakes/fixtures/reports/NVR-104MH-C-4P_4876dcf9.json) | NVR-104MH-C/4P | V4.83.006 build 240910 | `4876dcf9` |
+
+<!-- /device_tables.py -->
 
 ### Recorders: still unknown
 
@@ -576,6 +587,8 @@ and the first 8 hex digits of its uid, the sha256 of its report, which ties it t
 issue. Of the reports of a model and firmware, the most complete made a profile, and so did each other
 that answers a path or a section the ones before it do not.
 
+<!-- device_tables.py: door stations test data -->
+
 | Profile | Model | Firmware | UID |
 |---|---|---|---|
 | [`door_station.json`](tests/fakes/fixtures/door_station.json) | DS-KD8003-IME1(B) | V3.7.3 build 260915 | `88137a78` |
@@ -584,10 +597,12 @@ that answers a path or a section the ones before it do not.
 | [`DS-KV6113-PE1-C_625e879f.json`](tests/fakes/fixtures/reports/DS-KV6113-PE1-C_625e879f.json) | DS-KV6113-PE1(C) | V2.2.57 build 230110 | `625e879f` |
 | [`DS-KV6113-WPE1-C_1679c68d.json`](tests/fakes/fixtures/reports/DS-KV6113-WPE1-C_1679c68d.json) | DS-KV6113-WPE1(C) | V2.2.65 build 231221 | `1679c68d` |
 | [`DS-KV8213-WME1-C_915d1266.json`](tests/fakes/fixtures/reports/DS-KV8213-WME1-C_915d1266.json) | DS-KV8213-WME1(C) | V2.2.77 build 240515 | `915d1266` |
+| [`DS-KV9503-WBE1_30be215a.json`](tests/fakes/fixtures/reports/DS-KV9503-WBE1_30be215a.json) | DS-KV9503-WBE1 | V2.3.13 build 240904 | `30be215a` |
 | [`DS-KV9503-WBE1_76a9ef51.json`](tests/fakes/fixtures/reports/DS-KV9503-WBE1_76a9ef51.json) | DS-KV9503-WBE1 | V2.3.13 build 250407 | `76a9ef51` |
 | [`DS-KV9503-WBE1_baf84b8a.json`](tests/fakes/fixtures/reports/DS-KV9503-WBE1_baf84b8a.json) | DS-KV9503-WBE1 | V2.3.5 build 230906 | `baf84b8a` |
-| [`DS-KV9503-WBE1_30be215a.json`](tests/fakes/fixtures/reports/DS-KV9503-WBE1_30be215a.json) | DS-KV9503-WBE1 | V2.3.13 build 240904 | `30be215a` |
 | [`VDM10-VM-POE-2.0_3d6f1f80.json`](tests/fakes/fixtures/reports/VDM10-VM-POE-2.0_3d6f1f80.json) | VDM10-VM-POE-2.0 | V3.7.1 build 251112 | `3d6f1f80` |
+
+<!-- /device_tables.py -->
 
 ### Door stations: still unknown
 
@@ -649,10 +664,14 @@ and the first 8 hex digits of its uid, the sha256 of its report, which ties it t
 issue. Of the reports of a model and firmware, the most complete made a profile, and so did each other
 that answers a path or a section the ones before it do not.
 
+<!-- device_tables.py: indoor stations test data -->
+
 | Profile | Model | Firmware | UID |
 |---|---|---|---|
 | [`DS-KH6320-WTE1_2e481b21.json`](tests/fakes/fixtures/reports/DS-KH6320-WTE1_2e481b21.json) | DS-KH6320-WTE1 | V2.2.20 build 230601 | `2e481b21` |
 | [`DS-KH8301-WT_1b746055.json`](tests/fakes/fixtures/reports/DS-KH8301-WT_1b746055.json) | DS-KH8301-WT | V1.5.1 build 190613 | `1b746055` |
+
+<!-- /device_tables.py -->
 
 ### Indoor stations: still unknown
 
@@ -715,6 +734,8 @@ and the first 8 hex digits of its uid, the sha256 of its report, which ties it t
 issue. Of the reports of a model and firmware, the most complete made a profile, and so did each other
 that answers a path or a section the ones before it do not.
 
+<!-- device_tables.py: other devices test data -->
+
 | Profile | Model | Firmware | UID |
 |---|---|---|---|
 | [`DS-K1T341AM_3ce65b0d.json`](tests/fakes/fixtures/reports/DS-K1T341AM_3ce65b0d.json) | DS-K1T341AM | V3.2.30 build 210609 | `3ce65b0d` |
@@ -724,8 +745,8 @@ that answers a path or a section the ones before it do not.
 | [`DS-K1T343MWX_cf20350d.json`](tests/fakes/fixtures/reports/DS-K1T343MWX_cf20350d.json) | DS-K1T343MWX | V3.14.0 build 230117 | `cf20350d` |
 | [`DS-PHA20-P_4c3c3290.json`](tests/fakes/fixtures/reports/DS-PHA20-P_4c3c3290.json) | DS-PHA20-P | V1.3.2 build 220121 | `4c3c3290` |
 | [`DS-PWA32-HG_0c98cabf.json`](tests/fakes/fixtures/reports/DS-PWA32-HG_0c98cabf.json) | DS-PWA32-HG | V1.0.8 build 210809 | `0c98cabf` |
-| [`DS-PWA48-E-WB_a04068a7.json`](tests/fakes/fixtures/reports/DS-PWA48-E-WB_a04068a7.json) | DS-PWA48-E-WB | V1.3.0 build 241205 | `a04068a7` |
 | [`DS-PWA48-E-WB_d2452666.json`](tests/fakes/fixtures/reports/DS-PWA48-E-WB_d2452666.json) | DS-PWA48-E-WB | V1.2.9 build 240621 | `d2452666` |
+| [`DS-PWA48-E-WB_a04068a7.json`](tests/fakes/fixtures/reports/DS-PWA48-E-WB_a04068a7.json) | DS-PWA48-E-WB | V1.3.0 build 241205 | `a04068a7` |
 | [`DS-PWA48-M-WB_27dc1c52.json`](tests/fakes/fixtures/reports/DS-PWA48-M-WB_27dc1c52.json) | DS-PWA48-M-WB | V1.2.51 build 220309 | `27dc1c52` |
 | [`DS-PWA64-L-WE_12f9be84.json`](tests/fakes/fixtures/reports/DS-PWA64-L-WE_12f9be84.json) | DS-PWA64-L-WE | V1.2.9 build 230711 | `12f9be84` |
 | [`DS-PWA64-L-WE_53a5614a.json`](tests/fakes/fixtures/reports/DS-PWA64-L-WE_53a5614a.json) | DS-PWA64-L-WE | V1.2.9 build 240516 | `53a5614a` |
@@ -733,6 +754,8 @@ that answers a path or a section the ones before it do not.
 | [`DS-PWA96-M-WB-12V_69b6c24d.json`](tests/fakes/fixtures/reports/DS-PWA96-M-WB-12V_69b6c24d.json) | DS-PWA96-M-WB/12V | V1.2.8 build 230110 | `69b6c24d` |
 | [`DS-PWA96-M-WE_93088d99.json`](tests/fakes/fixtures/reports/DS-PWA96-M-WE_93088d99.json) | DS-PWA96-M-WE | V1.2.9 build 240621 | `93088d99` |
 | [`DS-PWA96-M2H-WE_0c911468.json`](tests/fakes/fixtures/reports/DS-PWA96-M2H-WE_0c911468.json) | DS-PWA96-M2H-WE | V1.2.88 build 230216 | `0c911468` |
+
+<!-- /device_tables.py -->
 
 ### Other devices: still unknown
 

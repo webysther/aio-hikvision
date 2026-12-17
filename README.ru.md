@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 4300+](https://img.shields.io/badge/тесты-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 4400+](https://img.shields.io/badge/тесты-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ Python 3.13 или новее.
 
 ## Качество
 
-Библиотеку держат более 4300 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+Библиотеку держат более 4400 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
 
 - **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
 - **mypy strict** для библиотеки и её тестов.
@@ -75,7 +75,7 @@ Python 3.13 или новее.
 
 ## До чего она достаёт
 
-| Устройство | | Что вы получаете | Проверено на реальном устройстве |
+| Устройство | | Что вы получаете | Протестировано |
 |---|---|---|---|
 | [Камеры](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | снимки, видео в реальном времени, записи, детекторы, PTZ; подсчёт людей, лица, номера машин, температура | Да |
 | [Регистраторы](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | то же для каждой записываемой камеры, его диски и камеры, до которых он достаёт | Да |
@@ -84,7 +84,9 @@ Python 3.13 или новее.
 | [Контроль доступа](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | отпечатки, лица, считыватели карт, недельные планы дверей и людей | Частично |
 | [Охранные панели AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | её разделы и зоны, постановка и снятие с охраны, обход зон | Частично |
 
-| Модель | Прошивка | Проверено на реальном устройстве |
+<!-- device_tables.py: tested devices -->
+
+| Модель | Прошивка | Протестировано |
 |---|---|---|
 | DS-2CD1047G3H-LIU | V5.11.0 build 260701 | Частично |
 | DS-2CD1343G2-LIU | V5.8.10 build 250714 | Частично |
@@ -183,7 +185,9 @@ Python 3.13 или новее.
 | DS-K1T342MFWX | V3.16.1 build 230802 | Частично |
 | DS-K1T343MWX | V3.14.0 build 230117 | Частично |
 
-Откуда каждое: [Проверенные устройства](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried).
+Откуда каждое: [Протестированные устройства](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+
+<!-- /device_tables.py -->
 
 Каждый вид подробно: как библиотека его распознаёт, полученные отчёты и что ещё неизвестно: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 

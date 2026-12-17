@@ -246,8 +246,11 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
 scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal), sip_probe.py (the tool that measured the door station),
                  parity_report.py (the percentage of hikvision and hikconnect, from the
-                 parity tests) and clone_projects.py (the clones of tests/clones.py, at
-                 their commits)
+                 parity tests), clone_projects.py (the clones of tests/clones.py, at
+                 their commits) and device_tables.py (the tables of the tested devices
+                 and of the test data in DEVICES.md and the READMEs, from the profiles
+                 and assets/devices_confirmed.json, the devices the projects built on
+                 the library confirm; tests/test_device_tables.py)
 DEVICES.md       the devices: what is supported, the index (the section of a model, by
                  the start of its name), and a section per kind (Cameras, Recorders, Door
                  stations, Indoor stations, Other devices): its series, the reports and
@@ -421,9 +424,9 @@ for code no input can reach, with a comment saying why.
   more complete report comes later. `tests/test_stored_reports.py` checks each profile's name,
   that it is written as `profiles.py` writes it, its uid (well formed, its own, the start of its
   name), that each profile past the most complete of its model and firmware adds to the others,
-  and that nothing in it identifies a home; `tests/test_device_pages.py`, that it is
-  in the test data of exactly one kind in DEVICES.md. When the format of the profiles changes,
-  the maintainer makes them again from the reports.
+  and that nothing in it identifies a home; `tests/test_device_tables.py`, that the tables
+  `scripts/device_tables.py` writes from the profiles are up to date. When the format of the
+  profiles changes, the maintainer makes them again from the reports.
 - `tests/isapi/test_reported_devices.py` snapshots what the library makes of each reported device:
   a change of the library that alters one fails its snapshot, and `pytest --snapshot-update` writes
   them again (a new profile's too), their diff read device by device before committing.
@@ -474,10 +477,14 @@ for code no input can reach, with a comment saying why.
   The sections go by kind, not by model, since Hikvision makes thousands; a series that
   grows may get a section of its own. A report, a rule or a profile changes its section
   in the same step: `tests/test_device_pages.py` checks that each rule is in its section,
-  that each profile is a row of the test data of one kind (its file, model, firmware and the
-  first 8 hex digits of its uid, never an issue), that a Reports table holds only the
+  that each report's profile is in the section of its model, that a Reports table holds only the
   reports received in the library's issues, each with its profile, that the links resolve,
   and that no real address, MAC or e-mail is written there. The READMEs' table of what it reaches links each kind's section.
+- The tables between `<!-- device_tables.py: … -->` and `<!-- /device_tables.py -->` (the
+  tested devices and the test data of DEVICES.md, the tested devices of every README) are
+  generated: never edit them by hand. After adding a profile or a device confirmed by a project
+  (`scripts/assets/devices_confirmed.json`), run `python scripts/device_tables.py`;
+  `tests/test_device_tables.py` fails until it has.
 
 ## Device reports
 
@@ -515,9 +522,10 @@ or from the issue, the reporter's included. To triage one:
    (`"aiohikvision issue #<number>: …"`); a fix; a feature; or a question back.
 6. In the same change: the report, which the maintainer stores outside the repository,
    and its profile, made with the profile tool (see Tests); the report's row in the Reports
-   table of its kind in DEVICES.md (and its rule and test data, the profile included, in their parts),
-   and the changelog when users see it. A rule also changes the output of the READMEs'
-   example of `KNOWN_RULES`, in all nine, and the figure `docs/images/firmware.py` draws
+   table of its kind in DEVICES.md (and its rule in its part; the test data and the tested
+   devices by running `scripts/device_tables.py`), and the changelog when users see it. A
+   rule also changes the output of the READMEs' example of `KNOWN_RULES`, in all nine, and
+   the figure `docs/images/firmware.py` draws
    (`tests/test_firmware_figure.py`).
 
 Anything posted on the issue, a question included, is approved by the maintainer

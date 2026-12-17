@@ -1,15 +1,17 @@
 """Tests of DEVICES.md: its index leads every model to the section of its kind, and each section keeps to it.
 
 Each rule of KNOWN_RULES is in the section of its device, with what it changes, and each row of a Rules
-table is a rule; each profile of tests/fakes/fixtures is a row of the test data of one section, as the
-profile says who it is; each report received is an issue of the library, with its profile; every relative
+table is a rule; each report's profile is in the test data of the section its model leads to; each report
+received is an issue of the library, with its profile; every relative
 link of the page resolves, its anchor too; and no address, MAC address, e-mail or handle is written there.
-Each kind says whether it was tried on a real device, and each kind tried has the devices that confirm it.
+Each kind says whether it was tested, as its tested devices say. The tables of the tested devices and of the
+test data are written by scripts/device_tables.py, whose check is tests/test_device_tables.py.
 """
 
 from __future__ import annotations
 
 import ipaddress
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -23,7 +25,7 @@ import pytest
 from aiohikvision.behaviours.rules import KNOWN_RULES
 from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.patterns.hikvision import Kind
-from tests.fakes.profiles import captured_profiles, file_of, load, report_profiles
+from tests.fakes.profiles import file_of, load, report_profiles
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -36,21 +38,20 @@ INDEX: Final = "Find your device"
 """The section whose table leads from the start of a model's name to the section of its kind."""
 SUPPORTED: Final = "Supported devices"
 """The section whose table says what the library gives for each kind."""
-CONFIRMED: Final = "### Devices tried"
-"""The heading, in the supported devices, of each device tried: those the projects built on the library
+TESTED_DEVICES: Final = "### Tested devices"
+"""The heading, in the supported devices, of each device tested: those the projects built on the library
 confirm (Yes), and those whose answers stand in the test data (Partial)."""
-CONFIRMED_COLUMNS: Final = ["Kind", "Model", "Firmware", "Tried on a real device", "Source"]
-MADE_UP: Final = "DS-0000"
-"""How the models made up for the captured profiles of cameras and a recorder start: no real device."""
+TESTED: Final = "Tested"
+"""The column of the supported devices and of the tested devices that says whether they were tested."""
 CONFIRMED_IN: Final = {
-    "Hikvision Bridge": "https://github.com/yannik2480/hikvision_bridge#tested-devices",
-    "Hikvision Virtual Indoor Station": "https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices",
+    (project["name"], project["url"])
+    for project in json.loads((ROOT / "scripts/assets/devices_confirmed.json").read_text(encoding="utf-8"))[
+        "projects"
+    ]
 }
-"""The projects built on the library whose READMEs list the devices they were confirmed on, by name."""
+"""The projects built on the library whose READMEs list the devices they were confirmed on: name and link."""
 TRIED: Final = re.compile(r"(?P<word>Yes|Partial|No)(?::|$)")
-"""How a cell of the supported devices says whether the kind was tried on a real device: a word, then why."""
-UID_SHOWN: Final = 8
-"""How many hex digits of a profile's uid its row shows, as its file's name ends with them."""
+"""How a cell of the supported devices says whether the kind was tested: a word, then why."""
 LIBRARY_ISSUE: Final = re.compile(r"https://github\.com/webysther/aio-hikvision/issues/\d+")
 """An issue of the library, where a device report is received."""
 
@@ -395,15 +396,15 @@ def test_the_index_leads_to_every_kind() -> None:
 
 
 def supported() -> list[dict[str, str]]:
-    """Return the rows of the table of supported devices, without those of the confirmed devices."""
+    """Return the rows of the table of supported devices, without those of the tested devices."""
     lines = chapters()[SUPPORTED]
-    return rows(lines[: lines.index(CONFIRMED)])
+    return rows(lines[: lines.index(TESTED_DEVICES)])
 
 
-def confirmed() -> list[str]:
-    """Return the lines of the devices tried."""
+def listed_devices() -> list[dict[str, str]]:
+    """Return the rows of the tested devices."""
     lines = chapters()[SUPPORTED]
-    return lines[lines.index(CONFIRMED) + 1 :]
+    return rows(lines[lines.index(TESTED_DEVICES) + 1 :])
 
 
 def test_the_supported_devices_lead_to_every_kind() -> None:
@@ -415,62 +416,47 @@ def test_the_supported_devices_lead_to_every_kind() -> None:
 
 def test_each_kind_says_whether_it_was_tried() -> None:
     """Each kind says Yes, Partial or No, and why but for a plain No."""
-    tried = [TRIED.match(row["Tried on a real device"]) for row in supported()]
+    tried = [TRIED.match(row[TESTED]) for row in supported()]
     assert [row["Kind"] for row, found in zip(supported(), tried, strict=True) if found is None] == []
 
 
 def test_each_kind_partly_tried_leads_to_its_test_data() -> None:
     """A kind tried in part (Partial) leads to the test data of its section, which holds profiles."""
     for row in supported():
-        found = TRIED.match(row["Tried on a real device"])
+        found = TRIED.match(row[TESTED])
         if found and found["word"] == "Partial":
-            anchor = next(resolve(target)[1] for target in targets([row["Tried on a real device"]]))
+            anchor = next(resolve(target)[1] for target in targets([row[TESTED]]))
             group = group_at(anchor)
             assert anchor.endswith("-test-data"), row["Kind"]
             assert rows(sections(group)["Test data"]), row["Kind"]
 
 
-def test_each_device_tried_is_of_a_kind_tried() -> None:
-    """The devices tried are of the kinds tried, in their sections, each said Yes or Partial as its kind.
+def test_each_tested_device_is_of_a_kind_tested() -> None:
+    """The tested devices are in the sections of their kinds, each kind said Yes or Partial as they are.
 
     A Yes is confirmed in the README of a project built on the library; a Partial is not, and its
-    model and firmware are a profile of its section's test data. Each kind says Yes when some device
-    of it does, else Partial when some does.
+    answers stand in the test data. Each kind says Yes when some device of it does, else Partial when
+    some does, else No.
     """
-    lines = [line for line in confirmed() if line.startswith("|")]
-    assert cells(lines[0]) == CONFIRMED_COLUMNS
-    devices = rows(lines)
+    devices = listed_devices()
     words = {}
-    sections = {}
+    kinds = {}
     for row in supported():
-        found = TRIED.match(row["Tried on a real device"])
+        found = TRIED.match(row[TESTED])
         assert found is not None, row["Kind"]
         words[row["Kind"]] = found["word"]
-        sections[row["Kind"]] = group_at(resolve(targets([row["Section"]])[0])[1])
+        kinds[row["Kind"]] = group_at(resolve(targets([row["Section"]])[0])[1])
     for kind, word in words.items():
-        said = {row["Tried on a real device"] for row in devices if row["Kind"] == kind}
+        said = {row[TESTED] for row in devices if row["Kind"] == kind}
         assert word == ("Yes" if "Yes" in said else "Partial" if said else "No"), kind
     for row in devices:
         model = row["Model"].split(" (", 1)[0]
-        assert group_of(model) == sections[row["Kind"]], model
+        assert group_of(model) == kinds[row["Kind"]], model
         assert row["Firmware"].startswith("V"), model
-        projects = [project for project in LINK.findall(row["Source"]) if project in CONFIRMED_IN.items()]
-        assert bool(projects) == (row["Tried on a real device"] == "Yes"), model
-        if row["Tried on a real device"] == "Partial":
+        projects = [project for project in LINK.findall(row["Source"]) if project in CONFIRMED_IN]
+        assert bool(projects) == (row[TESTED] == "Yes"), model
+        if row[TESTED] == "Partial":
             assert "test data" in row["Source"], model
-
-
-def test_each_profile_of_a_real_device_is_a_device_tried() -> None:
-    """Every profile of the test data but the made-up ones is a row of the devices tried, and back."""
-    devices = rows(line for line in confirmed() if line.startswith("|"))
-    listed = {(row["Model"], row["Firmware"]) for row in devices if "test data" in row["Source"]}
-    profiles = {
-        (row["Model"], row["Firmware"])
-        for group in GROUPS
-        for row in rows(sections(group)["Test data"])
-        if not row["Model"].startswith(MADE_UP)
-    }
-    assert listed == profiles
 
 
 def test_each_prefix_leads_to_one_section() -> None:
@@ -555,36 +541,6 @@ def profiles_of(group: Group) -> list[tuple[Path, dict[str, str]]]:
     return found
 
 
-def all_profiles() -> list[str]:
-    """Return every profile of tests/fakes/fixtures: those captured here, then those of the reports."""
-    return [*captured_profiles(), *report_profiles()]
-
-
-def test_each_profile_is_the_test_data_of_one_kind() -> None:
-    """Every profile of tests/fakes/fixtures, and of its reports/, is a row of the test data of one kind."""
-    linked = Counter(path for group in GROUPS for path, _ in profiles_of(group))
-    files = sorted(file_of(profile) for profile in all_profiles())
-    assert {file.name: linked[file] for file in files} == {file.name: 1 for file in files}
-    assert sorted(linked) == files
-
-
-@pytest.mark.parametrize("group", GROUPS, ids=str)
-def test_each_row_of_the_test_data_says_who_its_profile_is(group: Group) -> None:
-    """A row names its profile's file, model and firmware, and the start of its uid, as the profile does."""
-    written = [(row["Profile"], row["Model"], row["Firmware"], row["UID"]) for _, row in profiles_of(group)]
-    expected = [
-        (
-            f"[`{file.name}`]({file.relative_to(ROOT).as_posix()})",
-            stored.model,
-            stored.firmware,
-            f"`{stored.uid[:UID_SHOWN]}`",
-        )
-        for file, _ in profiles_of(group)
-        if (stored := load(file))
-    ]
-    assert written == expected
-
-
 @pytest.mark.parametrize("profile", report_profiles(), ids=lambda profile: profile.rsplit("/", 1)[-1])
 def test_a_report_profile_is_in_the_section_of_its_model(profile: str) -> None:
     """The profile of a report is in the test data of the section the index gives its model.
@@ -637,26 +593,3 @@ def test_no_address_mac_or_e_mail_is_written() -> None:
     assert macs == []
     assert EMAIL.findall(text) == []
     assert HANDLE.findall(without_code(text)) == []
-
-
-READMES: Final = sorted(ROOT.glob("README*.md"))
-"""The README and its translations, each of which repeats the devices tried under what it reaches."""
-CONFIRMED_LINK: Final = "https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried"
-
-
-@pytest.mark.parametrize("readme", READMES, ids=lambda path: path.name)
-def test_each_readme_repeats_the_devices_tried(readme: Path) -> None:
-    """Each README lists the devices tried in the same order, each word in its language, then links them."""
-    lines = readme.read_text(encoding="utf-8").splitlines()
-    link = next(number for number, line in enumerate(lines) if CONFIRMED_LINK in line)
-    end = link - 1
-    start = end
-    while lines[start - 1].startswith("|"):
-        start -= 1
-    listed = [cells(line) for line in lines[start + 2 : end]]
-    devices = rows(line for line in confirmed() if line.startswith("|"))
-    assert [(model.split(" (", 1)[0], firmware) for model, firmware, _ in listed] == [
-        (row["Model"].split(" (", 1)[0], row["Firmware"]) for row in devices
-    ]
-    words = {(row["Tried on a real device"], said) for row, (_, _, said) in zip(devices, listed, strict=True)}
-    assert len(words) == len({word for word, _ in words}) == len({said for _, said in words})

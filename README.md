@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 4300+](https://img.shields.io/badge/tests-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
+[![tests: 4400+](https://img.shields.io/badge/tests-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -61,7 +61,7 @@ or hikconnect is a change of import.
 
 ## Quality
 
-More than 4,300 tests hold the library in place, and nothing is released while one of these fails:
+More than 4,400 tests hold the library in place, and nothing is released while one of these fails:
 
 - **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
 - **mypy strict**, over the library and its tests.
@@ -73,7 +73,7 @@ Of those tests, more than 100 run the clients of hikvision and hikconnect, the t
 
 ## What it reaches
 
-| Device | | What you get | Tried on a real device |
+| Device | | What you get | Tested |
 |---|---|---|---|
 | [Cameras](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | pictures, live video, recordings, detections, PTZ; people counted, faces, number plates, temperatures | Yes |
 | [Recorders](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | the same for each camera it records, its disks and the cameras it reaches | Yes |
@@ -82,7 +82,9 @@ Of those tests, more than 100 run the clients of hikvision and hikconnect, the t
 | [Access control](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | fingerprints, faces, card readers, the weekly plans of doors and people | Partial |
 | [AX PRO alarm panels](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | its partitions and zones, arming, disarming, bypassing | Partial |
 
-| Model | Firmware | Tried on a real device |
+<!-- device_tables.py: tested devices -->
+
+| Model | Firmware | Tested |
 |---|---|---|
 | DS-2CD1047G3H-LIU | V5.11.0 build 260701 | Partial |
 | DS-2CD1343G2-LIU | V5.8.10 build 250714 | Partial |
@@ -181,7 +183,9 @@ Of those tests, more than 100 run the clients of hikvision and hikconnect, the t
 | DS-K1T342MFWX | V3.16.1 build 230802 | Partial |
 | DS-K1T343MWX | V3.14.0 build 230117 | Partial |
 
-Where each one comes from: [Devices tried](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried).
+Where each one comes from: [Tested devices](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+
+<!-- /device_tables.py -->
 
 Each kind in detail, how the library recognises it, the reports received and what is still unknown: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 

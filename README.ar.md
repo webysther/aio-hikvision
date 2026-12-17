@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 4300+](https://img.shields.io/badge/tests-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 4400+](https://img.shields.io/badge/tests-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -65,7 +65,7 @@ hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
-أكثر من 4300 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+أكثر من 4400 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
 
 - **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
 - **mypy strict**، على المكتبة واختباراتها.
@@ -77,7 +77,7 @@ hikconnect هو تغيير سطر الاستيراد.
 
 ## ما الذي تصل إليه
 
-| الجهاز | | ما تحصل عليه | جُرّب على جهاز حقيقي |
+| الجهاز | | ما تحصل عليه | مُختبَر |
 |---|---|---|---|
 | [الكاميرات](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | الصور والفيديو المباشر والتسجيلات والاكتشافات وPTZ؛ وعدّ الأشخاص والوجوه ولوحات السيارات ودرجات الحرارة | نعم |
 | [أجهزة التسجيل](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | الأمر نفسه لكل كاميرا يسجّلها، وأقراصه والكاميرات التي يصل إليها | نعم |
@@ -86,7 +86,9 @@ hikconnect هو تغيير سطر الاستيراد.
 | [التحكم في الدخول](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | بصمات الأصابع والوجوه وقارئات البطاقات، والخطط الأسبوعية للأبواب والأشخاص | جزئيًا |
 | [لوحات الإنذار AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | أقسامها ومناطقها، والتفعيل والإيقاف وتجاوز المناطق | جزئيًا |
 
-| الطراز | البرنامج الثابت | جُرّب على جهاز حقيقي |
+<!-- device_tables.py: tested devices -->
+
+| الطراز | البرنامج الثابت | مُختبَر |
 |---|---|---|
 | DS-2CD1047G3H-LIU | V5.11.0 build 260701 | جزئيًا |
 | DS-2CD1343G2-LIU | V5.8.10 build 250714 | جزئيًا |
@@ -185,7 +187,9 @@ hikconnect هو تغيير سطر الاستيراد.
 | DS-K1T342MFWX | V3.16.1 build 230802 | جزئيًا |
 | DS-K1T343MWX | V3.14.0 build 230117 | جزئيًا |
 
-من أين جاء كل منها: [الأجهزة المجرَّبة](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried).
+من أين جاء كل منها: [الأجهزة المُختبَرة](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+
+<!-- /device_tables.py -->
 
 كل نوع بالتفصيل، وكيف تتعرّف عليه المكتبة، والتقارير الواردة وما لا يزال مجهولًا: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 

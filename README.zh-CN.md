@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 4300+](https://img.shields.io/badge/测试-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 4400+](https://img.shields.io/badge/测试-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -62,7 +62,7 @@ pip install "aiohikvision[isapi]"
 
 ## 质量
 
-4300 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
+4400 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
 
 - **100% 覆盖率，包括行和分支。**这是最低要求，不是目标：99.99% 时 CI 就会失败。
 - **mypy strict**，覆盖库及其测试。
@@ -74,7 +74,7 @@ pip install "aiohikvision[isapi]"
 
 ## 它能访问什么
 
-| 设备 | | 你能得到什么 | 在真实设备上试过 |
+| 设备 | | 你能得到什么 | 已测试 |
 |---|---|---|---|
 | [摄像机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | 图片、实时视频、录像、侦测、PTZ；人数统计、人脸、车牌、温度 | 是 |
 | [录像机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | 它录制的每台摄像机的同样功能、它的硬盘和它接入的摄像机 | 是 |
@@ -83,7 +83,9 @@ pip install "aiohikvision[isapi]"
 | [门禁](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | 指纹、人脸、读卡器、门和人员的周计划 | 部分 |
 | [AX PRO 报警主机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | 它的分区和防区、布防、撤防、旁路 | 部分 |
 
-| 型号 | 固件 | 在真实设备上试过 |
+<!-- device_tables.py: tested devices -->
+
+| 型号 | 固件 | 已测试 |
 |---|---|---|
 | DS-2CD1047G3H-LIU | V5.11.0 build 260701 | 部分 |
 | DS-2CD1343G2-LIU | V5.8.10 build 250714 | 部分 |
@@ -182,7 +184,9 @@ pip install "aiohikvision[isapi]"
 | DS-K1T342MFWX | V3.16.1 build 230802 | 部分 |
 | DS-K1T343MWX | V3.14.0 build 230117 | 部分 |
 
-每台设备的来源：[试过的设备](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried)。
+每台设备的来源：[已测试的设备](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices)。
+
+<!-- /device_tables.py -->
 
 每类设备的详情（库如何识别它、收到的报告以及仍未知的内容）见 [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)。
 
