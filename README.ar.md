@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3700+](https://img.shields.io/badge/tests-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 3800+](https://img.shields.io/badge/tests-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -65,7 +65,7 @@ hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
-أكثر من 3700 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+أكثر من 3800 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
 
 - **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
 - **mypy strict**، على المكتبة واختباراتها.

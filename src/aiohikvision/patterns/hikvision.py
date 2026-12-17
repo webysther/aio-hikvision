@@ -452,7 +452,9 @@ class Hikvision:
         """Its scene, alarm, relays and calls, when it is an indoor station; None otherwise."""
         self.alarm_panel = device.alarm_panel
         """Its partitions, zones and peripherals, read now, armed, disarmed and bypassed, when it is
-        an alarm panel; None otherwise."""
+        an alarm panel (its capabilities show the security control, or its model or ``deviceType``
+        names a panel: ``DS-PWA``/``DS-PHA``, ``PWA``/``PHA``); None otherwise, also when it sends
+        no capabilities."""
         self._client = client
         identity = device.identity
         self.id = identity.stable_id

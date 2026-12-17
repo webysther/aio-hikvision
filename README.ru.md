@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 3700+](https://img.shields.io/badge/тесты-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 3800+](https://img.shields.io/badge/тесты-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ Python 3.13 или новее.
 
 ## Качество
 
-Библиотеку держат более 3700 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+Библиотеку держат более 3800 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
 
 - **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
 - **mypy strict** для библиотеки и её тестов.

@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![Tests: 3700+](https://img.shields.io/badge/Tests-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#qualität)
+[![Tests: 3800+](https://img.shields.io/badge/Tests-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#qualität)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ oder hikconnect heißt: den Import ändern.
 
 ## Qualität
 
-Mehr als 3700 Tests halten die Bibliothek zusammen, und nichts wird veröffentlicht, solange eines davon scheitert:
+Mehr als 3800 Tests halten die Bibliothek zusammen, und nichts wird veröffentlicht, solange eines davon scheitert:
 
 - **100 % Abdeckung, von Zeilen und Zweigen.** Das ist das Minimum, kein Ziel: Bei 99,99 % scheitert die CI.
 - **mypy strict**, für die Bibliothek und ihre Tests.

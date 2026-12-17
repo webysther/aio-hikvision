@@ -18,6 +18,7 @@ series that grows may get a page of its own.
 | `DS-7`, `DS-8`, `DS-9`, `iDS-7`, `iDS-9`; of other brands `HWN-`, `NVR-`, `ERI-K` | a recorder (NVR or DVR) | [Recorders](recorders.md) |
 | `DS-KD`, `DS-KV`, `DS-KB` | a door station: modular, villa, doorbell | [Door stations](door-stations.md) |
 | `DS-KH` | an indoor station | [Indoor stations](indoor-stations.md) |
+| `DS-PWA`, `DS-PHA` | an alarm panel: the AX PRO, the AX Hub | [Other devices](other-devices.md#series) |
 | anything else | access control, alarm hubs, encoders, master stations… | [Other devices](other-devices.md) |
 
 The longest prefix wins, in any case (`iDS` or `IDS`): a `DS-2CE` is not another `DS-2`.

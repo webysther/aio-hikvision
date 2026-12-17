@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3700+](https://img.shields.io/badge/tests-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
+[![tests: 3800+](https://img.shields.io/badge/tests-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -61,7 +61,7 @@ or hikconnect is a change of import.
 
 ## Quality
 
-More than 3,700 tests hold the library in place, and nothing is released while one of these fails:
+More than 3,800 tests hold the library in place, and nothing is released while one of these fails:
 
 - **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
 - **mypy strict**, over the library and its tests.

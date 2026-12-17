@@ -15,7 +15,7 @@ import pytest
 from aiohttp import web
 
 import aiohikvision
-from aiohikvision import Device, Domain
+from aiohikvision import Device, Domain, Support
 from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.isapi.wire.scrub import scrub_text
@@ -32,6 +32,7 @@ from aiohikvision.models.alarm_panel import (
 from aiohikvision.parsers import alarm_panel as parse
 from aiohikvision.report import COVERAGE, Coverage
 from tests.fakes import FakeIsapiDevice
+from tests.isapi.test_indoor_station import indoor_station
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -46,6 +47,13 @@ CAPABILITIES = (
     '<DeviceCap xmlns="http://www.hikvision.com/ver20/XMLSchema"><SysCap>'
     "<isSupportSecurityCP>true</isSupportSecurityCP></SysCap></DeviceCap>"
 )
+PANEL_INFO = (
+    '<DeviceInfo version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema"><deviceName>REDACTED</deviceName>'
+    "<model>{model}</model><serialNumber>REDACTED</serialNumber>"
+    "<macAddress>00:00:5e:00:53:03</macAddress><firmwareVersion>V1.2.9</firmwareVersion>"
+    "<firmwareReleasedDate>build 260101</firmwareReleasedDate><deviceType>{device_type}</deviceType></DeviceInfo>"
+)
+"""The deviceInfo of a panel, as AX PRO users posted theirs on hikaxpro_hacs's issues (#178)."""
 PARTITIONS: dict[str, Any] = {
     "SubSysList": [
         {"SubSys": {"id": 1, "name": "REDACTED", "arming": "away", "alarm": False, "enabled": True}},
@@ -425,6 +433,76 @@ async def test_only_an_alarm_panel_has_one(serve: Serve) -> None:
         assert hik.alarm_panel is not None
         assert (await hik.alarm_panel.status()).mains is True
     assert COVERAGE[Domain.ALARM_PANEL] is Coverage.SERVICE
+
+
+def without_capabilities(fake: FakeIsapiDevice) -> FakeIsapiDevice:
+    """Return a fake device that sends no capabilities, so that its domains are unknown."""
+    fake.overrides["/ISAPI/System/capabilities"] = (404, "")
+    return fake
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: FakeIsapiDevice("nvr"),
+        lambda: FakeIsapiDevice("camera_g2"),
+        lambda: FakeIsapiDevice("door_station"),
+        indoor_station,
+    ],
+    ids=["recorder", "camera", "door station", "indoor station"],
+)
+async def test_no_alarm_panel_of_a_device_without_capabilities(
+    serve: Serve, make: Callable[[], FakeIsapiDevice]
+) -> None:
+    """A recorder, a camera, a door or an indoor station that sends no capabilities has no alarm panel.
+
+    Its domains are then unknown, which gave each of them one, as it did to many devices users
+    posted on issues.
+    """
+    fake = without_capabilities(make())
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.capabilities.support(Domain.ALARM_PANEL) is Support.UNKNOWN
+        assert (hik.alarm_panel, hik.device.alarm_panel, hik.device.alarm_panel_config) == (None, None, None)
+
+
+@pytest.mark.parametrize(("model", "device_type"), [("DS-PWA64-L-WE", "PWA"), ("DS-PHA20-P", "PHA")])
+async def test_an_alarm_panel_without_capabilities(serve: Serve, model: str, device_type: str) -> None:
+    """A panel that sends no capabilities is one by its model and deviceType, as AX PRO users' panels say."""
+    fake = without_capabilities(panel_of(host=HOST))
+    fake.overrides["/ISAPI/System/deviceInfo"] = (
+        200,
+        PANEL_INFO.format(model=model, device_type=device_type),
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.capabilities.support(Domain.ALARM_PANEL) is Support.UNKNOWN
+        assert hik.alarm_panel is not None
+        assert hik.device.alarm_panel_config is not None
+        assert (await hik.alarm_panel.status()).mains is True
+
+
+async def test_an_alarm_panel_whose_capabilities_leave_it_out(serve: Serve) -> None:
+    """A panel whose capabilities leave the security control out is still one by its model and deviceType.
+
+    No panel was seen leaving the flag out: who the device says it is wins over a missing flag.
+    """
+    fake = panel_of(host=HOST)
+    fake.overrides["/ISAPI/System/capabilities"] = (
+        200,
+        '<DeviceCap xmlns="http://www.hikvision.com/ver20/XMLSchema"><SysCap>'
+        "<isSupportDeviceInfo>true</isSupportDeviceInfo></SysCap></DeviceCap>",
+    )
+    fake.overrides["/ISAPI/System/deviceInfo"] = (
+        200,
+        PANEL_INFO.format(model="DS-PWA96-M-WE", device_type="PWA"),
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.capabilities.support(Domain.ALARM_PANEL) is Support.ABSENT
+        assert hik.alarm_panel is not None
+        assert hik.device.alarm_panel_config is not None
+        assert (await hik.alarm_panel.status()).mains is True
 
 
 CODE = "246813"

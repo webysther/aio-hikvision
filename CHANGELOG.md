@@ -160,7 +160,7 @@ All notable changes to aiohikvision. The format follows
   Its example prints where each rule was seen.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
-- The README says how the library is tested: more than 3,700 tests, 100% of lines and branches. The clients
+- The README says how the library is tested: more than 3,800 tests, 100% of lines and branches. The clients
   of hikvision and hikconnect run against the same doubles as the library and its stand-ins; what the other
   projects read and write is held by tests of the library alone.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
@@ -213,8 +213,9 @@ All notable changes to aiohikvision. The format follows
   it (`/ISAPI/Security/videoEncryption`); None for a device without the setting.
 - Alarm panels (AX PRO and other security control panels): `hik.alarm_panel`, and
   `Device.alarm_panel` at level 2, for a device whose capabilities show one
-  (`Domain.ALARM_PANEL`). `status()` reads the whole panel at once: its partitions (armed
-  away or stay, disarmed, in alarm), its zones (the detector's state, armed, bypassed,
+  (`Domain.ALARM_PANEL`), or whose model (`DS-PWA`, `DS-PHA`) or `deviceType` names one.
+  `status()` reads the whole panel at once: its partitions (armed away or stay, disarmed, in
+  alarm), its zones (the detector's state, armed, bypassed,
   tampered, battery, signal), its sirens, keypads, repeaters, outputs, card readers,
   modules, key fobs and transmitters, its own batteries, mains power, networks and cloud.
   `partitions()`, `zones()`, `peripherals()`, `batteries()` and `links()` read one part each.
@@ -490,6 +491,12 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- Only an alarm panel has `hik.alarm_panel` (and `device.alarm_panel`, `device.alarm_panel_config`): a
+  device whose capabilities are missing (none sent, or only CGI) had one whatever it was, a recorder, a
+  camera, a door or an indoor station, an access terminal. A panel is one whose capabilities show the
+  security control (`isSupportSecurityCP`), or whose model starts with `DS-PWA` or `DS-PHA` or whose
+  `deviceType` is `PWA` or `PHA`, as the AX PRO, the AX Hub and a DS-PHA20-P write theirs: those keep it
+  without capabilities.
 - A camera whose `/ISAPI/Event/triggers` fails (HTTP 500) and that has no `/ISAPI/Event/triggersCap` has
   events again: those its video channels advertise (`/ISAPI/Event/channels/capabilities`), each trigger
   then read alone to keep only those it notifies (one it refuses still counts, as before for the other

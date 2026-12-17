@@ -11,7 +11,9 @@ a [recorder](recorders.md); `camera` or `dome` in it, or video channels in its c
 [camera](cameras.md). A device of this page may so be read as one of those. Whatever its kind, what
 its capabilities show decides what it has: an alarm panel has `hik.alarm_panel`, its partitions,
 zones and peripherals, armed, disarmed and bypassed
-([An alarm panel](../../README.md#an-alarm-panel-hikalarm_panel)); an access controller has, at
+([An alarm panel](../../README.md#an-alarm-panel-hikalarm_panel)), when its capabilities show the
+security control (`isSupportSecurityCP`) or its model (`DS-PWA`, `DS-PHA`) or `deviceType` (`PWA`, `PHA`)
+names a panel: a device that sends no capabilities has none otherwise; an access controller has, at
 [level 2](../../README.md#level-2-hikdevice), the weekly plans of its doors and people, the
 fingerprints and faces of its persons and its card readers, and through port 8000 its events as
 they happen (`AccessRecord`, [changelog](../../CHANGELOG.md)).
@@ -21,7 +23,7 @@ they happen (`AccessRecord`, [changelog](../../CHANGELOG.md)).
 | Prefix | What it is | What we know |
 |---|---|---|
 | anything else | access control: controllers and terminals of doors, people and cards | A DS-K1T342MFWX terminal (V3.16.1) writes the namespace of its documents without quotes ([Hikvision-Addons #148](https://github.com/pergolafabio/Hikvision-Addons/issues/148)), which the library reads |
-| anything else | alarm hubs: the AX PRO and other alarm panels | Nothing yet |
+| `DS-PWA`, `DS-PHA` | alarm hubs: the AX PRO, the AX Hub and other alarm panels | They say `PWA` or `PHA` in their `deviceType` (a DS-PWA64-L-WE on V1.2.9, [hikaxpro_hacs #178](https://github.com/petrleocompel/hikaxpro_hacs/issues/178); a DS-PHA20-P on V1.3.2, [#56](https://github.com/petrleocompel/hikaxpro_hacs/issues/56)), which makes them panels when their capabilities are missing |
 | anything else | encoders, master stations and the rest | Nothing yet |
 
 ## Reports

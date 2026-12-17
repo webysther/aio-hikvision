@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, NoReturn
 from aiohikvision.behaviours.rules import KNOWN_RULES, Source, resolve
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.capabilities import Domain, Support
+from aiohikvision.models.identity import says_alarm_panel
 from aiohikvision.report import collect_report, coverage
 from aiohikvision.services.accounts import Accounts
 from aiohikvision.services.alarm_panel import AlarmPanel
@@ -121,8 +122,13 @@ class Device:
         self.biometrics = self._service(Domain.ACCESS_CONTROL, Biometrics)
         self.readers = self._service(Domain.ACCESS_CONTROL, Readers)
         self.intercom = self._service(Domain.VIDEO_INTERCOM, Intercom)
-        self.alarm_panel = self._service(Domain.ALARM_PANEL, AlarmPanel)
-        self.alarm_panel_config = self._service(Domain.ALARM_PANEL, AlarmPanelConfig)
+        # Only a panel: a device whose capabilities are missing has every domain unknown, and
+        # _service would give a recorder or an indoor station a panel that answers nothing
+        panel = capabilities.support(Domain.ALARM_PANEL) is Support.PRESENT or says_alarm_panel(
+            identity.device_type, identity.model
+        )
+        self.alarm_panel = AlarmPanel(link) if panel else None
+        self.alarm_panel_config = AlarmPanelConfig(link) if panel else None
         self.indoor = self._service(Domain.INDOOR_STATION, Indoor)
 
     def _service[S](self, domain: Domain, service: Callable[[IsapiLink], S]) -> S | None:
@@ -167,7 +173,10 @@ class Device:
         if self.link.cgi:
             lines.append("No ISAPI, only CGI: what ISAPI added later is missing")
         if not self.capabilities.tree:
-            lines.append("Domains: unknown, the device sent no capabilities: each service asks it")
+            lines.append(
+                "Domains: unknown, the device sent no capabilities: each service asks it,"
+                " but the alarm panel (by its model)"
+            )
         else:
             covered = coverage(self)
             present = ", ".join(f"{domain} ({covered[domain]})" for domain in self.capabilities.domains)

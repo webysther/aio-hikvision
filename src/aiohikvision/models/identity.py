@@ -20,6 +20,11 @@ DOOR_STATION_SUB_TYPES: Final = frozenset({"doorstation", "villadoorstation"})
 """The ``subDeviceType`` of a door station, in lower case: modular or villa."""
 INDOOR_STATION_SUB_TYPE: Final = "indoor"
 """The ``subDeviceType`` of an indoor station, which says ``VIS`` (a DS-KH6320-WTE1 on V2.2.100)."""
+ALARM_PANEL_MODELS: Final = ("DS-PWA", "DS-PHA")
+"""The start of the models of Hikvision's alarm panels: the AX PRO and AX Hub (a DS-PWA64-L-WE on
+V1.2.9, a DS-PWA32-HG on V1.0.8) and the hybrid ones (a DS-PHA20-P on V1.3.2)."""
+ALARM_PANEL_TYPES: Final = frozenset({"pwa", "pha"})
+"""The ``deviceType`` of an alarm panel, in lower case: ``PWA`` or ``PHA``, as the panels above write it."""
 INTERCOM_TYPES: Final = ("vis", "talkback")
 """Words of the ``deviceType`` of a video intercom, in lower case: ``VIS``, ``Vis``, ``EmbeddedNetVIS``
 (older doorbells and indoor stations), ``Talkback`` (a DS-KD8003-IME1 on V2.0.8)."""
@@ -49,6 +54,14 @@ def says_door_station(device_type: str | None, sub_type: str | None, model: str 
         return False
     written = (device_type or "").strip().lower()
     return _starts_with(model, DOOR_STATION_MODELS) or any(word in written for word in INTERCOM_TYPES)
+
+
+def says_alarm_panel(device_type: str | None, model: str | None) -> bool:
+    """Whether a device says it is an alarm panel: its ``deviceType``, else the start of its model.
+
+    Only the whole ``deviceType`` counts, never a word inside another one.
+    """
+    return (device_type or "").strip().lower() in ALARM_PANEL_TYPES or _starts_with(model, ALARM_PANEL_MODELS)
 
 
 def recorder_model(model: str | None) -> bool:

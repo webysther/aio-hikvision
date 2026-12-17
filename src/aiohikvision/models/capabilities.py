@@ -4,7 +4,9 @@ The capabilities are read once, when a :class:`~aiohikvision.Device` is made. A 
 door station's calls, the inputs and outputs, two-way audio…) is PRESENT when the document
 shows evidence of it, ABSENT when the document has none, and UNKNOWN when the device sent no
 document, or when the document shows a domain that implies it (:data:`DOMAIN_IMPLIED_BY`):
-then the services of the domain ask the device instead of trusting a flag.
+then the services of the domain ask the device instead of trusting a flag. The alarm panel is
+the exception: without the document, only a device whose model or ``deviceType`` names a panel
+has one (:func:`~aiohikvision.models.identity.says_alarm_panel`).
 """
 
 from __future__ import annotations

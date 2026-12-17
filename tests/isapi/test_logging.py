@@ -96,7 +96,8 @@ async def test_a_device_no_rule_knows(serve: Serve, session: aiohttp.ClientSessi
     fake = FakeIsapiDevice("camera_g3", overrides={"/ISAPI/System/capabilities": (404, "")})
     device = await Device.from_link(await link_of(serve, session, fake))
     assert device.summary()[1:] == [
-        "Domains: unknown, the device sent no capabilities: each service asks it",
+        "Domains: unknown, the device sent no capabilities: each service asks it,"
+        " but the alarm panel (by its model)",
         "Behaviours: the defaults, as nothing special was needed so far for this model and firmware",
     ]
     overridden = await Device.from_link(device.link, overrides=BehaviourPatch(talk_packet=PacketTime.MS_40))
