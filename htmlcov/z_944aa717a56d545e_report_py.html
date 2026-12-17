@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_1f4f088c882f3acd___init___py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-17 15:48 +0000
+            created at 2026-12-17 16:12 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -312,7 +312,7 @@
     <p class="run"><span class="n"><a id="t228" href="#t228">228</a></span><span class="t">    <span class="key">from</span> <span class="nam">aiohikvision</span><span class="op">.</span><span class="nam">patterns</span><span class="op">.</span><span class="nam">hikvision</span> <span class="key">import</span> <span class="nam">Kind</span>  <span class="com"># noqa: PLC0415  # it imports this module</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t229" href="#t229">229</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t230" href="#t230">230</a></span><span class="t">    <span class="nam">patterns</span> <span class="op">=</span> <span class="op">{</span><span class="nam">Kind</span><span class="op">.</span><span class="nam">DOOR_STATION</span><span class="op">:</span> <span class="nam">Coverage</span><span class="op">.</span><span class="nam">DOOR_STATION</span><span class="op">,</span> <span class="nam">Kind</span><span class="op">.</span><span class="nam">INDOOR_STATION</span><span class="op">:</span> <span class="nam">Coverage</span><span class="op">.</span><span class="nam">INDOOR_STATION</span><span class="op">}</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t231" href="#t231">231</a></span><span class="t">    <span class="nam">pattern</span> <span class="op">=</span> <span class="nam">patterns</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="nam">Kind</span><span class="op">.</span><span class="nam">of</span><span class="op">(</span><span class="nam">device</span><span class="op">.</span><span class="nam">identity</span><span class="op">.</span><span class="nam">device_type</span><span class="op">,</span> <span class="nam">device</span><span class="op">.</span><span class="nam">capabilities</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t231" href="#t231">231</a></span><span class="t">    <span class="nam">pattern</span> <span class="op">=</span> <span class="nam">patterns</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="nam">Kind</span><span class="op">.</span><span class="nam">of_identity</span><span class="op">(</span><span class="nam">device</span><span class="op">.</span><span class="nam">identity</span><span class="op">,</span> <span class="nam">device</span><span class="op">.</span><span class="nam">capabilities</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t232" href="#t232">232</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t233" href="#t233">233</a></span><span class="t">    <span class="key">def</span> <span class="nam">covered</span><span class="op">(</span><span class="nam">domain</span><span class="op">:</span> <span class="nam">Domain</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Coverage</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t234" href="#t234">234</a></span><span class="t">        <span class="key">if</span> <span class="nam">pattern</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span> <span class="key">and</span> <span class="nam">domain</span> <span class="key">in</span> <span class="nam">PATTERN_SERVES</span><span class="op">[</span><span class="nam">pattern</span><span class="op">]</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
@@ -491,7 +491,7 @@
             <a class="nav" href="z_1f4f088c882f3acd___init___py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-17 15:48 +0000
+            created at 2026-12-17 16:12 +0000
         </p>
     </div>
 </footer>
