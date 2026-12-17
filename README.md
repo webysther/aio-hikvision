@@ -50,7 +50,7 @@
 | src/aiohikvision/isapi/wire/faults.py                    |      145 |        0 |       32 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/feed.py                      |      672 |        0 |      168 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/link.py                      |      699 |        0 |      198 |        0 |     100% |           |
-| src/aiohikvision/isapi/wire/scrub.py                     |       64 |        0 |       12 |        0 |     100% |           |
+| src/aiohikvision/isapi/wire/scrub.py                     |      103 |        0 |       20 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/xmlview.py                   |      209 |        0 |       72 |        0 |     100% |           |
 | src/aiohikvision/media/\_\_init\_\_.py                   |        0 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/media/g711.py                           |       30 |        0 |        2 |        0 |     100% |           |
@@ -278,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **27755** |    **0** | **4740** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27794** |    **0** | **4748** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
