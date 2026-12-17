@@ -156,7 +156,7 @@
 | src/aiohikvision/rtsp/status.py                          |       96 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sdk/\_\_init\_\_.py                     |        3 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sdk/access\_frames.py                   |       78 |        0 |        4 |        0 |     100% |           |
-| src/aiohikvision/sdk/alarm\_frames.py                    |      252 |        0 |       12 |        0 |     100% |           |
+| src/aiohikvision/sdk/alarm\_frames.py                    |      259 |        0 |       14 |        0 |     100% |           |
 | src/aiohikvision/sdk/alarms.py                           |       92 |        0 |       24 |        0 |     100% |           |
 | src/aiohikvision/sdk/call\_frames.py                     |      100 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/sdk/calls.py                            |      119 |        0 |       24 |        0 |     100% |           |
@@ -278,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **27577** |    **0** | **4716** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27584** |    **0** | **4718** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
