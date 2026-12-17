@@ -17,6 +17,7 @@ from aiohikvision import (
     EventMonitor,
     EventSource,
     EventState,
+    Kind,
     Match,
     Rule,
     Trigger,
@@ -29,7 +30,7 @@ from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.events import parse_triggers, parse_triggers_cap
 from aiohikvision.services.events import OFF_AFTER, EventStates, describe, off_after_of, source_of
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import event_xml, xml_part
+from tests.fakes.isapi import CGI_TRIGGERS, event_xml, xml_part
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -391,6 +392,29 @@ async def test_a_posted_notification_is_taken_as_the_stream_s(serve: Serve) -> N
         assert events.push(b"--x\r\n", "multipart/mixed") == 0  # no boundary, no length
 
 
+async def test_a_posted_notification_whose_headers_end_in_spaces(serve: Serve) -> None:
+    """Header values with spaces after them are read as without.
+
+    hikvision_next #159: a DS-2CD2132F-IS on V5.2.5 posts ``Content-Type: application/xml;
+    charset="UTF-8" `` and ``Content-Length: 40 ``, each with a space at the end.
+    """
+    fake = FakeIsapiDevice("camera_g3")
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        events = EventMonitor(hik.events.events, hik.events.sources)
+        bare = event_xml("VMD", when=_now()).encode()
+        assert events.push(bare, 'application/xml; charset="UTF-8" ') == 1
+        part = event_xml("VMD", when=_now()).encode()
+        multipart = (
+            b'--boundary\r\nContent-Type: application/xml; charset="UTF-8" \r\n'
+            + f"Content-Length: {len(part)} \r\n\r\n".encode()
+            + part
+            + b"\r\n"
+        )
+        assert events.push(multipart, " multipart/form-data; boundary=boundary ") == 1
+
+
 async def test_a_device_without_an_alert_stream(serve: Serve) -> None:
     fake = FakeIsapiDevice("camera_g3")
     server = await serve(fake)
@@ -583,3 +607,88 @@ async def test_the_events_of_each_channel_of_a_camera_with_two(serve: Serve) -> 
             EventSource("scenechangedetection", 2),
             EventSource("linedetection", 2),
         )
+
+
+# A camera that fails on its list of triggers (HTTP 500) and has no triggersCap
+
+LEGACY_TRIGGERS = "/Event/triggers"
+
+
+def _fails_on_its_triggers(fake: FakeIsapiDevice, *, advertises: str | None) -> None:
+    """Have the camera fail on its list and its triggersCap; its channel advertise ``advertises``."""
+    fake.overrides[TRIGGERS] = (500, SERVER_ERROR)
+    fake.overrides["/ISAPI/Event/triggersCap"] = (404, NOT_SUPPORTED)
+    fake.overrides[CHANNEL_CAPABILITIES] = (
+        (404, NOT_SUPPORTED)
+        if advertises is None
+        else (
+            200,
+            f'<ChannelEventCapList><ChannelEventCap><eventType opt="{advertises}"/>'
+            "<channelID>1</channelID></ChannelEventCap></ChannelEventCapList>",
+        )
+    )
+
+
+async def test_a_camera_that_fails_on_its_triggers_says_its_events_by_channel(serve: Serve) -> None:
+    """Each event its channel advertises is read alone: one refused still counts, one notifying nobody not.
+
+    As hikvision_next #290 shows of a DS-2CD2347G3-LIY (V5.8.13).
+    """
+    fake = FakeIsapiDevice("camera_g3")
+    _fails_on_its_triggers(
+        fake, advertises="motionDetection,VMD,tamperDetection,fieldDetection,linedetection,nicbroken"
+    )
+    fake.overrides[f"{TRIGGERS}/VMD-1"] = (403, NOT_SUPPORTED)
+    fake.overrides[f"{TRIGGERS}/tamper-1"] = (200, _trigger("tamper-1", "tamperdetection", 1))
+    fake.overrides[f"{TRIGGERS}/fielddetection-1"] = (
+        200,
+        _trigger("fielddetection-1", "fielddetection", 1, None),
+    )
+    fake.overrides[f"{TRIGGERS}/linedetection-1"] = (403, NOT_SUPPORTED)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == (EventSource("tamperdetection"), VMD, EventSource("linedetection"))
+    assert ("GET", LEGACY_TRIGGERS) not in fake.requests
+    assert all(method == "GET" for method, _ in fake.requests)
+
+
+@pytest.mark.parametrize(
+    "advertises", [None, "nicbroken,ipconflict"], ids=["no_capabilities", "no_channel_event"]
+)
+async def test_a_camera_that_fails_on_its_triggers_answers_the_list_of_before_isapi(
+    serve: Serve, advertises: str | None
+) -> None:
+    """Its triggers numbered by their place, as pyHik #62 shows of a DS-2CD2386G2-I."""
+    fake = FakeIsapiDevice("camera_g3")
+    _fails_on_its_triggers(fake, advertises=advertises)
+    fake.documents[LEGACY_TRIGGERS] = CGI_TRIGGERS
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == (EventSource("io"), VMD)  # the third only drives an output
+
+
+async def test_a_camera_that_says_nothing_of_its_events(serve: Serve) -> None:
+    fake = FakeIsapiDevice("camera_g3")
+    _fails_on_its_triggers(fake, advertises=None)
+    fake.overrides[LEGACY_TRIGGERS] = (404, NOT_SUPPORTED)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == ()
+    assert ("GET", LEGACY_TRIGGERS) in fake.requests
+
+
+async def test_a_recorder_that_fails_on_its_triggers_reads_none_alone(serve: Serve) -> None:
+    """Its channels advertise their events, and none is asked for by itself: they may be dozens."""
+    fake = FakeIsapiDevice("nvr")
+    fake.overrides[TRIGGERS] = (500, SERVER_ERROR)
+    fake.overrides["/ISAPI/Event/triggersCap"] = (404, NOT_SUPPORTED)
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.kind is Kind.RECORDER
+        assert hik.events is not None
+        assert hik.events.sources == ()
+    assert not [path for _, path in fake.requests if path.startswith(f"{TRIGGERS}/")]
+    assert ("GET", LEGACY_TRIGGERS) in fake.requests

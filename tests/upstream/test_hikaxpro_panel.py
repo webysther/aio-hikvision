@@ -153,4 +153,6 @@ async def test_the_partitions_zones_and_peripherals(serve: Serve) -> None:
         (PeripheralKind.OUTPUT_MODULE, 1),
         (PeripheralKind.CARD_READER, 1),
         (PeripheralKind.EXTENSION_MODULE, 1),
+        (PeripheralKind.REMOTE, 1),
+        (PeripheralKind.TRANSMITTER, 1),
     ]

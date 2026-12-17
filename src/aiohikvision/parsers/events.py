@@ -14,6 +14,10 @@ if TYPE_CHECKING:
 
 EVENT_TRIGGERS: Final = "/ISAPI/Event/triggers"
 TRIGGERS_CAP: Final = "/ISAPI/Event/triggersCap"
+LEGACY_TRIGGERS: Final = "/Event/triggers"
+"""The list of triggers as cameras served it before ISAPI, its triggers numbered by their place: some
+that fail on :data:`EVENT_TRIGGERS` still answer it (pyHik #62: a DS-2CD2386G2-I and a DS-2CV2046G0-IDW
+of 2020, whose ``/ISAPI/Event/triggers`` answered HTTP 500)."""
 
 CHANNEL_ELEMENTS: Final = (
     "dynVideoInputChannelID",

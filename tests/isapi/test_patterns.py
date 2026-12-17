@@ -27,9 +27,9 @@ if TYPE_CHECKING:
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 PATTERNS = Path(__file__).parents[2] / "src/aiohikvision/patterns"
-DOOR_STATION_CAPABILITIES = (
-    Path(__file__).parents[1] / "fakes/fixtures/door_station/ISAPI_System_capabilities.xml"
-)
+FIXTURES = Path(__file__).parents[1] / "fakes/fixtures"
+DOOR_STATION_CAPABILITIES = FIXTURES / "door_station/ISAPI_System_capabilities.xml"
+DOOR_CONTROL = "/ISAPI/AccessControl/RemoteControl/door/capabilities"
 
 
 def door_station_without_video(**overrides: tuple[int, str]) -> FakeIsapiDevice:
@@ -339,6 +339,138 @@ def test_what_a_device_is(device_type: str | None, document: str | None, kind: K
 
     capabilities = parse_capabilities(parse(document)) if document else Capabilities()
     assert Kind.of(device_type, capabilities) is kind
+
+
+@pytest.mark.parametrize(
+    ("device_type", "sub_type", "model", "kind"),
+    [
+        # Indoor stations that say VIS, as a door station does: by their subDeviceType
+        # (Hikvision-Addons #260, #327: an indoor station sold under another brand), or by their model
+        # (Hikvision-Addons #372, V2.2.36, which says no subDeviceType)
+        ("VIS", "indoor", "DS-KH6320-WTE1", Kind.INDOOR_STATION),
+        ("VIS", "indoor", "SMA-VIPTS1-700407", Kind.INDOOR_STATION),
+        ("VIS", None, "DS-KH9310-WTE1(B)", Kind.INDOOR_STATION),
+        # Indoor stations of V2.1 and V2.2 that say DVR (Hikvision-Addons #144, #139, #243, #260)
+        ("DVR", None, "DS-KH6320-WTE1", Kind.INDOOR_STATION),
+        ("DVR", None, "DS-KH6320Y-WTE2", Kind.INDOOR_STATION),
+        ("DVR", None, "DS-KH8350-WTE1", Kind.INDOOR_STATION),
+        # Older intercoms: Talkback (a DS-KD8003-IME1 on V2.0.8, Hikvision-Addons #194), and
+        # EmbeddedNetVIS (doorbells and an indoor station of the first generation: #191, #196, #84)
+        ("Talkback", None, "DS-KD8003-IME1", Kind.DOOR_STATION),
+        ("Talkback", None, "Hikvision device", Kind.DOOR_STATION),
+        ("EmbeddedNetVIS", None, "DS-KB6403-WIP", Kind.DOOR_STATION),
+        ("EmbeddedNetVIS", None, "DS-KB8112-IM", Kind.DOOR_STATION),
+        ("EmbeddedNetVIS", None, "DS-KH8301-WT", Kind.INDOOR_STATION),
+        # Door stations stay door stations, by their subDeviceType, model or deviceType
+        ("VIS", "doorStation", "DS-KD8003-IME1(B)", Kind.DOOR_STATION),
+        ("VIS", "villaDoorStation", "DS-KV6113-WPE1(C)", Kind.DOOR_STATION),
+        ("Vis", None, "DS-KV8113-WME1(B)", Kind.DOOR_STATION),
+        ("VIS", None, "VDM10-VM-2W-2.0", Kind.DOOR_STATION),
+        # Recorders that say IPC (hikvision_next #23, #255, #108, #178, #360, #34, #38, #50; pyHik #8,
+        # #10, #57): by their model, as these say nothing else
+        ("IPC", None, "DS-7616NI-E2/16P", Kind.RECORDER),
+        ("IPC", None, "DS-7608NI-E2/A", Kind.RECORDER),
+        ("IPC", None, "DS-7108N-SN/P", Kind.RECORDER),
+        ("IPC", None, "DS-7108HQHI-K1", Kind.RECORDER),
+        ("IPC", None, "DS-7208HQHI-K1/E", Kind.RECORDER),
+        ("IPC", None, "iDS-7208HUHI-M1/S", Kind.RECORDER),
+        ("IPC", None, "iDS-7204HUHI-M1/FA/A", Kind.RECORDER),
+        ("IPC", None, "DS-7204HUHI-K1", Kind.RECORDER),
+        ("IPC", None, "ERI-K104-P4", Kind.RECORDER),
+        # Others as before
+        ("IPCamera", None, "DS-2CD2347G3-LIY", Kind.CAMERA),
+        ("ACS", "accessControlTerminal", "DS-K1T342MFWX", Kind.OTHER),
+        ("PWA", None, "DS-PWA64-L-WE", Kind.OTHER),
+    ],
+)
+def test_what_a_device_is_by_who_it_says_it_is(
+    device_type: str, sub_type: str | None, model: str, kind: Kind
+) -> None:
+    """Its subDeviceType and the start of its model correct a deviceType that misleads."""
+    assert Kind.of(device_type, Capabilities(), model=model, sub_type=sub_type) is kind
+
+
+@pytest.mark.parametrize(
+    ("proxied", "kind"),
+    [
+        # IP cameras it reaches: a recorder (hikvision_next #23, a DS-7616NI-E2/16P that says IPC)
+        ("<inputProxyNums>16</inputProxyNums>", Kind.RECORDER),
+        # None, as a camera says
+        ("<inputProxyNums>0</inputProxyNums>", Kind.CAMERA),
+        ("", Kind.CAMERA),
+    ],
+)
+def test_a_recorder_by_the_cameras_it_reaches(proxied: str, kind: Kind) -> None:
+    """A device that reaches IP cameras is a recorder, whatever its deviceType and model say."""
+    from aiohikvision.isapi.wire.xmlview import parse  # noqa: PLC0415  # only this test
+
+    document = f"<DeviceCap><SysCap>{proxied}</SysCap><VideoCap/></DeviceCap>"
+    assert Kind.of("IPC", parse_capabilities(parse(document)), model="DS-0000NVR") is kind
+
+
+async def test_an_indoor_station_that_says_vis(serve: Serve) -> None:
+    """An indoor station whose capabilities show none of its flags, by its subDeviceType.
+
+    A DS-KH6320-WTE1 (V2.2.100, Hikvision-Addons #260) says VIS and ``indoor``.
+    """
+    info = (
+        (FIXTURES / "door_station/ISAPI_System_deviceInfo.xml")
+        .read_text()
+        .replace("DS-KD8003-IME1(B)", "DS-KH6320-WTE1")
+        .replace("<subDeviceType>doorStation</subDeviceType>", "<subDeviceType>indoor</subDeviceType>")
+    )
+    fake = FakeIsapiDevice(
+        "door_station",
+        overrides={"/ISAPI/System/deviceInfo": (200, info)},
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.kind is Kind.INDOOR_STATION
+        assert hik.door_station is None
+        assert hik.indoor_station is not None
+
+
+async def test_a_door_station_that_says_talkback(serve: Serve) -> None:
+    """A DS-KD8003-IME1 on V2.0.8 says Talkback (Hikvision-Addons #194): a door station, by its model.
+
+    Its intercom says nothing here: it is taken at its word, as one that says VIS.
+    """
+    info = (
+        (FIXTURES / "door_station/ISAPI_System_deviceInfo.xml")
+        .read_text()
+        .replace("DS-KD8003-IME1(B)", "DS-KD8003-IME1")
+        .replace("V3.7.3", "V2.0.8")
+        .replace("<deviceType>VIS</deviceType>", "<deviceType>Talkback</deviceType>")
+        .replace("<subDeviceType>doorStation</subDeviceType>\n", "")
+    )
+    fake = FakeIsapiDevice(
+        "door_station",
+        overrides={
+            "/ISAPI/System/deviceInfo": (200, info),
+            "/ISAPI/VideoIntercom/capabilities": (404, ""),
+            DOOR_CONTROL: (404, ""),
+        },
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert (hik.device.identity.device_type, hik.device.identity.sub_type) == ("Talkback", None)
+        assert hik.kind is Kind.DOOR_STATION
+        assert hik.door_station is not None
+        assert hik.door_station.info.doors == ()
+
+
+async def test_a_recorder_that_says_ipc(serve: Serve) -> None:
+    """A recorder that says IPC, its model anonymized: by the IP cameras it reaches."""
+    info = (
+        (FIXTURES / "nvr/ISAPI_System_deviceInfo.xml")
+        .read_text()
+        .replace(">NVR</deviceType>", ">IPC</deviceType>")
+    )
+    fake = FakeIsapiDevice("nvr", overrides={"/ISAPI/System/deviceInfo": (200, info)})
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.device.identity.device_type == "IPC"
+        assert hik.kind is Kind.RECORDER
 
 
 def test_a_device_that_says_nothing_supports_nothing_known() -> None:

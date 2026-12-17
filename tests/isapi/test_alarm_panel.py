@@ -106,6 +106,10 @@ PERIPHERALS: dict[str, Any] = {
         "ExtensionList": [
             {"ExtensionModule": {"id": 1, "type": "wiredZone", "status": "online", "moduleAttrib": "fibre"}}
         ],
+        # A key fob says no status: only its charge, as a DS-PWA64-L-WE (V1.2.9) lists one
+        # (hikaxpro_hacs #178)
+        "RemoteList": [{"Remote": {"id": 1, "seq": "REDACTED", "model": "0x81000", "charge": "lowPower"}}],
+        "TransmitterList": [{"Transmitter": {"id": 1, "status": "online"}}],
     }
 }
 BATTERIES: dict[str, Any] = {
@@ -188,7 +192,7 @@ async def test_the_whole_state_in_one_read(serve: Serve, session: aiohttp.Client
     assert status.partitions[2].arming is Arming.OTHER  # a mode this library does not know
     assert len(status.partitions) == 3  # an entry without an id, and one that is no entry, left out
     assert [zone.id for zone in status.zones] == [1, 2, 3]
-    assert len(status.peripherals) == 7
+    assert len(status.peripherals) == 9
     assert status.batteries == (PanelBattery(1, False, 95, 12), PanelBattery(2, True, None, None))
     assert status.links == Links(
         Connection.ADDRESS_CONFLICT, Connection.CONNECTED, 3, Connection.DISCONNECTED, 2, Connection.CONNECTED
@@ -221,7 +225,7 @@ def test_each_kind_of_peripheral() -> None:
     peripherals = parse.parse_peripherals(PERIPHERALS)
     kinds = [peripheral.kind for peripheral in peripherals]
     assert kinds == list(PeripheralKind)
-    siren, keypad, repeater, output, module, reader, extension = peripherals
+    siren, keypad, repeater, output, module, reader, extension, key_fob, transmitter = peripherals
     assert (siren.presence, siren.wireless, siren.serial, siren.model) == (
         Presence.OFF,
         True,
@@ -239,8 +243,112 @@ def test_each_kind_of_peripheral() -> None:
     assert module.presence is Presence.NOT_LINKED
     assert reader.tampered is True
     assert extension.wireless is None  # neither wired nor wireless
+    assert (key_fob.presence, key_fob.battery, key_fob.serial, key_fob.model) == (
+        None,
+        Battery(low=True, percent=None),
+        "REDACTED",
+        "0x81000",
+    )
+    assert (transmitter.id, transmitter.presence) == (1, Presence.ONLINE)
     status = parse.parse_status(HOST)
     assert status.peripherals_of(PeripheralKind.SIREN) == (siren,)
+    assert status.peripherals_of(PeripheralKind.REMOTE) == (key_fob,)
+
+
+async def test_a_key_fob_read_on_its_own(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A key fob of ``status/exDevStatus``: the panel lists it apart from the other peripherals."""
+    fobs = {"ExDevStatus": {"RemoteList": PERIPHERALS["ExDevStatus"]["RemoteList"]}}
+    alarm_panel = await panel(serve, session, panel_of(host=(404, ""), peripherals=fobs))
+    (key_fob,) = await alarm_panel.peripherals()
+    assert (key_fob.kind, key_fob.id, key_fob.battery) == (PeripheralKind.REMOTE, 1, Battery(True, None))
+
+
+# What the detectors of AX PRO panels say besides their state, as their users posted it
+# (hikaxpro_hacs #178, a DS-PWA64-L-WE, V1.2.9; #45 and #80, AX PRO panels of a model not given):
+# a door contact open or not, a contact with a shock and tilt sensor, a temperature and humidity
+# sensor, a water leak detector.
+DETECTORS: dict[str, Any] = {
+    "ZoneList": [
+        {
+            "Zone": {
+                "id": 7,
+                "detectorType": "magneticContact",
+                "magnetOpenStatus": True,
+                "subSystemNo": 1,
+                "zoneAttrib": "wireless",
+                "isViaRepeater": False,
+                "isMasking": False,
+            }
+        },
+        {
+            "Zone": {
+                "id": 8,
+                "detectorType": "magnetShockDetector",
+                "MagnetShockCurrentStatus": {
+                    "magnetOpenStatus": False,
+                    "magnetShockStatus": True,
+                    "magnetTiltStatus": "false",
+                },
+                "isMasking": "true",
+            }
+        },
+        {
+            "Zone": {
+                "id": 5,
+                "detectorType": "wirelessTemperatureHumidityDetector",
+                "temperature": 22,
+                "humidity": 43,
+                "subSystemNo": "2",
+                "isViaRepeater": True,
+            }
+        },
+        {
+            "Zone": {
+                "id": 9,
+                "detectorType": "waterLeakDetector",
+                "waterDetectorAlarm": "no",
+                "zoneAttrib": "wired",
+            }
+        },
+        {
+            "Zone": {
+                "id": 10,
+                "waterDetectorAlarm": "YES",
+                "MagnetShockCurrentStatus": "x",
+                "zoneAttrib": "bus",
+            }
+        },
+    ]
+}
+
+
+async def test_what_a_detector_says(serve: Serve, session: aiohttp.ClientSession) -> None:
+    alarm_panel = await panel(serve, session, panel_of(host=(404, ""), zones=DETECTORS))
+    contact, shock, climate, leak, other = await alarm_panel.zones()
+    assert (contact.open, contact.shock, contact.tilt) == (True, None, None)
+    assert (contact.partition, contact.wireless, contact.via_repeater, contact.masked) == (
+        1,
+        True,
+        False,
+        False,
+    )
+    assert (shock.open, shock.shock, shock.tilt, shock.masked) == (False, True, False, True)
+    assert (climate.temperature, climate.humidity, climate.partition, climate.via_repeater) == (
+        22,
+        43,
+        2,
+        True,
+    )
+    assert (climate.open, climate.water_alarm) == (None, None)
+    assert (leak.water_alarm, leak.wireless) == (False, False)
+    assert (other.water_alarm, other.open, other.wireless) == (True, None, None)
+
+
+def test_a_zone_that_says_nothing_more() -> None:
+    """The new fields of a zone are None when its detector leaves them out."""
+    (door, *_) = parse.parse_zones(ZONES)
+    assert (door.open, door.shock, door.tilt, door.humidity, door.partition) == (None,) * 5
+    assert (door.masked, door.water_alarm, door.wireless, door.via_repeater) == (None,) * 4
 
 
 @pytest.mark.parametrize(

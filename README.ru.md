@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 3500+](https://img.shields.io/badge/тесты-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 3700+](https://img.shields.io/badge/тесты-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ Python 3.13 или новее.
 
 ## Качество
 
-Библиотеку держат более 3500 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+Библиотеку держат более 3700 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
 
 - **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
 - **mypy strict** для библиотеки и её тестов.
@@ -811,7 +811,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `Unreachable` | Нет соединения или нет ответа вовремя |
 | `SdkPortOnly` | Не отвечает по HTTP, но порт 8000 отвечает: подключайтесь с `sdk=True`. Это `Unreachable` |
 | `Unsupported` | Нет на этом устройстве или прошивке |
-| `DeviceRejected` | Оно поняло и отказало (неверное значение, занято); `VerifyMismatch`, когда при чтении обратно значение другое, `PictureRefused` для картинки экрана |
+| `DeviceRejected` | Оно поняло и отказало (неверное значение, занято); `VerifyMismatch`, когда при чтении обратно значение другое, `PictureRefused` для картинки экрана, `NoCall`, когда оно сообщает, что у него нет вызова, чтобы ответить, отклонить или завершить его |
 | `InsecureAuth` | Оно требует аутентификацию, которая раскрыла бы пароль (Basic по обычному HTTP) |
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Не устройство ISAPI; не вызывная панель; дверь, выход которой не приводит в действие замок |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Поток не удалось открыть; учётная запись отвергнута; не осталось видеосессий; нет кодека, который декодирует браузер |

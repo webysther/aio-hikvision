@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![test: 3500+](https://img.shields.io/badge/test-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#qualità)
+[![test: 3700+](https://img.shields.io/badge/test-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#qualità)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ hikvision o hikconnect vuol dire cambiare l'import.
 
 ## Qualità
 
-Più di 3500 test tengono insieme la libreria, e nulla viene pubblicato finché uno di questi controlli fallisce:
+Più di 3700 test tengono insieme la libreria, e nulla viene pubblicato finché uno di questi controlli fallisce:
 
 - **100% di copertura, di righe e di rami.** È il minimo, non un obiettivo: al 99,99% la CI fallisce.
 - **mypy strict**, sulla libreria e sui suoi test.
@@ -806,7 +806,7 @@ Ogni errore è un `HikvisionError`:
 | `Unreachable` | Nessuna connessione, o nessuna risposta in tempo |
 | `SdkPortOnly` | Non risponde via HTTP, ma la porta 8000 sì: connettiti con `sdk=True`. È un `Unreachable` |
 | `Unsupported` | Non su questo dispositivo o firmware |
-| `DeviceRejected` | Ha capito e rifiutato (valore errato, occupato); `VerifyMismatch` quando rilegge un altro valore, `PictureRefused` per un'immagine dello schermo |
+| `DeviceRejected` | Ha capito e rifiutato (valore errato, occupato); `VerifyMismatch` quando rilegge un altro valore, `PictureRefused` per un'immagine dello schermo, `NoCall` quando dice di non avere una chiamata da rispondere, rifiutare o chiudere |
 | `InsecureAuth` | Chiede un'autenticazione che esporrebbe la password (Basic su HTTP in chiaro) |
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Non è un dispositivo ISAPI; non è un citofono; una porta la cui uscita non comanda alcuna serratura |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Non è stato possibile aprire il flusso; l'account è stato rifiutato; nessuna sessione video disponibile; nessun codec che un browser decodifichi |

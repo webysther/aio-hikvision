@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Self
 from aiohikvision.client import HikvisionClient
 from aiohikvision.models._coded import CodedEnum, coded
 from aiohikvision.models.capabilities import Capabilities, Domain, Support
+from aiohikvision.models.identity import recorder_model, says_door_station, says_indoor_station
 from aiohikvision.models.media import TextOverlay
 from aiohikvision.models.streaming import Stream, StreamId, StreamKind
 from aiohikvision.models.system import ProxyChannel
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
     from aiohikvision.device import Device
     from aiohikvision.models.cloud import CloudDevice
     from aiohikvision.models.detections import Analysis, Detection, DetectionExclusion
+    from aiohikvision.models.identity import Identity
     from aiohikvision.models.io import Port
     from aiohikvision.models.media import ImageSetting, Preset, Recording
     from aiohikvision.models.system import Disk
@@ -53,6 +55,9 @@ if TYPE_CHECKING:
 
 _RECORDER_TYPES = ("nvr", "dvr", "hvr", "dvs", "recorder")
 """Words of the ``deviceType`` of recorders (NVR, DVR, HybirdNVR as some write it…)."""
+_REACHED_CAMERAS = "inputProxyNums"
+"""How many IP cameras a device reaches, in its capabilities: a recorder's (a DS-7616NI-E2/16P that
+says ``IPC`` counts 16); a camera counts none."""
 
 
 @coded(CAMERA=1, RECORDER=2, DOOR_STATION=3, OTHER=4, INDOOR_STATION=5)
@@ -62,24 +67,46 @@ class Kind(CodedEnum):
     CAMERA = "camera"
     """A camera: its ``deviceType`` names one, or it has video channels."""
     RECORDER = "recorder"
-    """A recorder (NVR, DVR): its ``deviceType`` names one."""
+    """A recorder (NVR, DVR): its ``deviceType`` or its model names one, or it reaches IP cameras."""
     DOOR_STATION = "door_station"
-    """A video intercom (``deviceType`` ``VIS``, or the calls among its domains)."""
+    """A video intercom: its ``deviceType`` (``VIS``, ``EmbeddedNetVIS``, ``Talkback``),
+    ``subDeviceType`` or model says so, or the calls are among its domains."""
     OTHER = "other"
     """Anything else, or a device that says too little to tell."""
     INDOOR_STATION = "indoor_station"
     """An indoor station: its capabilities show its scenes or its alarm armed from afar
-    (:attr:`Domain.INDOOR_STATION`), whatever its ``deviceType`` (``VIS``, as a door station's)."""
+    (:attr:`Domain.INDOOR_STATION`), or its ``subDeviceType`` (``indoor``) or model (``DS-KH``) says
+    so, whatever its ``deviceType`` (``VIS``, as a door station's, or ``DVR`` on older firmware)."""
 
     @classmethod
-    def of(cls, device_type: str | None, capabilities: Capabilities) -> Kind:
-        """Return what a device is, from its ``deviceType`` and, when it says little, its domains."""
+    def of(
+        cls,
+        device_type: str | None,
+        capabilities: Capabilities,
+        *,
+        model: str | None = None,
+        sub_type: str | None = None,
+    ) -> Kind:
+        """Return what a device is, from who it says it is and, when that says little, its domains.
+
+        Its ``subDeviceType`` and the start of its ``model`` come before its ``deviceType``, which
+        older firmwares write wrong: indoor stations that say ``DVR``, recorders that say ``IPC``.
+        """
         written = (device_type or "").lower()
-        if capabilities.support(Domain.INDOOR_STATION) is Support.PRESENT:
+        if capabilities.support(Domain.INDOOR_STATION) is Support.PRESENT or says_indoor_station(
+            sub_type, model
+        ):
             return cls.INDOOR_STATION
-        if written == "vis" or capabilities.support(Domain.VIDEO_INTERCOM) is Support.PRESENT:
+        if (
+            says_door_station(device_type, sub_type, model)
+            or capabilities.support(Domain.VIDEO_INTERCOM) is Support.PRESENT
+        ):
             return cls.DOOR_STATION
-        if any(word in written for word in _RECORDER_TYPES):
+        if (
+            recorder_model(model)
+            or capabilities.tree.count(_REACHED_CAMERAS)
+            or any(word in written for word in _RECORDER_TYPES)
+        ):
             return cls.RECORDER
         if (
             "camera" in written
@@ -88,6 +115,11 @@ class Kind(CodedEnum):
         ):
             return cls.CAMERA
         return cls.OTHER
+
+    @classmethod
+    def of_identity(cls, identity: Identity, capabilities: Capabilities) -> Kind:
+        """Return what a device is, from who it says it is (:meth:`of`) and its capabilities."""
+        return cls.of(identity.device_type, capabilities, model=identity.model, sub_type=identity.sub_type)
 
 
 def _known(support: Support) -> bool | None:
@@ -119,14 +151,20 @@ class Supports:
     holidays: bool | None
     """Whether its schedules have holidays (:attr:`Domain.HOLIDAYS`)."""
     inputs: int | None
-    """How many alarm inputs it has; None when its capabilities do not count them."""
+    """How many alarm inputs it has; None when neither its capabilities nor its deviceInfo count them."""
     outputs: int | None
-    """How many relay outputs it has; None when its capabilities do not count them."""
+    """How many relay outputs it has; None when neither its capabilities nor its deviceInfo count them."""
 
     @classmethod
-    def of(cls, capabilities: Capabilities) -> Supports:
-        """Return what the capabilities of a device show."""
+    def of(cls, capabilities: Capabilities, identity: Identity | None = None) -> Supports:
+        """Return what the capabilities of a device show.
+
+        The inputs and outputs its capabilities do not count are those its deviceInfo counts
+        (``identity``): ``alarmInNum`` and ``alarmOutNum``, for capabilities without ``IOCap``.
+        """
         tree = capabilities.tree
+        inputs = tree.count("IOInputPortNums")
+        outputs = tree.count("IOOutputPortNums")
         return cls(
             snapshot=_known(tree.flag("isSupportSnapshot")),
             streaming=_known(capabilities.support(Domain.STREAMING)),
@@ -137,8 +175,8 @@ class Supports:
             intercom=_known(capabilities.support(Domain.VIDEO_INTERCOM)),
             doors=_known(capabilities.support(Domain.ACCESS_CONTROL)),
             holidays=_known(capabilities.support(Domain.HOLIDAYS)),
-            inputs=tree.count("IOInputPortNums"),
-            outputs=tree.count("IOOutputPortNums"),
+            inputs=inputs if inputs is not None or identity is None else identity.inputs,
+            outputs=outputs if outputs is not None or identity is None else identity.outputs,
         )
 
 
@@ -422,13 +460,13 @@ class Hikvision:
         self.model = identity.model
         self.serial = identity.serial
         self.firmware = identity.firmware
-        self.kind = Kind.of(identity.device_type, device.capabilities)
-        self.supports = Supports.of(device.capabilities)
+        self.kind = Kind.of_identity(identity, device.capabilities)
+        self.supports = Supports.of(device.capabilities, identity)
 
     @classmethod
     async def from_device(cls, device: Device, client: HikvisionClient | None = None) -> Self:
         """Read the cameras (its streams, by channel) and the events of a device (level 2)."""
-        kind = Kind.of(device.identity.device_type, device.capabilities)
+        kind = Kind.of_identity(device.identity, device.capabilities)
         cameras = await _cameras(device)
         # A recorder lists the triggers of all its channels; a camera of several, not always
         channels = () if kind is Kind.RECORDER else tuple(camera.channel for camera in cameras)

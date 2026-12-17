@@ -113,3 +113,30 @@ def test_raw_document_of_a_lone_empty_root() -> None:
     doc = RawDocument("<r/>")
     assert not doc.has("r")
     assert doc.count("r") == 0
+
+
+def test_a_root_whose_attributes_lack_quotes() -> None:
+    """The root's unquoted values are quoted, its quoted ones kept: an access terminal writes them so."""
+    root = parse(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<IOOutputPortList version='2.0' title=\"a b=c\" xmlns=http://www.isapi.org/ver20/XMLSchema>"
+        "<IOOutputPort><id>1</id></IOOutputPort></IOOutputPortList>"
+    )
+    assert root.name == "IOOutputPortList"
+    assert root.attrs["title"] == "a b=c"
+    assert root.text("IOOutputPort/id") == "1"
+    assert parse("<Empty xmlns=http://www.isapi.org/ver20/XMLSchema/>").name == "Empty"
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "<r a='1'><unclosed></r>",  # nothing to quote: the error stands
+        "<r a=1><unclosed></r>",  # quoted, still broken: the first error stands
+        "<!-- a comment first --><r a=1></r>",  # only a root that opens the document is repaired
+        "<r a=1&b></r>",  # quoted, an entity that is none
+    ],
+)
+def test_a_root_that_quotes_do_not_repair(document: str) -> None:
+    with pytest.raises(XmlError):
+        parse(document)

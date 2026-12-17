@@ -26,7 +26,7 @@ from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.patterns.indoor_station import IndoorStation
 from aiohikvision.report import COVERAGE, REPORT_PATHS, Coverage, coverage
 from aiohikvision.services.intercom import call_signal
-from aiohikvision.services.intercom.call_signal import CallCommand
+from aiohikvision.services.intercom.call_signal import CallCommand, NoCall
 from aiohikvision.services.intercom.indoor import (
     ALARM_PATH,
     MAX_RELAY_PAGES,
@@ -56,7 +56,7 @@ DEVICE_INFO = (
     "<model>DS-KH6320-WTE1</model><serialNumber>REDACTED</serialNumber>"
     "<macAddress>00:00:5e:00:53:02</macAddress><firmwareVersion>V2.2.8</firmwareVersion>"
     "<firmwareReleasedDate>build 260101</firmwareReleasedDate><deviceType>VIS</deviceType>"
-    "<alarmOutNum>{outputs}</alarmOutNum></DeviceInfo>"
+    "<alarmOutNum>{outputs}</alarmOutNum><alarmInNum>8</alarmInNum></DeviceInfo>"
 )
 SYSTEM_CAPABILITIES = (
     f'<DeviceCap version="2.0" {XMLNS}><VideoIntercomCap>'
@@ -153,6 +153,8 @@ async def test_an_indoor_station_is_recognised(serve: Serve) -> None:
         assert info.scenes == (Scene.AT_HOME, Scene.OUT, Scene.ASLEEP, Scene.CUSTOM)  # "party" unknown
         assert info.alarm is True
         assert info.relays == (0, 1)
+        # Its capabilities count no inputs nor outputs: its deviceInfo does
+        assert (hik.supports.inputs, hik.supports.outputs) == (8, 2)
         assert info.call_commands == (
             CallCommand.ANSWER,
             CallCommand.REJECT,
@@ -230,6 +232,14 @@ async def test_what_it_offers_when_it_says_little(serve: Serve, session: aiohttp
     none = indoor_station(outputs=0, relays=[])
     link = await link_to(serve, session, none)
     assert (await Indoor(link).read((await Device.from_link(link)).identity)).relays == ()
+    # A count of relays is taken before the alarm outputs
+    counted = indoor_station(outputs=2, relays=[])
+    info_with_relays = DEVICE_INFO.format(outputs=2).replace(
+        "</DeviceInfo>", "<relayNum>3</relayNum></DeviceInfo>"
+    )
+    counted.overrides["/ISAPI/System/deviceInfo"] = (200, info_with_relays)
+    link = await link_to(serve, session, counted)
+    assert (await Indoor(link).read((await Device.from_link(link)).identity)).relays == (0, 1, 2)
 
 
 async def test_its_scene(serve: Serve, session: aiohttp.ClientSession) -> None:
@@ -374,6 +384,55 @@ async def test_its_calls(serve: Serve, session: aiohttp.ClientSession) -> None:
     await indoor.hang_up()
     sent = [json.loads(body) for method, path, body in fake.writes if path == call_signal.CALL_SIGNAL_PATH]
     assert [body["CallSignal"]["cmdType"] for body in sent] == ["answer", "reject", "hangUp"]
+
+
+NO_REQUEST = json.dumps(
+    {"statusCode": "4", "subStatusCode": "Unknow", "errorMsg": "noRequest", "errorCode": 1073770506}
+)
+"""What an indoor station answers a call command when it says it has no call (Hikvision-Addons #172:
+a DS-KH6320-WTE1 told to hang up with none)."""
+
+
+@pytest.mark.parametrize("status", [200, 400, 403])
+@pytest.mark.parametrize("error_code", [True, False])
+async def test_a_call_command_without_a_call(
+    serve: Serve, session: aiohttp.ClientSession, status: int, *, error_code: bool
+) -> None:
+    """``NoCall``, a ``DeviceRejected``: the device says it has no call; the command is sent again next time.
+
+    By its ``errorCode``, or by its ``errorMsg`` alone.
+    """
+    answer = json.loads(NO_REQUEST)
+    if not error_code:
+        del answer["errorCode"]
+    fake = indoor_station()
+    fake.responders[call_signal.CALL_SIGNAL_PATH.split("?", maxsplit=1)[0]] = lambda _method, _body: (
+        web.Response(status=status, text=json.dumps(answer), content_type="application/json")
+    )
+    link = await link_to(serve, session, fake)
+    indoor = Indoor(link)
+    for command in (indoor.answer_call, indoor.reject_call, indoor.hang_up):
+        with pytest.raises(NoCall) as raised:
+            await command()
+        assert isinstance(raised.value, DeviceRejected)
+        assert raised.value.error_code == (call_signal.NO_REQUEST if error_code else None)
+        assert raised.value.translation_key == "no_call"
+    assert len([path for _method, path, _body in fake.writes if path == call_signal.CALL_SIGNAL_PATH]) == 3
+    assert link.unsupported == set()
+
+
+async def test_a_call_command_refused_otherwise(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """Any other refusal is the device's own fault, as before (Hikvision-Addons #149: badXmlContent)."""
+    fake = indoor_station()
+    fake.responders[call_signal.CALL_SIGNAL_PATH.split("?", maxsplit=1)[0]] = lambda _method, _body: (
+        web.json_response(
+            {"statusCode": 6, "statusString": "Invalid Content", "subStatusCode": "badXmlContent"}, status=400
+        )
+    )
+    with pytest.raises(DeviceRejected) as raised:
+        await Indoor(await link_to(serve, session, fake)).answer_call()
+    assert not isinstance(raised.value, NoCall)
+    assert raised.value.sub_status == "badXmlContent"
 
 
 async def test_it_opens_a_door(serve: Serve, session: aiohttp.ClientSession) -> None:

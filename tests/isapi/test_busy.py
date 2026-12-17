@@ -33,6 +33,7 @@ CAPABILITIES = "/ISAPI/System/capabilities"
 STREAMS = "/ISAPI/Streaming/channels"
 TRIGGERS = "/ISAPI/Event/triggers"
 TRIGGERS_CAP = "/ISAPI/Event/triggersCap"
+CHANNEL_EVENTS = "/ISAPI/Event/channels/capabilities"
 DOORS = "/ISAPI/AccessControl/RemoteControl/door/capabilities"
 PICTURE = "/ISAPI/Streaming/channels/101/picture"
 RELAYED_PICTURE = "/ISAPI/ContentMgmt/StreamingProxy/channels/101/picture"
@@ -155,7 +156,7 @@ async def test_a_device_that_shows_no_video_nor_events_connects_without_them(con
     fake = FakeIsapiDevice(
         "nvr",
         overrides={CAPABILITIES: (404, "")},
-        busy={STREAMS: FOR_GOOD, TRIGGERS: FOR_GOOD, TRIGGERS_CAP: FOR_GOOD},
+        busy={STREAMS: FOR_GOOD, TRIGGERS: FOR_GOOD, TRIGGERS_CAP: FOR_GOOD, CHANNEL_EVENTS: FOR_GOOD},
     )
     hik = await connect(fake)
     assert [len(camera.streams) for camera in hik.cameras] == [0]

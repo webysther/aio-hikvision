@@ -23,8 +23,12 @@ class Kind(StrEnum):
     REGION_EXITING = "region_exiting"
     PIR = "pir"
     """The passive infrared sensor of a wireless-alarm camera."""
+    WIRELESS_SENSOR = "wireless_sensor"
+    """A wireless alarm sensor paired with a wireless-alarm camera (``WLSensor``)."""
+    CALL_FOR_HELP = "call_for_help"
+    """Someone calling for help through a wireless-alarm camera (``callhelp``)."""
     IO = "io"
-    """An alarm input."""
+    """An alarm input, wired or set off in software (``softIO``)."""
     STORAGE = "storage"
     """A disk full or failing (``diskfull``, ``hderror``…)."""
     NETWORK = "network"
@@ -121,13 +125,25 @@ class Kind(StrEnum):
     """A certificate expired, or about to (``certificateRevocation``)."""
     DATA_USAGE = "data_usage"
     """The data plan of the device close to its limit (``dataPrealarm``)."""
+    THROWN_OBJECT = "thrown_object"
+    """Something thrown or falling from a building (``objectsThrownDetection``)."""
+    EBIKE_IN_ELEVATOR = "ebike_in_elevator"
+    """An electric bike taken into a lift (``ebikeEnterElevator``)."""
+    VIDEO_QUALITY = "video_quality"
+    """A fault the camera's diagnosis of its own picture found: its brightness (``luma``) or
+    colours (``chroma``), snow, streaks, a frozen picture, the signal lost (``sigLose``), a blurred
+    one (``clarity``), shaking (``jitter``), the view blocked, noise, ghosting, purple fringes, the
+    IR-cut filter (``ICR``), a protective film left on the lens…"""
     OTHER = "other"
     """A type this library does not know, or none given."""
 
 
 # The spellings of each kind, in lower case. What an access controller reports stays ``other`` on
 # purpose: the access log names it (``AccessKind``). So do the data sent at intervals (heat maps,
-# traffic statistics) and the alarms of vehicle recorders and docking stations.
+# traffic statistics, ``temperatureIntervalMeasurement``) and the alarms of vehicle recorders and
+# docking stations; and what recorders list without saying what it is: ``channelOccupy``,
+# ``ChannelPassingEvent``, ``ROI`` (a part of the picture encoded better, no event), ``Unkown`` (sic:
+# the face recognition of an iDS-7616NXI-I2/X(C), hikvision_next #143, and no more than that).
 _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.MOTION: ("vmd", "motiondetection", "motion", "vmdhumanvehicle"),
     Kind.TAMPER: ("tamperdetection", "shelteralarm", "tamper", "hide"),
@@ -138,7 +154,9 @@ _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.REGION_ENTRANCE: ("regionentrance",),
     Kind.REGION_EXITING: ("regionexiting",),
     Kind.PIR: ("pir", "pira"),
-    Kind.IO: ("io", "alarminput", "alarmin"),
+    Kind.WIRELESS_SENSOR: ("wlsensor",),
+    Kind.CALL_FOR_HELP: ("callhelp",),
+    Kind.IO: ("io", "alarminput", "alarmin", "softio"),
     Kind.STORAGE: (
         "diskfull",
         "diskerror",
@@ -227,6 +245,25 @@ _SPELLINGS: dict[Kind, tuple[str, ...]] = {
     Kind.BATTERY: ("batterystatus",),
     Kind.CERTIFICATE: ("certificaterevocation",),
     Kind.DATA_USAGE: ("dataprealarm",),
+    Kind.THROWN_OBJECT: ("objectsthrowndetection",),
+    Kind.EBIKE_IN_ELEVATOR: ("ebikeenterelevator",),
+    Kind.VIDEO_QUALITY: (
+        "luma",
+        "chroma",
+        "snow",
+        "streak",
+        "freeze",
+        "siglose",
+        "clarity",
+        "jitter",
+        "block",
+        "flowers",
+        "noise",
+        "ghost",
+        "purple",
+        "icr",
+        "protectivefilm",
+    ),
 }
 
 _LOOKUP: dict[str, Kind] = {

@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![Tests: 3500+](https://img.shields.io/badge/Tests-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#qualität)
+[![Tests: 3700+](https://img.shields.io/badge/Tests-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#qualität)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ oder hikconnect heißt: den Import ändern.
 
 ## Qualität
 
-Mehr als 3500 Tests halten die Bibliothek zusammen, und nichts wird veröffentlicht, solange eines davon scheitert:
+Mehr als 3700 Tests halten die Bibliothek zusammen, und nichts wird veröffentlicht, solange eines davon scheitert:
 
 - **100 % Abdeckung, von Zeilen und Zweigen.** Das ist das Minimum, kein Ziel: Bei 99,99 % scheitert die CI.
 - **mypy strict**, für die Bibliothek und ihre Tests.
@@ -802,7 +802,7 @@ Jeder Fehler ist ein `HikvisionError`:
 | `Unreachable` | Keine Verbindung oder keine Antwort rechtzeitig |
 | `SdkPortOnly` | Antwortet nicht über HTTP, aber Port 8000 antwortet: mit `sdk=True` verbinden. Es ist ein `Unreachable` |
 | `Unsupported` | Nicht auf diesem Gerät oder dieser Firmware |
-| `DeviceRejected` | Es hat verstanden und abgelehnt (ungültiger Wert, beschäftigt); `VerifyMismatch`, wenn es einen anderen Wert zurückliest, `PictureRefused` für ein Bildschirmbild |
+| `DeviceRejected` | Es hat verstanden und abgelehnt (ungültiger Wert, beschäftigt); `VerifyMismatch`, wenn es einen anderen Wert zurückliest, `PictureRefused` für ein Bildschirmbild, `NoCall`, wenn es meldet, keinen Anruf zum Annehmen, Ablehnen oder Beenden zu haben |
 | `InsecureAuth` | Es verlangt eine Authentifizierung, die das Passwort preisgeben würde (Basic über unverschlüsseltes HTTP) |
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Kein ISAPI-Gerät; keine Türstation; eine Tür, deren Ausgang kein Schloss steuert |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | Der Stream konnte nicht geöffnet werden; das Konto wurde abgewiesen; keine Videositzung mehr frei; kein Codec, den ein Browser dekodiert |

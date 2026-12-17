@@ -1,8 +1,8 @@
 # Cameras
 
-A device that is not a door station, an indoor station nor a recorder is a camera for the library
-(`Kind.CAMERA`) when its `deviceType` has `camera` or `dome` in it, as `IPCamera`, or its
-capabilities show video channels. A camera has `hik.camera`:
+A device that is not a door station, an indoor station nor a recorder (one that reaches IP cameras,
+or whose model is a recorder's, though it says `IPC`) is a camera for the library (`Kind.CAMERA`) when
+its `deviceType` has `camera` or `dome` in it, as `IPCamera`, or its capabilities show video channels. A camera has `hik.camera`:
 [a picture and its RTSP address](../../README.md#a-picture-and-a-stream),
 [live video](../../README.md#live-video), [its detections](../../README.md#what-it-switches), its
 recordings, the settings of its picture, its privacy mask, the texts over it and PTZ
@@ -24,7 +24,7 @@ their `deviceType` or capabilities.
 
 | Prefix | What it is | What we know |
 |---|---|---|
-| `DS-2CD2` | the 2 series | [A report](#reports) of a DS-2CD2347G3-LIS2UY/SL |
+| `DS-2CD2` | the 2 series | [A report](#reports) of a DS-2CD2347G3-LIS2UY/SL; a DS-2CD2132F-IS (V5.2.5) numbers its streams 1 and 2 in `/ISAPI/Streaming/channels` and ends its posted header values with a space ([hikvision_next #159](https://github.com/maciej-or/hikvision_next/issues/159)): the library reads both |
 | `DS-2CD3` | the 3 series | [A rule](#rules) for the DS-2CD3366WDV3-I, V5.8.22 |
 | another `DS-2CD`, `iDS-2CD` | the other series | Nothing yet |
 
@@ -59,7 +59,7 @@ temperatures and the rules that watch them, and `Detection.THERMOMETRY` switches
 
 | Model | Firmware | Report | What it showed | What came of it |
 |---|---|---|---|---|
-| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | [aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1) | Its `deviceType` is `IPCamera`; the report was made with aiohikvision 0.2.11, through Hikvision Bridge, and sent on 2026-12-16. Its supplement light has four modes: `eventIntelligence`, `colorVuWhiteLight`, `irLight` and `close`. With the brightness regulated automatically, the white and IR brightness stay at 100, and the camera offers limits instead, `whiteLightbrightLimit` and `irLightbrightLimit` (0 to 100), which each mode keeps in a block of its own. `/ISAPI/Event/triggers` answered HTTP 500. The reporter asks for the two limits, and can test a beta. | A fix: a limit per light mode, each read and written in its own mode's block (the camera's document holds every mode's block at once, each with its own values), the smart mode's two as new settings, all offered from the start; the report now also reads the picture's channel, its `supplementLight` and `/ISAPI/Event/triggersCap`. No rule: the 500 looks like the installation rather than the model, and the events already fall back on `triggersCap`. The report is kept in [data/reports](../../data/reports/DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826.json). |
+| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | [aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1) | Its `deviceType` is `IPCamera`; the report was made with aiohikvision 0.2.11, through Hikvision Bridge, and sent on 2026-12-16. Its supplement light has four modes: `eventIntelligence`, `colorVuWhiteLight`, `irLight` and `close`. With the brightness regulated automatically, the white and IR brightness stay at 100, and the camera offers limits instead, `whiteLightbrightLimit` and `irLightbrightLimit` (0 to 100), which each mode keeps in a block of its own. `/ISAPI/Event/triggers` answered HTTP 500. The reporter asks for the two limits, and can test a beta. | A fix: a limit per light mode, each read and written in its own mode's block (the camera's document holds every mode's block at once, each with its own values), the smart mode's two as new settings, all offered from the start; the report now also reads the picture's channel, its `supplementLight` and `/ISAPI/Event/triggersCap`. No rule: the 500 looks like the installation rather than the model, and the events fall back on `triggersCap`, and without it on the events its channel advertises (`/ISAPI/Event/channels/capabilities`), each trigger read alone. The report is kept in [data/reports](../../data/reports/DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826.json). |
 
 ## Rules
 
@@ -94,9 +94,14 @@ reported, its serial numbers and addresses made up:
 
 - Whether `/ISAPI/Event/triggersCap` gives the events of the camera of
   [issue #1](https://github.com/webysther/aio-hikvision/issues/1), whose `/ISAPI/Event/triggers`
-  answers 500 (likely as it has no memory card): its next report, which reads it, will say. The
-  behaviour `triggers` (`triggers_cap`, see [Rules](#rules)) is for a camera that always fails
-  there; `overrides=` sets it for another one.
+  answers 500 (likely as it has no memory card): its next report, which reads it, will say. Without
+  it, its events are those its channel advertises, each trigger read alone; whether it answers those
+  triggers, or refuses them and still notifies their events, is not known yet. The behaviour
+  `triggers` (`triggers_cap`, see [Rules](#rules)) is for a camera that always fails there;
+  `overrides=` sets it for another one.
+- Which cameras still answer `/Event/triggers`, the list of before ISAPI, when
+  `/ISAPI/Event/triggers` fails: [pyHik #62](https://github.com/mezz64/pyHik/issues/62) saw it on
+  a DS-2CD2386G2-I and a DS-2CV2046G0-IDW, whose channel capabilities nobody read.
 - A camera without ISAPI, over CGI, was tested against doubles only: changing one this way was
   never tried on a real camera, but for the switch of motion detection, which the project
   hikvision has long sent ([The `cgi` extra](../../README.md#the-cgi-extra)).

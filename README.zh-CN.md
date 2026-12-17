@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 3500+](https://img.shields.io/badge/测试-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 3700+](https://img.shields.io/badge/测试-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -62,7 +62,7 @@ pip install "aiohikvision[isapi]"
 
 ## 质量
 
-3500 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
+3700 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
 
 - **100% 覆盖率，包括行和分支。**这是最低要求，不是目标：99.99% 时 CI 就会失败。
 - **mypy strict**，覆盖库及其测试。
@@ -726,7 +726,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 | `Unreachable`                                                             | 无法连接，或在规定时间内没有应答                                                           |
 | `SdkPortOnly` | HTTP 没有应答，但 8000 端口有：用 `sdk=True` 连接。它是一种 `Unreachable` |
 | `Unsupported`                                                             | 此设备或固件上没有                                                                         |
-| `DeviceRejected`                                                          | 它理解了但拒绝（值错误、设备忙）；读回的是另一个值时为 `VerifyMismatch`，屏幕图片被拒绝时为 `PictureRefused` |
+| `DeviceRejected`                                                          | 它理解了但拒绝（值错误、设备忙）；读回的是另一个值时为 `VerifyMismatch`，屏幕图片被拒绝时为 `PictureRefused`，设备称没有可接听、拒绝或结束的通话时为 `NoCall` |
 | `InsecureAuth`                                                            | 它要求一种会暴露密码的认证（明文 HTTP 上的 Basic）                                         |
 | `NotIsapi`, `NotADoorStation`, `NotALock`                                 | 不是 ISAPI 设备；不是门口机；输出不驱动任何锁的门                                          |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec`    | 无法打开流；账号被拒绝；没有剩余的视频会话；没有浏览器能解码的编码                         |

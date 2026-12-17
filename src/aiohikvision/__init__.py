@@ -123,7 +123,7 @@ if TYPE_CHECKING:
         NotALock,
     )
     from aiohikvision.services.intercom.access_log import AccessEvent, AccessKind, DoorMode
-    from aiohikvision.services.intercom.call_signal import CallCommand
+    from aiohikvision.services.intercom.call_signal import CallCommand, NoCall
     from aiohikvision.services.intercom.indoor import Indoor, IndoorStationInfo, Relay, Scene
     from aiohikvision.services.intercom.inputs import Input, InputUse
     from aiohikvision.services.intercom.outputs import Output, OutputUse
@@ -205,7 +205,7 @@ _LAZY: Final[dict[str, tuple[str, str]]] = {
         ("aiohikvision.patterns.door_station", "isapi"),
     ),
     **dict.fromkeys(("IndoorStation",), ("aiohikvision.patterns.indoor_station", "isapi")),
-    **dict.fromkeys(("CallCommand",), ("aiohikvision.services.intercom.call_signal", "isapi")),
+    **dict.fromkeys(("CallCommand", "NoCall"), ("aiohikvision.services.intercom.call_signal", "isapi")),
     **dict.fromkeys(
         ("Indoor", "IndoorStationInfo", "Relay", "Scene"), ("aiohikvision.services.intercom.indoor", "isapi")
     ),
@@ -370,6 +370,7 @@ __all__ = [
     "Match",
     "Measured",
     "MissingExtra",
+    "NoCall",
     "NotADoorStation",
     "NotALock",
     "NotImplementedYet",

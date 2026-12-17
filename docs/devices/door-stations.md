@@ -1,8 +1,11 @@
 # Door stations
 
-A device is a door station for the library (`Kind.DOOR_STATION`) when its `deviceType` is `VIS` or
-its capabilities show the calls of a video intercom, unless they also show scenes or an alarm armed
-from afar: those make it an [indoor station](indoor-stations.md). A door station has
+A device is a door station for the library (`Kind.DOOR_STATION`) when its `subDeviceType` says so
+(`doorStation`, `villaDoorStation`), its model starts with `DS-KD`, `DS-KV` or `DS-KB`, its
+`deviceType` is a video intercom's (`VIS`, `Vis`; `EmbeddedNetVIS` and `Talkback` on older firmware) or
+its capabilities show the calls of a video intercom, unless it says it is an
+[indoor station](indoor-stations.md): scenes or an alarm armed from afar in its capabilities, the
+`subDeviceType` `indoor` or a model that starts with `DS-KH`. A door station has
 `hik.door_station`, which opens its doors and plays sound through its speaker outside a call
 ([Doors and speaker](../../README.md#doors-and-speaker)), and holds its settings, its people, cards
 and door passwords, its touch screen, its VoIP lines and the rest of its video intercom

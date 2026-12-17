@@ -331,6 +331,8 @@ def test_each_kind_has_its_page() -> None:
         ("DS-KV6124-WBE1", "door-stations.md"),
         ("ds-kh0000", "indoor-stations.md"),
         ("SF-VI111", "door-stations.md"),
+        ("HWN-2108MH-8P", "recorders.md"),
+        ("SMA-VIPTS1-700407", "indoor-stations.md"),
         ("DS-K0000", "other-devices.md"),
     ],
 )

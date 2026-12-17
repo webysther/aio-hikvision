@@ -188,3 +188,19 @@ async def test_the_events_of_a_camera_of_before_isapi(
     assert ("GET", "/Event/notification/alertStream") in fake.requests
     assert ("GET", "/ISAPI/Event/notification/alertStream") not in fake.requests
     assert fake.failed_logins == 0
+
+
+async def test_a_camera_of_before_isapi_that_fails_on_its_triggers(
+    serve: Callable[[FakeIsapiDevice], Awaitable[TestServer]],
+) -> None:
+    """Its list of triggers is the one of before ISAPI already: it is not asked for twice."""
+    fake = FakeIsapiDevice("camera_g2").only_cgi()
+    fake.overrides["/Event/triggers"] = (
+        500,
+        "<ResponseStatus><statusCode>6</statusCode><subStatusCode>deviceError</subStatusCode></ResponseStatus>",
+    )
+    server = await serve(fake)
+    async with aiohikvision.connect("127.0.0.1", fake.username, fake.password, port=server.port) as hik:
+        assert hik.events is not None
+        assert hik.events.sources == ()
+    assert fake.requests.count(("GET", "/Event/triggers")) == 1

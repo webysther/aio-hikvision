@@ -23,6 +23,7 @@ from aiohikvision.models.events import EventSource, EventState, Subscription, Tr
 from aiohikvision.parsers.events import (
     CHANNEL_TRIGGERS,
     EVENT_TRIGGERS,
+    LEGACY_TRIGGERS,
     SCENE_CHANGE_CAPABILITY,
     TRIGGERS_CAP,
     parse_channel_capabilities,
@@ -48,7 +49,7 @@ from aiohikvision.services.write import SHOWN_ON_MISMATCH, VerifyMismatch, reads
 from aiohikvision.uncovered import not_yet
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from datetime import datetime
 
     from aiohikvision.behaviours import Behaviours
@@ -138,9 +139,8 @@ class Events:
     async def _from_triggers(self, channels: tuple[int, ...]) -> tuple[EventSource, ...]:
         """Return the sources that notify, from the list of event triggers.
 
-        Empty when the device does not serve the list; a server error falls back to the triggers'
-        capabilities (:meth:`_from_cap`), which some cameras without storage still answer. So does
-        a device that stays busy.
+        Empty when the device does not serve the list; a server error falls back on what the
+        device still says (:meth:`_without_list`). So does a device that stays busy.
         """
         try:
             document = await self.link.read_xml(EVENT_TRIGGERS, needed=True)
@@ -150,10 +150,32 @@ class Events:
         except DeviceRejected as err:
             if err.status < SERVER_ERROR:
                 return ()
-            # Some cameras fail on the list without storage, and still say what they notify
-            return await self._from_cap()
-        triggers = (*triggers, *await self._unlisted(triggers, channels))
-        return tuple(dict.fromkeys(trigger.source for trigger in triggers if trigger.methods & NOTIFYING))
+            return await self._without_list(channels)
+        return _notifying((*triggers, *await self._unlisted(triggers, channels)))
+
+    async def _without_list(self, channels: tuple[int, ...]) -> tuple[EventSource, ...]:
+        """Return the sources of a device that fails on its list of triggers, from what it still says.
+
+        The first of these that names an event: the capabilities of the triggers
+        (:meth:`_from_cap`), which some cameras without storage answer; the events each of a
+        camera's video ``channels`` advertises, each trigger read alone; the list of before ISAPI
+        (:meth:`_from_legacy_list`). Without ``channels`` (a recorder, whose channels may be
+        dozens) no trigger is read alone: only cameras are known to fail so and notify what their
+        channels advertise.
+        """
+        if sources := await self._from_cap():
+            return sources
+        if channels and (wanted := unlisted_events((), await self.channel_capabilities(), channels)):
+            return _notifying(await self._read_alone(wanted))
+        return await self._from_legacy_list()
+
+    async def _from_legacy_list(self) -> tuple[EventSource, ...]:
+        """Return the sources that notify, from the list of triggers of before ISAPI; empty without it."""
+        if self.link.cgi:
+            return ()  # it is the list the device failed on
+        return _notifying(
+            parse_triggers(await self.link.read_xml(LEGACY_TRIGGERS, optional=True), numbered=True)
+        )
 
     async def _unlisted(self, triggers: tuple[Trigger, ...], channels: tuple[int, ...]) -> list[Trigger]:
         """Return the triggers the device has and its list leaves out, each asked for alone.
@@ -172,12 +194,22 @@ class Events:
             and not any(trigger.source.kind == Kind.SCENE_CHANGE for trigger in triggers)
         ):
             alone.append((Kind.SCENE_CHANGE, 1))
-        answers = await asyncio.gather(*(self._trigger(*event) for event in (*wanted, *alone)))
+        return await self._read_alone(wanted, alone)
+
+    async def _read_alone(
+        self, advertised: Sequence[tuple[Kind, int]], flagged: Sequence[tuple[Kind, int]] = ()
+    ) -> list[Trigger]:
+        """Read the trigger of each event alone: the answers, then those ``advertised`` and refused.
+
+        An event a channel ``advertised`` counts as notified when its trigger is refused; one the
+        capabilities ``flagged`` only when its trigger answers.
+        """
+        answers = await asyncio.gather(*(self._trigger(*event) for event in (*advertised, *flagged)))
         found = [trigger for trigger in answers if trigger is not None]
         # Cameras refuse the trigger of an event a channel advertises, and still notify it
         found.extend(
             Trigger(EventSource(CHANNEL_TRIGGERS[kind][1], channel), frozenset({"center"}))
-            for (kind, channel), trigger in zip(wanted, answers, strict=False)
+            for (kind, channel), trigger in zip(advertised, answers, strict=False)
             if trigger is None
         )
         return found
@@ -323,6 +355,7 @@ def posted_frames(body: bytes, content_type: str) -> list[Frame]:
 
     A multipart body or a bare XML or JSON event, as on the alert stream; pictures are left out.
     """
+    content_type = content_type.strip()
     if content_type.lower().startswith("multipart/"):
         boundary = boundary_of(content_type)
         # The splitter ends a part at the next boundary: the closing one tells it the last ended.
@@ -331,6 +364,11 @@ def posted_frames(body: bytes, content_type: str) -> list[Frame]:
     else:
         parts = [Part({"content-type": content_type}, body)]
     return [frame for part in parts if isinstance(frame := frame_from_part(part), FeedFrame)]
+
+
+def _notifying(triggers: Iterable[Trigger]) -> tuple[EventSource, ...]:
+    """Return the sources of the triggers that notify (:data:`NOTIFYING`), once each, in their order."""
+    return tuple(dict.fromkeys(trigger.source for trigger in triggers if trigger.methods & NOTIFYING))
 
 
 def describe(sources: Iterable[EventSource]) -> str:

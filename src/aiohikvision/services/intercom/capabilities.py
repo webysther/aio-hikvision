@@ -21,8 +21,15 @@ _CALL_STATUS: Final = "/ISAPI/VideoIntercom/callStatus?format=json"
 _CALL_STATUS_FLAG: Final = "isSupportCallStatus"
 _OPEN: Final = "open"
 """The command that pulses the lock's relay."""
-_FIRST_DOOR: Final = (1,)
+_DOOR_ONE: Final = 1
+"""The first door: doors are numbered from 1. Only an indoor station's range starts at 0."""
+_FIRST_DOOR: Final = (_DOOR_ONE,)
 """The doors of a door station that opens one without saying which."""
+_INDOOR_CONTROL: Final = "controlType"
+"""What only an indoor station's remote door control has: whether it opens the door as it watches the
+door station or in a call (``monitor``, ``calling``), with the ``channelNo`` of the door station. Its
+``doorNo`` then numbers the doors of any door station it opens, none of its own: 0 to 99 on a
+DS-KH6320-WTE1 and an SMA-VIPTS1-700407 (V2.2.96), 0 to 16 on a DS-KH9310-WTE1(B) (V2.2.36)."""
 _IDLE: Final = "idle"
 _CALL_STATES: Final = {"ring": "ringing", "ringing": "ringing", "oncall": "on_call", "on_call": "on_call"}
 """The states of a call by what devices write, in lower case; whatever else they write is no call."""
@@ -63,13 +70,17 @@ class IntercomCapabilities:
 
 
 def _door_range(door_doc: XmlNode) -> tuple[int, ...]:
-    """The doors between the ends of ``doorNo``; door 1 when they are no numbers, or hold no door."""
+    """The doors between the ends of ``doorNo``, from door 1.
+
+    Door 1 alone when they are no numbers, hold no door, or are an indoor station's
+    (:data:`_INDOOR_CONTROL`).
+    """
     number = door_doc.first("doorNo")
     ends = [number.attrs.get(end, "").strip() for end in ("min", "max")] if number is not None else []
-    if not ends or not all(end.isdecimal() for end in ends):
+    if not ends or not all(end.isdecimal() for end in ends) or door_doc.first(_INDOOR_CONTROL) is not None:
         return _FIRST_DOOR
     first, last = map(int, ends)
-    return tuple(range(first, last + 1)) or _FIRST_DOOR
+    return tuple(range(max(first, _DOOR_ONE), last + 1)) or _FIRST_DOOR
 
 
 def parse_capabilities(intercom_doc: XmlNode | None, door_doc: XmlNode | None) -> IntercomCapabilities | None:

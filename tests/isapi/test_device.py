@@ -92,6 +92,37 @@ async def test_what_is_no_device(serve: Serve) -> None:
             await client.connect("127.0.0.1", fake.username, "wrong", port=server.port)
 
 
+async def test_a_namespace_written_without_quotes(serve: Serve) -> None:
+    """A device that writes its root's namespace without quotes is read all the same.
+
+    Hikvision-Addons #148: a DS-K1T342MFWX access terminal on V3.16.1 writes
+    ``xmlns=http://www.isapi.org/ver20/XMLSchema`` in its deviceInfo and its outputs.
+    """
+    unquoted = "xmlns=http://www.isapi.org/ver20/XMLSchema"
+    info = (
+        f'<DeviceInfo version="2.0" {unquoted}><model>DS-K1T342MFWX</model>'
+        "<serialNumber>DS-K1T342MFWX0020230802WRF00000001</serialNumber>"
+        "<firmwareVersion>V3.16.1</firmwareVersion><firmwareReleasedDate>build 230802</firmwareReleasedDate>"
+        "<deviceType>ACS</deviceType><electroLockNum>1</electroLockNum></DeviceInfo>"
+    )
+    outputs = f'<IOOutputPortList version="2.0" {unquoted}>\n</IOOutputPortList>'
+    fake = FakeIsapiDevice(
+        "door_station",
+        overrides={"/ISAPI/System/deviceInfo": (200, info), "/ISAPI/System/IO/outputs": (200, outputs)},
+    )
+    server = await serve(fake)
+    async with HikvisionClient() as client:
+        device = await client.connect("127.0.0.1", fake.username, fake.password, port=server.port)
+        assert (device.identity.model, device.identity.device_type, device.identity.locks) == (
+            "DS-K1T342MFWX",
+            "ACS",
+            1,
+        )
+        listed = await device.link.read_xml("/ISAPI/System/IO/outputs")
+        assert listed is not None
+        assert listed.name == "IOOutputPortList"
+
+
 @pytest.mark.parametrize("trusted", [False, True])
 async def test_a_device_on_port_8000_alone(monkeypatch: pytest.MonkeyPatch, *, trusted: bool) -> None:
     """Nothing over HTTP, but port 8000 open: the error says how to connect; not of a device known to work."""

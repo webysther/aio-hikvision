@@ -107,6 +107,8 @@ RELEASED = {
         "OUTPUT_MODULE": 5,
         "CARD_READER": 6,
         "EXTENSION_MODULE": 7,
+        "REMOTE": 8,
+        "TRANSMITTER": 10,
     },
     Connection: {"CONNECTED": 1, "DISCONNECTED": 2, "ADDRESS_CONFLICT": 3, "OTHER": 4},
     Support: {"PRESENT": 1, "ABSENT": 2, "UNKNOWN": 3},
@@ -211,6 +213,7 @@ RELEASED = {
         "PCM": 8,
         "OPUS": 9,
         "OTHER": 10,
+        "UNKNOWN": 11,
     },
     AccountLevel: {"ADMINISTRATOR": 1, "OPERATOR": 2, "VIEWER": 3, "OTHER": 4},
     PanelDeviceKind: {

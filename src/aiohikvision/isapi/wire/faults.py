@@ -189,6 +189,20 @@ _LOCK_SUB = {"userlocked", "iplocked", "userlock", "locked"}
 _BUSY_SUB = {"devicebusy", "serviceunavailable", "upgrading", "nomemory"}
 
 
+_REFUSED_NOW_SUB = "invalidoperation"
+"""The sub status of a write refused for the state the device is in, not for lacking what it writes:
+a door station told to hang up while in no call (Hikvision-Addons #141, a DS-KV6113)."""
+
+
+def refused_now(method: str, fault: HikvisionError) -> bool:
+    """Whether a write was refused for the state the device is in now (``invalidOperation``).
+
+    It stays an :class:`Unsupported`, as devices also write it of what they lack, but its path is not
+    taken for one the device lacks: an optional read of it is still asked.
+    """
+    return method != "GET" and isinstance(fault, Unsupported) and str(fault).lower() == _REFUSED_NOW_SUB
+
+
 def _xml_value(text: str, name: str) -> str | None:
     """The text of the first element of that name, any namespace prefix; found by pattern, not parsed.
 

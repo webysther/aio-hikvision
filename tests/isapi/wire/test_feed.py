@@ -3,7 +3,7 @@
 
 import asyncio
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import aiohttp
 import pytest
@@ -12,6 +12,7 @@ from aiohttp.test_utils import TestServer
 from aiohikvision.isapi.wire.feed import (
     AlarmFeed,
     MultipartSplitter,
+    boundary_of,
     frame_from_part,
 )
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
@@ -47,6 +48,20 @@ def test_splitter_handles_arbitrary_chunking() -> None:
             "image/jpeg",
         ]
         assert parts[2].body == b"\xff\xd8\xff\xd9"
+
+
+@pytest.mark.parametrize(
+    ("content_type", "boundary"),
+    [
+        ("multipart/mixed; boundary=boundary", "boundary"),
+        ('multipart/mixed; boundary="boundary"', "boundary"),
+        # A space after it, as a DS-2CD2132F-IS on V5.2.5 writes its header values (hikvision_next #159)
+        ("multipart/mixed; boundary=boundary ; charset=UTF-8", "boundary"),
+        ("multipart/mixed", None),
+    ],
+)
+def test_the_boundary_a_content_type_names(content_type: str, boundary: str | None) -> None:
+    assert boundary_of(content_type) == boundary
 
 
 def test_splitter_without_content_length_uses_boundary() -> None:
@@ -216,3 +231,29 @@ async def test_feed_delivers_live_events_and_drops_backlog() -> None:
     assert feed.stats.backlog_dropped == 1
     assert states[0] is True
     assert states[-1] is False
+
+
+@pytest.mark.parametrize(
+    ("when", "offset"),
+    [
+        # An LTN8716T-HT recorder writes the hour of its offset with one digit (pyHik #3)
+        ("2017-03-21T11:51:39-6:00", timedelta(hours=-6)),
+        ("2017-03-21T11:51:39+5:30", timedelta(hours=5, minutes=30)),
+        ("2017-03-21T11:51:39-06:00", timedelta(hours=-6)),
+    ],
+)
+def test_the_device_clock_of_an_offset_whose_hour_has_one_digit(when: str, offset: timedelta) -> None:
+    frame = _read(event_xml("VMD", when=when))
+    assert frame.device_time == datetime(2017, 3, 21, 11, 51, 39, tzinfo=timezone(offset))
+
+
+@pytest.mark.parametrize(("description", "heartbeat"), [("Heartbeat", True), ("Motion alarm", False)])
+def test_the_heartbeat_of_a_video_doorbell(description: str, *, heartbeat: bool) -> None:
+    """A DS-KB6003-WIP (V1.4.62) says it is there with an inactive event of type ``other`` (pyHik #16)."""
+    document = (
+        '<EventNotificationAlert version="1.0" xmlns="urn:psialliance-org">'
+        "<ipAddress>192.0.2.10</ipAddress><dateTime>2018-01-31T07:21:21-05:00</dateTime>"
+        f"<eventType>other</eventType><eventDescription>{description}</eventDescription>"
+        "<eventState>inactive</eventState></EventNotificationAlert>"
+    )
+    assert _read(document).heartbeat is heartbeat

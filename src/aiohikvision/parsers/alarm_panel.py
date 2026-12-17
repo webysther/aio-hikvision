@@ -66,7 +66,13 @@ _PERIPHERAL_LISTS: Final = (
     (PeripheralKind.OUTPUT_MODULE, "OutputModList", "OutputMod", None),
     (PeripheralKind.CARD_READER, "CardReaderList", "CardReader", None),
     (PeripheralKind.EXTENSION_MODULE, "ExtensionList", "ExtensionModule", "moduleAttrib"),
+    (PeripheralKind.REMOTE, "RemoteList", "Remote", None),
+    # Every panel whose answer was seen sent this list empty: its entries are read as the other
+    # lists' are, each wrapped in its singular.
+    (PeripheralKind.TRANSMITTER, "TransmitterList", "Transmitter", None),
 )
+_YES_NO: Final = {"yes": True, "no": False}
+"""How a water leak detector says whether it finds water (``waterDetectorAlarm``)."""
 
 
 def parse_status(document: object) -> PanelStatus:
@@ -128,24 +134,41 @@ def _partitions(document: dict[str, Any]) -> tuple[Partition, ...]:
 
 def _zones(document: dict[str, Any]) -> tuple[Zone, ...]:
     return tuple(
-        Zone(
-            number,
-            _text(entry.get("name")),
-            _lookup(_PRESENCE, entry.get("status"), Presence.OTHER),
-            _flag(entry.get("armed")),
-            _flag(entry.get("alarm")),
-            _flag(entry.get("tamperEvident")),
-            _flag(entry.get("bypassed")),
-            _flag(entry.get("shielded")),
-            _battery(entry),
-            _integer(entry.get("signal")),
-            _integer(entry.get("temperature")),
-            _text(entry.get("detectorType")),
-            _text(entry.get("model")),
-            _text(entry.get("zoneType")),
-        )
+        _zone(number, entry)
         for entry in _entries(document, "ZoneList", "Zone")
         if (number := _integer(entry.get("id"))) is not None
+    )
+
+
+def _zone(number: int, entry: dict[str, Any]) -> Zone:
+    # A contact with a shock and tilt sensor (magnetShockDetector) says all three in a block of
+    # its own; a plain contact says only whether it is open, beside the rest.
+    contact = _section(entry, "MagnetShockCurrentStatus")
+    opened = _flag(entry.get("magnetOpenStatus"))
+    return Zone(
+        number,
+        _text(entry.get("name")),
+        _lookup(_PRESENCE, entry.get("status"), Presence.OTHER),
+        _flag(entry.get("armed")),
+        _flag(entry.get("alarm")),
+        _flag(entry.get("tamperEvident")),
+        _flag(entry.get("bypassed")),
+        _flag(entry.get("shielded")),
+        _battery(entry),
+        _integer(entry.get("signal")),
+        _integer(entry.get("temperature")),
+        _text(entry.get("detectorType")),
+        _text(entry.get("model")),
+        _text(entry.get("zoneType")),
+        open=_flag(contact.get("magnetOpenStatus")) if opened is None else opened,
+        shock=_flag(contact.get("magnetShockStatus")),
+        tilt=_flag(contact.get("magnetTiltStatus")),
+        humidity=_integer(entry.get("humidity")),
+        partition=_integer(entry.get("subSystemNo")),
+        masked=_flag(entry.get("isMasking")),
+        water_alarm=_lookup(_YES_NO, entry.get("waterDetectorAlarm"), None),
+        wireless=_wireless(entry.get("zoneAttrib")),
+        via_repeater=_flag(entry.get("isViaRepeater")),
     )
 
 

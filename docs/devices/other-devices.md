@@ -2,10 +2,12 @@
 
 Access control, alarm hubs, encoders, master stations and the rest. The library counts a device as
 other (`Kind.OTHER`) when what it says makes it no other kind. It reads, in this order: scenes or an
-alarm armed from afar in its capabilities make an [indoor station](indoor-stations.md); a
-`deviceType` `VIS`, or the calls of a video intercom in its capabilities, a
-[door station](door-stations.md); `NVR`, `DVR`, `HVR`, `DVS` or `recorder` in its `deviceType`, a
-[recorder](recorders.md); `camera` or `dome` in it, or video channels in its capabilities, a
+alarm armed from afar in its capabilities, the `subDeviceType` `indoor` or a model that starts with
+`DS-KH` make an [indoor station](indoor-stations.md); a door station's `subDeviceType`, a model that
+starts with `DS-KD`, `DS-KV` or `DS-KB`, a `deviceType` with `VIS` in it or `Talkback`, or the calls of a
+video intercom in its capabilities, a [door station](door-stations.md); a recorder's model, the IP
+cameras it reaches in its capabilities, or `NVR`, `DVR`, `HVR`, `DVS` or `recorder` in its `deviceType`,
+a [recorder](recorders.md); `camera` or `dome` in it, or video channels in its capabilities, a
 [camera](cameras.md). A device of this page may so be read as one of those. Whatever its kind, what
 its capabilities show decides what it has: an alarm panel has `hik.alarm_panel`, its partitions,
 zones and peripherals, armed, disarmed and bypassed
@@ -18,7 +20,7 @@ they happen (`AccessRecord`, [changelog](../../CHANGELOG.md)).
 
 | Prefix | What it is | What we know |
 |---|---|---|
-| anything else | access control: controllers and terminals of doors, people and cards | Nothing yet |
+| anything else | access control: controllers and terminals of doors, people and cards | A DS-K1T342MFWX terminal (V3.16.1) writes the namespace of its documents without quotes ([Hikvision-Addons #148](https://github.com/pergolafabio/Hikvision-Addons/issues/148)), which the library reads |
 | anything else | alarm hubs: the AX PRO and other alarm panels | Nothing yet |
 | anything else | encoders, master stations and the rest | Nothing yet |
 
@@ -38,7 +40,10 @@ None yet.
 
 - No alarm panel was tried yet: neither arming, disarming, bypassing and clearing its alarms with
   `hik.alarm_panel`, nor its configuration (`device.alarm_panel_config`)
-  ([changelog](../../CHANGELOG.md)).
+  ([changelog](../../CHANGELOG.md)). Its zones and peripherals are read as the answers AX PRO users
+  posted on hikaxpro_hacs's issues show them (#178, a DS-PWA64-L-WE on V1.2.9), but for its
+  transmitters: every panel seen sent their list empty, so a transmitter is read as the other
+  peripherals are.
 - The events of an access controller through port 8000 (`AccessRecord`), and those a device sends
   there as ISAPI describes them (`DocumentAlarm`), are read where Hikvision's SDK reads them; no
   device sent one yet.

@@ -49,7 +49,7 @@ class VideoCodec(CodedEnum):
         return {"h264": cls.H264, "h265": cls.H265, "mjpeg": cls.MJPEG}.get(key, cls.OTHER)
 
 
-@coded(G711_ULAW=1, G711_ALAW=2, G722=3, G726=4, AAC=5, MP2L2=6, MP3=7, PCM=8, OPUS=9, OTHER=10)
+@coded(G711_ULAW=1, G711_ALAW=2, G722=3, G726=4, AAC=5, MP2L2=6, MP3=7, PCM=8, OPUS=9, OTHER=10, UNKNOWN=11)
 class AudioCodec(CodedEnum):
     """How a stream's sound is encoded (``audioCompressionType``)."""
 
@@ -67,12 +67,17 @@ class AudioCodec(CodedEnum):
     OPUS = "opus"
     OTHER = "other"
     """A codec this library does not name, or none given."""
+    UNKNOWN = "unknown"
+    """A codec the device itself says it does not know: a recorder writes ``UNKOWN``, so spelt,
+    for the sound of a camera it relays (DS-7608NI-K2 V4.32.115, hikvision_next #105)."""
 
     @classmethod
     def of(cls, text: str | None) -> AudioCodec:
         """Return the codec of ``audioCompressionType`` ("G.711ulaw", "G.722.1", "AAC")."""
         key = re.sub(r"[^a-z0-9]", "", (text or "").lower())
         codecs = {
+            "unkown": cls.UNKNOWN,
+            "unknown": cls.UNKNOWN,
             "g711ulaw": cls.G711_ULAW,
             "g711alaw": cls.G711_ALAW,
             "g7221": cls.G722,

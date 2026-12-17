@@ -29,7 +29,7 @@ from aiohikvision.models.logs import LogCategory
 class PanelDeviceKind(CodedEnum):
     """What a device configured in a panel is, the detectors of its zones aside.
 
-    The first seven have the names and codes of
+    The first eight have the names and codes of
     :class:`~aiohikvision.models.alarm_panel.PeripheralKind`, whose state the panel reports.
     """
 

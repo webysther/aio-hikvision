@@ -7,6 +7,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from aiohttp import web
 
 import aiohikvision
 from aiohikvision import (
@@ -16,6 +17,7 @@ from aiohikvision import (
     DeviceRejected,
     HikConnectApp,
     HikConnectDevice,
+    NoCall,
     NotIsapi,
     Unreachable,
     Unsupported,
@@ -238,6 +240,18 @@ async def test_a_call_by_isapi(app_cloud: FakeAppCloud, device: AppDevice) -> No
         for command in ("answer", "reject", "hangUp")
     ]
     assert {key for key, _, _ in app_cloud.relayed} == {"100113"}
+    # The device says it has no call (Hikvision-Addons #172, an indoor station told to hang up)
+    no_request = {
+        "statusCode": "4",
+        "subStatusCode": "Unknow",
+        "errorMsg": "noRequest",
+        "errorCode": 1073770506,
+    }
+    app_cloud.isapi.responders[SIGNAL.partition("?")[0]] = lambda _method, _body: web.json_response(
+        no_request
+    )
+    with pytest.raises(NoCall):
+        await device.hang_up()
 
 
 async def test_a_call_by_the_cloud(app_cloud: FakeAppCloud, older: AppDevice) -> None:

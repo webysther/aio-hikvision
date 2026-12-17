@@ -59,9 +59,16 @@ class Presence(CodedEnum):
     OUTPUT_MODULE=5,
     CARD_READER=6,
     EXTENSION_MODULE=7,
+    REMOTE=8,
+    TRANSMITTER=10,
 )
 class PeripheralKind(CodedEnum):
-    """What a peripheral of an alarm panel is."""
+    """What a peripheral of an alarm panel is.
+
+    Each has the name and code of its :class:`~aiohikvision.models.alarm_panel_config.PanelDeviceKind`,
+    the kind in the panel's configuration, but the transmitter, which the configuration does not
+    list: its code skips that of a card (9), a kind of the configuration only.
+    """
 
     SIREN = "siren"
     KEYPAD = "keypad"
@@ -75,6 +82,10 @@ class PeripheralKind(CodedEnum):
     """A tag reader, to arm and disarm with a tag."""
     EXTENSION_MODULE = "extension_module"
     """A wired module that adds zones, outputs or a wireless receiver."""
+    REMOTE = "remote"
+    """A key fob, to arm and disarm from its keys; it says its charge, not whether it answers."""
+    TRANSMITTER = "transmitter"
+    """A wireless transmitter, which brings a wired detector to the panel by radio."""
 
 
 @coded(CONNECTED=1, DISCONNECTED=2, ADDRESS_CONFLICT=3, OTHER=4)
@@ -148,6 +159,24 @@ class Zone:
     """Its detector's model."""
     zone_type: str | None
     """How it alarms, as the panel spells it (``Instant``, ``Delay``, ``24hNoSound``, ``Fire``…)."""
+    open: bool | None = None
+    """Whether its door or window contact is open; None for a detector without one."""
+    shock: bool | None = None
+    """Whether its contact's shock sensor feels a blow (a ``magnetShockDetector``)."""
+    tilt: bool | None = None
+    """Whether its contact's tilt sensor finds it tilted (a ``magnetShockDetector``)."""
+    humidity: int | None = None
+    """The relative humidity its detector measures, in %."""
+    partition: int | None = None
+    """The partition it belongs to (``subSystemNo``)."""
+    masked: bool | None = None
+    """Whether its detector finds itself covered (``isMasking``)."""
+    water_alarm: bool | None = None
+    """Whether its water leak detector finds water."""
+    wireless: bool | None = None
+    """Whether its detector talks to the panel by radio; None when the panel does not say."""
+    via_repeater: bool | None = None
+    """Whether its detector reaches the panel through a repeater."""
 
 
 @dataclass(frozen=True, slots=True)

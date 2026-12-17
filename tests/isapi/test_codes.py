@@ -232,6 +232,26 @@ def test_an_error_code_that_is_no_number_is_left_out(raw: str | None) -> None:
     assert faults.read_status('{"errorCode": [1]}').error_code is None
 
 
+VIDEO_DIAGNOSIS = (
+    "luma",
+    "chroma",
+    "snow",
+    "streak",
+    "freeze",
+    "sigLose",
+    "clarity",
+    "jitter",
+    "block",
+    "flowers",
+    "noise",
+    "ghost",
+    "purple",
+    "ICR",
+    "protectiveFilm",
+)
+"""The event types of a camera's diagnosis of its own picture, as a DS-2CD2387G2-LU lists them."""
+
+
 @pytest.mark.parametrize(
     ("raw", "kind"),
     [
@@ -318,6 +338,31 @@ def test_the_new_event_types(raw: str, kind: Kind) -> None:
     ],
 )
 def test_the_event_types_of_analytics_and_of_the_device_itself(raw: str, kind: Kind) -> None:
+    assert canonical(raw) is kind
+
+
+@pytest.mark.parametrize(
+    ("raw", "kind"),
+    [
+        # A wireless-alarm camera, DS-2CD2532F-IWS (hikvision_next #220)
+        ("WLSensor", Kind.WIRELESS_SENSOR),
+        ("callhelp", Kind.CALL_FOR_HELP),
+        # Recorders: an alarm input set off in software, and analytics (hikvision_next #67, #302)
+        ("softIO", Kind.IO),
+        ("objectsThrownDetection", Kind.THROWN_OBJECT),
+        ("ebikeEnterElevator", Kind.EBIKE_IN_ELEVATOR),
+        ("persondensitydetection", Kind.CROWD_DENSITY),
+        # The diagnosis of a DS-2CD2387G2-LU's picture (pyHik #81)
+        *((raw, Kind.VIDEO_QUALITY) for raw in VIDEO_DIAGNOSIS),
+        # What they mean is not known, or no event
+        ("channelOccupy", Kind.OTHER),
+        ("ChannelPassingEvent", Kind.OTHER),
+        ("temperatureIntervalMeasurement", Kind.OTHER),
+        ("ROI", Kind.OTHER),
+        ("Unkown", Kind.OTHER),
+    ],
+)
+def test_the_event_types_found_in_the_lists_of_devices(raw: str, kind: Kind) -> None:
     assert canonical(raw) is kind
 
 

@@ -40,7 +40,7 @@ from aiohikvision.isapi.wire.faults import BadCredentials, LockedOut, Unsupporte
 from aiohikvision.models.calls import (
     CallStatus as CallStatus,  # noqa: TC001  # re-exported: its public home since 0.1
 )
-from aiohikvision.models.identity import Identity  # the dataclasses read their annotations
+from aiohikvision.models.identity import Identity, says_door_station  # the dataclasses read their annotations
 from aiohikvision.parsers.system import TIME, parse_clock
 from aiohikvision.services import health
 from aiohikvision.services._port import port_of, through_port
@@ -236,9 +236,16 @@ class Intercom:
         return self.link.endpoint.host
 
     async def read(self, identity: Identity) -> DoorStationInfo:
-        """Read what the door station has; refuse a device that is no door station."""
+        """Read what the door station has; refuse a device that is no door station.
+
+        One whose capabilities say nothing of the intercom is taken at its word: its ``deviceType``
+        (``VIS``, ``EmbeddedNetVIS``, ``Talkback``), ``subDeviceType`` or model; an indoor station,
+        which may say ``VIS`` or ``DVR``, is none.
+        """
         capabilities = await intercom.read_capabilities(self.link)
-        if capabilities is None and (identity.device_type or "").upper() != "VIS":
+        if capabilities is None and not says_door_station(
+            identity.device_type, identity.sub_type, identity.model
+        ):
             msg = f"{identity.model} is no video intercom"
             raise NotADoorStation(msg)
         doors = _doors(capabilities, identity)

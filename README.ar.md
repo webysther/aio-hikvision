@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3500+](https://img.shields.io/badge/tests-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 3700+](https://img.shields.io/badge/tests-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -65,7 +65,7 @@ hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
-أكثر من 3500 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+أكثر من 3700 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
 
 - **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
 - **mypy strict**، على المكتبة واختباراتها.
@@ -801,7 +801,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 | `Unreachable` | لا اتصال، أو لا إجابة في الوقت المناسب |
 | `SdkPortOnly` | لا يجيب عبر HTTP، لكن المنفذ 8000 يجيب: اتصل باستخدام `sdk=True`. وهو من نوع `Unreachable` |
 | `Unsupported` | غير موجود في هذا الجهاز أو البرنامج الثابت |
-| `DeviceRejected` | فهم ورفض (قيمة سيئة، أو مشغول)؛ و`VerifyMismatch` عندما يقرأ قيمة أخرى عند القراءة من جديد، و`PictureRefused` لصورة الشاشة |
+| `DeviceRejected` | فهم ورفض (قيمة سيئة، أو مشغول)؛ و`VerifyMismatch` عندما يقرأ قيمة أخرى عند القراءة من جديد، و`PictureRefused` لصورة الشاشة، و`NoCall` عندما يقول إنه لا توجد لديه مكالمة للرد عليها أو رفضها أو إنهائها |
 | `InsecureAuth` | يطلب مصادقة تكشف كلمة المرور (Basic عبر HTTP العادي) |
 | `NotIsapi`, `NotADoorStation`, `NotALock` | ليس جهاز ISAPI؛ ليس جهاز باب؛ بابٌ لا يقود مخرجه أي قفل |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | تعذّر فتح التدفق؛ رُفض الحساب؛ لم تبقَ جلسة فيديو؛ لا ترميز يفك المتصفح ترميزه |

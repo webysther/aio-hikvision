@@ -323,6 +323,38 @@ async def test_a_query_is_remembered_though_its_resource_was_served(rig) -> None
     assert await link.read_xml(path, optional=True) is not None
 
 
+INVALID_OPERATION = '{"statusCode": 4, "subStatusCode": "invalidOperation"}'
+"""What a door station answered a command of a call it was not in (Hikvision-Addons #141, a DS-KV6113)."""
+
+
+@pytest.mark.parametrize("status", [200, 403])
+async def test_an_invalid_operation_written_says_nothing_of_the_path(rig, status: int) -> None:
+    """A write refused as invalid now is not a path the device lacks: its reads are still asked for."""
+    path = "/ISAPI/Example/mode"
+    device = FakeIsapiDevice(documents={path: "<Mode/>"})
+
+    def refuse_writes(method: str, _body: str) -> web.Response:
+        if method == "GET":
+            return web.Response(text="<Mode/>", content_type="application/xml")
+        return web.Response(status=status, text=INVALID_OPERATION, content_type="application/json")
+
+    device.responders[path] = refuse_writes
+    link = await rig(device)
+    with pytest.raises(faults.Unsupported, match="invalidOperation"):
+        await link.call("PUT", path, body="<Mode/>")
+    assert link.unsupported == set()
+    assert await link.read_xml(path, optional=True) is not None
+    # A path the device does not have is still remembered, written or read
+    device.responders[f"{path}/other"] = lambda _method, _body: web.Response(
+        status=403,
+        text="<ResponseStatus><statusCode>4</statusCode><subStatusCode>notSupport</subStatusCode></ResponseStatus>",
+        content_type="application/xml",
+    )
+    with pytest.raises(faults.Unsupported, match="notSupport"):
+        await link.call("PUT", f"{path}/other", body="<Mode/>")
+    assert link.unsupported == {f"{path}/other"}
+
+
 async def test_a_path_served_before_is_asked_for_again_after_a_refusal(rig) -> None:
     path = "/ISAPI/Example/mode"
     device = FakeIsapiDevice(documents={path: "<Mode/>"})

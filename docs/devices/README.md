@@ -15,15 +15,17 @@ series that grows may get a page of its own.
 | `DS-2T` | a thermal camera | [Cameras](cameras.md#thermal-cameras) |
 | `DS-2CE` | an analog camera (Turbo HD): not on the network, its DVR is the device | [Recorders](recorders.md) |
 | another `DS-2` or `iDS-2` | another camera | [Cameras](cameras.md#other-cameras) |
-| `DS-7`, `DS-8`, `DS-9`, `iDS-7`, `iDS-9` | a recorder (NVR or DVR) | [Recorders](recorders.md) |
+| `DS-7`, `DS-8`, `DS-9`, `iDS-7`, `iDS-9`; of other brands `HWN-`, `NVR-`, `ERI-K` | a recorder (NVR or DVR) | [Recorders](recorders.md) |
 | `DS-KD`, `DS-KV`, `DS-KB` | a door station: modular, villa, doorbell | [Door stations](door-stations.md) |
 | `DS-KH` | an indoor station | [Indoor stations](indoor-stations.md) |
 | anything else | access control, alarm hubs, encoders, master stations… | [Other devices](other-devices.md) |
 
 The longest prefix wins, in any case (`iDS` or `IDS`): a `DS-2CE` is not another `DS-2`.
 
-The library itself goes by what the device says, not by its name: its `deviceType` and its
-capabilities (`Kind`, in `aiohikvision.patterns.hikvision`, which `hik.kind` gives). The first line
+The library itself goes by what the device says: its `deviceType`, `subDeviceType` and capabilities
+(`Kind`, in `aiohikvision.patterns.hikvision`, which `hik.kind` gives), and the start of its model
+where older firmwares write a `deviceType` that misleads (`DS-KH`, `DS-KD`, `DS-KV`, `DS-KB` and the
+recorders' prefixes, with `HWN-`, `NVR-` and `ERI-K` of other brands). The first line
 the report prints ends with the `deviceType`: `DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)`. A
 device sold under another brand goes on the page of what it is, named there under "another brand".
 

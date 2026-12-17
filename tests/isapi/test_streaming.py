@@ -90,6 +90,45 @@ async def test_a_stream_the_device_does_not_describe(serve: Serve, session: aioh
     assert await streaming.streams() == ()
 
 
+async def test_streams_listed_by_their_place(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A camera whose list numbers its streams 1 and 2 has them as 101 and 102.
+
+    hikvision_next #159: a DS-2CD2132F-IS on V5.2.5 lists them so over ISAPI, and describes
+    ``/ISAPI/Streaming/channels/101`` as 101.
+    """
+    listing = (
+        f"<StreamingChannelList {NS}>"
+        "<StreamingChannel><id>1</id><enabled>true</enabled><Video><videoCodecType>H.264</videoCodecType>"
+        "<videoResolutionWidth>2048</videoResolutionWidth><videoResolutionHeight>1536</videoResolutionHeight>"
+        "</Video></StreamingChannel>"
+        "<StreamingChannel><id>2</id><enabled>true</enabled><Video><videoCodecType>H.264</videoCodecType>"
+        "<videoResolutionWidth>640</videoResolutionWidth><videoResolutionHeight>480</videoResolutionHeight>"
+        "</Video></StreamingChannel>"
+        "</StreamingChannelList>"
+    )
+    fake = FakeIsapiDevice("camera_g2", overrides={"/ISAPI/Streaming/channels": (200, listing)})
+    streaming = await streaming_of(serve, session, fake)
+    main, sub = await streaming.streams()
+    assert (main.id, sub.id) == (StreamId(1, 1), StreamId(1, 2))
+    assert (main.video.width if main.video else None, sub.video.width if sub.video else None) == (2048, 640)
+
+
+def test_a_place_among_stream_ids_is_no_stream() -> None:
+    """An id that is only a place is read as one only when every id of the list is a place."""
+    listing = parse(
+        f"<StreamingChannelList {NS}>"
+        "<StreamingChannel><id>2</id></StreamingChannel><StreamingChannel><id>101</id></StreamingChannel>"
+        "</StreamingChannelList>"
+    )
+    assert parse_streams(listing) == (Stream(StreamId(1, 1)),)
+    beyond = parse(
+        f"<StreamingChannelList {NS}>"
+        "<StreamingChannel><id>1</id></StreamingChannel><StreamingChannel><id>0</id></StreamingChannel>"
+        "</StreamingChannelList>"
+    )
+    assert parse_streams(beyond) == ()
+
+
 async def test_a_picture_of_a_stream(serve: Serve, session: aiohttp.ClientSession) -> None:
     """A picture is a JPEG, retrying statusCode 3 once; another non-picture is refused."""
     fake = FakeIsapiDevice("door_station")
@@ -346,6 +385,8 @@ def test_video_codecs(text: str, codec: VideoCodec) -> None:
         ("MP3", AudioCodec.MP3),
         ("PCM", AudioCodec.PCM),
         ("OPUS", AudioCodec.OPUS),
+        ("UNKOWN", AudioCodec.UNKNOWN),
+        ("unknown", AudioCodec.UNKNOWN),
         (None, AudioCodec.OTHER),
     ],
 )

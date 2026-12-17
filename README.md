@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3500+](https://img.shields.io/badge/tests-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
+[![tests: 3700+](https://img.shields.io/badge/tests-3700%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -61,7 +61,7 @@ or hikconnect is a change of import.
 
 ## Quality
 
-More than 3,500 tests hold the library in place, and nothing is released while one of these fails:
+More than 3,700 tests hold the library in place, and nothing is released while one of these fails:
 
 - **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
 - **mypy strict**, over the library and its tests.
@@ -799,7 +799,7 @@ Every error is a `HikvisionError`:
 | `Unreachable` | No connection, or no answer in time |
 | `SdkPortOnly` | It does not answer over HTTP, but port 8000 does: connect with `sdk=True`. It is an `Unreachable` |
 | `Unsupported` | Not on this device or firmware |
-| `DeviceRejected` | It understood and refused (bad value, busy); `VerifyMismatch` when it reads back another value, `PictureRefused` for a screen picture |
+| `DeviceRejected` | It understood and refused (bad value, busy); `VerifyMismatch` when it reads back another value, `PictureRefused` for a screen picture, `NoCall` when it says it has no call to answer, refuse or end |
 | `InsecureAuth` | It asks for an authentication that would expose the password (Basic over plain HTTP) |
 | `NotIsapi`, `NotADoorStation`, `NotALock` | Not an ISAPI device; not a door station; a door whose output drives no lock |
 | `RtspError`, `RtspAuthFailed`, `SessionsExhausted`, `UnsupportedCodec` | The stream could not be opened; the account was refused; no video session left; no codec a browser decodes |

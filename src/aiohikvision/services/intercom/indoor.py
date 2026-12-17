@@ -207,8 +207,10 @@ class Indoor:
         """Read what the indoor station offers: its scenes, alarm, relays and call commands."""
         intercom = await self.link.read_xml(INTERCOM_CAPABILITIES_PATH, optional=True)
         relays = tuple(relay.id for relay in await self.read_relays())
-        if not relays and identity.outputs:
-            relays = tuple(range(identity.outputs))
+        # relayNum counts the relays themselves; an alarm output only stands in for one
+        counted = identity.relays or identity.outputs
+        if not relays and counted:
+            relays = tuple(range(counted))
         self.info = IndoorStationInfo(
             identity=identity,
             scenes=parse_scenes(await self.link.read_xml(SCENE_CAPABILITIES_PATH, optional=True)),
@@ -322,13 +324,22 @@ class Indoor:
         return await read_call_status(self.link)
 
     async def answer_call(self) -> None:
-        """Answer the call that rings (``callSignal`` ``answer``; a write)."""
+        """Answer the call that rings (``callSignal`` ``answer``; a write).
+
+        ``NoCall`` when the indoor station says none does.
+        """
         await send_call_signal(self.link, CallCommand.ANSWER)
 
     async def reject_call(self) -> None:
-        """Refuse the call that rings (``callSignal`` ``reject``; a write)."""
+        """Refuse the call that rings (``callSignal`` ``reject``; a write).
+
+        ``NoCall`` when the indoor station says none does.
+        """
         await send_call_signal(self.link, CallCommand.REJECT)
 
     async def hang_up(self) -> None:
-        """End the call in progress (``callSignal`` ``hangUp``; a write)."""
+        """End the call in progress (``callSignal`` ``hangUp``; a write).
+
+        ``NoCall`` when the indoor station says there is none.
+        """
         await send_call_signal(self.link, CallCommand.HANG_UP)

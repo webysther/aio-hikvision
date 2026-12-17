@@ -37,6 +37,8 @@ def parse_identity(info: XmlNode | None) -> Identity:
         sub_type=info.text("subDeviceType"),
         locks=_count(info.text("electroLockNum")),
         outputs=_count(info.text("alarmOutNum")),
+        inputs=_count(info.text("alarmInNum")),
+        relays=_count(info.text("relayNum")),
     )
 
 

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import aiohttp
 import pytest
 
-from aiohikvision import Device, Domain, __version__
+from aiohikvision import AudioCodec, Device, Domain, __version__
 from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.report import NEVER_READ, REPORT_PATHS, Coverage, Outcome, readable
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 ADDRESS = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+FIXTURES = Path(__file__).parents[1] / "fakes/fixtures"
 DOCUMENTATION = ("192.0.2.", "198.51.100.", "203.0.113.", "127.", "0.0.0.0", "255.")  # noqa: S104  # kept
 
 
@@ -85,6 +87,38 @@ async def test_what_a_door_station_report_says(serve: Serve, session: aiohttp.Cl
     assert "<totalStreamingSessions>5</totalStreamingSessions>" in body
 
 
+@pytest.mark.parametrize(
+    ("device_type", "sub_type"),
+    [
+        # A DS-KH6320-WTE1 says DVR on V2.2.24 (Hikvision-Addons #194), VIS and indoor on V2.2.100 (#260)
+        ("DVR", ""),
+        ("VIS", "<subDeviceType>indoor</subDeviceType>"),
+    ],
+    ids=["dvr", "vis"],
+)
+async def test_the_report_of_an_indoor_station_that_says_another_type(
+    serve: Serve, session: aiohttp.ClientSession, device_type: str, sub_type: str
+) -> None:
+    """Its intercom is covered by the indoor station's pattern, whatever its deviceType says."""
+    info = (
+        (FIXTURES / "door_station/ISAPI_System_deviceInfo.xml")
+        .read_text()
+        .replace("DS-KD8003-IME1(B)", "DS-KH6320-WTE1")
+        .replace("<deviceType>VIS</deviceType>", f"<deviceType>{device_type}</deviceType>")
+        .replace("<subDeviceType>doorStation</subDeviceType>", sub_type)
+    )
+    fake = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/deviceInfo": (200, info)})
+    report = await (await connect(serve, session, fake)).report()
+    assert report.coverage == {
+        Domain.STREAMING: Coverage.SERVICE,
+        Domain.EVENTS: Coverage.SERVICE,
+        Domain.IO: Coverage.INDOOR_STATION,
+        Domain.VIDEO_INTERCOM: Coverage.INDOOR_STATION,
+        Domain.ACCESS_CONTROL: Coverage.SERVICE,
+        Domain.TWO_WAY_AUDIO: Coverage.SERVICE,
+    }
+
+
 async def test_what_is_missing_and_what_failed(serve: Serve, session: aiohttp.ClientSession) -> None:
     """Codecs not recognised, refusals and failures are all said; a model no rule knows is no failure."""
     listing = (
@@ -119,6 +153,25 @@ async def test_what_is_missing_and_what_failed(serve: Serve, session: aiohttp.Cl
     outcomes = {entry.path: entry.outcome for entry in report.entries}
     assert outcomes["/ISAPI/Security/illegalLoginLock"] is Outcome.FORBIDDEN
     assert report.coverage[Domain.SMART] is Coverage.SERVICE
+
+
+async def test_a_sound_the_recorder_does_not_know(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A sound codec the device says it does not know is no codec the library misses.
+
+    hikvision_next #105 and #288: a DS-7608NI-K2 on V4.32.115 and a DS-7608NI-K1/8P on V4.75.206
+    write ``UNKOWN``, so spelt, for the sound of the cameras they relay.
+    """
+    listing = (
+        '<StreamingChannelList xmlns="http://www.isapi.org/ver20/XMLSchema"><StreamingChannel><id>101</id>'
+        "<Audio><enabled>true</enabled><audioCompressionType>UNKOWN</audioCompressionType></Audio>"
+        "</StreamingChannel></StreamingChannelList>"
+    )
+    fake = FakeIsapiDevice("nvr", overrides={"/ISAPI/Streaming/channels": (200, listing)})
+    device = await connect(serve, session, fake)
+    assert device.streaming is not None
+    (stream,) = await device.streaming.streams()
+    assert stream.audio is AudioCodec.UNKNOWN
+    assert (await device.report()).unknown == ()
 
 
 @pytest.mark.parametrize(

@@ -23,6 +23,11 @@ except ImportError:  # pragma: no cover - depends on installation
 MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 """The largest document :func:`parse` accepts, counted in characters: far above any device document."""
 _TRUE = {"true", "1", "yes", "on", "enable", "enabled"}
+_ROOT_TAG = re.compile(r"<[A-Za-z_][^<>]*>")
+"""The start tag a document opens with, its declaration taken off."""
+_ATTRIBUTE = re.compile(r"""(?P<name>\s[\w:.-]+)=(?P<value>"[^"]*"|'[^']*'|[^\s"'<>]+?(?=\s|/?>))""")
+"""An attribute of a start tag: its value in double quotes, in single ones, or in none (up to a
+space or the end of the tag)."""
 
 
 class XmlError(ValueError):
@@ -148,10 +153,39 @@ def parse(text: str | bytes) -> XmlNode:
     text = text.strip().lstrip("﻿")
     if not text.startswith("<"):
         raise XmlError("not an XML document")
+    text = _strip_declaration(text)
     try:
-        return XmlNode(_safe_fromstring(_strip_declaration(text)))
+        return XmlNode(_safe_fromstring(text))
     except ET.ParseError as err:
-        raise XmlError(str(err)) from err
+        repaired = _quote_root_attributes(text)
+        if repaired is None:
+            raise XmlError(str(err)) from err
+        try:
+            return XmlNode(_safe_fromstring(repaired))
+        except ET.ParseError:
+            raise XmlError(str(err)) from err
+
+
+def _quote_root_attributes(text: str) -> str | None:
+    """Return the document with the root's unquoted attribute values quoted; None when it has none.
+
+    An access terminal writes ``<DeviceInfo version="2.0" xmlns=http://www.isapi.org/ver20/XMLSchema>``
+    (DS-K1T342MFWX V3.16.1, Hikvision-Addons #148), which no XML parser takes. Only the root's
+    start tag is repaired, and the result is parsed as safely as any document.
+    """
+    root = _ROOT_TAG.match(text)
+    if root is None:
+        return None
+    tag = _ATTRIBUTE.sub(_quoted, root.group())
+    return None if tag == root.group() else tag + text[root.end() :]
+
+
+def _quoted(attribute: re.Match[str]) -> str:
+    """Return an attribute with its value in quotes, as it is when it already has them."""
+    value = attribute.group("value")
+    if value[0] in "\"'":
+        return attribute.group()
+    return f'{attribute.group("name")}="{value}"'
 
 
 def decode(raw: bytes) -> str:

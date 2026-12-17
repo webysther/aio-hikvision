@@ -57,6 +57,12 @@ _NO_PLATE = {"", "unknown", "noplate", "none", "无车牌"}  # last: "no plate" 
 ACCESS_EVENT = "accesscontrollerevent"
 # What a subscription sends as keep-alive (``eventType`` ``heartBeat``), stamped with the device's clock.
 HEARTBEAT = "heartbeat"
+# The ``eventType`` of a keep-alive that says what it is only in its ``eventDescription``
+# (``Heartbeat``), inactive: a DS-KB6003-WIP video doorbell, V1.4.62 (pyHik #16).
+DESCRIBED_HEARTBEAT: Final = "other"
+# The UTC offset of a time whose hour has one digit (``-6:00``), which an LTN8716T-HT recorder
+# writes (pyHik #3) and ``datetime.fromisoformat`` refuses: its sign, its hour and its minutes.
+_ONE_DIGIT_OFFSET: Final = re.compile(r"([+-])(\d):(\d\d)$")
 # Events a door station posts as an access controller event, by (major, minor) type, and the
 # event they are. (1, 3): its motion detection, which its log names "Motion Detection Alarm
 # Started" (DS-KD8003-IME1(B) V3.7.3, measured 2026-12-07); posted active only.
@@ -350,10 +356,15 @@ class FeedFrame:
     def heartbeat(self) -> bool:
         """Whether it only says the device is there.
 
-        An alert stream sends inactive video loss notices for that, a subscription a type of its own.
+        An alert stream sends inactive video loss notices for that, a subscription a type of its own,
+        and some doorbells an event of type ``other`` described as a heartbeat.
         """
         kind = self.raw_type.lower()
-        return kind == HEARTBEAT or (kind == "videoloss" and not self.is_active)
+        return (
+            kind == HEARTBEAT
+            or (kind == "videoloss" and not self.is_active)
+            or (kind == DESCRIBED_HEARTBEAT and (self.description or "").strip().lower() == HEARTBEAT)
+        )
 
 
 def _device_clock(raw: str | None) -> datetime | None:
@@ -361,7 +372,7 @@ def _device_clock(raw: str | None) -> datetime | None:
     if not raw:
         return None
     try:
-        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(_ONE_DIGIT_OFFSET.sub(r"\g<1>0\2:\3", raw.replace("Z", "+00:00")))
     except ValueError:
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
@@ -600,9 +611,13 @@ def frame_from_part(part: Part) -> FeedFrame | bytes | None:
 
 
 def boundary_of(content_type: str) -> str | None:
-    """Return the multipart boundary a ``Content-Type`` names; None when it names none."""
+    """Return the multipart boundary a ``Content-Type`` names; None when it names none.
+
+    A boundary never ends in a space (RFC 2046): one written after it ends the header, as a
+    DS-2CD2132F-IS on V5.2.5 writes its header values (hikvision_next #159).
+    """
     match = re.search(r'boundary="?([^";]+)"?', content_type, flags=re.IGNORECASE)
-    return match.group(1) if match else None
+    return match.group(1).strip() if match else None
 
 
 FrameHandler = Callable[[FeedFrame], None]

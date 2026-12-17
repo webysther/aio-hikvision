@@ -228,7 +228,7 @@ def coverage(device: Device) -> dict[Domain, Coverage]:
     from aiohikvision.patterns.hikvision import Kind  # noqa: PLC0415  # it imports this module
 
     patterns = {Kind.DOOR_STATION: Coverage.DOOR_STATION, Kind.INDOOR_STATION: Coverage.INDOOR_STATION}
-    pattern = patterns.get(Kind.of(device.identity.device_type, device.capabilities))
+    pattern = patterns.get(Kind.of_identity(device.identity, device.capabilities))
 
     def covered(domain: Domain) -> Coverage:
         if pattern is not None and domain in PATTERN_SERVES[pattern]:

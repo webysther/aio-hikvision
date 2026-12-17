@@ -8,6 +8,10 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- `Identity.inputs` and `Identity.relays`: the alarm inputs and relays a device counts in its deviceInfo
+  (`alarmInNum`, `relayNum`; a DS-KH6320-WTE1 counts 8 inputs there). `hik.supports.inputs` and
+  `outputs` take the deviceInfo's counts when the capabilities count none, and an indoor station without a
+  relay status has as many relays as it counts, else one per alarm output as before.
 - `device.events.triggers()`: every event trigger a device lists, also those that do not notify.
 - The `shim` extra: stand-ins for hikvision and hikconnect, complete: every method, with
   the names, the arguments, the answers and the errors of the original, checked against each on the same
@@ -156,7 +160,7 @@ All notable changes to aiohikvision. The format follows
   Its example prints where each rule was seen.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
-- The README says how the library is tested: more than 3,500 tests, 100% of lines and branches. The clients
+- The README says how the library is tested: more than 3,700 tests, 100% of lines and branches. The clients
   of hikvision and hikconnect run against the same doubles as the library and its stand-ins; what the other
   projects read and write is held by tests of the library alone.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
@@ -211,10 +215,10 @@ All notable changes to aiohikvision. The format follows
   `Device.alarm_panel` at level 2, for a device whose capabilities show one
   (`Domain.ALARM_PANEL`). `status()` reads the whole panel at once: its partitions (armed
   away or stay, disarmed, in alarm), its zones (the detector's state, armed, bypassed,
-  tampered, battery, signal), its sirens, keypads, repeaters, outputs, card readers and
-  modules, its own batteries, mains power, networks and cloud. `partitions()`, `zones()`,
-  `peripherals()`, `batteries()` and `links()` read one part each. The panel is reached over
-  the device's usual link, with digest or the web session login.
+  tampered, battery, signal), its sirens, keypads, repeaters, outputs, card readers,
+  modules, key fobs and transmitters, its own batteries, mains power, networks and cloud.
+  `partitions()`, `zones()`, `peripherals()`, `batteries()` and `links()` read one part each.
+  The panel is reached over the device's usual link, with digest or the web session login.
 - The web session login, as a device's own web page logs in: the link answers the device's
   challenge with the password hashed (SHA-256, salted when the device keeps it so), never the
   password itself, and signs every request with the session's cookie, logging in again when
@@ -409,6 +413,13 @@ All notable changes to aiohikvision. The format follows
   known too (`TMA`, `TMPA` and `TDA` are `thermometry`, `alarmResult` is `face`,
   `vehicleMatchResult` is `anpr`, `recordException` is `recording_failure`…). `source.type` does
   not change.
+- Five more event kinds that devices list or notify: `wireless_sensor` (`WLSensor`) and
+  `call_for_help` (`callhelp`) of a wireless-alarm camera, `thrown_object` (`objectsThrownDetection`),
+  `ebike_in_elevator` (`ebikeEnterElevator`) and `video_quality`, what a camera's diagnosis of its own
+  picture finds (`luma`, `chroma`, `snow`, `freeze`, `sigLose`, `ICR`, `protectiveFilm`…). A recorder's
+  `softIO`, an alarm input set off in software, is `io`. Those whose meaning is not known stay `other`
+  (`channelOccupy`, `ChannelPassingEvent`), as do `temperatureIntervalMeasurement`, data sent at
+  intervals, and `Unkown`, which an iDS-7616NXI-I2/X(C) sends for a face recognition.
 - The types of a device's log have names: `aiohikvision.parsers.log_types` holds the minor types
   of each major type (`LOG_TYPES`), and `log_name()` says what a `metaId` means.
 - The error codes numbered by functional module: `MODULE_ERRORS`, `module_of()` and
@@ -416,6 +427,13 @@ All notable changes to aiohikvision. The format follows
 - `aiohikvision.rtsp.status`: the status codes of RTSP and what each says.
 - `IsapiLink.call(waits_for_someone=True)`: a command that only waits for a person (a finger on
   the reader) gives up its turn once the device has it, so that a door still opens meanwhile.
+- An alarm panel's zones say what their detectors tell besides their state, as AX PRO users posted it
+  (hikaxpro_hacs #178, a DS-PWA64-L-WE on V1.2.9; #45, #80): whether a door or window contact is `open`,
+  and whether a contact with a shock and tilt sensor feels a `shock` or is tilted (`tilt`); the
+  `humidity` of a temperature and humidity sensor; whether a water leak detector finds water
+  (`water_alarm`); the zone's `partition`; whether its detector is covered (`masked`), talks by radio
+  (`wireless`) and goes through a repeater (`via_repeater`). Each is None when the panel does not
+  say it.
 
 ### Changed
 
@@ -472,6 +490,58 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- A camera whose `/ISAPI/Event/triggers` fails (HTTP 500) and that has no `/ISAPI/Event/triggersCap` has
+  events again: those its video channels advertise (`/ISAPI/Event/channels/capabilities`), each trigger
+  then read alone to keep only those it notifies (one it refuses still counts, as before for the other
+  channels of a camera), or else those of the list cameras served before ISAPI, `/Event/triggers`. It had
+  none at all, as hikvision_next and pyHik users saw on a DS-2CD1047G3H-LIU (V5.11.0), a DS-2CD2347G3-LIY
+  (V5.8.13), a DS-2CD2386G2-I and a DS-2CV2046G0-IDW, among others. Only read: nothing is written. A
+  recorder, whose channels may be dozens, has no trigger read alone: only the list of before ISAPI.
+- The time of an event whose UTC offset has an hour of one digit (`2017-03-21T11:51:39-6:00`, from an
+  LTN8716T-HT recorder) is read: `device_time` was None, so its replayed backlog was taken for live events
+  and the device's clock was never learnt.
+- The keep-alive of a DS-KB6003-WIP video doorbell (V1.4.62), an inactive event of type `other` described
+  as `Heartbeat`, is a heartbeat: it was handed on as an event.
+- `hik.kind` reads who a device says it is beyond its `deviceType`, which older firmwares write wrong:
+  - an indoor station that says `VIS` as a door station does, with a `subDeviceType` of `indoor` (a
+    DS-KH6320-WTE1 on V2.2.100, an SMA-VIPTS1-700407) or a model that starts with `DS-KH` (a
+    DS-KH9310-WTE1(B) on V2.2.36), is an indoor station: it has `hik.indoor_station`, and no longer a
+    `hik.door_station` that offered its 100 doors;
+  - a DS-KH indoor station that says `DVR` (a DS-KH6320-WTE1 on V2.2.24, a DS-KH8350-WTE1 on V2.1.20) is an
+    indoor station, no longer a recorder;
+  - an intercom that says `Talkback` (a DS-KD8003-IME1 on V2.0.8) or `EmbeddedNetVIS` (a DS-KB6403-WIP, a
+    DS-KB8112-IM; a DS-KH8301-WT, an indoor station) is a door or an indoor station, no longer other, and
+    its door station is read though its intercom says nothing of itself;
+  - a recorder that says `IPC` (a DS-7616NI-E2/16P on V3.4.96, a DS-7108HQHI-K1, an iDS-7208HUHI-M1/S) is a
+    recorder, by the IP cameras it reaches (`inputProxyNums`) or by its model (`DS-7`, `DS-8`, `DS-9`,
+    `iDS-7`, `iDS-9`, `HWN-`, `NVR-`, `ERI-K`), no longer a camera.
+
+  `Kind.of()` takes the `model` and `sub_type` for it, and `Kind.of_identity()` an `Identity`. A door station
+  that says `VIS` is a door station as before.
+- The doors of a door station never include a door 0, and the remote door control of an indoor station (with
+  its `controlType`, as it opens a door of the door station it watches or calls) gives door 1 alone: its 0 to
+  99 numbers the doors of any door station, none of its own, and made 100 doors.
+- A call command the device refuses as having no call (`noRequest`) raises `NoCall`, a `DeviceRejected`: it
+  was a `DeviceRejected` like any other refusal. So do `answer_call()`, `reject_call()` and `hang_up()` of
+  an indoor station, and of a device of the Hik-Connect app reached by ISAPI. Most often nothing rings, as
+  when a DS-KH6320-WTE1 is told to hang up; but a DS-KH8520 not registered with Hik-Connect answers the same
+  to `answer_call()` while a call rings.
+- A write a device refuses with `invalidOperation` (a DS-KV6113 told to hang up out of a call) no longer makes
+  its path one the device lacks: an optional read of it answered None from then on, without asking.
+- A camera whose `/ISAPI/Streaming/channels` numbers its streams 1 and 2 has them, as 101 and 102: a
+  DS-2CD2132F-IS (V5.2.5) lists them so, and had no stream at all (hikvision_next #159).
+- A device that writes the namespace of a document without quotes
+  (`xmlns=http://www.isapi.org/ver20/XMLSchema`) is read: a DS-K1T342MFWX access terminal (V3.16.1) does,
+  and `connect()` failed with `NotIsapi` (Hikvision-Addons #148). Only the attributes of the first element
+  are put in quotes, and the document is parsed as safely as any other.
+- A notification posted to a notification host whose header values end in a space, as a DS-2CD2132F-IS
+  (V5.2.5) writes them, is read: `hik.events.push()` found no boundary in `boundary=… ` and no event.
+- A sound codec the device says it does not know (`UNKOWN`, so spelt by a DS-7608NI-K2 on V4.32.115 and a
+  DS-7608NI-K1/8P on V4.75.206 for the cameras they relay) is the new `AudioCodec.UNKNOWN`, and the report
+  no longer lists it as a codec the library does not recognise.
+- An alarm panel's key fobs (`PeripheralKind.REMOTE`, with their battery) and transmitters
+  (`PeripheralKind.TRANSMITTER`) are among its peripherals: the betas of 0.3.0 left them out of
+  `status()` and `peripherals()`, so a key fob's low battery went unseen.
 - The limits of the supplement light are found where a DS-2CD2347G3-LIS2UY/SL (V5.11.1) keeps them: a
   limit per light mode, each in the block of its mode, all in the same document whatever the mode on. The
   betas of 0.3.0 looked only directly under `SupplementLight`, so that camera had none.

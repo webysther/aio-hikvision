@@ -58,6 +58,7 @@ from aiohikvision.isapi.wire.faults import (
     is_lock,
     may_work_later,
     read_status,
+    refused_now,
 )
 from aiohikvision.isapi.wire.scrub import LOG_SCRUBBER, scrubbed_logger
 from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
@@ -897,7 +898,11 @@ class IsapiLink:
             if method == "GET":
                 self.served.add(base)
             return reply
-        if isinstance(fault, Unsupported) and not isinstance(fault, Unavailable):
+        if (
+            isinstance(fault, Unsupported)
+            and not isinstance(fault, Unavailable)
+            and not refused_now(method, fault)
+        ):
             self._remember_unsupported(path)
         if isinstance(fault, LockedOut):
             self._lock(fault)

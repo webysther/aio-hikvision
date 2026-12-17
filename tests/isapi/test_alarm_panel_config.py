@@ -971,7 +971,11 @@ async def test_a_change_the_panel_refuses_or_does_not_know(
 
 
 def test_the_kinds_the_panels_state_has_too() -> None:
-    """A device is the same kind, with the same code, in the configuration and in the state."""
-    for kind in PeripheralKind:
+    """A device is the same kind, with the same code, in the configuration and in the state.
+
+    A transmitter is in the state only: its code is none of the configuration's.
+    """
+    for kind in set(PeripheralKind) - {PeripheralKind.TRANSMITTER}:
         assert PanelDeviceKind(kind.value).code == kind.code
+    assert PeripheralKind.TRANSMITTER.code not in {kind.code for kind in PanelDeviceKind}
     assert set(parse.RESOURCES) == {*PanelPart, *PanelDeviceKind}

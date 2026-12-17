@@ -151,3 +151,19 @@ def test_no_device_information() -> None:
         "Hikvision device",
         "00005e005301",
     )
+
+
+def test_the_counts_a_device_gives_of_itself() -> None:
+    """Its alarm inputs and outputs, relays and locks, as deviceInfo counts them; None where it does not."""
+    identity = parse_identity(
+        parse(
+            "<DeviceInfo><serialNumber>DS-0000ACS0020230802WRF00000001</serialNumber>"
+            "<alarmInNum>8</alarmInNum><alarmOutNum>1</alarmOutNum><relayNum>2</relayNum>"
+            "<electroLockNum>1</electroLockNum></DeviceInfo>"
+        )
+    )
+    assert (identity.inputs, identity.outputs, identity.relays, identity.locks) == (8, 1, 2, 1)
+    silent = parse_identity(
+        parse("<DeviceInfo><serialNumber>X</serialNumber><alarmInNum>n/a</alarmInNum></DeviceInfo>")
+    )
+    assert (silent.inputs, silent.outputs, silent.relays, silent.locks) == (None, None, None, None)

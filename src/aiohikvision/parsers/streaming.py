@@ -35,22 +35,30 @@ def parse_streams(document: XmlNode | None, *, numbered: bool = False) -> tuple[
     """Return the enabled streams of a list (or of one ``StreamingChannel``), in order of id.
 
     A stream turned off, or without a stream id ISAPI uses, is left out. ``numbered``: an id
-    may be only the stream's place (``1``), on the one channel of a camera of before ISAPI.
+    may be only the stream's place (``1``), on the one channel of a camera of before ISAPI. A
+    list whose every id is a place is read so too, whatever the link: a DS-2CD2132F-IS on
+    V5.2.5 lists its streams 1 and 2 over ISAPI (hikvision_next #159).
     """
     if document is None:
         return ()
     nodes = [document] if document.name == "StreamingChannel" else document.all("StreamingChannel")
+    numbered = numbered or (bool(nodes) and all(_place(node) is not None for node in nodes))
     streams = [stream for node in nodes if (stream := _stream(node, numbered=numbered)) is not None]
     return tuple(sorted(streams, key=lambda stream: stream.id))
 
 
+def _place(node: XmlNode) -> int | None:
+    """Return the id of a ``StreamingChannel`` when it is only a place in the channel (``1``, ``2``)."""
+    place = node.numeric("id") or 0
+    return place if 0 < place < STREAMS_PER_CHANNEL else None
+
+
 def _stream(node: XmlNode, *, numbered: bool) -> Stream | None:
     """Return the stream of a ``StreamingChannel``; None when its id is no stream's or it is disabled."""
-    written = node.text("id") or ""
-    place = node.numeric("id") or 0
+    place = _place(node)
     try:
         stream_id = (
-            StreamId(1, place) if numbered and 0 < place < STREAMS_PER_CHANNEL else StreamId.parse(written)
+            StreamId(1, place) if numbered and place is not None else StreamId.parse(node.text("id") or "")
         )
     except ValueError:
         return None

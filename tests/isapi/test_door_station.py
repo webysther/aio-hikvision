@@ -272,6 +272,32 @@ async def test_a_camera_is_no_door_station(serve, session) -> None:
         await door.read_info()
 
 
+@pytest.mark.parametrize(
+    ("firmware", "device_type", "sub_type"),
+    [
+        # A DS-KH6320-WTE1 on V2.2.24 says DVR (Hikvision-Addons #194)
+        ("V2.2.24", "DVR", ""),
+        # One on V2.2.100 says VIS, as a door station does, and indoor (Hikvision-Addons #260)
+        ("V2.2.100", "VIS", "<subDeviceType>indoor</subDeviceType>"),
+    ],
+    ids=["dvr", "vis"],
+)
+async def test_an_indoor_station_is_no_door_station(
+    serve, session, firmware: str, device_type: str, sub_type: str
+) -> None:
+    """Its intercom says nothing here: its deviceType does not make it a door station."""
+    fake = FakeIsapiDevice("camera_g3")
+    fake.overrides["/ISAPI/System/deviceInfo"] = (
+        200,
+        f"<DeviceInfo><deviceName>REDACTED</deviceName><serialNumber>S</serialNumber>"
+        f"<model>DS-KH6320-WTE1</model><firmwareVersion>{firmware}</firmwareVersion>"
+        f"<deviceType>{device_type}</deviceType>{sub_type}</DeviceInfo>",
+    )
+    door = await station(serve, session, fake)
+    with pytest.raises(NotADoorStation):
+        await door.read_info()
+
+
 async def test_wrong_credentials(serve, session) -> None:
     door = await station(serve, session, FakeIsapiDevice("door_station"), password="wrong")
     with pytest.raises(BadCredentials):

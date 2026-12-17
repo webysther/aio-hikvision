@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Final
 
 from yarl import URL
@@ -20,7 +19,7 @@ from aiohikvision.models.calls import CallStatus
 from aiohikvision.models.cloud import HikConnectDevice
 from aiohikvision.parsers._json import integer, text
 from aiohikvision.parsers.cloud import CALL_STATES, block, parse_call, parse_caller, parse_cameras, unpacked
-from aiohikvision.services.intercom.call_signal import CALL_SIGNAL_PATH, CallCommand
+from aiohikvision.services.intercom.call_signal import CallCommand, put_call_signal
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -131,12 +130,15 @@ class AppDevice:
         await self._command(CallCommand.HANG_UP)
 
     async def _command(self, command: CallCommand) -> None:
-        """Send the call a command, in the name of the account."""
+        """Send the call a command, in the name of the account.
+
+        By ISAPI, ``NoCall`` when the device says it has no call.
+        """
         handler = (await self._route.session()).handler
         if self._by_isapi:
-            signal = {"channelID": 0, "cmdType": command.written, "sessionId": handler}
-            body = json.dumps({"CallSignal": signal}, separators=(",", ":"))
-            await self.link.call("PUT", CALL_SIGNAL_PATH, body=body, content_type="application/json")
+            await put_call_signal(
+                self.link, {"channelID": 0, "cmdType": command.written, "sessionId": handler}
+            )
             return
         answer = await self._route.do(
             "PUT",

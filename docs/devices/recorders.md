@@ -1,8 +1,11 @@
 # Recorders
 
 A device whose `deviceType` has `NVR`, `DVR`, `HVR`, `DVS` or `recorder` in it, in any case, is a
-recorder for the library (`Kind.RECORDER`), unless its capabilities make it a door or indoor
-station. It has a camera per channel, `hik.cameras`, each with
+recorder for the library (`Kind.RECORDER`), unless it says it is a door or indoor station (an indoor
+station that says `DVR`, a `DS-KH`). So is one whose capabilities count the IP cameras it reaches
+(`inputProxyNums`), or whose model starts with `DS-7`, `DS-8`, `DS-9`, `iDS-7`, `iDS-9`, `HWN-`, `NVR-` or
+`ERI-K`, whatever its `deviceType`: some say `IPC` (a DS-7616NI-E2/16P on V3.4.96, a DS-7108HQHI-K1, an
+iDS-7208HUHI-M1/S). It has a camera per channel, `hik.cameras`, each with
 [its picture and RTSP address](../../README.md#a-picture-and-a-stream),
 [live video](../../README.md#live-video), detections and recordings
 ([A camera](../../README.md#a-camera-hikcamera)); `await hik.channels()` says where each comes
@@ -17,10 +20,11 @@ network: it is a channel of its DVR.
 
 | Prefix | What it is | What we know |
 |---|---|---|
-| `DS-7`, `iDS-7` | recorders: NVR or DVR | Nothing yet |
+| `DS-7`, `iDS-7` | recorders: NVR or DVR | A DS-7608NI-K2 (V4.32.115) and a DS-7608NI-K1/8P (V4.75.206) write `UNKOWN` for the sound of the cameras they relay ([hikvision_next #105](https://github.com/maciej-or/hikvision_next/issues/105), [#288](https://github.com/maciej-or/hikvision_next/issues/288)): `AudioCodec.UNKNOWN` |
 | `DS-8` | recorders: NVR or DVR | Nothing yet |
 | `DS-9`, `iDS-9` | recorders: NVR or DVR | Nothing yet |
 | `DS-2CE` | analog cameras (Turbo HD): each is a channel of the DVR it is wired to | Nothing yet |
+| another brand: `HWN-`, `NVR-`, `ERI-K` | recorders of HiWatch (`HWN-`), HiLook (`NVR-`) and others, which the library reads as recorders by their model | An ERI-K104-P4 (V3.4.100) says `IPC` ([hikvision_next #50](https://github.com/maciej-or/hikvision_next/issues/50)): a recorder, by its model |
 
 The [test data](#test-data) is an NVR whose model was anonymized: its series is not known.
 
