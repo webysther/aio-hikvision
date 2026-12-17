@@ -1,7 +1,8 @@
 """What the library makes of each device a report came from, compared with its snapshot.
 
-Each profile of ``tests/fakes/fixtures/reports`` was made once from a report attached to an issue,
-stored outside the repository (``_source.json`` names the issue). A change of the library that changes
+Each profile of ``tests/fakes/fixtures/reports`` was made once from a device report (attached to an issue
+of the library, or made from what another project's issue recorded), stored outside the repository with
+that issue: the profile's ``uid`` is the sha256 of the report, one profile per model and firmware. A change of the library that changes
 what it makes of a real device shows here, device by device: ``pytest --snapshot-update`` writes the
 snapshots again, and their diff is read before committing.
 """
@@ -18,9 +19,10 @@ import pytest
 from aiohikvision import Device
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.patterns.hikvision import Hikvision
+from aiohikvision.services.intercom.indoor import RELAY_STATUS_PATH
 from aiohikvision.services.settings import PICTURE_SOURCES, SOURCES, Settings
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import report_profiles
+from tests.fakes.profiles import report_profiles
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -100,4 +102,5 @@ async def test_what_the_library_makes_of_a_reported_device(
         IsapiLink(session, Endpoint("127.0.0.1", server.port), fake.username, fake.password)
     )
     assert await made_of(device) == snapshot
-    assert {method for method, _ in fake.requests} == {"GET"}
+    # Only reads: GETs, and the searches an indoor station's relays are read with
+    assert {request for request in fake.requests if request[0] != "GET"} <= {("POST", RELAY_STATUS_PATH)}

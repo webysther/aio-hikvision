@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -34,6 +33,7 @@ from aiohikvision.services.settings import screen
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch, patch_json_and_verify
 from tests.fakes import FakeIsapiDevice
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -44,7 +44,6 @@ OK = "<ResponseStatus><statusCode>1</statusCode><subStatusCode>ok</subStatusCode
 PICTURES = "/ISAPI/Publish/MaterialMgr/material"
 PAGE = "/ISAPI/Publish/ProgramMgr/program/1/page/1"
 JPEG = b"\xff\xd8\xff\xe0" + bytes(64) + b"\xff\xd9"
-FIXTURES = Path(__file__).parent.parent / "fakes" / "fixtures" / "door_station"
 
 
 class Station(Intercom):
@@ -226,7 +225,7 @@ async def test_showing_a_picture(serve, session) -> None:
 async def test_a_picture_the_door_station_does_not_show(serve, session) -> None:
     device = FakeIsapiDevice("door_station")
     door = await opened(serve, session, device)
-    page = (FIXTURES / "ISAPI_Publish_ProgramMgr_program_1_page_1.xml").read_text()
+    page = profile_document("door_station", "/ISAPI/Publish/ProgramMgr/program/1/page/1")
 
     def ignores(method: str, body: str) -> web.Response:
         # It answers 200 to the write, and keeps showing picture 10

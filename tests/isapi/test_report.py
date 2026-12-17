@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -15,7 +14,7 @@ from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.report import NEVER_READ, REPORT_PATHS, Coverage, Outcome, readable
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import report_profiles
+from tests.fakes.profiles import profile_document, report_profiles
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
@@ -24,7 +23,6 @@ if TYPE_CHECKING:
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 ADDRESS = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-FIXTURES = Path(__file__).parents[1] / "fakes/fixtures"
 MARKUP_NAME = re.compile(r"</?[\w.:-]+|[\w.:-]+(?=\s*=\s*[\"'])|\"[\w.:-]+\"(?=\s*:)")
 """The names of XML tags and attributes and of JSON keys, where a secret may be part of a name."""
 DOCUMENTATION = ("192.0.2.", "198.51.100.", "203.0.113.", "127.", "0.0.0.0", "255.")  # noqa: S104  # kept
@@ -121,8 +119,7 @@ async def test_the_report_of_an_indoor_station_that_says_another_type(
 ) -> None:
     """Its intercom is covered by the indoor station's pattern, whatever its deviceType says."""
     info = (
-        (FIXTURES / "door_station/ISAPI_System_deviceInfo.xml")
-        .read_text()
+        profile_document("door_station", "/ISAPI/System/deviceInfo")
         .replace("DS-KD8003-IME1(B)", "DS-KH6320-WTE1")
         .replace("<deviceType>VIS</deviceType>", f"<deviceType>{device_type}</deviceType>")
         .replace("<subDeviceType>doorStation</subDeviceType>", sub_type)

@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3800+](https://img.shields.io/badge/tests-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 4300+](https://img.shields.io/badge/tests-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -56,7 +56,7 @@ pip install "aiohikvision[isapi]"
 
 [![رسم هزلي: هناك 14 معيارًا متنافسًا؛ يضع أحدهم معيارًا يغطي حالات استخدام الجميع؛ وسرعان ما يصبح هناك 15 معيارًا متنافسًا](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
-مع فارق واحد: هذه المكتبة تفعل [ما يفعله كل مشروع من المشاريع الأخرى](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+مع فارق واحد: هذه المكتبة تفعل [ما يفعله كل مشروع من المشاريع الأخرى](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
 ![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ar.svg)
 
@@ -65,7 +65,7 @@ hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
-أكثر من 3800 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+أكثر من 4300 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
 
 - **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
 - **mypy strict**، على المكتبة واختباراتها.
@@ -73,18 +73,20 @@ hikconnect هو تغيير سطر الاستيراد.
 - **التحذيرات أخطاء**: أي شيء مهجور في إحدى التبعيات يُفشل الاختبارات قبل أن يصل إليك.
 - **Python 3.13 و3.14**، والحزمة مثبّتة وحدها، لإثبات أنها لا تحتاج إلى شيء آخر.
 
-ومن هذه الاختبارات أكثر من 100 تشغّل عميلَي hikvision وhikconnect، المكتبتين اللتين يحلّ محلّهما الـ extra `shim`، مع هذه المكتبة وبدائلها على المحاكيات نفسها، وتقارن ما يقرؤه كل منها ويكتبه. وأكثر من 400 تثبّت، كاختبارات لهذه المكتبة وحدها، ما يقرؤه عملاء المشاريع الأخرى ويكتبونه على الأجهزة المحاكاة نفسها، والإجابات التي تنشرها تلك المشاريع. هكذا نقيس [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) لـ hikvision وhikconnect، أما نسب المشاريع الأخرى فمحسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
+ومن هذه الاختبارات أكثر من 100 تشغّل عميلَي hikvision وhikconnect، المكتبتين اللتين يحلّ محلّهما الـ extra `shim`، مع هذه المكتبة وبدائلها على المحاكيات نفسها، وتقارن ما يقرؤه كل منها ويكتبه. وأكثر من 400 تثبّت، كاختبارات لهذه المكتبة وحدها، ما يقرؤه عملاء المشاريع الأخرى ويكتبونه على الأجهزة المحاكاة نفسها، والإجابات التي تنشرها تلك المشاريع. هكذا نقيس [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) لـ hikvision وhikconnect، أما نسب المشاريع الأخرى فمحسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
 
 ## ما الذي تصل إليه
 
-| الجهاز | | ما تحصل عليه |
-|---|---|---|
-| الكاميرات | `hik.camera` | الصور والفيديو المباشر والتسجيلات والاكتشافات وPTZ؛ وعدّ الأشخاص والوجوه ولوحات السيارات ودرجات الحرارة |
-| أجهزة التسجيل | `hik.cameras` | الأمر نفسه لكل كاميرا يسجّلها، وأقراصه والكاميرات التي يصل إليها |
-| أجهزة الباب | `hik.door_station` | الأبواب والمكالمات والتحدث والأشخاص والبطاقات وكلمات المرور وشاشة اللمس، والاتصال الداخلي المرئي كله |
-| المحطات الداخلية | `hik.indoor_station` | مشهدها وإنذارها ومرحّلاتها ومكالماتها؛ والرنين عليها وعرض إشعار على شاشتها |
-| التحكم في الدخول | `hik.device` | بصمات الأصابع والوجوه وقارئات البطاقات، والخطط الأسبوعية للأبواب والأشخاص |
-| لوحات الإنذار AX PRO | `hik.alarm_panel` | أقسامها ومناطقها، والتفعيل والإيقاف وتجاوز المناطق |
+| الجهاز | | ما تحصل عليه | جُرّب على جهاز حقيقي |
+|---|---|---|---|
+| [الكاميرات](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | الصور والفيديو المباشر والتسجيلات والاكتشافات وPTZ؛ وعدّ الأشخاص والوجوه ولوحات السيارات ودرجات الحرارة | نعم |
+| [أجهزة التسجيل](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | الأمر نفسه لكل كاميرا يسجّلها، وأقراصه والكاميرات التي يصل إليها | نعم |
+| [أجهزة الباب](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | الأبواب والمكالمات والتحدث والأشخاص والبطاقات وكلمات المرور وشاشة اللمس، والاتصال الداخلي المرئي كله | نعم |
+| [المحطات الداخلية](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | مشهدها وإنذارها ومرحّلاتها ومكالماتها؛ والرنين عليها وعرض إشعار على شاشتها | لا |
+| [التحكم في الدخول](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | بصمات الأصابع والوجوه وقارئات البطاقات، والخطط الأسبوعية للأبواب والأشخاص | لا |
+| [لوحات الإنذار AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | أقسامها ومناطقها، والتفعيل والإيقاف وتجاوز المناطق | لا |
+
+كل نوع بالتفصيل، وكيف تتعرّف عليه المكتبة، والتقارير الواردة وما لا يزال مجهولًا: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 
 | الطريق | Extra | لأجل |
 |---|---|---|
@@ -332,8 +334,8 @@ python -m aiohikvision report 192.0.2.10 --username admin
 [افتح تقرير جهاز](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 وأرفقه: فيتحول إلى اختبار، وإلى دعم لطرازك.
 
-تعرض [صفحات الأجهزة](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
-ما نعرفه عن كل مجموعة من الأجهزة، وما الذي أسفر عنه كل تقرير.
+يعرض [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)
+ما نعرفه عن كل نوع من الأجهزة، وما الذي أسفر عنه كل تقرير.
 
 لسجل التصحيح، فعّل المسجِّل `aiohikvision`:
 
@@ -419,9 +421,9 @@ for rule in KNOWN_RULES:
 
 ```text
 DS-KD8003*  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
 deviceType VIS  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
 SF-VI111  call_status=always
     SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
 DS-KV8113-WME1(B)  alert_stream=none
@@ -513,7 +515,7 @@ asyncio.run(main())
 
 يتصل جهاز الباب عبر SIP (`pip install "aiohikvision[sip]"`): المكتبة هي
 خادم خط VoIP الخاص به، وترد على مكالماته أو ترفضها أو تنهيها
-([لماذا SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)):
+([لماذا SIP](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)):
 
 ```python
 import asyncio
@@ -555,7 +557,7 @@ asyncio.run(main())
 
 أثناء مكالمة تم الرد عليها، ترسل `call.push(frame)` ميكروفونك إلى الباب (G.711،
 في حزم ملفه التعريفي)، وتمرّر `CallServer(on_audio=...)` صوت الباب
-([لماذا](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+([لماذا](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)).
 يختار `rtp_parser` ما يقرأ RTP الخاص به: `RtpParser.STDLIB` (الافتراضي، المكتبة
 القياسية) أو `RtpParser.AIORTC` (محلل aiortc، مع الـ extra `video`). وقيمهما
 سلاسل نصية، فيمكن للتطبيق أن يعرض الاختيار على شكل خيار.
@@ -610,7 +612,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # of Aste
 
 يشغّل `scripts/door_server.py` المكتبة بوصفها خادم جهاز باب حقيقي، من
 الطرفية. وما يفعله جهاز الباب، مقيسًا، موجود في
-[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-measured):
 وجّه خط VoIP الخاص به إلى خادمك، واضبط صوت SIP فيه على G.711 فقط.
 
 ## كل ما تفعله

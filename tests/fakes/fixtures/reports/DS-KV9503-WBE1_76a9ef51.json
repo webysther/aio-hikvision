@@ -1,0 +1,53 @@
+{
+ "uid": "76a9ef51c23fd12125a849a939bab47b0c7329887a43ad23ca82588503e3f3df",
+ "model": "DS-KV9503-WBE1",
+ "firmware": "V2.3.13 build 250407",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<deviceDescription>REDACTED</deviceDescription>",
+    "<deviceLocation>REDACTED</deviceLocation>",
+    "<systemContact>REDACTED</systemContact>",
+    "<model>DS-KV9503-WBE1</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V2.3.13</firmwareVersion>",
+    "<firmwareReleasedDate>build 250407</firmwareReleasedDate>",
+    "<bootVersion>33751053</bootVersion>",
+    "<bootReleasedDate>1639431</bootReleasedDate>",
+    "<hardwareVersion>0x10101</hardwareVersion>",
+    "<deviceType>VIS</deviceType>",
+    "<subDeviceType>doorStation</subDeviceType>",
+    "<telecontrolID>255</telecontrolID>",
+    "<supportBeep>true</supportBeep>",
+    "<supportVideoLoss>true</supportVideoLoss>",
+    "<alarmOutNum>2</alarmOutNum>",
+    "<RS485Num>1</RS485Num>",
+    "<OEMCode>1</OEMCode>",
+    "<touchScreenVersionInfo>4</touchScreenVersionInfo>",
+    "<alarmInNum>4</alarmInNum>",
+    "<encryptionModel>REDACTED</encryptionModel>",
+    "</DeviceInfo>",
+    ""
+   ]
+  },
+  "/ISAPI/VideoIntercom/callStatus?format=json": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": [
+    "{",
+    "\t\"CallStatus\":\t{",
+    "\t\t\"status\":\t\"idle\"",
+    "\t}",
+    "}",
+    ""
+   ]
+  }
+ }
+}

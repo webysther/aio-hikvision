@@ -1,9 +1,0 @@
-{
-	"priorityParamsList":	[{
-			"priorityID":	1,
-			"audioEncoding":	"G.711ulaw"
-		}, {
-			"priorityID":	2,
-			"audioEncoding":	"G.711alaw"
-		}]
-}

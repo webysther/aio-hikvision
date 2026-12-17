@@ -2,7 +2,7 @@
 
 A door station sends 40 ms PCMU or PCMA packets through the whole call. They come in a
 burst of about 200 ms at the start, then a packet every 33 ms (median) and up to 106 ms
-late (docs/DEVICE_FINDINGS.md). RtpReceiver keeps the packets of the peer's addresses and of
+late (DEVICES.md, Door stations: measured). RtpReceiver keeps the packets of the peer's addresses and of
 the payload type of the call, and drops one that comes again or behind one already handed on.
 It has no jitter buffer: the player has one. It is pure: the socket of the call feeds it.
 """

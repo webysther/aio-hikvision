@@ -1,4 +1,4 @@
-"""Tests of docs/coverage.md: its percentages, the READMEs' and the figures are those of its marks."""
+"""Tests of FEATURES.md: its percentages, the READMEs' and the figures are those of its marks."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT: Final = Path(__file__).resolve().parent.parent
-PAGE: Final = ROOT / "docs/coverage.md"
+PAGE: Final = ROOT / "FEATURES.md"
 IMAGES: Final = ROOT / "docs/images"
 READMES: Final = sorted(ROOT.glob("README*.md"))
 

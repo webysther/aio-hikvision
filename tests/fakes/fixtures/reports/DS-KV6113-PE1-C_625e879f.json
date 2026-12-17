@@ -1,0 +1,51 @@
+{
+ "uid": "625e879f620f16697f32e72c10fac528d2609d6aa7e994e52612151a15b7f88b",
+ "model": "DS-KV6113-PE1(C)",
+ "firmware": "V2.2.57 build 230110",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/AccessControl/RemoteControl/door/capabilities": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<RemoteControlDoor  version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<doorNo min=\"1\" max=\"1\"/>",
+    "<cmd opt=\"open,alwaysOpen,resume\"/>",
+    "</RemoteControlDoor >",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<deviceDescription>REDACTED</deviceDescription>",
+    "<deviceLocation>REDACTED</deviceLocation>",
+    "<systemContact>REDACTED</systemContact>",
+    "<model>DS-KV6113-PE1(C)</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V2.2.57</firmwareVersion>",
+    "<firmwareReleasedDate>build 230110</firmwareReleasedDate>",
+    "<bootVersion>33685561</bootVersion>",
+    "<bootReleasedDate>1507594</bootReleasedDate>",
+    "<hardwareVersion>0x0</hardwareVersion>",
+    "<encoderVersion>V2.7</encoderVersion>",
+    "<encoderReleasedDate>build 221205</encoderReleasedDate>",
+    "<deviceType>\tVis</deviceType>",
+    "<telecontrolID>88</telecontrolID>",
+    "<supportBeep>true</supportBeep>",
+    "<supportVideoLoss>true</supportVideoLoss>",
+    "<alarmOutNum>1</alarmOutNum>",
+    "<alarmInNum>4</alarmInNum>",
+    "<RS485Num>1</RS485Num>",
+    "<customizedInfo></customizedInfo>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

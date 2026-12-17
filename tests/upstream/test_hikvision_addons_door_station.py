@@ -16,7 +16,7 @@ from aiohikvision import CallStatus, DoorStation, IndoorStation
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.services.intercom.people import Validity
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import FIXTURES
+from tests.fakes.profiles import profile_document
 from tests.fakes.served import connect, writes
 from tests.isapi.test_door_station_people import RECORD, SETUP, Directory, Passwords, at
 
@@ -88,7 +88,7 @@ async def test_a_raw_request_answers_the_devices_own_text(serve: Serve) -> None:
     async with connect(fake, server) as hik:
         reply = await hik.device.link.call("GET", "/ISAPI/System/deviceInfo")
     assert reply.status == 200
-    assert reply.text == (FIXTURES / "door_station" / "ISAPI_System_deviceInfo.xml").read_text()
+    assert reply.text == profile_document("door_station", "/ISAPI/System/deviceInfo")
 
 
 async def test_the_serial_number_as_the_device_writes_it(serve: Serve) -> None:

@@ -147,8 +147,8 @@ All notable changes to aiohikvision. The format follows
   implements `CloudRoute`. Either keeps to five requests a second.
 - `python -m aiohikvision report <serial> --cloud --username <user>` writes the report of a device
   reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
-- The coverage page and the README have hikconnect, at 100%.
-- The README and the coverage page give a percentage for five intercom projects too, counted from their
+- FEATURES.md and the README have hikconnect, at 100%.
+- The README and FEATURES.md give a percentage for five intercom projects too, counted from their
   table: hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, sip-indoor-station
   and hikvision-doorbell-server, 100% each.
   Both list the libraries apart from the projects (integrations, add-ons and servers).
@@ -160,7 +160,7 @@ All notable changes to aiohikvision. The format follows
   Its example prints where each rule was seen.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
-- The README says how the library is tested: more than 3,800 tests, 100% of lines and branches. The clients
+- The README says how the library is tested: more than 4,300 tests, 100% of lines and branches. The clients
   of hikvision and hikconnect run against the same doubles as the library and its stand-ins; what the other
   projects read and write is held by tests of the library alone.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
@@ -173,7 +173,7 @@ All notable changes to aiohikvision. The format follows
 - The 45 of those most likely to be asked for have their method already, in the service they belong
   to: `alarm_panel.switch_siren()`, `recorder_cameras.add()`, `areas.add_line()`,
   `plates.import_lists()`, `network.test_mail()`… Awaiting one raises `NotImplementedYet`; what it
-  takes may change once it is written. `docs/coverage.md` lists them.
+  takes may change once it is written. `FEATURES.md` lists them.
 - A write never known to work on a real device, by us or in another project, says so in the log (a
   warning, once for each) and is sent all the same: it asks to check what the device did and to
   tell us whether it worked. `SettingSpec.tried` is False for such a setting.
@@ -183,14 +183,18 @@ All notable changes to aiohikvision. The format follows
   the alarm panel.
 - The README says how to help with a device aiohikvision does not cover: its report, the test of
   a beta, a device lent or donated. The device report form asks for it too.
-- [The device pages](https://github.com/webysther/aio-hikvision/tree/main/docs/devices), one per group of
-  devices: cameras, recorders, door stations, indoor stations and the others. Each says what
-  aiohikvision does with the group, the reports received and what came of each, its rules and test
-  data, and what a report would still tell; the index finds the page of a model by the start of its name.
+- [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md), a section per kind of device: cameras, recorders, door
+  stations, indoor stations and the others. Each says what aiohikvision does with the kind, the
+  reports received and what came of each, its rules and test data, and what a report would still
+  tell; the index finds the section of a model by the start of its name. It opens with what is
+  supported and whether it was tried on a real device (Yes, Partial or No), which every README sums
+  up in its table of what the library reaches, and the devices Hikvision Bridge and Hikvision Virtual
+  Indoor Station confirm in their READMEs. The door stations' section also says how a call is carried and why,
+  and what was measured on one.
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
   (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (100%) do, in every language.
-  `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
+  [FEATURES.md](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
 - Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`
   holds an `IntEnum` per major type (`AcsAlarm`, `AcsException`, `AcsOperation`, `AcsEvent`)
@@ -484,10 +488,15 @@ All notable changes to aiohikvision. The format follows
   `hik.cameras` for pyHik, `hik.alarm_panel` for hikaxpro. The extra `shim` no longer installs xmltodict.
 - `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
   `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
+- `docs/DEVICE_FINDINGS.md` and the two ADRs of the door station's calls (`docs/ADR-0001-hybrid-call.md`,
+  `docs/ADR-0002-door-sound-over-sip.md`): what users need of them is now in
+  [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip), the full measurements are kept outside
+  the repository. `docs/coverage.md` is now [FEATURES.md](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md), and `docs/devices/` is
+  DEVICES.md.
 - The migration guides (`docs/migration/`). The `shim` extra takes their place for the libraries; for the
-  projects nobody maintains, the README and the coverage page name the integration to move to.
+  projects nobody maintains, the README and FEATURES.md name the integration to move to.
   What each intercom project does, and what aiohikvision has for it, is now a table of
-  [the coverage](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md#the-intercom-projects).
+  [the features](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md#the-intercom-projects).
 
 ### Fixed
 
@@ -1194,7 +1203,7 @@ The parts it replaces leave as their replacement comes, without shims.
   `DoorSound` keeps the door's packets of the codec of the call and drops the rest
   (another address, a key press, a packet again or behind), counting them in
   `call.sound.stats`; `RtpPacket` reads an RTP datagram. See
-  `docs/ADR-0002-door-sound-over-sip.md`.
+  [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip).
 - `Talkback(received=...)`: what arrives on the socket of the call.
 
 ## [0.1.6] - 2026-11-26
@@ -1295,8 +1304,8 @@ The parts it replaces leave as their replacement comes, without shims.
 
 The first version: Home Assistant can be the SIP server and the callee of a Hikvision door
 station. The design is hybrid: the call and the microphone go over SIP, and the door's picture and
-sound come over RTSP ([ADR 0001](docs/ADR-0001-hybrid-call.md)). It was measured on a
-DS-KD8003-IME1(B), firmware V3.7.1 and V3.7.3 ([findings](docs/DEVICE_FINDINGS.md)).
+sound come over RTSP ([calls over SIP](DEVICES.md#door-stations-calls-over-sip)). It was measured on a
+DS-KD8003-IME1(B), firmware V3.7.1 and V3.7.3 ([measured](DEVICES.md#door-stations-measured)).
 
 ### Added
 

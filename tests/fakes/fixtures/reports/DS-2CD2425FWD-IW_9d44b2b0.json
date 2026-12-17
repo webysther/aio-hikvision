@@ -1,0 +1,89 @@
+{
+ "uid": "9d44b2b01e1d5068f437db31bdf40c65b6d0f18dd7e859a6e35f3a8414bf6b50",
+ "model": "DS-2CD2425FWD-IW",
+ "firmware": "V5.5.5 build 180210",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/Event/capabilities": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<EventCap version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<isSupportHDFull>true</isSupportHDFull>",
+    "<isSupportHDError>true</isSupportHDError>",
+    "<isSupportNicBroken>true</isSupportNicBroken>",
+    "<isSupportIpConflict>true</isSupportIpConflict>",
+    "<isSupportIllAccess>true</isSupportIllAccess>",
+    "<isSupportViException>false</isSupportViException>",
+    "<isSupportViMismatch>false</isSupportViMismatch>",
+    "<isSupportRecordException>false</isSupportRecordException>",
+    "<isSupportTriggerFocus>false</isSupportTriggerFocus>",
+    "<isSupportMotionDetection>true</isSupportMotionDetection>",
+    "<isSupportVideoLoss>false</isSupportVideoLoss>",
+    "<isSupportTamperDetection>true</isSupportTamperDetection>",
+    "</EventCap>",
+    ""
+   ]
+  },
+  "/ISAPI/Smart/capabilities": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<SmartCap version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<isSupportROI>true</isSupportROI>",
+    "<isSupportFaceDetect>true</isSupportFaceDetect>",
+    "<isSupportIntelliTrace>false</isSupportIntelliTrace>",
+    "<isSupportFieldDetection>true</isSupportFieldDetection>",
+    "<isSupportDefocusDetection>false</isSupportDefocusDetection>",
+    "<isSupportAudioDetection>false</isSupportAudioDetection>",
+    "<isSupportSceneChangeDetection>true</isSupportSceneChangeDetection>",
+    "<isSupportLineDetection>true</isSupportLineDetection>",
+    "<isSupportRegionEntrance>false</isSupportRegionEntrance>",
+    "<isSupportRegionExiting>false</isSupportRegionExiting>",
+    "<isSupportLoitering>false</isSupportLoitering>",
+    "<isSupportGroup>false</isSupportGroup>",
+    "<isSupportRapidMove>false</isSupportRapidMove>",
+    "<isSupportParking>false</isSupportParking>",
+    "<isSupportUnattendedBaggage>true</isSupportUnattendedBaggage>",
+    "<isSupportAttendedBaggage>true</isSupportAttendedBaggage>",
+    "<isSupportPeopleDetection>false</isSupportPeopleDetection>",
+    "<isSupportSmartCalibration>true</isSupportSmartCalibration>",
+    "<isSupportStorageDetection>false</isSupportStorageDetection>",
+    "</SmartCap>",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<deviceDescription>IPCamera</deviceDescription>",
+    "<deviceLocation>REDACTED</deviceLocation>",
+    "<systemContact>REDACTED</systemContact>",
+    "<model>DS-2CD2425FWD-IW</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V5.5.5</firmwareVersion>",
+    "<firmwareReleasedDate>build 180210</firmwareReleasedDate>",
+    "<encoderVersion>V7.3</encoderVersion>",
+    "<encoderReleasedDate>build 180205</encoderReleasedDate>",
+    "<bootVersion>V1.3.4</bootVersion>",
+    "<bootReleasedDate>100316</bootReleasedDate>",
+    "<hardwareVersion>0x0</hardwareVersion>",
+    "<deviceType>IPCamera</deviceType>",
+    "<telecontrolID>88</telecontrolID>",
+    "<supportBeep>true</supportBeep>",
+    "<supportVideoLoss>false</supportVideoLoss>",
+    "<firmwareVersionInfo>B-R-G1-0</firmwareVersionInfo>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

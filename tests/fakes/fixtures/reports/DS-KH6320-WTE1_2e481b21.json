@@ -1,0 +1,44 @@
+{
+ "uid": "2e481b2169e5a56f071482242843c1e8a2c4d3cf9214c8708f9afd717741eb80",
+ "model": "DS-KH6320-WTE1",
+ "firmware": "V2.2.20 build 230601",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/AccessControl/RemoteControl/door/capabilities": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<RemoteControlDoor  version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<doorNo min=\"1\" max=\"1\"/>",
+    "<cmd opt=\"open,alwaysOpen,resume\"/>",
+    "</RemoteControlDoor >",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-KH6320-WTE1</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V2.2.20</firmwareVersion>",
+    "<firmwareReleasedDate>build 230601</firmwareReleasedDate>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 000000</encoderReleasedDate>",
+    "<deviceType>DVR</deviceType>",
+    "<RS485Num>1</RS485Num>",
+    "<telecontrolID>255</telecontrolID>",
+    "<alarmOutNum>2</alarmOutNum>",
+    "<alarmInNum>8</alarmInNum>",
+    "<customizedInfo></customizedInfo>",
+    "<OEMCode>1</OEMCode>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

@@ -1,8 +1,0 @@
-{
-	"GetSubModulePictureCap":	{
-		"filePathType":	{
-			"@opt":	["binary", "localPath", "multipart"],
-			"@def":	"localPath"
-		}
-	}
-}

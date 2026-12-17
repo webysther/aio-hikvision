@@ -16,7 +16,7 @@ it:
   (``aiohikvision.rtsp``: :class:`LiveHub`), and the video of a call read with PyAV
   (``VideoSource.PYAV``);
 - ``aiohikvision[sip]``: the SIP calls of door stations (``aiohikvision.sip``, see
-  docs/ADR-0001-hybrid-call.md);
+  DEVICES.md, Door stations: calls over SIP);
 - ``aiohikvision[video]``: the video of a call, received with aiortc (``VideoSource.AIORTC``);
 - ``aiohikvision[webrtc]``: the sound of a door in a browser, both ways (:class:`BrowserSound`);
 - ``aiohikvision[sdk]``: ISAPI through port 8000, the one of Hikvision's SDK, in Python and

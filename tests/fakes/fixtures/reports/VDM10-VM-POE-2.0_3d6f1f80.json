@@ -1,0 +1,46 @@
+{
+ "uid": "3d6f1f800f635bfe92a4bb901a4ffc5ce3552bdef8fbef0f6f3dcd538da2c834",
+ "model": "VDM10-VM-POE-2.0",
+ "firmware": "V3.7.1 build 251112",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<deviceDescription>VIS</deviceDescription>",
+    "<deviceLocation>REDACTED</deviceLocation>",
+    "<systemContact>REDACTED</systemContact>",
+    "<model>VDM10-VM-POE-2.0</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V3.7.1</firmwareVersion>",
+    "<firmwareReleasedDate>build 251112</firmwareReleasedDate>",
+    "<bootVersion>50790401</bootVersion>",
+    "<bootReleasedDate>1641228</bootReleasedDate>",
+    "<hardwareVersion>1-1-0</hardwareVersion>",
+    "<deviceType>VIS</deviceType>",
+    "<subDeviceType>doorStation</subDeviceType>",
+    "<telecontrolID>88</telecontrolID>",
+    "<supportBeep>true</supportBeep>",
+    "<supportVideoLoss>true</supportVideoLoss>",
+    "<alarmOutNum>2</alarmOutNum>",
+    "<alarmInNum>4</alarmInNum>",
+    "<RS485Num>1</RS485Num>",
+    "<OEMCode>0</OEMCode>",
+    "<bspVersion>V1.4.0.790168</bspVersion>",
+    "<dspVersion>V2.9.20 build 20250306</dspVersion>",
+    "<encryptionModel>e23c</encryptionModel>",
+    "<productionDate>2026-03-28</productionDate>",
+    "<displayInterfaceSize>0</displayInterfaceSize>",
+    "<releaseRegion>abroad</releaseRegion>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

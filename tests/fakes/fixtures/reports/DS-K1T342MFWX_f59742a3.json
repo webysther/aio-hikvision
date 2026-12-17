@@ -1,0 +1,48 @@
+{
+ "uid": "f59742a304c71cfe32affaf3536498aa391b6945e763256208d84f3c6f056a89",
+ "model": "DS-K1T342MFWX",
+ "firmware": "V3.16.1 build 230802",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/IO/outputs": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<IOOutputPortList version=\"2.0\" xmlns=http://www.isapi.org/ver20/XMLSchema>",
+    "</IOOutputPortList>",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=http://www.isapi.org/ver20/XMLSchema>",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-K1T342MFWX</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V3.16.1</firmwareVersion>",
+    "<firmwareReleasedDate>build 230802</firmwareReleasedDate>",
+    "<encoderVersion>V2.8</encoderVersion>",
+    "<encoderReleasedDate>build 230728</encoderReleasedDate>",
+    "<deviceType>ACS</deviceType>",
+    "<subDeviceType>accessControlTerminal</subDeviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<localZoneNum>0</localZoneNum>",
+    "<alarmOutNum>0</alarmOutNum>",
+    "<electroLockNum>1</electroLockNum>",
+    "<RS485Num>1</RS485Num>",
+    "<manufacturer>hikvision</manufacturer>",
+    "<OEMCode>1</OEMCode>",
+    "<bspVersion>V1.6.1.597499 build 2023-7-22</bspVersion>",
+    "<dspVersion>V2.8</dspVersion>",
+    "<marketType>1</marketType>",
+    "<productionDate>2022-03-02</productionDate>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

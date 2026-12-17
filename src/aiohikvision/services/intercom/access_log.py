@@ -175,7 +175,7 @@ class DoorEvent(CodedEnum):
 
 
 # Codes of the access control event list, as the table a DS-KD8003's web interface serves
-# names them (DEVICE_FINDINGS, "Access event log"; the values of the Hikvision SDK's headers).
+# names them (DEVICES.md, Door stations: measured; the values of the Hikvision SDK's headers).
 _DOOR_CODES: Final[dict[tuple[int, int], DoorEvent]] = {
     (EVENT, 0x13): DoorEvent.ALWAYS_OPEN_BEGIN,
     (EVENT, 0x14): DoorEvent.ALWAYS_OPEN_END,

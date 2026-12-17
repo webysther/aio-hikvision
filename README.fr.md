@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3800+](https://img.shields.io/badge/tests-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#qualité)
+[![tests: 4300+](https://img.shields.io/badge/tests-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#qualité)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -54,7 +54,7 @@ Il est donc arrivé ce qui arrive toujours :
 
 [![Bande dessinée : il y a 14 standards concurrents ; quelqu'un en crée un qui couvre les besoins de tous ; bientôt, il y a 15 standards concurrents](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
-À une différence près : celle-ci fait [ce que fait chacun des autres](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) :
+À une différence près : celle-ci fait [ce que fait chacun des autres](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) :
 
 ![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.fr.svg)
 
@@ -63,7 +63,7 @@ hikvision ou hikconnect revient à changer l'import.
 
 ## Qualité
 
-Plus de 3 800 tests tiennent la bibliothèque, et rien n'est publié tant que l'un de ces contrôles échoue :
+Plus de 4 300 tests tiennent la bibliothèque, et rien n'est publié tant que l'un de ces contrôles échoue :
 
 - **100 % de couverture, des lignes et des branches.** C'est le minimum, pas un objectif : à 99,99 %, la CI échoue.
 - **mypy strict**, sur la bibliothèque et ses tests.
@@ -71,18 +71,20 @@ Plus de 3 800 tests tiennent la bibliothèque, et rien n'est publié tant que l'
 - **Les avertissements sont des erreurs** : un élément obsolète dans une dépendance fait échouer les tests avant de vous atteindre.
 - **Python 3.13 et 3.14**, et le paquet installé seul, pour prouver qu'il n'a besoin de rien d'autre.
 
-Parmi ces tests, plus de 100 exécutent les clients de hikvision et de hikconnect, les deux bibliothèques que l'extra `shim` remplace, avec cette bibliothèque et ses remplaçants contre les mêmes doublures, et comparent ce que chacun lit et écrit. Plus de 400 fixent, comme tests de cette seule bibliothèque, ce que les clients des autres projets lisent et écrivent sur les mêmes appareils simulés, et les réponses que ces projets publient. C'est ainsi que les [pourcentages ci-dessus](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) de hikvision et de hikconnect sont mesurés ; ceux des autres projets sont comptés à partir des fonctions listées sur cette page. Les appareils simulés répondent ce que de vrais appareils ont dit, anonymisé, quand nous l'avons.
+Parmi ces tests, plus de 100 exécutent les clients de hikvision et de hikconnect, les deux bibliothèques que l'extra `shim` remplace, avec cette bibliothèque et ses remplaçants contre les mêmes doublures, et comparent ce que chacun lit et écrit. Plus de 400 fixent, comme tests de cette seule bibliothèque, ce que les clients des autres projets lisent et écrivent sur les mêmes appareils simulés, et les réponses que ces projets publient. C'est ainsi que les [pourcentages ci-dessus](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) de hikvision et de hikconnect sont mesurés ; ceux des autres projets sont comptés à partir des fonctions listées sur cette page. Les appareils simulés répondent ce que de vrais appareils ont dit, anonymisé, quand nous l'avons.
 
 ## Ce qu'elle atteint
 
-| Appareil | | Ce que vous obtenez |
-|---|---|---|
-| Caméras | `hik.camera` | images, vidéo en direct, enregistrements, détections, PTZ ; comptage de personnes, visages, plaques, températures |
-| Enregistreurs | `hik.cameras` | la même chose pour chaque caméra qu'il enregistre, ses disques et les caméras qu'il atteint |
-| Portiers vidéo | `hik.door_station` | portes, appels, conversation, personnes, cartes et mots de passe, l'écran tactile, tout l'interphone vidéo |
-| Moniteurs intérieurs | `hik.indoor_station` | sa scène, son alarme, ses relais et ses appels ; le faire sonner et afficher un avis sur son écran |
-| Contrôle d'accès | `hik.device` | empreintes, visages, lecteurs de cartes, les plannings hebdomadaires des portes et des personnes |
-| Centrales d'alarme AX PRO | `hik.alarm_panel` | ses partitions et zones, armer, désarmer, exclure des zones |
+| Appareil | | Ce que vous obtenez | Essayé sur un vrai appareil |
+|---|---|---|---|
+| [Caméras](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | images, vidéo en direct, enregistrements, détections, PTZ ; comptage de personnes, visages, plaques, températures | Oui |
+| [Enregistreurs](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | la même chose pour chaque caméra qu'il enregistre, ses disques et les caméras qu'il atteint | Oui |
+| [Portiers vidéo](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | portes, appels, conversation, personnes, cartes et mots de passe, l'écran tactile, tout l'interphone vidéo | Oui |
+| [Moniteurs intérieurs](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | sa scène, son alarme, ses relais et ses appels ; le faire sonner et afficher un avis sur son écran | Non |
+| [Contrôle d'accès](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | empreintes, visages, lecteurs de cartes, les plannings hebdomadaires des portes et des personnes | Non |
+| [Centrales d'alarme AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | ses partitions et zones, armer, désarmer, exclure des zones | Non |
+
+Chaque type en détail, comment la bibliothèque le reconnaît, les rapports reçus et ce qui reste inconnu : [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 
 | Chemin | Extra | Pour |
 |---|---|---|
@@ -331,8 +333,8 @@ ni noms), et les lignes marquées `!` sont ce qui manque à la bibliothèque pou
 puis [ouvrez un rapport d'appareil](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 et joignez-le : il devient un test, et la prise en charge de votre modèle.
 
-[Les pages des appareils](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
-disent ce que l'on sait de chaque groupe d'appareils et ce qu'est devenu chaque rapport.
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)
+dit ce que l'on sait de chaque type d'appareil et ce qu'est devenu chaque rapport.
 
 Pour le journal de débogage, activez le logger `aiohikvision` :
 
@@ -419,9 +421,9 @@ for rule in KNOWN_RULES:
 
 ```text
 DS-KD8003*  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
 deviceType VIS  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
 SF-VI111  call_status=always
     SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
 DS-KV8113-WME1(B)  alert_stream=none
@@ -513,7 +515,7 @@ n'accepte qu'avec le mot de passe du compte, comme le demande sa page web.
 
 Un portier vidéo appelle via SIP (`pip install "aiohikvision[sip]"`) : la bibliothèque est le
 serveur de sa ligne VoIP et répond à ses appels, les refuse ou les raccroche
-([pourquoi SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)) :
+([pourquoi SIP](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)) :
 
 ```python
 import asyncio
@@ -555,7 +557,7 @@ asyncio.run(main())
 
 Pendant un appel décroché, `call.push(frame)` envoie votre microphone au portier (G.711,
 dans les paquets de son profil), et `CallServer(on_audio=...)` transmet le son du portier
-([pourquoi](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+([pourquoi](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)).
 `rtp_parser` choisit ce qui lit son RTP : `RtpParser.STDLIB` (par défaut, la bibliothèque
 standard) ou `RtpParser.AIORTC` (le parseur d'aiortc, avec l'extra `video`). Leurs valeurs sont des
 chaînes, une application peut donc proposer le choix comme option.
@@ -610,7 +612,7 @@ le poste ; cela a été testé avec une doublure, pas encore sur un vrai.
 
 `scripts/door_server.py` exécute la bibliothèque comme serveur d'un vrai portier vidéo, depuis
 un terminal. Ce que fait le portier vidéo, mesuré, est dans
-[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md) :
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-measured) :
 pointez sa ligne VoIP vers votre serveur, et réglez son audio SIP sur G.711 uniquement.
 
 ## Tout ce qu'elle fait

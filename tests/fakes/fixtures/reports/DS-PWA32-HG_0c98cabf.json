@@ -1,0 +1,33 @@
+{
+ "uid": "0c98cabfe18ce3b7be017cb08a412fb48bc797761334217bf579b97520f50205",
+ "model": "DS-PWA32-HG",
+ "firmware": "V1.0.8 build 210809",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-PWA32-HG</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V1.0.8</firmwareVersion>",
+    "<firmwareReleasedDate>build 210809</firmwareReleasedDate>",
+    "<hardwareVersion>0x1000</hardwareVersion>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 000000</encoderReleasedDate>",
+    "<deviceType>PWA</deviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<charEncodeFormat>GB2312</charEncodeFormat>",
+    "<languageType opt=\"english,spanish,portuguese,italian,french,russian,german,polish,czech,greek,turkish\">english</languageType>",
+    "<customizedInfo></customizedInfo>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

@@ -1,6 +1,6 @@
 """A door station that behaves as the measured DS-KD8003-IME1(B) (V3.7.3), for tests.
 
-What it sends was captured on 2026-11-24 (docs/DEVICE_FINDINGS.md), with documentation addresses:
+What it sends was captured on 2026-11-24 (DEVICES.md, Door stations: measured), with documentation addresses:
 its REGISTER with the line's number as the user, the ``jaK`` keepalive, an INVITE with
 ``Subject: This is a call for conversation`` and its SDP, and the out-of-dialog ``<locknumXML>``
 MESSAGE after the ACK. It records the RTP it receives.

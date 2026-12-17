@@ -1,0 +1,32 @@
+{
+ "uid": "f27a7674cb9e2e421dee8c81ade64502979f516ccedd1a3a20a097d5bbd1491f",
+ "model": "DS-PWA64-L-WE",
+ "firmware": "V1.2.9 build 240621",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-PWA64-L-WE</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V1.2.9</firmwareVersion>",
+    "<firmwareReleasedDate>build 240621</firmwareReleasedDate>",
+    "<hardwareVersion>0x1000</hardwareVersion>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 000000</encoderReleasedDate>",
+    "<deviceType>PWA</deviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<charEncodeFormat>GB2312</charEncodeFormat>",
+    "<languageType opt=\"english,spanish,portuguese,italian,french,russian,german,polish,czech,greek,turkish,dutch,hungarian,croatian,ukrainian,brazilianPortuguese,slovenian,swedish,norwegian,romanian,danish,slovak,serbian,bulgarian,hebrew,lithuanian,anglicism,estonian\">romanian</languageType>",
+    "<customizedInfo></customizedInfo>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

@@ -19,12 +19,13 @@ from xml.sax.saxutils import escape, quoteattr
 
 from aiohikvision.isapi.wire.xmlview import XmlNode, parse
 from tests.clones import CLONES, cloned, pinned
+from tests.fakes.profiles import Document, Profile, uid_of
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 CLONE: Final = CLONES["hikvision_next"]
-"""hikvision_next's clone, at the commit docs/coverage.md read."""
+"""hikvision_next's clone, at the commit FEATURES.md read."""
 SOURCES: Final = CLONE.path / "tests" / "fixtures"
 """The fixtures of hikvision_next, in its clone."""
 DUMPS: Final = sorted((SOURCES / "devices").glob("*.json"))
@@ -34,6 +35,7 @@ REFUSAL: Final = (
 )
 """What the fake device answers for a path the dump has no answer for."""
 FORBIDDEN: Final = 403
+OK: Final = 200
 
 
 def require_clone() -> None:
@@ -127,23 +129,20 @@ class Dump:
         return f"<StreamingChannelList>{''.join(each)}</StreamingChannelList>" if each else None
 
     def profile(self, folder: Path) -> str:
-        """Write the dump as a profile of the fake device; return the profile's folder.
+        """Write the dump as a profile of the fake device into a folder; return the profile's file.
 
         Its list of streams is made of the streams themselves (:meth:`_stream_list`).
         """
-        index = {}
-        for number, (path, answer) in enumerate(self.answers.items()):
-            name = f"{number}.xml"
+        documents = {}
+        for path, answer in self.answers.items():
             if "response" in answer:
                 ((root, body),) = answer["response"].items()
-                (folder / name).write_text(_xml(root, body))
-                status = 200
+                documents[f"/ISAPI/{path}"] = Document.of(OK, _xml(root, body))
             else:
-                (folder / name).write_text(REFUSAL)
-                status = answer.get("status_code", FORBIDDEN)
-            index[f"/ISAPI/{path}"] = {"file": name, "status": status}
+                documents[f"/ISAPI/{path}"] = Document.of(answer.get("status_code", FORBIDDEN), REFUSAL)
         if (streams := self._stream_list()) is not None:
-            (folder / "streams.xml").write_text(streams)
-            index["/ISAPI/Streaming/channels"] = {"file": "streams.xml", "status": 200}
-        (folder / "_index.json").write_text(json.dumps(index))
-        return str(folder)
+            documents["/ISAPI/Streaming/channels"] = Document.of(OK, streams)
+        info = self.data("System/deviceInfo") or {}
+        firmware = f"{info.get('firmwareVersion', '')} {info.get('firmwareReleasedDate', '')}".strip()
+        profile = Profile(uid_of(documents), str(info.get("model", self.name)), firmware, documents)
+        return str(profile.write(folder / f"{self.name}.json"))

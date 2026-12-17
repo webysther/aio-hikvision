@@ -1,5 +1,5 @@
 # Copyright (c) 2026 yannik2480, MIT License
-"""A small simulated ISAPI device for tests, serving the fixtures.
+"""A small simulated ISAPI device for tests, serving a profile of tests/fakes/profiles.py.
 
 It enforces digest authentication (MD5, qop=auth), can expire nonces, counts failed
 logins and locks like a real device, records writes, and streams alert parts. It can also
@@ -15,7 +15,6 @@ import asyncio
 import base64
 import hashlib
 import inspect
-import json
 import re
 import secrets
 from collections.abc import Awaitable, Callable
@@ -25,12 +24,8 @@ from pathlib import Path
 from aiohttp import web
 
 from aiohikvision.auth.session import SessionChallenge, session_password
+from tests.fakes.profiles import content_type_of, load
 
-FIXTURES = Path(__file__).parent / "fixtures"
-REPORT_PROFILES = FIXTURES / "reports"
-"""The profiles made once from the device reports attached to issues, which are stored outside the
-repository: a folder each, named by model and firmware as its report, its ``_source.json`` naming its
-issues."""
 SESSION_LOGIN = "/ISAPI/Security/sessionLogin"
 SESSION_ID = "1d2c3b4a"
 SESSION_CHALLENGE = "c0ffee"
@@ -68,7 +63,8 @@ def _md5(text: str) -> str:
 
 @dataclass
 class FakeIsapiDevice:
-    profile: str = "nvr"
+    # The profile served (tests/fakes/profiles.py): a name under fixtures, or the path of a file
+    profile: str | Path = "nvr"
     username: str = "operator"
     password: str = "s3cret-pass"
     realm: str = "IP Camera(TEST1)"
@@ -119,11 +115,10 @@ class FakeIsapiDevice:
     )
 
     def __post_init__(self) -> None:
-        folder = FIXTURES / self.profile
-        index = json.loads((folder / "_index.json").read_text())
-        self._index = {
-            path: (meta["status"], (folder / meta["file"]).read_text()) for path, meta in index.items()
-        }
+        profile = load(self.profile)
+        # Its own copy, which a test may change; the profile is read once for every device
+        self._index = dict(profile.served)
+        self._content_types = profile.content_types
 
     def only_cgi(self) -> FakeIsapiDevice:
         """Make it a camera of before ISAPI: its documents by their CGI paths, and no ISAPI path."""
@@ -253,7 +248,7 @@ class FakeIsapiDevice:
             return web.Response(text=self.documents[path], content_type="application/xml")
         if path in self._index:
             status, text = self._index[path]
-            ctype = "application/json" if text.lstrip().startswith("{") else "application/xml"
+            ctype = self._content_types.get(path) or content_type_of(text)
             return web.Response(status=status, text=text, content_type=ctype)
         trigger = self._single_trigger(path)
         if trigger is not None:
@@ -336,13 +331,6 @@ class FakeIsapiDevice:
         application = web.Application()
         application.router.add_route("*", "/{tail:.*}", self.handle)
         return application
-
-
-def report_profiles() -> list[str]:
-    """Return the profiles made from device reports, as ``FakeIsapiDevice`` takes them: ``reports/<name>``."""
-    return sorted(
-        f"{REPORT_PROFILES.name}/{folder.name}" for folder in REPORT_PROFILES.iterdir() if folder.is_dir()
-    )
 
 
 def xml_part(xml: str, content_type: str = 'application/xml; charset="UTF-8"') -> bytes:

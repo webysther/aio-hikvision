@@ -13,7 +13,7 @@ from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.settings import SettingCapability, SettingValue
 from aiohikvision.services.settings import Setting, Settings, image
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import FIXTURES
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -38,12 +38,7 @@ LIMITS = (
     "smart_ir_light_brightness_limit",
 )
 """The limit of each light, one per light mode: the white light's, the infrared's and the smart mode's two."""
-REPORTED = (
-    FIXTURES
-    / "reports"
-    / "DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826"
-    / "ISAPI_Image_channels_1_capabilities.xml"
-).read_text()
+REPORTED = profile_document("reports/DS-2CD2347G3-LIS2UY-SL_e89aef6d", "/ISAPI/Image/channels/1/capabilities")
 """How a DS-2CD2347G3-LIS2UY/SL (V5.11.1) describes its picture, from its report: a limit in the block
 of each light mode."""
 WHITE_LIMIT = '<whiteLightbrightLimit min="0" max="100"/>'

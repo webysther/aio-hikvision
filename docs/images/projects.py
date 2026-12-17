@@ -1,7 +1,7 @@
 """Draw why no project for Hikvision is enough: each lacks most of what the others do.
 
 One SVG per language of the READMEs (projects.svg in English, projects.<language>.svg for the
-others), from the marks of docs/coverage.md.
+others), from the marks of FEATURES.md.
 
 Each project is a circle as large as the features it has in that page, and the overlap of two is as
 large as the features they share, as close as circles can get: the script prints how far it is. The

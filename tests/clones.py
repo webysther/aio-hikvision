@@ -63,7 +63,7 @@ CLONES: Final = {
         Clone("hikvision-0.4", "fbradyirl/hikvision", "d909d7b8e728d14f2bd41e685e73e7fe16f914bc"),
         # Its last commit under the MIT license: the next one is under the AGPL
         Clone("hikconnect", "tomasbedrich/hikconnect", "460a71968d206e609de581f45e43337593aadd2c"),
-        # The commit docs/coverage.md read; its device dumps are read where they are
+        # The commit FEATURES.md read; its device dumps are read where they are
         Clone("hikvision_next", "maciej-or/hikvision_next", "d908d709890d3d4409bea606ebc3309b21070b60"),
     )
 }

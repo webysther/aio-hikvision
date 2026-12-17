@@ -20,7 +20,8 @@ from aiohikvision import AlarmServer, Detection, Disk, EventSource, Holiday, Kin
 from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.services.events import describe
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import FIXTURES, event_xml, xml_part
+from tests.fakes.isapi import event_xml, xml_part
+from tests.fakes.profiles import profile_document
 from tests.fakes.served import connect, first_change, writes, xml_differences
 from tests.isapi.services.test_image_conflicts import CAPABILITIES as IMAGE_CAPABILITIES
 from tests.isapi.services.test_image_conflicts import MUTEX_WITH_WDR, PER_DIRECTION
@@ -173,7 +174,7 @@ async def test_a_raw_request_returns_the_answer_as_it_came(serve: Serve, profile
         reply = await hik.device.link.call("GET", "/ISAPI/System/deviceInfo")
     assert (reply.status, reply.body) == (
         200,
-        (FIXTURES / profile / "ISAPI_System_deviceInfo.xml").read_bytes(),
+        profile_document(profile, "/ISAPI/System/deviceInfo").encode(),
     )
 
 

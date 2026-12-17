@@ -1,0 +1,52 @@
+{
+ "uid": "baf84b8a3ad311d9a726a268d56df47ffed74548922ab6dc6d7aa08b83423581",
+ "model": "DS-KV9503-WBE1",
+ "firmware": "V2.3.5 build 230906",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/AccessControl/RemoteControl/door/capabilities": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<RemoteControlDoor version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<doorNo min=\"1\" max=\"2\"/>",
+    "<cmd opt=\"open,close,alwaysOpen,resume\"/>",
+    "</RemoteControlDoor>",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<deviceDescription>REDACTED</deviceDescription>",
+    "<deviceLocation>REDACTED</deviceLocation>",
+    "<systemContact>REDACTED</systemContact>",
+    "<model>DS-KV9503-WBE1</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V2.3.5</firmwareVersion>",
+    "<firmwareReleasedDate>build 230906</firmwareReleasedDate>",
+    "<bootVersion>33751045</bootVersion>",
+    "<bootReleasedDate>1509638</bootReleasedDate>",
+    "<hardwareVersion>0x10101</hardwareVersion>",
+    "<deviceType>VIS</deviceType>",
+    "<subDeviceType>doorStation</subDeviceType>",
+    "<telecontrolID>88</telecontrolID>",
+    "<supportBeep>true</supportBeep>",
+    "<supportVideoLoss>true</supportVideoLoss>",
+    "<alarmOutNum>0</alarmOutNum>",
+    "<RS485Num>1</RS485Num>",
+    "<customizedInfo>baseline</customizedInfo>",
+    "<OEMCode>1</OEMCode>",
+    "<alarmInNum>4</alarmInNum>",
+    "<encryptionModel>REDACTED</encryptionModel>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

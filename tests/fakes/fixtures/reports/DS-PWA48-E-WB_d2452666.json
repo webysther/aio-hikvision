@@ -1,0 +1,32 @@
+{
+ "uid": "d245266677fadc3f1636fc60068be3fc4f6d9569d9d49544aacc2707ff4d3761",
+ "model": "DS-PWA48-E-WB",
+ "firmware": "V1.2.9 build 240621",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-PWA48-E-WB</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V1.2.9</firmwareVersion>",
+    "<firmwareReleasedDate>build 240621</firmwareReleasedDate>",
+    "<hardwareVersion>0x1000</hardwareVersion>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 000000</encoderReleasedDate>",
+    "<deviceType>PWA</deviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<charEncodeFormat>GB2312</charEncodeFormat>",
+    "<languageType opt=\"english,spanish,portuguese,italian,french,russian,german,polish,czech,greek,turkish,dutch,hungarian,croatian,ukrainian,brazilianPortuguese,slovenian,swedish,norwegian,romanian,danish,slovak,serbian,bulgarian,hebrew,lithuanian,anglicism,estonian\">english</languageType>",
+    "<customizedInfo></customizedInfo>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

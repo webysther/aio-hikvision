@@ -12,11 +12,11 @@ from aiohikvision.isapi.wire.xmlview import (
     XmlNode,
     parse,
 )
-from tests.fakes.isapi import FIXTURES
+from tests.fakes.profiles import profile_document
 
 
 def test_reads_across_namespaces() -> None:
-    nvr = parse((FIXTURES / "nvr" / "ISAPI_System_deviceInfo.xml").read_text())
+    nvr = parse(profile_document("nvr", "/ISAPI/System/deviceInfo"))
     assert nvr.name == "DeviceInfo"
     assert nvr.text("model") == "DS-0000NVR-T8"
     assert nvr.text("deviceType") == "NVR"
@@ -44,7 +44,7 @@ def test_rejects_entities() -> None:
 
 
 def test_raw_edit_keeps_everything_else() -> None:
-    original = (FIXTURES / "camera_g3" / "ISAPI_Smart_LineDetection_1.xml").read_text()
+    original = profile_document("camera_g3", "/ISAPI/Smart/LineDetection/1")
     doc = RawDocument(original)
     assert doc.get("enabled") == "false"
     assert doc.count("LineItemList/LineItem/enabled") == 4

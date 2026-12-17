@@ -305,7 +305,7 @@ KNOWN_RULES: Final[tuple[Rule, ...]] = (
             "DS-KD8003-IME1(B)",
             "V3.7.3",
             dt.date(2026, 11, 24),
-            "aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed",
+            "aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed",
         ),
     ),
     # Every video intercom device (deviceType VIS) gets 40 ms packets, as 0.1.x sent every door
@@ -318,7 +318,7 @@ KNOWN_RULES: Final[tuple[Rule, ...]] = (
             "DS-KD8003-IME1(B)",
             "V3.7.3",
             dt.date(2026, 11, 24),
-            "aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station",
+            "aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station",
         ),
     ),
     Rule(

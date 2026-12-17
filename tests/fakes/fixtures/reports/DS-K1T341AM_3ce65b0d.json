@@ -1,0 +1,43 @@
+{
+ "uid": "3ce65b0d3ff238b5c521d5d154cc30a2875d177201135cebd348951039cb9b7b",
+ "model": "DS-K1T341AM",
+ "firmware": "V3.2.30 build 210609",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/IO/outputs": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<IOOutputPortList version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "</IOOutputPortList>",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-K1T341AM</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V3.2.30</firmwareVersion>",
+    "<firmwareReleasedDate>build 210609</firmwareReleasedDate>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 191119</encoderReleasedDate>",
+    "<deviceType>ACS</deviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<supportBeep>false</supportBeep>",
+    "<localZoneNum>0</localZoneNum>",
+    "<alarmOutNum>0</alarmOutNum>",
+    "<electroLockNum>1</electroLockNum>",
+    "<RS485Num>1</RS485Num>",
+    "<marketType>2</marketType>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

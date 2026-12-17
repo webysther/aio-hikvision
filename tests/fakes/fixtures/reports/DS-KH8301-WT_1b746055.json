@@ -1,0 +1,40 @@
+{
+ "uid": "1b74605511ad394f2bdcf011674cf3e2ec407bbb748f23ab4d40bdb381beb56d",
+ "model": "DS-KH8301-WT",
+ "firmware": "V1.5.1 build 190613",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-KH8301-WT</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V1.5.1</firmwareVersion>",
+    "<firmwareReleasedDate>build 190613</firmwareReleasedDate>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 181126</encoderReleasedDate>",
+    "<deviceType>EmbeddedNetVIS</deviceType>",
+    "<telecontrolID>255</telecontrolID>",
+    "</DeviceInfo>",
+    ""
+   ]
+  },
+  "/ISAPI/VideoIntercom/callStatus?format=json": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": [
+    "{",
+    "\t\"CallStatus\":\t{",
+    "\t\t\"status\":\t\"idle\"",
+    "\t}",
+    "}",
+    ""
+   ]
+  }
+ }
+}

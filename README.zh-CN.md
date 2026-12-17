@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 3800+](https://img.shields.io/badge/测试-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 4300+](https://img.shields.io/badge/测试-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -54,7 +54,7 @@ pip install "aiohikvision[isapi]"
 
 [![漫画：现有 14 个互相竞争的标准；有人做了一个涵盖所有人需求的标准；很快就有了 15 个互相竞争的标准](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
-但有一点不同：[其他每个项目能做的](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)，本库都能做：
+但有一点不同：[其他每个项目能做的](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md)，本库都能做：
 
 ![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.zh-CN.svg)
 
@@ -62,7 +62,7 @@ pip install "aiohikvision[isapi]"
 
 ## 质量
 
-3800 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
+4300 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
 
 - **100% 覆盖率，包括行和分支。**这是最低要求，不是目标：99.99% 时 CI 就会失败。
 - **mypy strict**，覆盖库及其测试。
@@ -70,18 +70,20 @@ pip install "aiohikvision[isapi]"
 - **警告即错误**：依赖项中的弃用内容会先让测试失败，而不是先影响到你。
 - **Python 3.13 和 3.14**，并单独安装软件包，以证明它不需要其他任何东西。
 
-其中 100 多个测试让 hikvision 和 hikconnect（`shim` extra 所替代的两个库）自己的客户端、本库及其替代品面对同一组测试替身运行，并比较各自读取和写入的内容。另有 400 多个测试作为本库自身的测试，固定其他项目的客户端在同一台模拟设备上读取和写入的内容，以及这些项目公开的回答。[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)中，hikvision 和 hikconnect 的就是这样测得的；其他项目的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
+其中 100 多个测试让 hikvision 和 hikconnect（`shim` extra 所替代的两个库）自己的客户端、本库及其替代品面对同一组测试替身运行，并比较各自读取和写入的内容。另有 400 多个测试作为本库自身的测试，固定其他项目的客户端在同一台模拟设备上读取和写入的内容，以及这些项目公开的回答。[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md)中，hikvision 和 hikconnect 的就是这样测得的；其他项目的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
 
 ## 它能访问什么
 
-| 设备 | | 你能得到什么 |
-|---|---|---|
-| 摄像机 | `hik.camera` | 图片、实时视频、录像、侦测、PTZ；人数统计、人脸、车牌、温度 |
-| 录像机 | `hik.cameras` | 它录制的每台摄像机的同样功能、它的硬盘和它接入的摄像机 |
-| 门口机 | `hik.door_station` | 门、呼叫、对讲、人员、卡和密码、触摸屏，以及整个可视对讲 |
-| 室内机 | `hik.indoor_station` | 它的场景、报警、继电器和通话；让它响铃，在其屏幕上显示通知 |
-| 门禁 | `hik.device` | 指纹、人脸、读卡器、门和人员的周计划 |
-| AX PRO 报警主机 | `hik.alarm_panel` | 它的分区和防区、布防、撤防、旁路 |
+| 设备 | | 你能得到什么 | 在真实设备上试过 |
+|---|---|---|---|
+| [摄像机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | 图片、实时视频、录像、侦测、PTZ；人数统计、人脸、车牌、温度 | 是 |
+| [录像机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | 它录制的每台摄像机的同样功能、它的硬盘和它接入的摄像机 | 是 |
+| [门口机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | 门、呼叫、对讲、人员、卡和密码、触摸屏，以及整个可视对讲 | 是 |
+| [室内机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | 它的场景、报警、继电器和通话；让它响铃，在其屏幕上显示通知 | 否 |
+| [门禁](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | 指纹、人脸、读卡器、门和人员的周计划 | 否 |
+| [AX PRO 报警主机](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | 它的分区和防区、布防、撤防、旁路 | 否 |
+
+每类设备的详情（库如何识别它、收到的报告以及仍未知的内容）见 [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)。
 
 | 途径 | Extra | 用途 |
 |---|---|---|
@@ -296,7 +298,7 @@ python -m aiohikvision report 192.0.2.10 --username admin
 
 它会询问密码，打印库对该设备的理解，并写出一个文件。文件包含设备的各项回答，已**匿名化**（不含账号、地址、序列号或名称），以 `!` 标记的行是库对该设备还缺少的部分。读一读它，然后[提交设备报告](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)并附上文件：它会变成一个测试，也就是对你这个型号的支持。
 
-[设备页面](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)记录了每一类设备的已知情况，以及每份报告带来的结果。
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)记录了每一类设备的已知情况，以及每份报告带来的结果。
 
 要查看调试日志，请打开 `aiohikvision` 日志记录器：
 
@@ -370,9 +372,9 @@ for rule in KNOWN_RULES:
 
 ```text
 DS-KD8003*  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
 deviceType VIS  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
 SF-VI111  call_status=always
     SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
 DS-KV8113-WME1(B)  alert_stream=none
@@ -454,7 +456,7 @@ asyncio.run(main())
 ### 它的通话，经由 SIP
 
 门口机通过 SIP 通话（`pip install "aiohikvision[sip]"`）：库是它 VoIP 线路的服务器，并应答、拒绝或挂断它的通话
-（[为什么用 SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)）：
+（[为什么用 SIP](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)）：
 
 ```python
 import asyncio
@@ -495,7 +497,7 @@ asyncio.run(main())
 ```
 
 通话接通后，`call.push(frame)` 把你的麦克风声音发给门口机（G.711，按其配置文件规定的包长），`CallServer(on_audio=...)` 把门口机的声音交出来
-（[原因](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)）。
+（[原因](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)）。
 `rtp_parser` 选择由谁读取它的 RTP：`RtpParser.STDLIB`（默认，标准库）或 `RtpParser.AIORTC`（aiortc 的解析器，需要 `video` extra）。它们的值是字符串，所以应用可以把这个选择作为选项提供出来。
 若要通过该通话而不是 RTSP 接收门口机的 H.264 画面，请设置 `video=VideoAnswer.RECEIVE`（每次通话），或用 `answer(call_id,
 video=VideoAnswer.RECEIVE)` 应答（仅那一次通话），并选择由谁接收：`video_source=VideoSource.AIORTC`（默认，`video` extra）或 `VideoSource.PYAV`（只需 PyAV，`rtsp` extra）。用 `async with call.watch() as view` 读取，它是 `LiveHub` 的一个观看者（先是 `DecoderConfig`，然后是从最近关键帧起的 `VideoChunk`，随通话结束而结束），或者用 `on_video(call, item)` 接收每一项。无法启动的视频会让通话在没有视频的情况下被应答（`call.receives_video`）。
@@ -536,7 +538,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 `extension.state` 说明服务器是否接受了它。室内机要求你先在其上添加该分机；这只用模拟服务器测试过，尚未在真实室内机上试过。
 
 `scripts/door_server.py` 在终端中把库作为真实门口机的服务器运行。门口机的行为及其实测结果见
-[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md)：
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-measured)：
 把它的 VoIP 线路指向你的服务器，并把它的 SIP 音频设为只用 G.711。
 
 ## 它能做的一切

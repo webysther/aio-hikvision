@@ -31,7 +31,7 @@ from aiohikvision.services.intercom.pins import PUBLIC_TYPES, DoorPassword, pars
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import FIXTURES
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -50,10 +50,10 @@ OK = {"statusCode": 1, "statusString": "OK", "subStatusCode": "ok"}
 NOT_SUPPORTED = (404, '{"statusCode": 4, "statusString": "Invalid Operation", "subStatusCode": "notSupport"}')
 # A DS-KD8003 (V3.7.3): its two persons and their cards, anonymized
 DOOR_PERSONS = json.loads(
-    (FIXTURES / "door_station" / "ISAPI_AccessControl_UserInfo_Search_format_json.json").read_text()
+    profile_document("door_station", "POST /ISAPI/AccessControl/UserInfo/Search?format=json")
 )
 DOOR_CARDS = json.loads(
-    (FIXTURES / "door_station" / "ISAPI_AccessControl_CardInfo_Search_format_json.json").read_text()
+    profile_document("door_station", "POST /ISAPI/AccessControl/CardInfo/Search?format=json")
 )
 
 

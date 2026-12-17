@@ -226,7 +226,7 @@ addopts = "--strict-markers --strict-config -m 'not device and not parity'"
 markers = [
   "device: against the real device of .env, read-only (pytest -m device)",
   "parity: hikvision's and hikconnect's clients against the fakes, compared with the library and its stand-ins (pytest -m parity)",
-  "row(feature, project): the row of docs/coverage.md a parity test measures",
+  "row(feature, project): the row of FEATURES.md a parity test measures",
 ]
 filterwarnings = ["error"]
 

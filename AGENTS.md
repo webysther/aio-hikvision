@@ -223,7 +223,8 @@ src/aiohikvision/
                  compares each with its original
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
-                 anonymized answers of real devices in fakes/fixtures, those of
+                 anonymized answers of real devices in fakes/fixtures, one JSON
+                 file per profile (profiles.py: its format, read once), those of
                  the device reports in fakes/fixtures/reports, the two-way audio
                  endpoint, an RTSP server and files of synthetic video encoded
                  with PyAV: video.py; served.py, one on a socket, as a client
@@ -243,23 +244,21 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
                  test: skipped without one, failing at another commit; cloned(), at
                  import: skipped without one)
 scripts/         door_server.py (the library as a door's SIP server, from a
-                 terminal), sip_probe.py (the measuring tool of the findings),
+                 terminal), sip_probe.py (the tool that measured the door station),
                  parity_report.py (the percentage of hikvision and hikconnect, from the
                  parity tests) and clone_projects.py (the clones of tests/clones.py, at
                  their commits)
-docs/            DEVICE_FINDINGS.md (what the door station does, measured),
-                 ADR-0001-hybrid-call.md (why the call is SIP and the picture
-                 RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
-                 a call over SIP, for players without the RTSP sound);
-                 devices/: README.md, the index (the page of a model, by the start
-                 of its name), and a page per group of devices (cameras.md,
-                 recorders.md, door-stations.md, indoor-stations.md,
-                 other-devices.md): its series, the reports and what came of each,
-                 its rules, its test data, what is still unknown; checked by
-                 tests/test_device_pages.py;
-                 images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
+DEVICES.md       the devices: what is supported, the index (the section of a model, by
+                 the start of its name), and a section per kind (Cameras, Recorders, Door
+                 stations, Indoor stations, Other devices): its series, the reports and
+                 what came of each, its rules, its test data, what is still unknown; the
+                 door stations' also how a call is carried and what was measured on one;
+                 checked by tests/test_device_pages.py
+FEATURES.md      what the other projects do and what the library offers for each feature,
+                 with their percentages (tests/test_coverage_page.py)
+docs/            images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
                  CGI and ISAPI, in each language: run it after changing it;
-                 images/coverage.py draws coverage*.svg, the projects of coverage.md as
+                 images/coverage.py draws coverage*.svg, the projects of FEATURES.md as
                  sets, and images/projects.py draws projects*.svg, how they overlap
                  without us (about a minute), both for the READMEs, in each language:
                  run them when a mark changes, and change the percentages
@@ -352,7 +351,7 @@ uv run pytest -m parity -n auto --dist worksteal      # hikvision and hikconnect
 The parity tests (`tests/parity`, deselected by default) are kept for the libraries
 `aiohikvision.shim` stands in for, whose answers it promises to give: they run the clients
 of hikvision (2.0.4 and 0.4) against `FakeIsapiDevice` on a socket, and that of hikconnect
-against `FakeAppCloud` and its servers, one test per row of `docs/coverage.md` (the `row`
+against `FakeAppCloud` and its servers, one test per row of `FEATURES.md` (the `row`
 marker; an xfail says "by design" or "gap"), and compare what each reads and writes with the
 library, and with its stand-in (`test_shim.py`). Another project is not compared there: what
 its client reads from the fakes is an ordinary test in `tests/upstream`, with the values
@@ -404,19 +403,27 @@ for code no input can reach, with a comment saying why.
   leaves (`tests/device/test_guard.py`). An agent runs them only when the maintainer has
   filled `.env`, and never prints the account.
 - `tests/fakes/fixtures` holds answers of real devices, anonymized and otherwise
-  unmodified: they guard the formats. Never edit them by hand; add a new profile from
-  a new capture, anonymized as the ground rules say. Other projects' answers go in
+  unmodified: they guard the formats. A profile is one JSON file (`tests/fakes/profiles.py`
+  says its format: a `uid` of its own, the model and firmware, and each answer by path with
+  its status, content type and body line by line, byte for byte); a test reads an answer with
+  `profile_document(profile, path)`, never a file. Never edit them by hand; add a new profile
+  from a new capture, anonymized as the ground rules say. Other projects' answers go in
   `tests/fixtures/upstream`, never there; a project without a license is read from its
   clone at test time and never copied.
-- A device report attached to an issue (`python -m aiohikvision report`) is not kept in the
-  repository: the maintainer stores it outside, as it came, and the profile tool kept beside it
-  makes from it, once, the profile `tests/fakes/fixtures/reports/<model>_<firmware>` of this
-  checkout, which the tests use as the others. Its `_source.json` names the issues the report came in and the version of the
-  library that made it. `tests/test_stored_reports.py` checks each profile's name, its issue, its row
-  in the Reports table of its device page, and that nothing in it identifies a home. The other way
-  too: every row of a Reports table that links an issue of the library is a report received, with
-  its profile; an issue that came without its JSON gets no row. When the format of the profiles
-  changes, the maintainer makes them again from the reports.
+- A device report (`python -m aiohikvision report`), attached to an issue or made from what
+  another project's issue recorded, is not kept in the repository: the maintainer stores it
+  outside, as it came, with its issue, and the profile tool kept beside it makes from it, once,
+  the profile `tests/fakes/fixtures/reports/<model>_<uid8>.json` of this checkout, which the
+  tests use as the others. Of several reports of a model and firmware, the most complete makes
+  one, and so does each other that answers a path or a section the ones before it do not. A
+  profile names no issue: its `uid` is the sha256 of its report, which the store lists with the
+  issue, and its name ends with the first 8 hex digits of it, a name that never changes when a
+  more complete report comes later. `tests/test_stored_reports.py` checks each profile's name,
+  that it is written as `profiles.py` writes it, its uid (well formed, its own, the start of its
+  name), that each profile past the most complete of its model and firmware adds to the others,
+  and that nothing in it identifies a home; `tests/test_device_pages.py`, that it is
+  in the test data of exactly one kind in DEVICES.md. When the format of the profiles changes,
+  the maintainer makes them again from the reports.
 - `tests/isapi/test_reported_devices.py` snapshots what the library makes of each reported device:
   a change of the library that alters one fails its snapshot, and `pytest --snapshot-update` writes
   them again (a new profile's too), their diff read device by device before committing.
@@ -439,7 +446,7 @@ for code no input can reach, with a comment saying why.
 - The README is read by someone meeting the library for the first time: it starts with
   the simplest thing (connect, ask what the device is), and each section builds on the
   one before, level 3 first, down to the lower levels and the door stations. Say a
-  thing once, briefly; details go to `docs/`.
+  thing once, briefly; details go to `DEVICES.md` and `FEATURES.md`.
 - The README says how many tests there are, in its badge and in "Quality", rounded down
   to the hundred (`3600+`). When a change takes the count past the next hundred, change
   both in every README, and the line of `[Unreleased]` in the changelog if it has one.
@@ -454,18 +461,23 @@ for code no input can reach, with a comment saying why.
   the streams when they change, a request when it starts failing and when it answers
   again); a request that works logs nothing. Keep it so: whoever sends a log should
   send everything needed to fix or extend, and nothing more.
-- `docs/DEVICE_FINDINGS.md` holds what was measured on a real door station, with the
-  firmware and the date; add what you measure to it. `docs/ADR-*.md` hold the
-  decisions and why.
-- `docs/devices/` has a page per group of devices: what the library does with it, its
-  series, the reports received and what came of each, the rules of `KNOWN_RULES` for
-  it, the profiles of `tests/fakes/fixtures` that stand for it, and what a report
-  would still tell. [Its index](docs/devices/README.md) leads from the start of a
-  model's name to its page. The pages go by group, not by model, since Hikvision makes
-  thousands; a series that grows may get a page of its own. A report, a rule or a
-  profile changes its page in the same step: `tests/test_device_pages.py` checks that
-  each rule and each profile is on its page, that the links between the files
-  resolve, and that no real address, MAC or e-mail is written there.
+- The full measurements of a real door station and the decisions taken from them are
+  kept outside the repository; what users need of them is in
+  [DEVICES.md, Door stations](DEVICES.md#door-stations): how a call is carried and why
+  (calls over SIP), and what was measured, with the firmware and the date. Add there,
+  summarized, what you measure.
+- [DEVICES.md](DEVICES.md) opens with what is supported and an index that leads from the
+  start of a model's name to its kind, then has a section per kind of device: what the
+  library does with it, its series, the reports received and what came of each, the rules
+  of `KNOWN_RULES` for it, the profiles of `tests/fakes/fixtures` that stand for it, and
+  what a report would still tell, each a heading `<kind>: <part>` (`Cameras: rules`).
+  The sections go by kind, not by model, since Hikvision makes thousands; a series that
+  grows may get a section of its own. A report, a rule or a profile changes its section
+  in the same step: `tests/test_device_pages.py` checks that each rule is in its section,
+  that each profile is a row of the test data of one kind (its file, model, firmware and the
+  first 8 hex digits of its uid, never an issue), that a Reports table holds only the
+  reports received in the library's issues, each with its profile, that the links resolve,
+  and that no real address, MAC or e-mail is written there. The READMEs' table of what it reaches links each kind's section.
 
 ## Device reports
 
@@ -478,7 +490,7 @@ or from the issue, the reporter's included. To triage one:
 1. The first line the command printed, which the form asks for, gives the model, the
    firmware and the `deviceType`: `DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)`. The
    JSON has them in `device`, and in `library` the version that made it. Find the
-   device's page by [the index of docs/devices](docs/devices/README.md).
+   device's section by [the index of DEVICES.md](DEVICES.md#find-your-device).
 2. Read what the library made of it: how it covers each domain (`Domains:`); each
    behaviour and what decided it (`talk_packet: 40ms (rule)`: a rule, whose model
    or glob the JSON gives in `rule`, null for the rule of deviceType `VIS`; the
@@ -493,7 +505,7 @@ or from the issue, the reporter's included. To triage one:
    outcome and its body), served by `FakeIsapiDevice` (`overrides=`, over the
    closest profile). A new profile goes in `tests/fakes/fixtures` only when it
    stands for a series the profiles miss, anonymized as they are (read their
-   `ISAPI_System_deviceInfo.xml`): the model `DS-0000…` and the firmware `V1.0.0`,
+   `/ISAPI/System/deviceInfo`): the model `DS-0000…` and the firmware `V1.0.0`,
    unless the tests are about that model (`door_station` keeps its DS-KD8003-IME1(B)
    V3.7.3); serial numbers and device ids, which the library parses, made up;
    names `REDACTED` or generic labels (the cameras' `Front Yard`); cards and
@@ -503,7 +515,7 @@ or from the issue, the reporter's included. To triage one:
    (`"aiohikvision issue #<number>: …"`); a fix; a feature; or a question back.
 6. In the same change: the report, which the maintainer stores outside the repository,
    and its profile, made with the profile tool (see Tests); the report's row in the Reports
-   table of its page (and its rule and test data, the profile included, in their sections),
+   table of its kind in DEVICES.md (and its rule and test data, the profile included, in their parts),
    and the changelog when users see it. A rule also changes the output of the READMEs'
    example of `KNOWN_RULES`, in all nine, and the figure `docs/images/firmware.py` draws
    (`tests/test_firmware_figure.py`).
@@ -513,8 +525,8 @@ first.
 
 ## The door station
 
-Read [docs/DEVICE_FINDINGS.md](docs/DEVICE_FINDINGS.md) before changing the SIP
-side. Facts that are easy to get wrong:
+Read [DEVICES.md, Door stations](DEVICES.md#door-stations-calls-over-sip) (calls over SIP, and
+what was measured) before changing the SIP side. Facts that are easy to get wrong:
 
 - The door sends 40 ms G.711 packets, and slows its own audio to about 0.7 of
   real time while it receives 20 ms ones: send 40 ms, or nothing.

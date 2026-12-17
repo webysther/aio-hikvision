@@ -51,8 +51,8 @@ def test_every_write_is_a_documented_one_with_a_description() -> None:
 
 
 def test_the_documents_count_them_right() -> None:
-    """The number ``docs/coverage.md`` gives is the table's."""
-    text = (Path(__file__).parents[2] / "docs" / "coverage.md").read_text(encoding="utf-8")
+    """The number ``FEATURES.md`` gives is the table's."""
+    text = (Path(__file__).parents[2] / "FEATURES.md").read_text(encoding="utf-8")
     assert f"Hikvision documents {len(UNCOVERED)} writes" in text
 
 
@@ -174,8 +174,8 @@ async def test_the_likeliest_have_a_method_that_raises(
 
 
 def test_the_documents_list_those_methods() -> None:
-    """``docs/coverage.md`` names each, and how many they are."""
-    text = (Path(__file__).parents[2] / "docs" / "coverage.md").read_text(encoding="utf-8")
+    """``FEATURES.md`` names each, and how many they are."""
+    text = (Path(__file__).parents[2] / "FEATURES.md").read_text(encoding="utf-8")
     assert f"The {len(NAMED)} most likely" in text
     for named in NAMED:
         assert f"`{named.partition('.')[2]}()`" in text, named

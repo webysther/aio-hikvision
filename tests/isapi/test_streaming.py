@@ -31,6 +31,7 @@ from aiohikvision.parsers.streaming import (
 )
 from aiohikvision.services.streaming import Streaming
 from tests.fakes import FakeIsapiDevice
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -324,9 +325,7 @@ def test_the_rtsp_port() -> None:
 
 def test_the_streams_of_a_recorder() -> None:
     """A recorder lists the streams of its channels: H.265 and H.264, without sound."""
-    from pathlib import Path  # noqa: PLC0415  # only this test reads a fixture
-
-    listing = (Path(__file__).parents[1] / "fakes/fixtures/nvr/ISAPI_Streaming_channels.xml").read_text()
+    listing = profile_document("nvr", "/ISAPI/Streaming/channels")
     streams = parse_streams(parse(listing))
     assert [stream.id.isapi for stream in streams][:3] == ["101", "102", "104"]
     assert streams[0].video is not None

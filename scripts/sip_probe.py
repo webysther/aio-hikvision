@@ -3,7 +3,7 @@
 It stands in for the indoor station the door station calls when its button is pressed (firmware
 V3.7.1 build250709 and later: standard SIP, P2P). Every SIP message is logged as it arrives or
 leaves, and saved with the sound, the video and a summary in a folder of the capture, so the
-answers of milestone 0 (docs/DEVICE_FINDINGS.md) come from real traffic.
+answers of DEVICES.md (Door stations: measured) come from real traffic.
 
 Modes:
   ring     answer 180 Ringing and never pick up: how long it rings, whether the caller hears "busy"
@@ -711,7 +711,7 @@ def test_sound(path: Path | None) -> bytes:
 
 
 def describe_offer(sdp: SdpMessage) -> dict[str, Any]:
-    """What the door station offers, for the findings."""
+    """What the door station offers, for what is measured of it."""
     found: dict[str, Any] = {"connection": sdp.rtp_address}
     for media in sdp.media:
         found[f"m={media.media}"] = {

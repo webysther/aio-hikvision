@@ -1,7 +1,7 @@
 """Draw how much of each other project aiohikvision covers, as sets.
 
 One SVG per language of the READMEs (coverage.svg in English, coverage.<language>.svg for the
-others), from the marks of docs/coverage.md.
+others), from the marks of FEATURES.md.
 
 Each project is a circle, as large as the features it has in that page. What aiohikvision covers of
 it is inside aiohikvision's circle, and what it lacks is outside, in proportion: a project it covers
@@ -23,7 +23,7 @@ from typing import NamedTuple
 from xml.sax.saxutils import escape, quoteattr
 
 HERE = Path(__file__).resolve().parent
-PAGE = HERE.parent / "coverage.md"
+PAGE = HERE.parents[1] / "FEATURES.md"
 
 # The texts of each language, in the words of its README
 TEXTS: dict[str, dict[str, str]] = {

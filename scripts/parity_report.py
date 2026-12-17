@@ -1,4 +1,4 @@
-"""Print, for hikvision and hikconnect, the share of their rows of docs/coverage.md found the same.
+"""Print, for hikvision and hikconnect, the share of their rows of FEATURES.md found the same.
 
 The parity tests are kept for these two, the libraries the extra ``shim`` stands in for; what
 the other projects of the table read is tested in tests/upstream, and has no percentage here.
@@ -18,7 +18,7 @@ rows was measured is left out.
 
 It exits 0 only when the run measured something of each project and nothing failed: pytest's own
 exit code when it is not 0 (a test without a row failed, ``test_shim.py``'s, or the collection
-broke, a row renamed in docs/coverage.md), else 1 when a row's test failed or a project has no
+broke, a row renamed in FEATURES.md), else 1 when a row's test failed or a project has no
 measured row (every test skipped: the clones or the group's dependencies missing).
 """
 

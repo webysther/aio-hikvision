@@ -1,8 +1,0 @@
-{
-	"ScreenCap":	{
-		"brightness":	{
-			"@min":	1,
-			"@max":	100
-		}
-	}
-}

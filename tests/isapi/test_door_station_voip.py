@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -23,13 +22,13 @@ from aiohikvision.services.intercom.voip import (
 )
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
 
     from aiohttp.test_utils import TestServer
 
-FIXTURES = Path(__file__).parents[1] / "fakes" / "fixtures" / "door_station"
 LINE = "/ISAPI/System/Network/SIP/1"
 P2P = "/ISAPI/System/Network/SIP/SIPMgr/SIPP2PParams"
 NOT_SUPPORTED = (
@@ -109,7 +108,7 @@ async def test_a_line_nobody_set_up(serve, session) -> None:
 
 
 async def test_a_line_that_does_not_change(serve, session) -> None:
-    kept = (FIXTURES / "ISAPI_System_Network_SIP_1.xml").read_text()
+    kept = profile_document("door_station", "/ISAPI/System/Network/SIP/1")
     device = FakeIsapiDevice("door_station", overrides={LINE: (200, kept)})
     door = await opened(serve, session, device)
     with pytest.raises(VerifyMismatch, match="proxy"):

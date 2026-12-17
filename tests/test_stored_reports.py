@@ -1,37 +1,55 @@
-"""The profiles made from device reports: named, on their pages, naming their issues, identifying nobody.
+"""The profiles of the fake device: one JSON file each, with a uid of their own, identifying nobody.
 
-A device report attached to an issue is stored outside the repository; what stays here is the profile
-made from it, once, in tests/fakes/fixtures/reports, with ``_source.json``: the issues the report came in
-and the version of the library that made it.
+A device report attached to an issue, or made from what other projects' issues recorded, is stored
+outside the repository with that issue; what stays here is the profile made from it, once, in
+tests/fakes/fixtures/reports: its ``uid`` is the sha256 of the report, the one link to the report and its
+issue. A profile names no issue nor firmware: it is named by its model and the first 8 hex digits of its
+uid, a name that never changes when a more complete report of its model and firmware comes later, and
+that leads to its report by itself. Of the reports of a model and firmware, the most complete made a
+profile, and so did each other that holds a path or a section the ones kept before it do not (two devices
+of one model and firmware may answer differently); a report that adds nothing made none.
 """
 
 from __future__ import annotations
 
+import contextlib
 import ipaddress
 import json
 import re
-from typing import TYPE_CHECKING, Final
+from collections import Counter
+from typing import TYPE_CHECKING, Any, Final
 
 import pytest
+from defusedxml import ElementTree
 
 from aiohikvision.__main__ import file_safe
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.identity import parse_identity
-from tests.fakes.isapi import REPORT_PROFILES
-from tests.test_device_pages import GROUPS, rows, sections, targets
+from tests.fakes.profiles import (
+    FIXTURES,
+    REPORT_PROFILES,
+    Document,
+    Profile,
+    captured_profiles,
+    file_of,
+    load,
+    read,
+    report_profiles,
+    uid_of,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from aiohikvision.models.identity import Identity
-
-SOURCE: Final = "_source.json"
-"""The file of a profile that names where its report came from."""
-ISSUES: Final = "https://github.com/webysther/aio-hikvision/issues/"
-ISSUE_URL: Final = re.compile(re.escape(ISSUES) + r"[1-9]\d*")
-"""An issue of the library: a device report comes in one."""
+UID: Final = re.compile(r"[0-9a-f]{64}")
+"""A profile's uid: a sha256, in hex."""
 VERSION: Final = re.compile(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?")
 """A version of the library, as a report names the one that made it."""
+DEVICE_INFO: Final = "/ISAPI/System/deviceInfo"
+ANSWERED: Final = 200
+"""The status of a document a device answered: the only ones whose sections count."""
+NAMED: Final = re.compile(r"(?P<model>.+)_(?P<uid>[0-9a-f]{8})")
+"""A report's profile's name: its model as a file's name writes it, then the start of its uid."""
 
 IPV4: Final = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
 DOCUMENTATION: Final = tuple(
@@ -51,33 +69,6 @@ SERIAL_LIKE: Final = (
     # A serial whole: the date it was made, four letters, the device's number
     re.compile(r"\d{8}[A-Z]{4}[A-Z\d]{6,}"),
 )
-
-
-def profiles() -> list[Path]:
-    """Return the folders of the profiles made from reports."""
-    return sorted(folder for folder in REPORT_PROFILES.iterdir() if folder.is_dir())
-
-
-def identity_of(profile: Path) -> Identity:
-    """Return who the device of a profile is, from its device information."""
-    return parse_identity(parse((profile / "ISAPI_System_deviceInfo.xml").read_text(encoding="utf-8")))
-
-
-def issues_of(profile: Path) -> list[str]:
-    """Return the issues a profile's report came in, as its source names them."""
-    issues: list[str] = json.loads((profile / SOURCE).read_text(encoding="utf-8"))["issues"]
-    return issues
-
-
-def reported() -> list[tuple[str, str, list[str]]]:
-    """Return each report the device pages list from an issue of the library: model, firmware, issues."""
-    found = []
-    for page in GROUPS:
-        for row in rows(sections(page)["Reports"]):
-            issues = [target for target in targets([row["Report"]]) if target.startswith(ISSUES)]
-            if issues:
-                found.append((row["Model"], row["Firmware"], issues))
-    return found
 
 
 def kept(address: str) -> bool:
@@ -124,47 +115,168 @@ def identifying(text: str) -> list[str]:
     ]
 
 
+def all_profiles() -> list[str]:
+    """Return every profile, as ``FakeIsapiDevice`` takes them: those captured here, then the reports'."""
+    return [*captured_profiles(), *report_profiles()]
+
+
+def name_of(profile: str) -> str:
+    """Return the name of a profile's file, without its folder."""
+    return profile.rsplit("/", 1)[-1]
+
+
 def test_there_are_profiles_of_reports() -> None:
-    """The tests below check something: at least one report was made a profile."""
-    assert profiles()
+    """The tests below check something: profiles captured here, and profiles made from reports."""
+    assert captured_profiles()
+    assert report_profiles()
 
 
-@pytest.mark.parametrize("profile", profiles(), ids=lambda path: path.name)
-def test_a_profile_is_named_by_its_model_and_firmware(profile: Path) -> None:
-    """Its name is its report's: the model and firmware as the report command writes them in a file's name."""
-    identity = identity_of(profile)
-    model, firmware = file_safe(identity.model, "device"), file_safe(str(identity.firmware), "firmware")
-    assert profile.name == f"{model}_{firmware}"
-    assert (profile / "_index.json").is_file()
+def test_each_profile_is_one_file() -> None:
+    """No folder of documents is left: a profile is one JSON file, the reports' in their folder."""
+    assert [path.name for path in FIXTURES.iterdir() if path.is_dir()] == [REPORT_PROFILES.name]
+    assert [path.name for path in REPORT_PROFILES.iterdir() if not path.name.endswith(".json")] == []
 
 
-@pytest.mark.parametrize("profile", profiles(), ids=lambda path: path.name)
-def test_a_profile_names_the_issue_of_its_report(profile: Path) -> None:
-    """Its source names at least one issue of the library, and the version that made the report."""
-    source = json.loads((profile / SOURCE).read_text(encoding="utf-8"))
-    assert source["issues"]
-    assert [issue for issue in source["issues"] if not ISSUE_URL.fullmatch(issue)] == []
-    assert VERSION.fullmatch(source["library"])
+@pytest.mark.parametrize("profile", all_profiles(), ids=name_of)
+def test_a_profile_is_written_as_the_fakes_write_it(profile: str) -> None:
+    """Read and written again, a profile is the same, byte for byte: one format, whoever made it."""
+    file = file_of(profile)
+    assert read(file).dumps() == file.read_text(encoding="utf-8")
 
 
-def test_every_report_of_the_pages_has_one_profile() -> None:
-    """Each report a device page lists from an issue of the library is a profile: model, firmware, issues."""
-    made = sorted(
-        (identity.model, str(identity.firmware), issues_of(profile))
-        for profile in profiles()
-        for identity in [identity_of(profile)]
+@pytest.mark.parametrize("profile", all_profiles(), ids=name_of)
+def test_a_profile_says_who_its_device_is(profile: str) -> None:
+    """Its model and firmware are those of its device information."""
+    stored = load(profile)
+    identity = parse_identity(parse(stored.documents[DEVICE_INFO].text))
+    assert (stored.model, stored.firmware) == (identity.model, str(identity.firmware))
+
+
+def test_each_profile_has_a_uid_of_its_own() -> None:
+    """Each profile has a sha256 of its own: the link of a report's profile to the report and its issue."""
+    uids = Counter(load(profile).uid for profile in all_profiles())
+    assert [uid for uid in uids if not UID.fullmatch(uid)] == []
+    assert [uid for uid, count in uids.items() if count > 1] == []
+
+
+def test_the_uid_of_a_captured_profile_is_its_documents() -> None:
+    """A profile captured here has the sha256 of its documents, as they were when it became a profile."""
+    assert {profile: load(profile).uid for profile in captured_profiles()} == {
+        profile: uid_of(load(profile).documents) for profile in captured_profiles()
+    }
+
+
+@pytest.mark.parametrize("profile", report_profiles(), ids=name_of)
+def test_a_profile_of_a_report_is_named_by_its_model_and_uid(profile: str) -> None:
+    """Its name is its model as the report command writes it in a file's name, and the start of its uid."""
+    stored = load(profile)
+    found = NAMED.fullmatch(name_of(profile))
+    assert found is not None
+    assert (found["model"], found["uid"]) == (
+        file_safe(stored.model, "device"),
+        stored.uid[: len(found["uid"])],
     )
-    assert made == sorted(reported())
+    assert stored.library is not None
+    assert VERSION.fullmatch(stored.library)
+
+
+def completeness(profile: str) -> tuple[int, int, int]:
+    """Return how complete a profile is, as the profile tool orders them: documents, sections, bytes."""
+    documents = load(profile).documents
+    return len(documents), len(sections(profile)), sum(len(doc.text) for doc in documents.values())
+
+
+def by_device() -> dict[tuple[str, str], list[str]]:
+    """Return the profiles of the reports of each model and firmware, from the most complete."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for profile in report_profiles():
+        stored = load(profile)
+        found.setdefault((stored.model, stored.firmware), []).append(profile)
+    return {device: sorted(profiles, key=completeness, reverse=True) for device, profiles in found.items()}
+
+
+def json_sections(value: Any, above: str = "") -> set[str]:  # noqa: ANN401 - a JSON document's value, any
+    """Return the keys of a JSON value, each by the keys above it (a list's items as one)."""
+    found: set[str] = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            here = f"{above}/{key}"
+            found |= {here, *json_sections(item, here)}
+    elif isinstance(value, list):
+        for item in value:
+            found |= json_sections(item, above)
+    return found
+
+
+def xml_sections(text: str) -> set[str]:
+    """Return the elements of an XML document, each by the names of its ancestors; none when it is no XML."""
+    try:
+        root = ElementTree.fromstring(text.encode())
+    except ElementTree.ParseError:
+        return set()
+    found: set[str] = set()
+    pending = [(root, "")]
+    while pending:
+        element, above = pending.pop()
+        here = f"{above}/{element.tag.rpartition('}')[2]}"
+        found.add(here)
+        pending.extend((child, here) for child in element)
+    return found
+
+
+def sections(profile: str) -> set[str]:
+    """Return what a profile holds: each path, and each element or key of each answered document."""
+    found: set[str] = set()
+    for path, document in load(profile).documents.items():
+        found.add(path)
+        if document.status != ANSWERED:
+            continue
+        if document.text.lstrip().startswith("{"):
+            with contextlib.suppress(ValueError):
+                found |= {f"{path} {section}" for section in json_sections(json.loads(document.text))}
+        else:
+            found |= {f"{path} {section}" for section in xml_sections(document.text)}
+    return found
 
 
 @pytest.mark.parametrize(
-    "path",
-    [path for profile in profiles() for path in sorted(profile.iterdir())],
-    ids=lambda path: f"{path.parent.name}/{path.name}",
+    "profiles",
+    [profiles for profiles in by_device().values() if len(profiles) > 1],
+    ids=lambda found: found[0],
 )
-def test_nothing_in_a_profile_identifies_a_home(path: Path) -> None:
-    """Nothing identifying in a file of a profile made from a report."""
-    assert identifying(path.read_text(encoding="utf-8")) == []
+def test_each_profile_of_a_model_and_firmware_adds_to_the_more_complete(profiles: list[str]) -> None:
+    """Past the most complete of a model and firmware, each holds a path or a section none before it holds."""
+    held = sections(profiles[0])
+    for profile in profiles[1:]:
+        assert sections(profile) - held, f"{profile} holds nothing the ones before it lack"
+        held |= sections(profile)
+
+
+@pytest.mark.parametrize("profile", report_profiles(), ids=name_of)
+def test_nothing_in_a_profile_identifies_a_home(profile: str) -> None:
+    """Nothing identifying in a document of a profile made from a report, nor in who its device is."""
+    stored = load(profile)
+    texts = (
+        stored.model,
+        stored.firmware,
+        *stored.documents,
+        *(doc.text for doc in stored.documents.values()),
+    )
+    assert [found for text in texts for found in identifying(text)] == []
+
+
+def test_a_profile_written_elsewhere_is_read_each_time(tmp_path: Path) -> None:
+    """A test's own profile, out of the fixtures, is read again when it changes; its lines kept as written."""
+    file = tmp_path / "device.json"
+    documents = {
+        DEVICE_INFO: Document.of(200, "<DeviceInfo>\r\n</DeviceInfo>\r\n"),
+        "/ISAPI/Empty": Document.of(403, ""),
+    }
+    Profile(uid_of(documents), "DS-0000", "V1.0.0", documents).write(file)
+    assert load(file).documents == documents
+    assert '"eol": "\\r\\n"' in file.read_text(encoding="utf-8")
+    Profile("0" * 64, "DS-0000", "V1.0.0", {}).write(file)
+    assert load(str(file)).documents == {}
 
 
 @pytest.mark.parametrize(

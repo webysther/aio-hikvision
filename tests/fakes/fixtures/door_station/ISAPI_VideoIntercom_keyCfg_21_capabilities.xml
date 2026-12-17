@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<KeyCfg version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
-<id min="21" max="21"/>
-<callNumber min="1" max="9999"/>
-<enableCallCenter opt="true,false"/>
-<customInfo min="0" max="32"/>
-</KeyCfg>

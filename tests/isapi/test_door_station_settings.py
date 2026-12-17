@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -35,6 +34,7 @@ from aiohikvision.services.streaming import Streaming
 from aiohikvision.services.system import System
 from aiohikvision.services.write import VerifyMismatch
 from tests.fakes import FakeIsapiDevice
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -151,7 +151,6 @@ async def test_load_a_device_does_not_say(serve, session) -> None:
 
 
 CALL_PRIORITY = "/ISAPI/VideoIntercom/callPriority?format=json"
-FIXTURES = Path(__file__).parent.parent / "fakes" / "fixtures" / "door_station"
 
 
 def _priorities(*priorities: tuple[list[str], int]) -> str:
@@ -219,7 +218,7 @@ async def test_a_ring_time_it_does_not_keep(serve, session) -> None:
 
 async def test_no_ring_time_without_a_voip_line_or_its_range(serve, session) -> None:
     caps = json.loads(
-        (FIXTURES / "ISAPI_VideoIntercom_callPriority_capabilities_format_json.json").read_text()
+        profile_document("door_station", "/ISAPI/VideoIntercom/callPriority/capabilities?format=json")
     )
     voip = json.loads(_priorities((["VoIP"], 60)))
     assert priority.parse_capabilities(voip, caps)

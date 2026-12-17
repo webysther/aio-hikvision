@@ -12,7 +12,7 @@ from aiohikvision import BehaviourPatch, Device, PacketTime
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from tests.fakes import FakeIsapiDevice
-from tests.fakes.isapi import FIXTURES
+from tests.fakes.profiles import profile_document
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -77,8 +77,7 @@ async def test_how_a_camera_was_recognised(serve: Serve, session: aiohttp.Client
 async def test_a_door_station_that_shows_no_video(serve: Serve, session: aiohttp.ClientSession) -> None:
     """Streaming implied by the calls is said apart: neither present nor absent, asked."""
     document = (
-        (FIXTURES / "door_station" / "ISAPI_System_capabilities.xml")
-        .read_text()
+        profile_document("door_station", "/ISAPI/System/capabilities")
         .replace("<VideoCap>\n</VideoCap>\n", "")
         .replace("<isSupportSnapshot>true</isSupportSnapshot>\n", "")
     )

@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 3800+](https://img.shields.io/badge/тесты-3800%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 4300+](https://img.shields.io/badge/тесты-4300%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -54,7 +54,7 @@ Python 3.13 или новее.
 
 [![Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
 
-С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md):
+С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
 ![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ru.svg)
 
@@ -63,7 +63,7 @@ Python 3.13 или новее.
 
 ## Качество
 
-Библиотеку держат более 3800 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+Библиотеку держат более 4300 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
 
 - **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
 - **mypy strict** для библиотеки и её тестов.
@@ -71,18 +71,20 @@ Python 3.13 или новее.
 - **Предупреждения считаются ошибками**: устаревшее в зависимости роняет тесты раньше, чем дойдёт до вас.
 - **Python 3.13 и 3.14**, и пакет, установленный отдельно, чтобы доказать, что ему больше ничего не нужно.
 
-Из этих тестов более 100 запускают клиенты hikvision и hikconnect, двух библиотек, которые заменяет extra `shim`, вместе с этой библиотекой и её заменами против одних и тех же имитаций и сравнивают, что каждый читает и пишет. Более 400 фиксируют, как тесты одной этой библиотеки, что клиенты других проектов читают и пишут на тех же имитируемых устройствах, и ответы, которые эти проекты публикуют. Так измеряются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) для hikvision и hikconnect; проценты остальных проектов подсчитаны по функциям на той странице. Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
+Из этих тестов более 100 запускают клиенты hikvision и hikconnect, двух библиотек, которые заменяет extra `shim`, вместе с этой библиотекой и её заменами против одних и тех же имитаций и сравнивают, что каждый читает и пишет. Более 400 фиксируют, как тесты одной этой библиотеки, что клиенты других проектов читают и пишут на тех же имитируемых устройствах, и ответы, которые эти проекты публикуют. Так измеряются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) для hikvision и hikconnect; проценты остальных проектов подсчитаны по функциям на той странице. Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
 
 ## До чего она достаёт
 
-| Устройство | | Что вы получаете |
-|---|---|---|
-| Камеры | `hik.camera` | снимки, видео в реальном времени, записи, детекторы, PTZ; подсчёт людей, лица, номера машин, температура |
-| Регистраторы | `hik.cameras` | то же для каждой записываемой камеры, его диски и камеры, до которых он достаёт |
-| Вызывные панели | `hik.door_station` | двери, вызовы, разговор, люди, карты и пароли, сенсорный экран, весь видеодомофон |
-| Абонентские панели | `hik.indoor_station` | её сцена, охрана, реле и вызовы; позвонить на неё и показать сообщение на её экране |
-| Контроль доступа | `hik.device` | отпечатки, лица, считыватели карт, недельные планы дверей и людей |
-| Охранные панели AX PRO | `hik.alarm_panel` | её разделы и зоны, постановка и снятие с охраны, обход зон |
+| Устройство | | Что вы получаете | Проверено на реальном устройстве |
+|---|---|---|---|
+| [Камеры](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | снимки, видео в реальном времени, записи, детекторы, PTZ; подсчёт людей, лица, номера машин, температура | Да |
+| [Регистраторы](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | то же для каждой записываемой камеры, его диски и камеры, до которых он достаёт | Да |
+| [Вызывные панели](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | двери, вызовы, разговор, люди, карты и пароли, сенсорный экран, весь видеодомофон | Да |
+| [Абонентские панели](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | её сцена, охрана, реле и вызовы; позвонить на неё и показать сообщение на её экране | Нет |
+| [Контроль доступа](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | отпечатки, лица, считыватели карт, недельные планы дверей и людей | Нет |
+| [Охранные панели AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | её разделы и зоны, постановка и снятие с охраны, обход зон | Нет |
+
+Каждый вид подробно: как библиотека его распознаёт, полученные отчёты и что ещё неизвестно: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 
 | Путь | Extra | Для чего |
 |---|---|---|
@@ -336,8 +338,8 @@ python -m aiohikvision report 192.0.2.10 --username admin
 затем [откройте отчёт об устройстве](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 и приложите файл: он станет тестом и поддержкой вашей модели.
 
-[Страницы устройств](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
-рассказывают, что известно о каждой группе устройств и к чему привёл каждый отчёт.
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)
+рассказывает, что известно о каждом виде устройств и к чему привёл каждый отчёт.
 
 Чтобы получить журнал отладки, включите логгер `aiohikvision`:
 
@@ -425,9 +427,9 @@ for rule in KNOWN_RULES:
 
 ```text
 DS-KD8003*  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md: 20 ms packets play at about 0.65 speed
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
 deviceType VIS  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision docs/DEVICE_FINDINGS.md, and 0.1.x sending 40 ms to every door station
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
 SF-VI111  call_status=always
     SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
 DS-KV8113-WME1(B)  alert_stream=none
@@ -522,7 +524,7 @@ asyncio.run(main())
 
 Вызывная панель звонит по SIP (`pip install "aiohikvision[sip]"`): библиотека это
 сервер её VoIP-линии и отвечает на вызовы, отклоняет их или завершает
-([почему SIP](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0001-hybrid-call.md)):
+([почему SIP](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)):
 
 ```python
 import asyncio
@@ -564,7 +566,7 @@ asyncio.run(main())
 
 Во время отвеченного вызова `call.push(frame)` отправляет ваш микрофон на панель (G.711, в
 пакетах её профиля), а `CallServer(on_audio=...)` передаёт дальше звук панели
-([почему](https://github.com/webysther/aio-hikvision/blob/main/docs/ADR-0002-door-sound-over-sip.md)).
+([почему](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip)).
 `rtp_parser` выбирает, чем читать её RTP: `RtpParser.STDLIB` (по умолчанию, стандартная
 библиотека) или `RtpParser.AIORTC` (парсер aiortc, с extra `video`). Их значения это
 строки, так что приложение может предложить выбор как опцию.
@@ -620,7 +622,7 @@ extension = calls.register(ExtensionAccount(server, "200", password))  # Asteris
 
 `scripts/door_server.py` запускает библиотеку как сервер настоящей вызывной панели, из
 терминала. Что делает вызывная панель, по измерениям, описано в
-[docs/DEVICE_FINDINGS.md](https://github.com/webysther/aio-hikvision/blob/main/docs/DEVICE_FINDINGS.md):
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-measured):
 направьте её VoIP-линию на ваш сервер и задайте для её SIP-звука только G.711.
 
 ## Всё, что оно умеет

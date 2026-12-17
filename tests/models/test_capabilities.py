@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from aiohikvision import Capabilities, Domain, Support
@@ -12,13 +10,12 @@ from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.models.capabilities import DOMAIN_EVIDENCE, DOMAIN_IMPLIED_BY
 from aiohikvision.parsers.capabilities import parse_capabilities
 from aiohikvision.parsers.identity import parse_identity
-
-FIXTURES = Path(__file__).parents[1] / "fakes" / "fixtures"
+from tests.fakes.profiles import profile_document
 
 
 def capabilities_of(profile: str) -> Capabilities:
     """Return the capabilities of a device of the fixtures."""
-    return parse_capabilities(parse((FIXTURES / profile / "ISAPI_System_capabilities.xml").read_text()))
+    return parse_capabilities(parse(profile_document(profile, "/ISAPI/System/capabilities")))
 
 
 @pytest.mark.parametrize(
@@ -90,7 +87,7 @@ def without_video(document: str) -> str:
 
 def test_a_door_station_that_shows_no_video() -> None:
     """Its calls imply its streaming: unknown, asked, not absent; the other domains are as shown."""
-    document = (FIXTURES / "door_station" / "ISAPI_System_capabilities.xml").read_text()
+    document = profile_document("door_station", "/ISAPI/System/capabilities")
     capabilities = parse_capabilities(parse(without_video(document)))
     assert capabilities.support(Domain.STREAMING) is Support.UNKNOWN
     assert capabilities.implied(Domain.STREAMING)

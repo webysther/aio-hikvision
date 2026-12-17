@@ -1,8 +1,0 @@
-{
-	"PwMgrParamsCap":	{
-		"pwMgrMode":	{
-			"@opt":	["platform", "local"],
-			"@def":	"platform"
-		}
-	}
-}

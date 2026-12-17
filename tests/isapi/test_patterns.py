@@ -17,6 +17,7 @@ from aiohikvision.media.webcodecs import h264_codec
 from aiohikvision.models.capabilities import Capabilities
 from aiohikvision.parsers.capabilities import parse_capabilities
 from tests.fakes import FakeIsapiDevice, FakeRtspServer
+from tests.fakes.profiles import profile_document
 from tests.fakes.rtsp import SPS
 from tests.rtsp.conftest import until
 
@@ -27,17 +28,14 @@ if TYPE_CHECKING:
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 PATTERNS = Path(__file__).parents[2] / "src/aiohikvision/patterns"
-FIXTURES = Path(__file__).parents[1] / "fakes/fixtures"
-DOOR_STATION_CAPABILITIES = FIXTURES / "door_station/ISAPI_System_capabilities.xml"
+DOOR_STATION_CAPABILITIES = profile_document("door_station", "/ISAPI/System/capabilities")
 DOOR_CONTROL = "/ISAPI/AccessControl/RemoteControl/door/capabilities"
 
 
 def door_station_without_video(**overrides: tuple[int, str]) -> FakeIsapiDevice:
     """Return the door station, its capabilities showing neither isSupportSnapshot nor VideoCap."""
-    document = (
-        DOOR_STATION_CAPABILITIES.read_text()
-        .replace("<VideoCap>\n</VideoCap>\n", "")
-        .replace("<isSupportSnapshot>true</isSupportSnapshot>\n", "")
+    document = DOOR_STATION_CAPABILITIES.replace("<VideoCap>\n</VideoCap>\n", "").replace(
+        "<isSupportSnapshot>true</isSupportSnapshot>\n", ""
     )
     assert "VideoCap" not in document
     return FakeIsapiDevice(
@@ -274,7 +272,7 @@ async def test_a_door_station_without_video_nor_streams(serve: Serve, status: in
 
 async def test_a_door_station_whose_capabilities_show_no_events(serve: Serve) -> None:
     """Its calls and doors imply them: the device is asked, and may be subscribed to."""
-    document = re.sub(r"<EventCap>.*?</EventCap>", "", DOOR_STATION_CAPABILITIES.read_text(), flags=re.DOTALL)
+    document = re.sub(r"<EventCap>.*?</EventCap>", "", DOOR_STATION_CAPABILITIES, flags=re.DOTALL)
     assert "EventCap" not in document
     fake = FakeIsapiDevice("door_station", overrides={"/ISAPI/System/capabilities": (200, document)})
     server = await serve(fake)
@@ -414,8 +412,7 @@ async def test_an_indoor_station_that_says_vis(serve: Serve) -> None:
     A DS-KH6320-WTE1 (V2.2.100, Hikvision-Addons #260) says VIS and ``indoor``.
     """
     info = (
-        (FIXTURES / "door_station/ISAPI_System_deviceInfo.xml")
-        .read_text()
+        profile_document("door_station", "/ISAPI/System/deviceInfo")
         .replace("DS-KD8003-IME1(B)", "DS-KH6320-WTE1")
         .replace("<subDeviceType>doorStation</subDeviceType>", "<subDeviceType>indoor</subDeviceType>")
     )
@@ -436,8 +433,7 @@ async def test_a_door_station_that_says_talkback(serve: Serve) -> None:
     Its intercom says nothing here: it is taken at its word, as one that says VIS.
     """
     info = (
-        (FIXTURES / "door_station/ISAPI_System_deviceInfo.xml")
-        .read_text()
+        profile_document("door_station", "/ISAPI/System/deviceInfo")
         .replace("DS-KD8003-IME1(B)", "DS-KD8003-IME1")
         .replace("V3.7.3", "V2.0.8")
         .replace("<deviceType>VIS</deviceType>", "<deviceType>Talkback</deviceType>")
@@ -461,10 +457,8 @@ async def test_a_door_station_that_says_talkback(serve: Serve) -> None:
 
 async def test_a_recorder_that_says_ipc(serve: Serve) -> None:
     """A recorder that says IPC, its model anonymized: by the IP cameras it reaches."""
-    info = (
-        (FIXTURES / "nvr/ISAPI_System_deviceInfo.xml")
-        .read_text()
-        .replace(">NVR</deviceType>", ">IPC</deviceType>")
+    info = profile_document("nvr", "/ISAPI/System/deviceInfo").replace(
+        ">NVR</deviceType>", ">IPC</deviceType>"
     )
     fake = FakeIsapiDevice("nvr", overrides={"/ISAPI/System/deviceInfo": (200, info)})
     server = await serve(fake)

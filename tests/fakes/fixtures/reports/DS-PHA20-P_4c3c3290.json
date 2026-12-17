@@ -1,0 +1,59 @@
+{
+ "uid": "4c3c3290c895aa20f0c5d5945c06571ef4f5e98a658de4232dbb6baf78be0fbb",
+ "model": "DS-PHA20-P",
+ "firmware": "V1.3.2 build 220121",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/Security/capabilities": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<SecurityCap version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<supportUserNums>16</supportUserNums>",
+    "<userBondIpNums>1</userBondIpNums>",
+    "<userBondMacNums>1</userBondMacNums>",
+    "<SecurityLimits>",
+    "<LoginPasswordLenLimit min=\"8\" max=\"16\"/>",
+    "</SecurityLimits>",
+    "<isSupportConfigFileImport>true</isSupportConfigFileImport>",
+    "<isSupportConfigFileExport>true</isSupportConfigFileExport>",
+    "<isSptAdminCap>true</isSptAdminCap>",
+    "<securityVersion opt=\"1\"/>",
+    "<keyIterateNum>100</keyIterateNum>",
+    "<isSupportUserCheck>true</isSupportUserCheck>",
+    "<keypadPassword min=\"4\" max=\"6\">REDACTED</keypadPassword>",
+    "<installerKeypadPassword min=\"4\" max=\"6\"></installerKeypadPassword>",
+    "<operatorKeypadPassword min=\"4\" max=\"6\"></operatorKeypadPassword>",
+    "<userOperateType opt=\"1,2,3\">1</userOperateType>",
+    "<isSptUserEnabled>true</isSptUserEnabled>",
+    "<isIrreversible>true</isIrreversible>",
+    "<salt>REDACTED</salt>",
+    "</SecurityCap>",
+    ""
+   ]
+  },
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-PHA20-P</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V1.3.2</firmwareVersion>",
+    "<firmwareReleasedDate>build 220121</firmwareReleasedDate>",
+    "<hardwareVersion>0x1000</hardwareVersion>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 000000</encoderReleasedDate>",
+    "<deviceType>PHA</deviceType>",
+    "<telecontrolID>0</telecontrolID>",
+    "<charEncodeFormat>UTF-8</charEncodeFormat>",
+    "<languageType opt=\"english,spanish,russian,polish,turkish,greek,czech,brazilianportuguese,croatian,slovenian,romanian,slovakia\">english</languageType>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

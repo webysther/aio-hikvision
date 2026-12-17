@@ -22,7 +22,7 @@ import pytest
 
 from tests.clones import pinned
 
-COVERAGE: Final = Path(__file__).parents[2] / "docs" / "coverage.md"
+COVERAGE: Final = Path(__file__).parents[2] / "FEATURES.md"
 """The feature table each parity test names a row of."""
 COLUMNS: Final = ("pyHik", "next", "AX PRO", "hikvision", "corvis", "Addons", "hikconnect")
 """The project columns of the feature table, in its order."""
@@ -56,7 +56,7 @@ def row(project: str, feature: str) -> pytest.MarkDecorator:
     mark, fails at collection.
     """
     if project not in feature_rows().get(feature, ()):
-        msg = f"{project} is not measured, or marks no such row in docs/coverage.md: {feature!r}"
+        msg = f"{project} is not measured, or marks no such row in FEATURES.md: {feature!r}"
         raise ValueError(msg)
     return pytest.mark.row(feature, project=project)
 

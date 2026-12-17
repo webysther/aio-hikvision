@@ -1,8 +1,0 @@
-{
-	"KeyCfgPlanTemplate":	{
-		"enable":	false,
-		"templateName":	"TemplatePlan1",
-		"weekPlanNo":	1,
-		"holidayGroupNo":	"1"
-	}
-}

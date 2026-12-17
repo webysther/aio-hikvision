@@ -1,0 +1,37 @@
+{
+ "uid": "cf20350d0625ec9f4fb3d50a0d8ca46d04f531e4797ad310d8d8027bc30732c7",
+ "model": "DS-K1T343MWX",
+ "firmware": "V3.14.0 build 230117",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\"",
+    "xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<model>DS-K1T343MWX</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V3.14.0</firmwareVersion>",
+    "<firmwareReleasedDate>build 230117</firmwareReleasedDate>",
+    "<encoderVersion>V1.0</encoderVersion>",
+    "<encoderReleasedDate>build 191119</encoderReleasedDate>",
+    "<deviceType>ACS</deviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<supportBeep>false</supportBeep>",
+    "<localZoneNum>0</localZoneNum>",
+    "<alarmOutNum>0</alarmOutNum>",
+    "<electroLockNum>1</electroLockNum>",
+    "<RS485Num>1</RS485Num>",
+    "<manufacturer>hikvision</manufacturer>",
+    "<OEMCode>1</OEMCode>",
+    "<marketType>1</marketType>",
+    "</DeviceInfo>",
+    ""
+   ]
+  }
+ }
+}

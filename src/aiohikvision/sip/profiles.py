@@ -22,7 +22,7 @@ class SipPeerProfile:
 
     packet: PacketTime = PacketTime.MS_40
     """40 ms unless told otherwise: the peers that call a ``CallServer`` are door stations, and
-    the one measured (a DS-KD8003) plays 20 ms packets slowly (``docs/DEVICE_FINDINGS.md``)."""
+    the one measured (a DS-KD8003) plays 20 ms packets slowly (DEVICES.md, Door stations: measured)."""
     rtp_parser: RtpParser | None = None
     """What reads the sound of this peer's calls; None: the server's (``CallServer.rtp_parser``).
     One that is not installed leaves its calls to the server's, with a warning."""

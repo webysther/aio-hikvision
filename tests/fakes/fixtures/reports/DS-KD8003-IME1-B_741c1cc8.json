@@ -1,0 +1,57 @@
+{
+ "uid": "741c1cc86f4c52bc42b767876d8b589014734699a9c56d5a1c69186d4a6ad743",
+ "model": "DS-KD8003-IME1(B)",
+ "firmware": "V3.7.1 build 250929",
+ "library": "0.3.0b9",
+ "documents": {
+  "/ISAPI/System/deviceInfo": {
+   "status": 200,
+   "content_type": "application/xml",
+   "body": [
+    "<DeviceInfo version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">",
+    "<deviceName>REDACTED</deviceName>",
+    "<deviceID>TESTDEVICEID</deviceID>",
+    "<deviceDescription>REDACTED</deviceDescription>",
+    "<deviceLocation>REDACTED</deviceLocation>",
+    "<systemContact>REDACTED</systemContact>",
+    "<model>DS-KD8003-IME1(B)</model>",
+    "<serialNumber>TESTSERIAL001</serialNumber>",
+    "<macAddress>00:00:5e:00:53:01</macAddress>",
+    "<firmwareVersion>V3.7.1</firmwareVersion>",
+    "<firmwareReleasedDate>build 250929</firmwareReleasedDate>",
+    "<bootVersion>50790401</bootVersion>",
+    "<bootReleasedDate>1640733</bootReleasedDate>",
+    "<hardwareVersion>1-1-0</hardwareVersion>",
+    "<deviceType>VIS</deviceType>",
+    "<subDeviceType>doorStation</subDeviceType>",
+    "<telecontrolID>1</telecontrolID>",
+    "<supportBeep>true</supportBeep>",
+    "<supportVideoLoss>true</supportVideoLoss>",
+    "<alarmOutNum>2</alarmOutNum>",
+    "<alarmInNum>4</alarmInNum>",
+    "<RS485Num>1</RS485Num>",
+    "<OEMCode>1</OEMCode>",
+    "<bspVersion>V1.4.0.790168</bspVersion>",
+    "<dspVersion>V2.9.20 build 20250610</dspVersion>",
+    "<encryptionModel>REDACTED</encryptionModel>",
+    "<productionDate>2025-03-21</productionDate>",
+    "<displayInterfaceSize>0</displayInterfaceSize>",
+    "<releaseRegion>abroad</releaseRegion>",
+    "</DeviceInfo>",
+    ""
+   ]
+  },
+  "/ISAPI/VideoIntercom/callStatus?format=json": {
+   "status": 200,
+   "content_type": "application/json",
+   "body": [
+    "{",
+    "  \"CallStatus\":   {",
+    "          \"status\":       \"idle\"",
+    "  }",
+    "}",
+    ""
+   ]
+  }
+ }
+}
