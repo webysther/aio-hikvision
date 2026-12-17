@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 3600+](https://img.shields.io/badge/тесты-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 3900+](https://img.shields.io/badge/тесты-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -59,12 +59,12 @@ Python 3.13 или новее.
 
 ![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ru.svg)
 
-[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с pyHik, hikvision
+[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с hikvision
 или hikconnect сводится к замене импорта.
 
 ## Качество
 
-Библиотеку держат более 3600 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+Библиотеку держат более 3900 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
 
 - **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
 - **mypy strict** для библиотеки и её тестов.
@@ -834,7 +834,6 @@ pip install "aiohikvision[shim]"
 
 | Библиотека | До | После |
 |---|---|---|
-| pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
@@ -859,7 +858,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | устройство, до которого не достаёт ваша сеть, через облако Hikvision, с именем и паролем приложения Hik-Connect ([сначала прочитайте это](#extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | видео вызова, принимаемое через aiortc (`VideoSource.AIORTC`; `VideoSource.PYAV` нужен только PyAV); RTP-парсер aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | звук вызывной панели в браузере, в обе стороны, через WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | замены для pyHik, hikvision и hikconnect ([как ими пользоваться](#переход-на-неё)) |
+| `shim` | `[isapi,cloud]` | замены для hikvision и hikconnect ([как ими пользоваться](#переход-на-неё)) |
 | `all` | всё | |
 
 ### Extra `cgi`

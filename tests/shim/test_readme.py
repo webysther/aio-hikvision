@@ -16,6 +16,6 @@ IMPORT = re.compile(r"`from (aiohikvision\.shim\.[\w.]+) import (\w+)`")
 def test_every_import_exists(readme: Path) -> None:
     """One for each library, in every language."""
     imports = IMPORT.findall(readme.read_text(encoding="utf-8"))
-    assert len(imports) == 3
+    assert len(imports) == 2
     for module, name in imports:
         assert hasattr(import_module(module), name)

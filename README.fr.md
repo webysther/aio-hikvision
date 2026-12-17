@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3600+](https://img.shields.io/badge/tests-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#qualité)
+[![tests: 3900+](https://img.shields.io/badge/tests-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#qualité)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -59,12 +59,12 @@ Il est donc arrivé ce qui arrive toujours :
 
 ![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.fr.svg)
 
-[Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) depuis pyHik,
+[Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) depuis
 hikvision ou hikconnect revient à changer l'import.
 
 ## Qualité
 
-Plus de 3 600 tests tiennent la bibliothèque, et rien n'est publié tant que l'un de ces contrôles échoue :
+Plus de 3 900 tests tiennent la bibliothèque, et rien n'est publié tant que l'un de ces contrôles échoue :
 
 - **100 % de couverture, des lignes et des branches.** C'est le minimum, pas un objectif : à 99,99 %, la CI échoue.
 - **mypy strict**, sur la bibliothèque et ses tests.
@@ -823,7 +823,6 @@ pip install "aiohikvision[shim]"
 
 | Bibliothèque | Avant | Après |
 |---|---|---|
-| pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
@@ -848,7 +847,7 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | un appareil que votre réseau n'atteint pas, par le cloud de Hikvision, avec l'utilisateur et le mot de passe de l'application Hik-Connect ([à lire d'abord](#lextra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | la vidéo d'un appel, reçue avec aiortc (`VideoSource.AIORTC` ; `VideoSource.PYAV` n'a besoin que de PyAV) ; le parseur RTP d'aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | le son d'un portier vidéo dans un navigateur, dans les deux sens, par WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | remplaçants de pyHik, hikvision et hikconnect ([comment les utiliser](#migrer-vers-la-bibliothèque)) |
+| `shim` | `[isapi,cloud]` | remplaçants d'hikvision et de hikconnect ([comment les utiliser](#migrer-vers-la-bibliothèque)) |
 | `all` | tout | |
 
 ### L'extra `cgi`

@@ -3,7 +3,7 @@
 This page lists what other Hikvision projects for Python and Home Assistant do, and what
 aiohikvision offers for each of those features. It shows what a project would gain or lose by
 moving to aiohikvision, and what the library still lacks. **Covered** is the
-percentage of each project, as in the README. Code written for pyHik, hikvision or
+percentage of each project, as in the README. Code written for hikvision or
 hikconnect moves by a change of import, with
 [the `shim` extra](https://github.com/webysther/aio-hikvision#migrating-to-it).
 

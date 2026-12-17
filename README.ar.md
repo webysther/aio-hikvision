@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3600+](https://img.shields.io/badge/tests-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 3900+](https://img.shields.io/badge/tests-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -61,12 +61,12 @@ pip install "aiohikvision[isapi]"
 
 ![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ar.svg)
 
-[الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) من pyHik أو hikvision أو
+[الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) من hikvision أو
 hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
-أكثر من 3600 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+أكثر من 3900 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
 
 - **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
 - **mypy strict**، على المكتبة واختباراتها.
@@ -823,7 +823,6 @@ pip install "aiohikvision[shim]"
 
 | المكتبة | قبل | بعد |
 |---|---|---|
-| pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
@@ -848,7 +847,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | جهاز لا تصل إليه شبكتك، عبر سحابة Hikvision، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect ([اقرأ هذا أولًا](#الـ-extra-cloud)) |
 | `video` | `[rtp,rtsp]`, aiortc 1.17.2 | فيديو المكالمة، يُستقبل عبر aiortc (`VideoSource.AIORTC`؛ أما `VideoSource.PYAV` فيحتاج إلى PyAV فقط)؛ ومحلل RTP الخاص بـ aiortc (`RtpParser.AIORTC`) |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | صوت جهاز الباب في المتصفح، في الاتجاهين، عبر WebRTC (`BrowserSound`) |
-| `shim` | `[isapi,cloud]`, xmltodict | بدائل pyHik وhikvision وhikconnect ([طريقة استخدامها](#الترحيل-إليها)) |
+| `shim` | `[isapi,cloud]` | بدائل hikvision وhikconnect ([طريقة استخدامها](#الترحيل-إليها)) |
 | `all` | كل شيء | |
 
 <a id="cgi-extra"></a>

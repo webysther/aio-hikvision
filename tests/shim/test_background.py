@@ -1,10 +1,9 @@
-"""The event loop the synchronous stand-ins share."""
+"""The event loop of the synchronous stand-in."""
 
 from __future__ import annotations
 
 import asyncio
 import gc
-import ssl
 import subprocess
 import sys
 import threading
@@ -14,13 +13,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from aiohikvision.shim import _background
-from aiohikvision.shim._background import Connection, address_of, run, stop, trusting
+from aiohikvision.shim._background import Connection, address_of, run, stop
 from tests.fakes import FakeIsapiDevice
 from tests.shim.conftest import call, until
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
-    from pathlib import Path
 
     from aiohttp.test_utils import TestServer
 
@@ -48,45 +46,23 @@ def test_an_answer_and_an_error() -> None:
 
 def test_an_address() -> None:
     """A host may be written as an address, with its scheme and its port."""
-    assert address_of("192.0.2.10", 80) == ("192.0.2.10", 80, False)
-    assert address_of("192.0.2.10:8080", 80) == ("192.0.2.10", 8080, False)
-    assert address_of("https://192.0.2.10", 443) == ("192.0.2.10", 443, True)
-    assert address_of("", None) == ("", None, False)
-
-
-def test_how_a_certificate_is_checked(tmp_path: Path) -> None:
-    """As requests is told: True, False, or a file to trust."""
-    assert trusting(True) is None  # noqa: FBT003
-    unchecked = trusting(False)  # noqa: FBT003
-    assert unchecked is not None
-    assert unchecked.verify_mode is ssl.CERT_NONE
-    empty = tmp_path / "authority.crt"
-    empty.write_text("")
-    with pytest.raises(ssl.SSLError):
-        trusting(str(empty))
+    assert address_of("192.0.2.10", 80) == ("192.0.2.10", 80)
+    assert address_of("192.0.2.10:8080", 80) == ("192.0.2.10", 8080)
+    assert address_of("https://192.0.2.10", 443) == ("192.0.2.10", 443)
+    assert address_of("", None) == ("", None)
 
 
 async def test_a_device_nobody_holds_is_closed(
     serve: Callable[[FakeIsapiDevice], Awaitable[TestServer]],
 ) -> None:
-    """Its session closes once the stand-in is gone, whatever it was doing."""
+    """Its session closes once the stand-in is gone."""
     connection = await _connect(serve)
-    ended = threading.Event()
-
-    async def work() -> None:
-        try:
-            await asyncio.sleep(3600)
-        finally:
-            ended.set()
-
-    await call(connection.start, work())
     session = connection.hik.device.link._session
     gone = weakref.ref(connection)
     del connection
     gc.collect()
     await until(lambda: gone() is None)  # the thread that made it may hold it a moment more
     await until(lambda: session.closed)
-    assert ended.is_set()
 
 
 async def test_the_exit_of_the_interpreter(

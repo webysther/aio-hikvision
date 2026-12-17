@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 3600+](https://img.shields.io/badge/测试-3600%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 3900+](https://img.shields.io/badge/测试-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -59,11 +59,11 @@ pip install "aiohikvision[isapi]"
 
 ![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.zh-CN.svg)
 
-从 pyHik、hikvision 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)，只需更改导入。
+从 hikvision 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)，只需更改导入。
 
 ## 质量
 
-3600 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
+3900 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
 
 - **100% 覆盖率，包括行和分支。**这是最低要求，不是目标：99.99% 时 CI 就会失败。
 - **mypy strict**，覆盖库及其测试。
@@ -748,7 +748,6 @@ pip install "aiohikvision[shim]"
 
 | 库 | 之前 | 之后 |
 |---|---|---|
-| pyHik | `from pyhik.hikvision import HikCamera` | `from aiohikvision.shim.pyhik.hikvision import HikCamera` |
 | hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
 | hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
 
@@ -772,7 +771,7 @@ pip install "aiohikvision[shim]"
 | `cloud` | aiohttp, yarl, defusedxml, cryptography | 您的网络无法到达的设备：通过海康威视的云，使用 Hik-Connect 应用的用户名和密码（[请先阅读](#cloud-extra)） |
 | `video`  | `[rtp,rtsp]`, aiortc 1.17.2 | 通话视频，由 aiortc 接收（`VideoSource.AIORTC`；`VideoSource.PYAV` 只需要 PyAV）；aiortc 的 RTP 解析器（`RtpParser.AIORTC`）              |
 | `webrtc` | `[rtp,rtsp]`, aiortc 1.17.2 | 通过 WebRTC 在浏览器中双向传送门口机的声音（`BrowserSound`） |
-| `shim` | `[isapi,cloud]`, xmltodict | pyHik、hikvision 和 hikconnect 的替代模块（[用法](#迁移到它)） |
+| `shim` | `[isapi,cloud]` | hikvision 和 hikconnect 的替代模块（[用法](#迁移到它)） |
 | `all`    | 全部                        |                                                                                                                                           |
 
 ### `cgi` extra

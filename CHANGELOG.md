@@ -9,15 +9,13 @@ All notable changes to aiohikvision. The format follows
 ### Added
 
 - `device.events.triggers()`: every event trigger a device lists, also those that do not notify.
-- The `shim` extra: stand-ins for pyHik, hikvision and hikconnect, complete: every method, with
+- The `shim` extra: stand-ins for hikvision and hikconnect, complete: every method, with
   the names, the arguments, the answers and the errors of the original, checked against each on the same
-  doubles. Code written for one of them changes its import (`from aiohikvision.shim.pyhik.hikvision import
-  HikCamera`) and keeps the rest. The docstring of each module says where it differs:
-  - pyHik's has its `ISAPIClient`, the image settings and the recordings too, and everything `pyhik` itself
-    exports;
-  - hikconnect's has live video, talk, push messages (a stored state goes on being used), relays, scenes and
-    alarm areas too. At the debug level it logs each answer of the cloud, the secrets and the serial numbers
-    hidden, as hikconnect does. It was tested against a double of the cloud, not with a real account yet.
+  doubles. Code written for one of them changes its import (`from aiohikvision.shim.hikvision.api import
+  CreateDevice`) and keeps the rest. The docstring of each module says where it differs. hikconnect's has
+  live video, talk, push messages (a stored state goes on being used), relays, scenes and alarm areas too. At
+  the debug level it logs each answer of the cloud, the secrets and the serial numbers hidden, as hikconnect
+  does. It was tested against a double of the cloud, not with a real account yet.
 - What four more intercom projects do and the library did not: hikvision-isapi-bridge,
   hikvision-intercom-hass-integration, hikvision-intercom and intercom-homekit. It follows what they
   measured on their devices, and was tested against doubles of them, not on those models yet:
@@ -155,7 +153,7 @@ All notable changes to aiohikvision. The format follows
   Its example prints where each rule was seen.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
-- The README says how the library is tested: more than 3,600 tests, 100% of lines and branches.
+- The README says how the library is tested: more than 3,900 tests, 100% of lines and branches.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 846 documented writes no service implements, each with what
@@ -441,8 +439,9 @@ All notable changes to aiohikvision. The format follows
 
 ### Removed
 
-- The stand-in for hikaxpro (`aiohikvision.shim.hikaxpro`), which only betas of 0.3.0 had. The library still does
-  all that hikaxpro does with an AX PRO alarm panel: `hik.alarm_panel`.
+- The stand-ins for pyHik and hikaxpro (`aiohikvision.shim.pyhik`, `aiohikvision.shim.hikaxpro`), which only
+  betas of 0.3.0 had. The library still does all that both do, by its own API: `hik.events` and
+  `hik.cameras` for pyHik, `hik.alarm_panel` for hikaxpro. The extra `shim` no longer installs xmltodict.
 - `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
   `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
 - The migration guides (`docs/migration/`). The `shim` extra takes their place for the libraries; for the
@@ -454,11 +453,11 @@ All notable changes to aiohikvision. The format follows
 
 - An event stream that worked and that the device ends is no longer told as a drop while it is opened again:
   `hik.events.connected` turns off only when the reconnect fails. Some devices end it from time to time, and
-  their entities were unavailable for five seconds each time. The stand-in for pyHik does so too, as pyHik.
+  their entities were unavailable for five seconds each time.
 - `hik.events.fault` is `Unsupported` for a device known to have no event stream, as for one that turns out to
   have none: it was None, as if the stream were fine.
 - A detection that names no target says none (`EventState.target`), instead of the target of the detection
-  before. The stand-in for pyHik does so too.
+  before.
 - `device.events` and `hik.events` are there for a door station or an access controller whose capabilities
   show no events (`EventCap`): its doors and calls imply them, so the device is asked. They were None, though
   it may send them by its alert stream or a subscription.
@@ -471,9 +470,6 @@ All notable changes to aiohikvision. The format follows
   (V3.7.3) answered the searches of its access log. It still says so of a PUT and a DELETE.
 - `cloud.talk()` closed as it opens ends: whoever read its sound waited forever.
 - A door or a call of another channel than the first goes to that channel through the Hik-Connect cloud.
-- The pyHik stand-in no longer changes the attributes a callback has read (`fetch_attributes()`) when the
-  event changes again: each change is a new list, as in pyHik. An event that turned on and off before
-  an application looked at it was lost.
 - A device busy for a moment as it connects (HTTP 503) no longer loses part of itself until the next
   connection, without an error: a recorder could have one camera of its six, or no event, and a camera
   be taken for one of before ISAPI. Who it is, what it can do, its streams and its events are asked for

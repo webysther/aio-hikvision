@@ -216,10 +216,10 @@ src/aiohikvision/
                  AudioChunk, the codec strings of H.264 and H.265 (pure)
   isapi/         wire/ (the authenticated link, faults, the event feed, XML; codes.py, the error codes of
                  a ResponseStatus, generated; carried.py CarriedLink, what the links of sdk/ and cloud/ share)
-  shim/          stand-ins for pyHik, hikvision and hikconnect: the names,
+  shim/          stand-ins for hikvision and hikconnect: the names,
                  arguments and answers of each, for what Home Assistant's integrations
                  use of it, so that only the import changes; _background.py, the
-                 event loop the synchronous ones share. tests/parity/test_shim.py
+                 event loop of the synchronous one. tests/parity/test_shim.py
                  compares each with its original
 tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the

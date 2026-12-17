@@ -46,7 +46,7 @@ class CreateDevice:
             msg = "Connection to hikvision failed."
             raise MissingParamError(msg)
         self._sensitivity_level = sensitivity_level
-        self._host, port, _ = address_of(host, port)
+        self._host, port = address_of(host, port)
         try:
             self._connection = Connection(
                 self._host, username or "", password or "", port=port, https=is_https
