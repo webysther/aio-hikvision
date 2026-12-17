@@ -144,9 +144,9 @@ All notable changes to aiohikvision. The format follows
 - `python -m aiohikvision report <serial> --cloud --username <user>` writes the report of a device
   reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
 - The coverage page and the README have hikconnect, at 100%.
-- The README and the coverage page give a percentage for six intercom projects too, counted from their
-  table: hikvision-intercom-hass-integration, hikvision-intercom, hikvision-isapi-bridge,
-  intercom-homekit, sip-indoor-station and hikvision-doorbell-server, 100% each.
+- The README and the coverage page give a percentage for five intercom projects too, counted from their
+  table: hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, sip-indoor-station
+  and hikvision-doorbell-server, 100% each.
   Both list the libraries apart from the projects (integrations, add-ons and servers).
 - The README draws the projects as circles inside aiohikvision's: as large as the
   features each has, in the colour of what it is for (cameras, door stations, others). The README also

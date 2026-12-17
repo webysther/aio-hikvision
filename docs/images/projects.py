@@ -82,8 +82,9 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "ru": {
         "title": "Ни один проект не умеет всё",
+        # No noun follows a number: in Russian its form would change with the number's last digits
         "claim": (
-            "{all} функций в {count} проектах: у самого большого {largest}, а чтобы собрать все, нужно {needed}"
+            "Функций: {all}, проектов: {count}; у самого большого {largest}, а чтобы собрать все, нужно {needed}"
         ),
         "how": "Чем больше круг, тем больше функций; на пересечении — общие (приблизительно)",
     },

@@ -180,7 +180,6 @@ COLUMNS = {
     "ISAPI": "hikvision-intercom-hass-integration",
     "2-wire": "hikvision-intercom",
     "HomeKit": "intercom-homekit",
-    "bridge": "hikvision-isapi-bridge",
 }
 
 # The page has two tables, and a feature of both is a row in each. These rows of the second one
@@ -227,7 +226,6 @@ INSIDE = {
     "hikvision": (22, 80),
     "hikvision-intercom": (125, 65),
     "intercom-homekit": (280, 45),
-    "hikvision-isapi-bridge": (245, 140),
     "hikvision-doorbell-server": (150, 195),
     "hikvision-intercom-hass-integration": (-20, 215),
     "sip-indoor-station": (-165, 245),
@@ -241,7 +239,6 @@ LINES = {
     "hikvision-doorbell-server": ("hikvision-", "doorbell-server"),
     "homeassistant_hikvision": ("homeassistant_", "hikvision"),
     "hikvision-intercom": ("hikvision-", "intercom"),
-    "hikvision-isapi-bridge": ("hikvision-", "isapi-bridge"),
     "sip-indoor-station": ("sip-indoor-", "station"),
     "intercom-homekit": ("intercom-", "homekit"),
 }
@@ -256,7 +253,6 @@ CATEGORIES = {
         "hikvision-intercom-hass-integration",
         "hikvision-intercom",
         "intercom-homekit",
-        "hikvision-isapi-bridge",
     ),
     "others": ("hikaxpro", "hikconnect"),
 }

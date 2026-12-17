@@ -45,11 +45,10 @@ Python 3.13 o posterior.
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Timbre y puertas en Home Assistant, por ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Videoporteros de 2 hilos en Home Assistant, con el SDK de Hikvision | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | El videoportero como timbre con vídeo de Apple HomeKit | 100% |
-| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Si cada puerta está abierta y bloqueada, por MQTT | 100% |
 
 Ninguno basta por sí solo:
 
-![Trece proyectos para Hikvision en círculos que se cruzan en parte: el mayor tiene 41 de las 106 funciones y hacen falta 11 proyectos para tenerlas todas](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.es.svg)
+![Doce proyectos para Hikvision en círculos que se cruzan en parte: el mayor tiene 41 de las 103 funciones y hacen falta 10 proyectos para tenerlas todas](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.es.svg)
 
 Así que pasó lo de siempre:
 
@@ -72,7 +71,7 @@ Más de 3900 pruebas sostienen la biblioteca, y nada se publica mientras falle u
 - **Los avisos son errores**: algo obsoleto en una dependencia hace fallar las pruebas antes de llegar a ti.
 - **Python 3.13 y 3.14**, y el paquete instalado solo, para demostrar que no necesita nada más.
 
-De esas pruebas, más de 650 ejecutan los clientes de los otros proyectos y esta biblioteca contra el mismo dispositivo simulado y comparan lo que cada uno lee y escribe: así se comprueban los [porcentajes de arriba](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) (salvo los de los seis últimos proyectos, contados a partir de las funciones de esa página). Los dispositivos simulados responden lo que dijeron los reales, anonimizado, cuando lo tenemos.
+De esas pruebas, más de 650 ejecutan los clientes de los otros proyectos y esta biblioteca contra el mismo dispositivo simulado y comparan lo que cada uno lee y escribe: así se comprueban los [porcentajes de arriba](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) (salvo los de los cinco últimos proyectos, contados a partir de las funciones de esa página). Los dispositivos simulados responden lo que dijeron los reales, anonimizado, cuando lo tenemos.
 
 ## A qué llega
 

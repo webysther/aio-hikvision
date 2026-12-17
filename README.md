@@ -43,11 +43,10 @@ pip install "aiohikvision[all]"
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Doorbell and doors in Home Assistant, over ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-wire intercoms in Home Assistant, through Hikvision's SDK | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 100% |
-| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Whether each door is open and locked, over MQTT | 100% |
 
 None of them is enough on its own:
 
-![Thirteen projects for Hikvision as circles that overlap in part: the largest has 41 of the 106 features, and it takes 11 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.svg)
+![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.svg)
 
 So what always happens happened:
 
@@ -70,7 +69,7 @@ More than 3,900 tests hold the library in place, and nothing is released while o
 - **Warnings are errors**: a deprecation in a dependency fails the tests before it reaches you.
 - **Python 3.13 and 3.14**, and the package installed alone, to prove that it needs nothing else.
 
-Of those tests, more than 650 run the other projects' own clients and this library against the same fake device, and compare what each reads and writes: that is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) are checked, except for those of the last six projects, counted from the features listed on that page. The fake devices answer with what real ones said, anonymized, where we have it.
+Of those tests, more than 650 run the other projects' own clients and this library against the same fake device, and compare what each reads and writes: that is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) are checked, except for those of the last five projects, counted from the features listed on that page. The fake devices answer with what real ones said, anonymized, where we have it.
 
 ## What it reaches
 

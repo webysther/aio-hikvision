@@ -45,11 +45,10 @@ pip install "aiohikvision[isapi]"
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Home Assistant 中的门铃和门，通过 ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Home Assistant 中的二线制对讲，通过 Hikvision 的 SDK | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | 把门口机变成 Apple HomeKit 可视门铃 | 100% |
-| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | 每扇门是否打开、是否锁上，通过 MQTT | 100% |
 
 没有一个单独就够用：
 
-![十三个海康威视项目，以部分重叠的圆表示：最大的有 106 项功能中的 41 项，要凑齐全部需要 11 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.zh-CN.svg)
+![十二个海康威视项目，以部分重叠的圆表示：最大的有 103 项功能中的 41 项，要凑齐全部需要 10 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.zh-CN.svg)
 
 于是发生了总会发生的事：
 
@@ -71,7 +70,7 @@ pip install "aiohikvision[isapi]"
 - **警告即错误**：依赖项中的弃用内容会先让测试失败，而不是先影响到你。
 - **Python 3.13 和 3.14**，并单独安装软件包，以证明它不需要其他任何东西。
 
-其中 650 多个测试让其他项目自己的客户端和本库面对同一台模拟设备运行，并比较各自读取和写入的内容：[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)就是这样核对的，最后六个项目除外：它们的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
+其中 650 多个测试让其他项目自己的客户端和本库面对同一台模拟设备运行，并比较各自读取和写入的内容：[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)就是这样核对的，最后五个项目除外：它们的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
 
 ## 它能访问什么
 

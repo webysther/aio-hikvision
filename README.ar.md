@@ -47,11 +47,10 @@ pip install "aiohikvision[isapi]"
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | الجرس والأبواب في Home Assistant، عبر ISAPI | 100% |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | أنظمة إنترفون بسلكين في Home Assistant، عبر SDK الخاص بـ Hikvision | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | جهاز الباب كجرس باب بالفيديو في Apple HomeKit | 100% |
-| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | هل كل باب مفتوح ومقفل، عبر MQTT | 100% |
 
 لا يكفي أيٌّ منها وحده:
 
-![ثلاثة عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 106 ميزات، ولا تكتمل إلا بجمع 11 مشروعًا](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.ar.svg)
+![اثنا عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 103 ميزات، ولا تكتمل إلا بجمع 10 مشاريع](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.ar.svg)
 
 فحدث ما يحدث دائمًا:
 
@@ -74,7 +73,7 @@ hikconnect هو تغيير سطر الاستيراد.
 - **التحذيرات أخطاء**: أي شيء مهجور في إحدى التبعيات يُفشل الاختبارات قبل أن يصل إليك.
 - **Python 3.13 و3.14**، والحزمة مثبّتة وحدها، لإثبات أنها لا تحتاج إلى شيء آخر.
 
-ومن هذه الاختبارات أكثر من 650 تشغّل عملاء المشاريع الأخرى وهذه المكتبة على الجهاز المحاكى نفسه، وتقارن ما يقرؤه كل منها ويكتبه: هكذا نتحقق من [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)، ما عدا نسب المشاريع الستة الأخيرة، فهي محسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
+ومن هذه الاختبارات أكثر من 650 تشغّل عملاء المشاريع الأخرى وهذه المكتبة على الجهاز المحاكى نفسه، وتقارن ما يقرؤه كل منها ويكتبه: هكذا نتحقق من [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)، ما عدا نسب المشاريع الخمسة الأخيرة، فهي محسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
 
 ## ما الذي تصل إليه
 

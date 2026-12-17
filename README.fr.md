@@ -45,11 +45,10 @@ Python 3.13 ou plus récent.
 | [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Sonnette et portes dans Home Assistant, en ISAPI | 100 % |
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Interphones 2 fils dans Home Assistant, par le SDK de Hikvision | 100 % |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Le portier vidéo comme sonnette vidéo Apple HomeKit | 100 % |
-| [hikvision-isapi-bridge](https://github.com/emilianogetino/hikvision-isapi-bridge) | Si chaque porte est ouverte et verrouillée, en MQTT | 100 % |
 
 Aucun ne suffit à lui seul :
 
-![Treize projets pour Hikvision en cercles qui se croisent en partie : le plus grand a 41 des 106 fonctions, et il faut 11 projets pour les avoir toutes](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.fr.svg)
+![Douze projets pour Hikvision en cercles qui se croisent en partie : le plus grand a 41 des 103 fonctions, et il faut 10 projets pour les avoir toutes](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.fr.svg)
 
 Il est donc arrivé ce qui arrive toujours :
 
@@ -72,7 +71,7 @@ Plus de 3 900 tests tiennent la bibliothèque, et rien n'est publié tant que l'
 - **Les avertissements sont des erreurs** : un élément obsolète dans une dépendance fait échouer les tests avant de vous atteindre.
 - **Python 3.13 et 3.14**, et le paquet installé seul, pour prouver qu'il n'a besoin de rien d'autre.
 
-Parmi ces tests, plus de 650 exécutent les clients des autres projets et cette bibliothèque contre le même appareil simulé, et comparent ce que chacun lit et écrit : c'est ainsi que les [pourcentages ci-dessus](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) sont vérifiés, sauf ceux des six derniers projets, comptés à partir des fonctions listées sur cette page. Les appareils simulés répondent ce que de vrais appareils ont dit, anonymisé, quand nous l'avons.
+Parmi ces tests, plus de 650 exécutent les clients des autres projets et cette bibliothèque contre le même appareil simulé, et comparent ce que chacun lit et écrit : c'est ainsi que les [pourcentages ci-dessus](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) sont vérifiés, sauf ceux des cinq derniers projets, comptés à partir des fonctions listées sur cette page. Les appareils simulés répondent ce que de vrais appareils ont dit, anonymisé, quand nous l'avons.
 
 ## Ce qu'elle atteint
 

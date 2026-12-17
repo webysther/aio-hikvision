@@ -35,7 +35,6 @@ COLUMNS: Final = {
     "ISAPI": "hikvision-intercom-hass-integration",
     "2-wire": "hikvision-intercom",
     "HomeKit": "intercom-homekit",
-    "bridge": "hikvision-isapi-bridge",
 }
 """The project of each column of the two tables of features."""
 
