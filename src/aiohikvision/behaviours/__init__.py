@@ -42,7 +42,8 @@ class AlertStream(CodedEnum):
     """No stream: a short answer, then the connection closes. The feed does not keep trying."""
     SUBSCRIPTION = "subscription"
     """The device is asked for its events (``/ISAPI/Event/notification/subscribeEvent``), and sends
-    them in the answer: the door contacts of a DS-KV6124 come there alone."""
+    them in the answer: over HTTP, the door contacts of a DS-KV6124 come there, not on its alert stream.
+    Through port 8000 its alarm channel brings them too, without the input."""
 
 
 @coded(ADVERTISED=1, ALWAYS=2)

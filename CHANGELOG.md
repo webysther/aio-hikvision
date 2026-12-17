@@ -113,6 +113,9 @@ All notable changes to aiohikvision. The format follows
     Each says when it happened: a DS-KD8003 also sends some of hours ago, or of the day before;
     A door opened with a card, and a card shown, carry its number in `source`, which stays out of the
     `repr`;
+  - a door contact's record says whether the door opened or closed (`IntercomRecord.door_open`), as a
+    DS-KV6124 (V3.9.0) sends it for each of its two inputs, without saying which. Its door comes with the
+    alarm of a door forced open, a second later, as it opens only;
   - `link.read_identity()` says who the device is (its serial number and the number of its type) from
     the login alone, for a device that answers no ISAPI request;
   - `hik.events` has the motion of a door station without an event stream, and its ring (`doorbell`);

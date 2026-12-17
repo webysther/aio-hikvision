@@ -259,6 +259,20 @@ def test_the_other_records() -> None:
     assert contact == IntercomRecord(RecordCode.DOOR_CONTACT, WHEN, STATION.decode(), contact=1)
 
 
+@pytest.mark.parametrize(("value", "door_open"), [(1, True), (2, False), (0, None), (3, None)])
+def test_what_a_door_contact_says(value: int, door_open: bool | None) -> None:
+    """1 as the door opened and 2 as it closed, as a DS-KV6124 (V3.9.0) sent them; another says nothing."""
+    alarm = read_alarm(record(RecordCode.DOOR_CONTACT, {48: bytes([value])}))
+    assert isinstance(alarm, IntercomRecord)
+    assert (alarm.contact, alarm.door_open, alarm.door) == (value, door_open, None)
+
+
+def test_only_a_door_contact_says_whether_the_door_is_open() -> None:
+    """Another record says nothing of it, even given a contact, and neither does a contact left unsaid."""
+    assert IntercomRecord(RecordCode.UNLOCKED, door=1, method=3, contact=1).door_open is None
+    assert IntercomRecord(RecordCode.DOOR_CONTACT).door_open is None
+
+
 def test_a_time_that_is_none() -> None:
     """A device whose clock is not set still reports."""
     alarm = read_alarm(notice(NoticeCode.TAMPER, {4: bytes(8), 12: b"\xff" + bytes(10)}))

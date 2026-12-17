@@ -213,7 +213,7 @@ def test_the_known_rules_are_not_ambiguous() -> None:
     assert ambiguities(KNOWN_RULES) == []
     for rule in KNOWN_RULES:
         assert isinstance(rule.measured, Measured)
-        assert rule.measured.on <= dt.date(2026, 12, 10)
+        assert rule.measured.on <= dt.date(2026, 12, 16)
 
 
 def test_rules_that_clash() -> None:

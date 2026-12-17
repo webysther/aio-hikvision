@@ -431,7 +431,7 @@ DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
 DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
     DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
 DS-KV6124*  alert_stream=subscription  door_number=access_log
-    DS-KV6124-WBE1 V3.9.0: hikvision-isapi-bridge (MIT), README.md: its door contacts come by subscribeEvent alone, which says door 1 for every door
+    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
 ```
 
 Für ein Gerät, das die Bibliothek noch nicht kennt, gib eigene Regeln an:

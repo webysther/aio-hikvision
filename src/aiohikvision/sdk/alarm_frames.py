@@ -173,7 +173,9 @@ class NoticeCode(IntEnum):
     FIRE_INPUT = 21
     FIRE_INPUT_RESTORED = 22
     FORCED_OPEN = 23
-    """The door opened by force."""
+    """The door opened by force. A DS-KV6124 (V3.9.0) sent it, naming the input, about a second after each
+    of its two door contacts opened; never as one closed, nor for an opening shorter than that. A DS-KD8003
+    (V3.7.3) with no contact wired to its input sends it after every opening of its door."""
     TOILET = 24
     """The alarm of a toilet for the disabled."""
     TOILET_CANCELLED = 25
@@ -251,7 +253,7 @@ class RecordCode(IntEnum):
     MASK = 7
     """Whether someone wears a mask."""
     DOOR_CONTACT = 8
-    """The contact of a door changed."""
+    """The contact of a door changed: :attr:`IntercomRecord.door_open` says how. It names no door."""
 
 
 _OPENINGS: Final[dict[int, DoorOpening]] = {
@@ -273,6 +275,9 @@ _ACCESS_OF_OPENING: Final[dict[int, AccessKind]] = {
     _FINGERPRINT_OPENING: AccessKind.FINGERPRINT,
 }
 """The ways to open a door (``byUnlockType``) with a kind; 6 (Bluetooth) and 7 (a QR code) have none."""
+_DOOR_OPEN_OF_CONTACT: Final[dict[int, bool]] = {1: True, 2: False}
+"""What the value of a door contact says, as a DS-KV6124 (V3.9.0) sent it: 1 as a door opened, 2 as it
+closed."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,14 +295,16 @@ class IntercomRecord:
     station: str = ""
     """The number of the station it is about (``10010100000``)."""
     door: int | None = None
-    """The door that was opened, from 1; None for another record."""
+    """The door that was opened, from 1; None for another record, a door contact's included: a DS-KV6124
+    (V3.9.0) sent the same for either of its two inputs. Its door comes with ``FORCED_OPEN``, as it opens."""
     method: int | None = None
     """How it was opened (``byUnlockType``), as it came; None for another record."""
     recognized: bool | None = None
     """Whether the person was let through; None for another record than ``AUTHENTICATED``, or unsaid."""
     contact: int | None = None
-    """The state of the door's contact, as it came: no document says what its values mean. A DS-KD8003
-    (V3.7.3) sent 1 as its door opened."""
+    """The state of the door's contact, as it came (:attr:`door_open` reads it); None for another record. A
+    DS-KV6124 (V3.9.0) sent 1 as a door opened and 2 as it closed, for each of its two inputs; a DS-KD8003
+    (V3.7.3) sent 1 as its door opened by card, with no contact wired to its input."""
     source: str = field(default="", repr=False)
     """What opened the door, was identified or shown, as the device writes it: the number of a card, or of an
     employee for a face without one, or the reason given for an opening from afar. It tells who it was: do
@@ -314,6 +321,13 @@ class IntercomRecord:
     def access(self) -> AccessKind | None:
         """The access event it is; None for another record, and for an opening without a kind of its own."""
         return None if self.method is None else _ACCESS_OF_OPENING.get(self.method)
+
+    @property
+    def door_open(self) -> bool | None:
+        """Whether the door's contact says it is open; None for another record, or a value not seen yet."""
+        if self.code != RecordCode.DOOR_CONTACT or self.contact is None:
+            return None
+        return _DOOR_OPEN_OF_CONTACT.get(self.contact)
 
 
 PortAlarm = DeviceAlarm | IntercomNotice | IntercomRecord | AccessRecord | DocumentAlarm | RawAlarm

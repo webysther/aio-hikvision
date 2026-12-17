@@ -246,8 +246,8 @@ class Events:
     ) -> SubscriptionFeed:
         """Return a subscription to the events of the device (``subscribeEvent``), to run.
 
-        It delivers what :meth:`feed` does, and what some devices post nowhere else, such as the
-        door contacts of a DS-KV6124: ``access_event_of`` and ``door_event_of`` (of
+        It delivers what :meth:`feed` does, and what some devices leave out of their alert stream, such
+        as the door contacts of a DS-KV6124: ``access_event_of`` and ``door_event_of`` (of
         ``aiohikvision.services.intercom.access_log``) read an access controller event. Every
         event is asked for, unless ``subscription`` names some (:meth:`subscription_limits`).
         ``on_state`` is told each time it ends and each time it is back, three heartbeats later or more:
