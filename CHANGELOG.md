@@ -188,8 +188,9 @@ All notable changes to aiohikvision. The format follows
   reports received and what came of each, its rules and test data, and what a report would still
   tell; the index finds the section of a model by the start of its name. It opens with what is
   supported and whether it was tried on a real device (Yes, Partial or No), which every README sums
-  up in its table of what the library reaches, and the devices Hikvision Bridge and Hikvision Virtual
-  Indoor Station confirm in their READMEs. The door stations' section also says how a call is carried and why,
+  up in its table of what the library reaches, and every device tried, which every README lists below
+  that table: Yes for those Hikvision Bridge and Hikvision Virtual Indoor Station confirm in their
+  READMEs, Partial for those whose answers stand in the test data. The door stations' section also says how a call is carried and why,
   and what was measured on one.
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision

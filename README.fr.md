@@ -80,9 +80,110 @@ Parmi ces tests, plus de 100 exécutent les clients de hikvision et de hikconnec
 | [Caméras](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | images, vidéo en direct, enregistrements, détections, PTZ ; comptage de personnes, visages, plaques, températures | Oui |
 | [Enregistreurs](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | la même chose pour chaque caméra qu'il enregistre, ses disques et les caméras qu'il atteint | Oui |
 | [Portiers vidéo](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | portes, appels, conversation, personnes, cartes et mots de passe, l'écran tactile, tout l'interphone vidéo | Oui |
-| [Moniteurs intérieurs](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | sa scène, son alarme, ses relais et ses appels ; le faire sonner et afficher un avis sur son écran | Non |
-| [Contrôle d'accès](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | empreintes, visages, lecteurs de cartes, les plannings hebdomadaires des portes et des personnes | Non |
-| [Centrales d'alarme AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | ses partitions et zones, armer, désarmer, exclure des zones | Non |
+| [Moniteurs intérieurs](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | sa scène, son alarme, ses relais et ses appels ; le faire sonner et afficher un avis sur son écran | Partiel |
+| [Contrôle d'accès](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | empreintes, visages, lecteurs de cartes, les plannings hebdomadaires des portes et des personnes | Partiel |
+| [Centrales d'alarme AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | ses partitions et zones, armer, désarmer, exclure des zones | Partiel |
+
+| Modèle | Firmware | Essayé sur un vrai appareil |
+|---|---|---|
+| DS-2CD1047G3H-LIU | V5.11.0 build 260701 | Partiel |
+| DS-2CD1343G2-LIU | V5.8.10 build 250714 | Partiel |
+| DS-2CD1643G2-LIZSU | V5.8.10 build 241205 | Partiel |
+| DS-2CD20126G3-IUY | V5.8.3 | Oui |
+| DS-2CD2023G2-IU | V5.7.0 build 241023 | Oui |
+| DS-2CD2046G2-IU | V5.7.17 build 240424 | Partiel |
+| DS-2CD2132F-IS | V5.2.5 build 141201 | Partiel |
+| DS-2CD2146G2-ISU | V5.7.17 build 240606 | Partiel |
+| DS-2CD2187G3-LIS2UY | V5.8.40 | Oui |
+| DS-2CD2346G2-ISU/SL | V5.7.23 build 260320 | Oui |
+| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | Partiel |
+| DS-2CD2347G3-LIS2UY/SL | V5.8.13 build 250725 | Partiel |
+| DS-2CD2347G3-LIY | V5.8.13 build 250725 | Partiel |
+| DS-2CD2366G2-ISU/SL | V5.7.13 build 230504 | Partiel |
+| DS-2CD2386G2-ISU/SL | V5.7.18 build 240826 | Partiel |
+| DS-2CD2387G2P-LSU/SL | V5.7.20 | Oui |
+| DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Oui |
+| DS-2CD2425FWD-IW | V5.5.5 build 180210 | Partiel |
+| DS-2CD2443G0-IW | V5.6.5 build 200316 | Partiel |
+| DS-2CD2532F-IWS | V5.2.0 build 140721 | Partiel |
+| DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Oui |
+| DS-2CD2T47G1-L | V5.6.820 build 220519 | Partiel |
+| DS-2CD2T87G2-L | V5.7.23 | Oui |
+| DS-2CD4A26FWD-IZS/P | V5.4.7 build 180309 | Partiel |
+| DS-I253M(C) | V5.7.3 build 260403 | Oui |
+| DS-2DE3A400BW-DE | V5.8.0 build 230519 | Partiel |
+| DS-2DE5425IW-AE(T5)(B) | V5.8.13 build 260402 | Oui |
+| DS-2SC3Q140MY-TE | V5.7.12 build 220819 | Partiel |
+| DS-2SE4C425MWG-E/26 | V5.8.1 build 240929 | Partiel |
+| PTZ-N4MP-P | V5.8.1 build 240116 | Partiel |
+| DS-2TD1228-2/QA | V5.5.98 build 240726 | Partiel |
+| DS-7104HQHI-K1 | V3.5.37 build 180928 | Oui |
+| DS-7108HQHI-K1 | V4.20.000 build 181129 | Partiel |
+| DS-7108HQHI-K1 | V4.30.301 build 210423 | Partiel |
+| DS-7108N-SN/P | V3.0.13 build 150503 | Partiel |
+| DS-7208HQHI-K1 | V4.20.000 build 181129 | Partiel |
+| DS-7208HQHI-K1/E | V4.30.210 build 210111 | Partiel |
+| DS-7608NI-E2/A | V3.4.92 build 170228 | Partiel |
+| DS-7608NI-I2 | V4.31.108 build 210823 | Partiel |
+| DS-7608NI-I2/8P | V4.50.015 build 210511 | Partiel |
+| DS-7608NI-K1/8P | V4.75.206 build 240119 | Partiel |
+| DS-7608NI-K2 | V4.32.115 build 211129 | Partiel |
+| DS-7608NI-Q2/8P | V4.75.200 build 231110 | Partiel |
+| DS-7608NXI-I2/8P/4S | V4.1.18 build 200120 | Oui |
+| DS-7608NXI-I2/8P/S | V5.04.066 | Oui |
+| DS-7608NXI-K2/8P | V4.76.015 build 240108 | Partiel |
+| DS-7616NI-E2/16P | V3.4.96 build 171128 | Partiel |
+| DS-7616NI-K2 | V4.74.210 build 240108 | Partiel |
+| DS-7616NI-M2/16P | V4.61.430 build 231017 | Partiel |
+| DS-7616NI-M2/16P | V4.61.430 build 240315 | Partiel |
+| DS-7616NI-Q2/16P | V4.30.097 build 240401 | Partiel |
+| DS-7616NXI-K2 | V4.76.005 build 231012 | Partiel |
+| DS-7616NXI-K2(D) | V4.84.100 build 250918 | Partiel |
+| DS-7732NI-M4 | V5.03.010 build 240606 | Partiel |
+| DS-7732NI-M4 | V5.03.020 build 240904 | Partiel |
+| DS-7932N-Z4/X(B) | V4.84.000 build 250409 | Partiel |
+| ERI-K104-P4 | V3.4.100 build 190222 | Partiel |
+| HWN-2108MH-8P | V4.30.300 build 210813 | Partiel |
+| HWN-2108MH-8P | V4.74.115 build 240106 | Partiel |
+| HWN-4108MH | V4.32.110 build 211009 | Partiel |
+| iDS-7204HUHI-M1/E | V4.75.011 build 240625 | Partiel |
+| iDS-7204HUHI-M1/FA/A | V4.26.120 build 210304 | Partiel |
+| iDS-7208HQHI-M1(A)/S(C) | V4.75.011 build 240625 | Partiel |
+| iDS-7208HUHI-M1/S | V4.26.131 build 210811 | Partiel |
+| N46PCK | V4.30.216 build 211029 | Partiel |
+| NVR-104MH-C/4P | V4.83.006 build 240910 | Partiel |
+| DS-KD-TDM (module à écran tactile d'un portier vidéo) | V1.0.3 | Oui |
+| DS-KD8003-IME1(B) | V3.7.1 build 250929 | Partiel |
+| DS-KD8003-IME1(B) | V3.7.1 build 251215 | Partiel |
+| DS-KD8003-IME1(B) | V3.7.3 build 260915 | Oui |
+| DS-KV6113-PE1(C) | V2.2.57 build 230110 | Partiel |
+| DS-KV6113-PE1(C) | V3.7.0 | Oui |
+| DS-KV6113-WPE1(C) | V2.2.65 build 231221 | Oui |
+| DS-KV8213-WME1(C) | V2.2.77 build 240515 | Partiel |
+| DS-KV9503-WBE1 | V2.3.13 build 240904 | Partiel |
+| DS-KV9503-WBE1 | V2.3.13 build 250407 | Partiel |
+| DS-KV9503-WBE1 | V2.3.5 build 230906 | Partiel |
+| VDM10-VM-POE-2.0 | V3.7.1 build 251112 | Partiel |
+| DS-KH6320-WTE1 | V2.2.20 build 230601 | Partiel |
+| DS-KH8301-WT | V1.5.1 build 190613 | Partiel |
+| DS-PHA20-P | V1.3.2 build 220121 | Partiel |
+| DS-PWA32-HG | V1.0.8 build 210809 | Partiel |
+| DS-PWA48-E-WB | V1.2.9 build 240621 | Partiel |
+| DS-PWA48-E-WB | V1.3.0 build 241205 | Partiel |
+| DS-PWA48-M-WB | V1.2.51 build 220309 | Partiel |
+| DS-PWA64-L-WE | V1.2.9 build 230711 | Partiel |
+| DS-PWA64-L-WE | V1.2.9 build 240516 | Partiel |
+| DS-PWA64-L-WE | V1.2.9 build 240621 | Partiel |
+| DS-PWA96-M-WB/12V | V1.2.8 build 230110 | Partiel |
+| DS-PWA96-M-WE | V1.2.9 build 240621 | Partiel |
+| DS-PWA96-M2H-WE | V1.2.88 build 230216 | Partiel |
+| DS-K1T341AM | V3.2.30 build 210609 | Partiel |
+| DS-K1T341AM | V3.2.30 build 220210 | Partiel |
+| DS-K1T341M | V3.2.30 build 221223 | Partiel |
+| DS-K1T342MFWX | V3.16.1 build 230802 | Partiel |
+| DS-K1T343MWX | V3.14.0 build 230117 | Partiel |
+
+D'où vient chacun : [Appareils essayés](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#devices-tried).
 
 Chaque type en détail, comment la bibliothèque le reconnaît, les rapports reçus et ce qui reste inconnu : [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 
