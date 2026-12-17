@@ -10,17 +10,21 @@ the library confirms a device, so they are written from those, never by hand. Ea
 HTML comments the script owns, ``<!-- device_tables.py: <region> -->`` and ``<!-- /device_tables.py -->``;
 the text around them stays as it is written.
 
-- DEVICES.md, "Tested devices": a row per model and firmware, of the devices confirmed
+- DEVICES.md, "Tested devices": a row per model, of the devices confirmed
   (``scripts/assets/devices_confirmed.json``) and of the profiles of real devices (the models made up,
-  ``DS-0000…``, left out). A confirmed device and a profile, or two confirmed devices, of the same model
-  and the same firmware, or one firmware the other and its build (``V3.7.3`` and ``V3.7.3 build
-  260915``), are one row, showing the longer firmware. Yes when a project confirms it, else Partial.
-  Rows by kind, as the Supported devices table orders the kinds, then model (case left out), then
-  firmware.
+  ``DS-0000…``, left out), with each of its firmwares in one cell, by version. A confirmed firmware and a
+  profile's, or two confirmed ones, that are the same or one the other and its build (``V3.7.3`` and
+  ``V3.7.3 build 260915``) are one firmware, the longer shown. Yes when a project confirms one of the
+  model's firmwares, else Partial; the source is every project that does, then the test data. Rows by
+  kind, as the Supported devices table orders the kinds, then model (case left out).
+- DEVICES.md, "tested devices by version": the same devices by kind and firmware version (its build left
+  out), the models of each in one cell. Versions compare as numbers: V5.8.3 comes before V5.11.0.
 - DEVICES.md, "<Section>: test data": a row per profile of the section, those captured here first, by
   file name, then those of the reports by model (case left out), firmware and uid.
-- Each README*.md: the tested devices again, in the README's language, then the line that links them in
-  DEVICES.md. The header of their last column is the one of the table of what it reaches, just above.
+- Each README*.md: the tested devices again, in the README's language, their firmwares without the build,
+  each version once, then the line that links them in DEVICES.md. Their first and last columns are named
+  as the table of what it reaches names its own, above, and each device is named as that table names its
+  kind (the row of its kind's object, ``hik.camera``), without the link.
 """
 
 from __future__ import annotations
@@ -54,12 +58,21 @@ UID_SHOWN: Final = 8
 """How many hex digits of a profile's uid its row shows, as its file's name ends with them."""
 BUILD: Final = " build "
 """What joins a firmware's version and its build, as devices write it: ``V3.7.3 build 260915``."""
+NUMBERS: Final = re.compile(r"\d+(?:\.\d+)*")
+"""The numbers of a version, dotted: ``5.11.0`` of ``V5.11.0``."""
+IN_CELL: Final = " \\| "
+"""What parts the firmwares or models of one cell: a bar escaped, which a table keeps in its cell."""
+CELL_BAR: Final = re.compile(r"(?<!\\)\|")
+"""The bar that parts two cells of a table; an escaped one is part of its cell."""
+LINK: Final = re.compile(r"\[([^\]]*)\]\([^()\s]+\)")
+"""A Markdown link, whose text a README's device keeps."""
 
 MARKER: Final = "<!-- device_tables.py: {region} -->"
 """The line before a table the script writes."""
 END_MARKER: Final = "<!-- /device_tables.py -->"
 """The line after it."""
 TESTED_REGION: Final = "tested devices"
+BY_VERSION_REGION: Final = "tested devices by version"
 TEST_DATA_REGION: Final = "{section} test data"
 """The region of a section's test data, its section in lower case: ``cameras test data``."""
 
@@ -81,17 +94,24 @@ class Kind:
     """The section of DEVICES.md that holds it, whose test data has its profiles."""
     prefixes: tuple[str, ...]
     """How its models start, as the index of DEVICES.md says."""
+    reach: str
+    """The object of its row in the READMEs' table of what it reaches, the same in every language."""
 
 
 KINDS: Final = (
-    Kind("Network cameras", "Cameras", ("DS-2CD", "iDS-2CD", "DS-I")),
-    Kind("PTZ cameras", "Cameras", ("DS-2D", "DS-2SE", "DS-2SC", "PTZ-")),
-    Kind("Thermal cameras", "Cameras", ("DS-2T",)),
-    Kind("Recorders (NVR, DVR)", "Recorders", ("DS-7", "iDS-7", "HWN-", "NVR-", "ERI-K", "N46")),
-    Kind("Door stations", "Door stations", ("DS-KD", "DS-KV", "VDM")),
-    Kind("Indoor stations", "Indoor stations", ("DS-KH",)),
-    Kind("Alarm panels (AX PRO, AX Hub)", "Other devices", ("DS-PWA", "DS-PHA")),
-    Kind("Access control", "Other devices", ("DS-K1T",)),
+    Kind("Network cameras", "Cameras", ("DS-2CD", "iDS-2CD", "DS-I"), "`hik.camera`"),
+    Kind("PTZ cameras", "Cameras", ("DS-2D", "DS-2SE", "DS-2SC", "PTZ-"), "`hik.camera`"),
+    Kind("Thermal cameras", "Cameras", ("DS-2T",), "`hik.camera`"),
+    Kind(
+        "Recorders (NVR, DVR)",
+        "Recorders",
+        ("DS-7", "iDS-7", "HWN-", "NVR-", "ERI-K", "N46"),
+        "`hik.cameras`",
+    ),
+    Kind("Door stations", "Door stations", ("DS-KD", "DS-KV", "VDM"), "`hik.door_station`"),
+    Kind("Indoor stations", "Indoor stations", ("DS-KH",), "`hik.indoor_station`"),
+    Kind("Alarm panels (AX PRO, AX Hub)", "Other devices", ("DS-PWA", "DS-PHA"), "`hik.alarm_panel`"),
+    Kind("Access control", "Other devices", ("DS-K1T",), "`hik.device`"),
 )
 """The kinds, in the order of the Supported devices table, which the tested devices keep."""
 SECTIONS: Final = ("Cameras", "Recorders", "Door stations", "Indoor stations", "Other devices")
@@ -100,7 +120,7 @@ SECTIONS: Final = ("Cameras", "Recorders", "Door stations", "Indoor stations", "
 
 @dataclass(frozen=True, slots=True)
 class Language:
-    """How a README writes the tested devices."""
+    """How a README writes the tested devices, but the words its table of what it reaches has."""
 
     model: str
     firmware: str
@@ -135,7 +155,7 @@ LANGUAGES: Final = {
 }
 """Each README's language, by the code its file name carries (``README.pt-BR.md``; ``en`` for none)."""
 ENGLISH: Final = "en"
-"""The language of README.md and DEVICES.md, which every note of a confirmed device has."""
+"""The language of README.md."""
 
 
 class TablesError(Exception):
@@ -163,8 +183,6 @@ class Confirmed:
     project: Project
     model: str
     firmware: str
-    note: dict[str, str] | None = None
-    """What the model is, when its name does not say it, in each README's language."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,30 +208,48 @@ class Profile:
 
 @dataclass(slots=True)
 class Tested:
-    """A row of the tested devices: a model and firmware, and what stands for it."""
+    """A row of the tested devices: a model, its firmwares, and what stands for them."""
 
     kind: Kind
     model: str
-    firmware: str
-    note: dict[str, str] | None = None
+    firmwares: list[str] = field(default_factory=list)
+    """Its firmwares, each once: of two that are one, the longer, which names its build."""
     projects: list[Project] = field(default_factory=list)
-    """The projects that confirm it, in the order of the data file."""
+    """The projects that confirm one of its firmwares, in the order of the data file."""
     profiled: bool = False
-    """Whether a profile of the test data stands for it."""
+    """Whether a profile of the test data stands for one of its firmwares."""
 
     @property
     def confirmed(self) -> bool:
         """Tell whether a project confirms it (Yes), not only the test data (Partial)."""
         return bool(self.projects)
 
-    def takes(self, model: str, firmware: str) -> bool:
-        """Tell whether a device of this model and firmware is this row."""
-        return model == self.model and same_firmware(firmware, self.firmware)
+    def add(self, firmware: str) -> None:
+        """Add a firmware, or make the one it is the same as the longer of the two."""
+        for index, known in enumerate(self.firmwares):
+            if same_firmware(known, firmware):
+                self.firmwares[index] = max(known, firmware, key=len)
+                return
+        self.firmwares.append(firmware)
 
-    def merge(self, firmware: str) -> None:
-        """Keep the longer of two firmwares that are the same one: the one that names its build."""
-        if len(firmware) > len(self.firmware):
-            self.firmware = firmware
+    def by_version(self) -> list[str]:
+        """Return its firmwares by version, with their builds."""
+        return sorted(self.firmwares, key=version_order)
+
+    def versions(self) -> list[str]:
+        """Return its firmwares' versions, their builds left out, each once, in order."""
+        return sorted({version_of(firmware) for firmware in self.firmwares}, key=version_order)
+
+
+def version_of(firmware: str) -> str:
+    """Return a firmware without its build: ``V3.7.3`` of ``V3.7.3 build 260915``."""
+    return firmware.split(BUILD, 1)[0]
+
+
+def version_order(firmware: str) -> tuple[tuple[int, ...], str]:
+    """Return how firmwares are ordered: by the numbers of their version, then as written."""
+    numbers = NUMBERS.search(firmware)
+    return (tuple(int(part) for part in numbers[0].split(".")) if numbers else (), firmware)
 
 
 def same_firmware(first: str, second: str) -> bool:
@@ -222,8 +258,13 @@ def same_firmware(first: str, second: str) -> bool:
 
 
 def kind_of(model: str, where: str) -> Kind:
-    """Return the kind of a model by its longest prefix; ``where`` says where the model was read."""
-    matches = [(len(prefix), kind) for kind in KINDS for prefix in kind.prefixes if model.startswith(prefix)]
+    """Return the kind of a model by its longest prefix, in any case; ``where`` says where it was read."""
+    matches = [
+        (len(prefix), kind)
+        for kind in KINDS
+        for prefix in kind.prefixes
+        if model.upper().startswith(prefix.upper())
+    ]
     if not matches:
         msg = f"{model} ({where}) is of no kind: add its prefix to a kind of KINDS in {Path(__file__).name}"
         raise TablesError(msg)
@@ -282,17 +323,6 @@ def string_at(data: object, key: str, where: object) -> str:
     return value
 
 
-def note_of(device: dict[str, object], where: str) -> dict[str, str] | None:
-    """Return a confirmed device's note in each README's language, None for none."""
-    note = device.get("note")
-    if note is None:
-        return None
-    if not isinstance(note, dict) or set(note) != set(LANGUAGES):
-        msg = f"{where}: note is an object with a text in each language: {', '.join(LANGUAGES)}"
-        raise TablesError(msg)
-    return {language: string_at(note, language, f"{where} note") for language in LANGUAGES}
-
-
 def read_confirmed(root: Path) -> list[Confirmed]:
     """Return the devices the projects confirm, in the order of the data file."""
     data = json.loads((root / CONFIRMED).read_text(encoding="utf-8"))
@@ -314,12 +344,7 @@ def read_confirmed(root: Path) -> list[Confirmed]:
                 msg = f"{at}: not an object"
                 raise TablesError(msg)
             confirmed.append(
-                Confirmed(
-                    project,
-                    string_at(device, "model", at),
-                    string_at(device, "firmware", at),
-                    note_of(device, at),
-                )
+                Confirmed(project, string_at(device, "model", at), string_at(device, "firmware", at))
             )
     return confirmed
 
@@ -328,28 +353,38 @@ def read_confirmed(root: Path) -> list[Confirmed]:
 
 
 def tested_devices(confirmed: Iterable[Confirmed], profiles: Iterable[Profile]) -> list[Tested]:
-    """Return the tested devices: those confirmed and the profiles, each model and firmware once."""
-    rows: list[Tested] = []
+    """Return the tested devices: a row per model of those confirmed and of the profiles."""
+    rows: dict[str, Tested] = {}
     for device in confirmed:
-        row = next((row for row in rows if row.takes(device.model, device.firmware)), None)
-        if row is None:
+        if device.model not in rows:
             kind = kind_of(device.model, f"{CONFIRMED}, {device.project.name}")
-            row = Tested(kind, device.model, device.firmware, device.note)
-            rows.append(row)
-        row.merge(device.firmware)
-        row.note = row.note or device.note
+            rows[device.model] = Tested(kind, device.model)
+        row = rows[device.model]
+        row.add(device.firmware)
         if device.project not in row.projects:
             row.projects.append(device.project)
     for profile in profiles:
         if profile.made_up:
             continue
-        row = next((row for row in rows if row.takes(profile.model, profile.firmware)), None)
-        if row is None:
-            row = Tested(kind_of(profile.model, profile.file.as_posix()), profile.model, profile.firmware)
-            rows.append(row)
-        row.merge(profile.firmware)
+        if profile.model not in rows:
+            rows[profile.model] = Tested(kind_of(profile.model, profile.file.as_posix()), profile.model)
+        row = rows[profile.model]
+        row.add(profile.firmware)
         row.profiled = True
-    return sorted(rows, key=lambda row: (KINDS.index(row.kind), row.model.lower(), row.model, row.firmware))
+    return sorted(rows.values(), key=lambda row: (KINDS.index(row.kind), row.model.lower(), row.model))
+
+
+def versions(rows: Iterable[Tested]) -> list[tuple[Kind, str, list[str]]]:
+    """Return each kind's firmware versions, builds left out, with the models that have each."""
+    models: dict[tuple[Kind, str], set[str]] = {}
+    for row in rows:
+        for version in row.versions():
+            models.setdefault((row.kind, version), set()).add(row.model)
+    ordered = sorted(models, key=lambda key: (KINDS.index(key[0]), version_order(key[1])))
+    return [
+        (kind, version, sorted(models[kind, version], key=lambda model: (model.lower(), model)))
+        for kind, version in ordered
+    ]
 
 
 def section_profiles(profiles: Iterable[Profile], section: str) -> list[Profile]:
@@ -385,13 +420,16 @@ def tested_table(rows: Iterable[Tested]) -> list[str]:
         if row.profiled:
             source.append(f"[test data](#{data_anchor(row.kind.section)})")
         word = YES if row.confirmed else PARTIAL
-        lines.append((row.kind.name, model_cell(row, ENGLISH), row.firmware, word, "; ".join(source)))
+        lines.append((row.kind.name, row.model, IN_CELL.join(row.by_version()), word, "; ".join(source)))
     return table(("Kind", "Model", "Firmware", TESTED, "Source"), lines)
 
 
-def model_cell(row: Tested, language: str) -> str:
-    """Return a row's model, with its note in a language when it has one."""
-    return f"{row.model} ({row.note[language]})" if row.note else row.model
+def versions_table(rows: Iterable[Tested]) -> list[str]:
+    """Return the tested devices by kind and firmware version, as DEVICES.md lists them next."""
+    return table(
+        ("Kind", "Firmware", "Models"),
+        ((kind.name, version, IN_CELL.join(models)) for kind, version, models in versions(rows)),
+    )
 
 
 def profiles_table(profiles: Iterable[Profile]) -> list[str]:
@@ -410,13 +448,58 @@ def profiles_table(profiles: Iterable[Profile]) -> list[str]:
     )
 
 
-def readme_table(rows: Iterable[Tested], language: str, header: str) -> list[str]:
+@dataclass(frozen=True, slots=True)
+class Reach:
+    """A README's table of what it reaches, whose words the tested devices under it take."""
+
+    device: str
+    """The header of its first column, which names the devices."""
+    tested: str
+    """The header of its last column, which says whether they were tested."""
+    names: dict[str, str]
+    """The name of each row, its link left out, by the object of its row (```hik.camera```)."""
+
+    def name_of(self, kind: Kind, where: Path) -> str:
+        """Return the name a kind's devices have in the README; raise when no row is the kind's."""
+        if kind.reach not in self.names:
+            msg = f"{where}: no row of {kind.reach} ({kind.name}) in the table of what it reaches"
+            raise TablesError(msg)
+        return self.names[kind.reach]
+
+
+def cells(line: str) -> list[str]:
+    """Split a row of a table into its cells; an escaped bar stays in its cell."""
+    return [cell.strip() for cell in CELL_BAR.split(line.strip().removeprefix("|").removesuffix("|"))]
+
+
+def reach_above(lines: list[str], start: int, where: Path) -> Reach:
+    """Return the table of what it reaches: the last table above a line."""
+    end = start
+    while end > 0 and not lines[end - 1].startswith("|"):
+        end -= 1
+    first = end
+    while first > 0 and lines[first - 1].startswith("|"):
+        first -= 1
+    if first == end:
+        msg = f"{where}: no table above {MARKER.format(region=TESTED_REGION)}"
+        raise TablesError(msg)
+    header = cells(lines[first])
+    names = {row[1]: LINK.sub(r"\1", row[0]) for row in map(cells, lines[first + 2 : end])}
+    return Reach(header[0], header[-1], names)
+
+
+def readme_table(rows: Iterable[Tested], language: str, reach: Reach, where: Path) -> list[str]:
     """Return the tested devices as a README lists them, in its language, then the line that links them."""
     words = LANGUAGES[language]
     lines = table(
-        (words.model, words.firmware, header),
+        (reach.device, words.model, words.firmware, reach.tested),
         (
-            (model_cell(row, language), row.firmware, words.yes if row.confirmed else words.partial)
+            (
+                reach.name_of(row.kind, where),
+                row.model,
+                IN_CELL.join(row.versions()),
+                words.yes if row.confirmed else words.partial,
+            )
             for row in rows
         ),
     )
@@ -457,22 +540,10 @@ def replace(lines: list[str], name: str, content: list[str], where: Path) -> lis
     return [*lines[: start + 1], "", *content, "", *lines[end:]]
 
 
-def header_above(lines: list[str], start: int, where: Path) -> str:
-    """Return the header of the last column of the table just above a line: what it reaches."""
-    number = start - 1
-    while number >= 0 and not lines[number].startswith("|"):
-        number -= 1
-    while number > 0 and lines[number - 1].startswith("|"):
-        number -= 1
-    if number < 0:
-        msg = f"{where}: no table above {MARKER.format(region=TESTED_REGION)}"
-        raise TablesError(msg)
-    return lines[number].strip().strip("|").split("|")[-1].strip()
-
-
 def devices_page(text: str, rows: list[Tested], profiles: list[Profile]) -> str:
     """Return DEVICES.md with its tables written."""
     lines = replace(text.split("\n"), TESTED_REGION, tested_table(rows), DEVICES_PAGE)
+    lines = replace(lines, BY_VERSION_REGION, versions_table(rows), DEVICES_PAGE)
     for section in SECTIONS:
         name = TEST_DATA_REGION.format(section=section.lower())
         lines = replace(lines, name, profiles_table(section_profiles(profiles, section)), DEVICES_PAGE)
@@ -483,8 +554,8 @@ def readme(text: str, rows: list[Tested], path: Path) -> str:
     """Return a README with its tested devices written."""
     lines = text.split("\n")
     start, _ = region(lines, TESTED_REGION, path)
-    header = header_above(lines, start, path)
-    return "\n".join(replace(lines, TESTED_REGION, readme_table(rows, language_of(path), header), path))
+    content = readme_table(rows, language_of(path), reach_above(lines, start, path), path)
+    return "\n".join(replace(lines, TESTED_REGION, content, path))
 
 
 def written(root: Path) -> dict[Path, str]:

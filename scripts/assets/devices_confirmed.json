@@ -14,17 +14,6 @@
         },
         {
           "model": "DS-KD-TDM",
-          "note": {
-            "en": "a door station's touch screen module",
-            "ar": "وحدة شاشة لمس لجهاز باب",
-            "de": "Touchscreen-Modul einer Türstation",
-            "es": "módulo de pantalla táctil de un videoportero",
-            "fr": "module à écran tactile d'un portier vidéo",
-            "it": "modulo touch screen di un citofono",
-            "pt-BR": "módulo de tela sensível ao toque de um porteiro",
-            "ru": "сенсорный модуль вызывной панели",
-            "zh-CN": "门口机的触摸屏模块"
-          },
           "firmware": "V1.0.3"
         }
       ]

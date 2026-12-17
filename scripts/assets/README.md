@@ -14,6 +14,5 @@ Made once with `make_assets.py` (ffmpeg with libopus, libx264 and drawtext):
 
 `devices_confirmed.json`: the devices the projects built on aiohikvision confirm in their READMEs,
 by project (its name and the section of its README that lists them), each device's model and
-firmware as the project writes them, and a `note` in each README's language when the model's name
-does not say what it is. `scripts/device_tables.py` reads it with the profiles of the test data to
-write the tables of the tested devices: run it after changing the file.
+firmware as the project writes them. `scripts/device_tables.py` reads it with the profiles of the
+test data to write the tables of the tested devices: run it after changing the file.

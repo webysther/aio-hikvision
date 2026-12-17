@@ -481,8 +481,8 @@ for code no input can reach, with a comment saying why.
   reports received in the library's issues, each with its profile, that the links resolve,
   and that no real address, MAC or e-mail is written there. The READMEs' table of what it reaches links each kind's section.
 - The tables between `<!-- device_tables.py: … -->` and `<!-- /device_tables.py -->` (the
-  tested devices and the test data of DEVICES.md, the tested devices of every README) are
-  generated: never edit them by hand. After adding a profile or a device confirmed by a project
+  tested devices, by model and by version, and the test data of DEVICES.md; the tested devices
+  of every README) are generated: never edit them by hand. After adding a profile or a device confirmed by a project
   (`scripts/assets/devices_confirmed.json`), run `python scripts/device_tables.py`;
   `tests/test_device_tables.py` fails until it has.
 

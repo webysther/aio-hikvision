@@ -70,8 +70,12 @@ def test_a_firmware_and_its_build_are_one(script: ModuleType, first: str, second
     assert script.same_firmware(first, second) is same
 
 
-def test_a_confirmed_device_and_its_profile_are_one_row(script: ModuleType) -> None:
-    """A device two projects confirm and a profile stands for is one Yes row, with the longer firmware."""
+def test_a_model_is_one_row_with_its_firmwares(script: ModuleType) -> None:
+    """A model is one row: a firmware and the same with its build are one, the longer kept, each once.
+
+    It is Yes when a project confirms one of its firmwares, its source every such project then the
+    test data; the made-up models are left out.
+    """
     station, bridge = project(script, STATION), project(script, BRIDGE)
     confirmed = [
         script.Confirmed(station, "DS-KD8003-IME1(B)", "V3.7.3"),
@@ -80,40 +84,79 @@ def test_a_confirmed_device_and_its_profile_are_one_row(script: ModuleType) -> N
     ]
     profiles = [
         profile(script, "DS-KD8003-IME1(B)", "V3.7.3 build 260915"),
+        profile(script, "DS-KD8003-IME1(B)", "V3.7.1 build 250929"),
         profile(script, "DS-KV6113-PE1(C)", "V2.2.57 build 230110"),
+        profile(script, "DS-KV9503-WBE1", "V2.3.13 build 240904"),
         profile(script, "DS-0000CAM-G2A", "V1.0.0 build 260101"),
     ]
     rows = script.tested_devices(confirmed, profiles)
-    found = [(row.model, row.firmware, [p.name for p in row.projects], row.profiled) for row in rows]
+    found = [(row.model, row.by_version(), [p.name for p in row.projects], row.profiled) for row in rows]
     assert found == [
-        ("DS-KD8003-IME1(B)", "V3.7.3 build 260915", ["Station", "Bridge"], True),
-        ("DS-KV6113-PE1(C)", "V2.2.57 build 230110", [], True),
-        ("DS-KV6113-PE1(C)", "V3.7.0", ["Bridge"], False),
+        ("DS-KD8003-IME1(B)", ["V3.7.1 build 250929", "V3.7.3 build 260915"], ["Station", "Bridge"], True),
+        ("DS-KV6113-PE1(C)", ["V2.2.57 build 230110", "V3.7.0"], ["Bridge"], True),
+        ("DS-KV9503-WBE1", ["V2.3.13 build 240904"], [], True),
     ]
     lines = script.tested_table(rows)
     assert lines[2] == (
-        "| Door stations | DS-KD8003-IME1(B) | V3.7.3 build 260915 | Yes | [Station](https://example.com/station#supported);"
-        " [Bridge](https://example.com/bridge#tested); [test data](#door-stations-test-data) |"
+        r"| Door stations | DS-KD8003-IME1(B) | V3.7.1 build 250929 \| V3.7.3 build 260915 | Yes"
+        " | [Station](https://example.com/station#supported); [Bridge](https://example.com/bridge#tested);"
+        " [test data](#door-stations-test-data) |"
     )
-    assert lines[3].endswith("| Partial | [test data](#door-stations-test-data) |")
+    assert lines[4] == (
+        "| Door stations | DS-KV9503-WBE1 | V2.3.13 build 240904 | Partial"
+        " | [test data](#door-stations-test-data) |"
+    )
 
 
-def test_the_rows_go_by_kind_then_model_then_firmware(script: ModuleType) -> None:
+def test_the_firmwares_go_by_version_as_numbers(script: ModuleType) -> None:
+    """A model's firmwares are ordered by the numbers of their version: V2.3.5 before V2.3.13."""
+    profiles = [
+        profile(script, "DS-KV9503-WBE1", "V2.3.13 build 250407"),
+        profile(script, "DS-KV9503-WBE1", "V2.3.5 build 230906"),
+        profile(script, "DS-KV9503-WBE1", "V2.3.13 build 240904"),
+    ]
+    (row,) = script.tested_devices([], profiles)
+    assert row.by_version() == ["V2.3.5 build 230906", "V2.3.13 build 240904", "V2.3.13 build 250407"]
+    assert row.versions() == ["V2.3.5", "V2.3.13"]
+
+
+def test_the_rows_go_by_kind_then_model(script: ModuleType) -> None:
     """The kinds keep the order of the Supported devices table; the models ignore case."""
     profiles = [
         profile(script, "DS-KH6320-WTE1", "V2.2.20"),
         profile(script, "iDS-7204HUHI-M1/E", "V4.75.011"),
         profile(script, "DS-7608NI-I2", "V4.31.108"),
         profile(script, "DS-2CD2132F-IS", "V5.2.5"),
-        profile(script, "DS-7608NI-I2", "V4.30.000"),
+        profile(script, "N46PCK", "V4.30.216"),
     ]
     rows = script.tested_devices([], profiles)
-    assert [(row.model, row.firmware) for row in rows] == [
-        ("DS-2CD2132F-IS", "V5.2.5"),
-        ("DS-7608NI-I2", "V4.30.000"),
-        ("DS-7608NI-I2", "V4.31.108"),
-        ("iDS-7204HUHI-M1/E", "V4.75.011"),
-        ("DS-KH6320-WTE1", "V2.2.20"),
+    assert [row.model for row in rows] == [
+        "DS-2CD2132F-IS",
+        "DS-7608NI-I2",
+        "iDS-7204HUHI-M1/E",
+        "N46PCK",
+        "DS-KH6320-WTE1",
+    ]
+
+
+def test_the_devices_by_version(script: ModuleType) -> None:
+    """By kind, then version as numbers, builds left out, the models of each in one cell, case left out."""
+    profiles = [
+        profile(script, "DS-PWA64-L-WE", "V1.2.9 build 230711"),
+        profile(script, "DS-PWA64-L-WE", "V1.2.9 build 240516"),
+        profile(script, "ds-PWA48-E-WB", "V1.2.9 build 240621"),
+        profile(script, "DS-PWA48-M-WB", "V1.2.51 build 220309"),
+        profile(script, "DS-PWA48-E-WB", "V1.3.0 build 241205"),
+        profile(script, "DS-KV9503-WBE1", "V2.3.13 build 240904"),
+    ]
+    lines = script.versions_table(script.tested_devices([], profiles))
+    assert lines == [
+        "| Kind | Firmware | Models |",
+        "|---|---|---|",
+        "| Door stations | V2.3.13 | DS-KV9503-WBE1 |",
+        r"| Alarm panels (AX PRO, AX Hub) | V1.2.9 | ds-PWA48-E-WB \| DS-PWA64-L-WE |",
+        "| Alarm panels (AX PRO, AX Hub) | V1.2.51 | DS-PWA48-M-WB |",
+        "| Alarm panels (AX PRO, AX Hub) | V1.3.0 | DS-PWA48-E-WB |",
     ]
 
 
@@ -136,10 +179,14 @@ def test_a_model_is_of_the_kind_of_its_longest_prefix(script: ModuleType, model:
 
 def test_the_longest_prefix_wins(script: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     """A prefix inside a longer one of another kind leaves the model to the longer."""
-    kinds = (script.Kind("Short", "Cameras", ("DS-2",)), script.Kind("Long", "Cameras", ("DS-2CD",)))
+    kinds = (
+        script.Kind("Short", "Cameras", ("DS-2",), "`hik.camera`"),
+        script.Kind("Long", "Cameras", ("DS-2CD",), "`hik.camera`"),
+    )
     monkeypatch.setattr(script, "KINDS", kinds)
     assert script.kind_of("DS-2CD2132F-IS", "test").name == "Long"
     assert script.kind_of("DS-2X", "test").name == "Short"
+    assert script.kind_of("ds-2cd2132f-is", "test").name == "Long"  # in any case, as the index
 
 
 def test_a_model_of_no_kind_is_refused(script: ModuleType) -> None:
@@ -232,18 +279,6 @@ def test_missing_markers_are_reported(
             {"projects": [{"name": "Bridge", "url": "u", "devices": [{"model": "DS-KD", "firmware": 1}]}]},
             "firmware is not a text",
         ),
-        (
-            {
-                "projects": [
-                    {
-                        "name": "B",
-                        "url": "u",
-                        "devices": [{"model": "DS-KD", "firmware": "V1", "note": {"en": "x"}}],
-                    }
-                ]
-            },
-            "note is an object with a text in each language",
-        ),
     ],
 )
 def test_a_malformed_data_file_is_refused(
@@ -262,34 +297,64 @@ def test_a_readme_of_an_unknown_language_is_refused(script: ModuleType) -> None:
         script.language_of(Path("README.xx.md"))
 
 
+REACH: Final = [
+    "| Gerät | | Was du bekommst | Getestet |",
+    "|---|---|---|---|",
+    "| [Kameras](https://example.com/DEVICES.md#cameras) | `hik.camera` | Bilder | Ja |",
+    "| [Türstationen](https://example.com/DEVICES.md#door-stations) | `hik.door_station` | Türen | Ja |",
+    "| [AX PRO Alarmzentralen](https://example.com/#other) | `hik.alarm_panel` | Zonen | Teilweise |",
+    "",
+    "Jede Art im Detail: [DEVICES.md](https://example.com/DEVICES.md).",
+    "",
+    "<!-- device_tables.py: tested devices -->",
+    "old",
+    "<!-- /device_tables.py -->",
+]
+"""A German README's table of what it reaches, the paragraph under it, and its region."""
+
+
 def test_a_readme_without_a_table_above_is_refused(script: ModuleType) -> None:
-    """The header of the README's column comes from the table above its region: none is an error."""
+    """The words of the README's table come from the table above its region: none is an error."""
     lines = ["# A README", "", "<!-- device_tables.py: tested devices -->", "", "<!-- /device_tables.py -->"]
     with pytest.raises(script.TablesError, match="no table above"):
         script.readme("\n".join(lines), [], Path("README.md"))
 
 
-def test_a_readme_takes_the_header_of_its_table_of_what_it_reaches(script: ModuleType) -> None:
-    """The last column is named as the table above names its own, the words in the README's language."""
-    lines = [
-        "| Gerät | Getestet |",
-        "|---|---|",
-        "| Kameras | Ja |",
-        "",
-        "<!-- device_tables.py: tested devices -->",
-        "old",
-        "<!-- /device_tables.py -->",
+def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: ModuleType) -> None:
+    """The first and last headers, and each kind's name, are those of the table above, links left out.
+
+    Its firmwares lose their builds, each version once; the words are in the README's language.
+    """
+    profiles = [
+        profile(script, "DS-2DE3A400BW-DE", "V5.8.0 build 230519"),
+        profile(script, "DS-PWA64-L-WE", "V1.2.9 build 230711"),
+        profile(script, "DS-PWA64-L-WE", "V1.2.9 build 240516"),
+        profile(script, "DS-PWA48-E-WB", "V1.3.0 build 241205"),
+        profile(script, "DS-PWA48-E-WB", "V1.2.9 build 240621"),
     ]
-    rows = script.tested_devices([], [profile(script, "DS-KH6320-WTE1", "V2.2.20")])
-    written = script.readme("\n".join(lines), rows, Path("README.de.md")).split("\n")
-    assert written[4:] == [
+    rows = script.tested_devices([script.Confirmed(project(script, BRIDGE), "DS-KD-TDM", "V1.0.3")], profiles)
+    written = script.readme("\n".join(REACH), rows, Path("README.de.md")).split("\n")
+    assert written[6:] == [
+        "Jede Art im Detail: [DEVICES.md](https://example.com/DEVICES.md).",
+        "",
         "<!-- device_tables.py: tested devices -->",
         "",
-        "| Modell | Firmware | Getestet |",
-        "|---|---|---|",
-        "| DS-KH6320-WTE1 | V2.2.20 | Teilweise |",
+        "| Gerät | Modell | Firmware | Getestet |",
+        "|---|---|---|---|",
+        "| Kameras | DS-2DE3A400BW-DE | V5.8.0 | Teilweise |",
+        "| Türstationen | DS-KD-TDM | V1.0.3 | Ja |",
+        r"| AX PRO Alarmzentralen | DS-PWA48-E-WB | V1.2.9 \| V1.3.0 | Teilweise |",
+        "| AX PRO Alarmzentralen | DS-PWA64-L-WE | V1.2.9 | Teilweise |",
         "",
         f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
         "",
         "<!-- /device_tables.py -->",
     ]
+
+
+def test_a_readme_without_the_row_of_a_kind_is_refused(script: ModuleType) -> None:
+    """A kind whose object no row of the table of what it reaches has is an error that names both."""
+    rows = script.tested_devices([], [profile(script, "DS-KH6320-WTE1", "V2.2.20")])
+    expected = r"README.de.md: no row of `hik.indoor_station` \(Indoor stations\)"
+    with pytest.raises(script.TablesError, match=expected):
+        script.readme("\n".join(REACH), rows, Path("README.de.md"))

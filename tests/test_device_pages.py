@@ -402,9 +402,15 @@ def supported() -> list[dict[str, str]]:
 
 
 def listed_devices() -> list[dict[str, str]]:
-    """Return the rows of the tested devices."""
+    """Return the rows of the tested devices: their first table, before the same devices by version."""
     lines = chapters()[SUPPORTED]
-    return rows(lines[lines.index(TESTED_DEVICES) + 1 :])
+    start = next(
+        number for number in range(lines.index(TESTED_DEVICES), len(lines)) if lines[number].startswith("|")
+    )
+    end = next(
+        (number for number in range(start, len(lines)) if not lines[number].startswith("|")), len(lines)
+    )
+    return rows(lines[start:end])
 
 
 def test_the_supported_devices_lead_to_every_kind() -> None:

@@ -84,112 +84,98 @@ Desses testes, mais de 100 rodam os clientes de hikvision e hikconnect, as duas 
 | [Controle de acesso](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | digitais, rostos, leitores de cartão, os planos semanais de portas e pessoas | Parcial |
 | [Centrais de alarme AX PRO](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | suas partições e zonas, armar, desarmar, anular zonas | Parcial |
 
+Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e o que ainda não se sabe: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
+
 <!-- device_tables.py: tested devices -->
 
-| Modelo | Firmware | Testado |
-|---|---|---|
-| DS-2CD1047G3H-LIU | V5.11.0 build 260701 | Parcial |
-| DS-2CD1343G2-LIU | V5.8.10 build 250714 | Parcial |
-| DS-2CD1643G2-LIZSU | V5.8.10 build 241205 | Parcial |
-| DS-2CD20126G3-IUY | V5.8.3 | Sim |
-| DS-2CD2023G2-IU | V5.7.0 build 241023 | Sim |
-| DS-2CD2046G2-IU | V5.7.17 build 240424 | Parcial |
-| DS-2CD2132F-IS | V5.2.5 build 141201 | Parcial |
-| DS-2CD2146G2-ISU | V5.7.17 build 240606 | Parcial |
-| DS-2CD2187G3-LIS2UY | V5.8.40 | Sim |
-| DS-2CD2346G2-ISU/SL | V5.7.23 build 260320 | Sim |
-| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | Parcial |
-| DS-2CD2347G3-LIS2UY/SL | V5.8.13 build 250725 | Parcial |
-| DS-2CD2347G3-LIY | V5.8.13 build 250725 | Parcial |
-| DS-2CD2366G2-ISU/SL | V5.7.13 build 230504 | Parcial |
-| DS-2CD2386G2-ISU/SL | V5.7.18 build 240826 | Parcial |
-| DS-2CD2387G2P-LSU/SL | V5.7.20 | Sim |
-| DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Sim |
-| DS-2CD2425FWD-IW | V5.5.5 build 180210 | Parcial |
-| DS-2CD2443G0-IW | V5.6.5 build 200316 | Parcial |
-| DS-2CD2532F-IWS | V5.2.0 build 140721 | Parcial |
-| DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Sim |
-| DS-2CD2T47G1-L | V5.6.820 build 220519 | Parcial |
-| DS-2CD2T87G2-L | V5.7.23 | Sim |
-| DS-2CD4A26FWD-IZS/P | V5.4.7 build 180309 | Parcial |
-| DS-I253M(C) | V5.7.3 build 260403 | Sim |
-| DS-2DE3A400BW-DE | V5.8.0 build 230519 | Parcial |
-| DS-2DE5425IW-AE(T5)(B) | V5.8.13 build 260402 | Sim |
-| DS-2SC3Q140MY-TE | V5.7.12 build 220819 | Parcial |
-| DS-2SE4C425MWG-E/26 | V5.8.1 build 240929 | Parcial |
-| PTZ-N4MP-P | V5.8.1 build 240116 | Parcial |
-| DS-2TD1228-2/QA | V5.5.98 build 240726 | Parcial |
-| DS-7104HQHI-K1 | V3.5.37 build 180928 | Sim |
-| DS-7108HQHI-K1 | V4.20.000 build 181129 | Parcial |
-| DS-7108HQHI-K1 | V4.30.301 build 210423 | Parcial |
-| DS-7108N-SN/P | V3.0.13 build 150503 | Parcial |
-| DS-7208HQHI-K1 | V4.20.000 build 181129 | Parcial |
-| DS-7208HQHI-K1/E | V4.30.210 build 210111 | Parcial |
-| DS-7608NI-E2/A | V3.4.92 build 170228 | Parcial |
-| DS-7608NI-I2 | V4.31.108 build 210823 | Parcial |
-| DS-7608NI-I2/8P | V4.50.015 build 210511 | Parcial |
-| DS-7608NI-K1/8P | V4.75.206 build 240119 | Parcial |
-| DS-7608NI-K2 | V4.32.115 build 211129 | Parcial |
-| DS-7608NI-Q2/8P | V4.75.200 build 231110 | Parcial |
-| DS-7608NXI-I2/8P/4S | V4.1.18 build 200120 | Sim |
-| DS-7608NXI-I2/8P/S | V5.04.066 | Sim |
-| DS-7608NXI-K2/8P | V4.76.015 build 240108 | Parcial |
-| DS-7616NI-E2/16P | V3.4.96 build 171128 | Parcial |
-| DS-7616NI-K2 | V4.74.210 build 240108 | Parcial |
-| DS-7616NI-M2/16P | V4.61.430 build 231017 | Parcial |
-| DS-7616NI-M2/16P | V4.61.430 build 240315 | Parcial |
-| DS-7616NI-Q2/16P | V4.30.097 build 240401 | Parcial |
-| DS-7616NXI-K2 | V4.76.005 build 231012 | Parcial |
-| DS-7616NXI-K2(D) | V4.84.100 build 250918 | Parcial |
-| DS-7732NI-M4 | V5.03.010 build 240606 | Parcial |
-| DS-7732NI-M4 | V5.03.020 build 240904 | Parcial |
-| DS-7932N-Z4/X(B) | V4.84.000 build 250409 | Parcial |
-| ERI-K104-P4 | V3.4.100 build 190222 | Parcial |
-| HWN-2108MH-8P | V4.30.300 build 210813 | Parcial |
-| HWN-2108MH-8P | V4.74.115 build 240106 | Parcial |
-| HWN-4108MH | V4.32.110 build 211009 | Parcial |
-| iDS-7204HUHI-M1/E | V4.75.011 build 240625 | Parcial |
-| iDS-7204HUHI-M1/FA/A | V4.26.120 build 210304 | Parcial |
-| iDS-7208HQHI-M1(A)/S(C) | V4.75.011 build 240625 | Parcial |
-| iDS-7208HUHI-M1/S | V4.26.131 build 210811 | Parcial |
-| N46PCK | V4.30.216 build 211029 | Parcial |
-| NVR-104MH-C/4P | V4.83.006 build 240910 | Parcial |
-| DS-KD-TDM (módulo de tela sensível ao toque de um porteiro) | V1.0.3 | Sim |
-| DS-KD8003-IME1(B) | V3.7.1 build 250929 | Parcial |
-| DS-KD8003-IME1(B) | V3.7.1 build 251215 | Parcial |
-| DS-KD8003-IME1(B) | V3.7.3 build 260915 | Sim |
-| DS-KV6113-PE1(C) | V2.2.57 build 230110 | Parcial |
-| DS-KV6113-PE1(C) | V3.7.0 | Sim |
-| DS-KV6113-WPE1(C) | V2.2.65 build 231221 | Sim |
-| DS-KV8213-WME1(C) | V2.2.77 build 240515 | Parcial |
-| DS-KV9503-WBE1 | V2.3.13 build 240904 | Parcial |
-| DS-KV9503-WBE1 | V2.3.13 build 250407 | Parcial |
-| DS-KV9503-WBE1 | V2.3.5 build 230906 | Parcial |
-| VDM10-VM-POE-2.0 | V3.7.1 build 251112 | Parcial |
-| DS-KH6320-WTE1 | V2.2.20 build 230601 | Parcial |
-| DS-KH8301-WT | V1.5.1 build 190613 | Parcial |
-| DS-PHA20-P | V1.3.2 build 220121 | Parcial |
-| DS-PWA32-HG | V1.0.8 build 210809 | Parcial |
-| DS-PWA48-E-WB | V1.2.9 build 240621 | Parcial |
-| DS-PWA48-E-WB | V1.3.0 build 241205 | Parcial |
-| DS-PWA48-M-WB | V1.2.51 build 220309 | Parcial |
-| DS-PWA64-L-WE | V1.2.9 build 230711 | Parcial |
-| DS-PWA64-L-WE | V1.2.9 build 240516 | Parcial |
-| DS-PWA64-L-WE | V1.2.9 build 240621 | Parcial |
-| DS-PWA96-M-WB/12V | V1.2.8 build 230110 | Parcial |
-| DS-PWA96-M-WE | V1.2.9 build 240621 | Parcial |
-| DS-PWA96-M2H-WE | V1.2.88 build 230216 | Parcial |
-| DS-K1T341AM | V3.2.30 build 210609 | Parcial |
-| DS-K1T341AM | V3.2.30 build 220210 | Parcial |
-| DS-K1T341M | V3.2.30 build 221223 | Parcial |
-| DS-K1T342MFWX | V3.16.1 build 230802 | Parcial |
-| DS-K1T343MWX | V3.14.0 build 230117 | Parcial |
+| Dispositivo | Modelo | Firmware | Testado |
+|---|---|---|---|
+| Câmeras | DS-2CD1047G3H-LIU | V5.11.0 | Parcial |
+| Câmeras | DS-2CD1343G2-LIU | V5.8.10 | Parcial |
+| Câmeras | DS-2CD1643G2-LIZSU | V5.8.10 | Parcial |
+| Câmeras | DS-2CD20126G3-IUY | V5.8.3 | Sim |
+| Câmeras | DS-2CD2023G2-IU | V5.7.0 | Sim |
+| Câmeras | DS-2CD2046G2-IU | V5.7.17 | Parcial |
+| Câmeras | DS-2CD2132F-IS | V5.2.5 | Parcial |
+| Câmeras | DS-2CD2146G2-ISU | V5.7.17 | Parcial |
+| Câmeras | DS-2CD2187G3-LIS2UY | V5.8.40 | Sim |
+| Câmeras | DS-2CD2346G2-ISU/SL | V5.7.23 | Sim |
+| Câmeras | DS-2CD2347G3-LIS2UY/SL | V5.8.13 \| V5.11.1 | Parcial |
+| Câmeras | DS-2CD2347G3-LIY | V5.8.13 | Parcial |
+| Câmeras | DS-2CD2366G2-ISU/SL | V5.7.13 | Parcial |
+| Câmeras | DS-2CD2386G2-ISU/SL | V5.7.18 | Parcial |
+| Câmeras | DS-2CD2387G2P-LSU/SL | V5.7.20 | Sim |
+| Câmeras | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Sim |
+| Câmeras | DS-2CD2425FWD-IW | V5.5.5 | Parcial |
+| Câmeras | DS-2CD2443G0-IW | V5.6.5 | Parcial |
+| Câmeras | DS-2CD2532F-IWS | V5.2.0 | Parcial |
+| Câmeras | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Sim |
+| Câmeras | DS-2CD2T47G1-L | V5.6.820 | Parcial |
+| Câmeras | DS-2CD2T87G2-L | V5.7.23 | Sim |
+| Câmeras | DS-2CD4A26FWD-IZS/P | V5.4.7 | Parcial |
+| Câmeras | DS-I253M(C) | V5.7.3 | Sim |
+| Câmeras | DS-2DE3A400BW-DE | V5.8.0 | Parcial |
+| Câmeras | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Sim |
+| Câmeras | DS-2SC3Q140MY-TE | V5.7.12 | Parcial |
+| Câmeras | DS-2SE4C425MWG-E/26 | V5.8.1 | Parcial |
+| Câmeras | PTZ-N4MP-P | V5.8.1 | Parcial |
+| Câmeras | DS-2TD1228-2/QA | V5.5.98 | Parcial |
+| Gravadores | DS-7104HQHI-K1 | V3.5.37 | Sim |
+| Gravadores | DS-7108HQHI-K1 | V4.20.000 \| V4.30.301 | Parcial |
+| Gravadores | DS-7108N-SN/P | V3.0.13 | Parcial |
+| Gravadores | DS-7208HQHI-K1 | V4.20.000 | Parcial |
+| Gravadores | DS-7208HQHI-K1/E | V4.30.210 | Parcial |
+| Gravadores | DS-7608NI-E2/A | V3.4.92 | Parcial |
+| Gravadores | DS-7608NI-I2 | V4.31.108 | Parcial |
+| Gravadores | DS-7608NI-I2/8P | V4.50.015 | Parcial |
+| Gravadores | DS-7608NI-K1/8P | V4.75.206 | Parcial |
+| Gravadores | DS-7608NI-K2 | V4.32.115 | Parcial |
+| Gravadores | DS-7608NI-Q2/8P | V4.75.200 | Parcial |
+| Gravadores | DS-7608NXI-I2/8P/4S | V4.1.18 | Sim |
+| Gravadores | DS-7608NXI-I2/8P/S | V5.04.066 | Sim |
+| Gravadores | DS-7608NXI-K2/8P | V4.76.015 | Parcial |
+| Gravadores | DS-7616NI-E2/16P | V3.4.96 | Parcial |
+| Gravadores | DS-7616NI-K2 | V4.74.210 | Parcial |
+| Gravadores | DS-7616NI-M2/16P | V4.61.430 | Parcial |
+| Gravadores | DS-7616NI-Q2/16P | V4.30.097 | Parcial |
+| Gravadores | DS-7616NXI-K2 | V4.76.005 | Parcial |
+| Gravadores | DS-7616NXI-K2(D) | V4.84.100 | Parcial |
+| Gravadores | DS-7732NI-M4 | V5.03.010 \| V5.03.020 | Parcial |
+| Gravadores | DS-7932N-Z4/X(B) | V4.84.000 | Parcial |
+| Gravadores | ERI-K104-P4 | V3.4.100 | Parcial |
+| Gravadores | HWN-2108MH-8P | V4.30.300 \| V4.74.115 | Parcial |
+| Gravadores | HWN-4108MH | V4.32.110 | Parcial |
+| Gravadores | iDS-7204HUHI-M1/E | V4.75.011 | Parcial |
+| Gravadores | iDS-7204HUHI-M1/FA/A | V4.26.120 | Parcial |
+| Gravadores | iDS-7208HQHI-M1(A)/S(C) | V4.75.011 | Parcial |
+| Gravadores | iDS-7208HUHI-M1/S | V4.26.131 | Parcial |
+| Gravadores | N46PCK | V4.30.216 | Parcial |
+| Gravadores | NVR-104MH-C/4P | V4.83.006 | Parcial |
+| Porteiros | DS-KD-TDM | V1.0.3 | Sim |
+| Porteiros | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Sim |
+| Porteiros | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Sim |
+| Porteiros | DS-KV6113-WPE1(C) | V2.2.65 | Sim |
+| Porteiros | DS-KV8213-WME1(C) | V2.2.77 | Parcial |
+| Porteiros | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | Parcial |
+| Porteiros | VDM10-VM-POE-2.0 | V3.7.1 | Parcial |
+| Estações internas | DS-KH6320-WTE1 | V2.2.20 | Parcial |
+| Estações internas | DS-KH8301-WT | V1.5.1 | Parcial |
+| Centrais de alarme AX PRO | DS-PHA20-P | V1.3.2 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA32-HG | V1.0.8 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA48-E-WB | V1.2.9 \| V1.3.0 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA48-M-WB | V1.2.51 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA64-L-WE | V1.2.9 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA96-M-WB/12V | V1.2.8 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA96-M-WE | V1.2.9 | Parcial |
+| Centrais de alarme AX PRO | DS-PWA96-M2H-WE | V1.2.88 | Parcial |
+| Controle de acesso | DS-K1T341AM | V3.2.30 | Parcial |
+| Controle de acesso | DS-K1T341M | V3.2.30 | Parcial |
+| Controle de acesso | DS-K1T342MFWX | V3.16.1 | Parcial |
+| Controle de acesso | DS-K1T343MWX | V3.14.0 | Parcial |
 
 De onde vem cada um: [Dispositivos testados](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
 
 <!-- /device_tables.py -->
-
-Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e o que ainda não se sabe: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 
 | Caminho | Extra | Para |
 |---|---|---|

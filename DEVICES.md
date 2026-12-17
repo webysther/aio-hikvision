@@ -27,9 +27,9 @@ measured: the log says so the first time it is used.
 
 ### Tested devices
 
-The devices known to answer the library: Yes for those the projects built on aiohikvision confirm in
-their READMEs (as they write them), Partial for those whose answers, from their reports, stand in the
-test data.
+Each model known to answer the library, with its firmwares: Yes when a project built on aiohikvision
+confirms one of them in its README (as it writes it), Partial when only their answers, from their
+reports, stand in the test data.
 
 <!-- device_tables.py: tested devices -->
 
@@ -45,8 +45,7 @@ test data.
 | Network cameras | DS-2CD2146G2-ISU | V5.7.17 build 240606 | Partial | [test data](#cameras-test-data) |
 | Network cameras | DS-2CD2187G3-LIS2UY | V5.8.40 | Yes | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices) |
 | Network cameras | DS-2CD2346G2-ISU/SL | V5.7.23 build 260320 | Yes | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices) |
-| Network cameras | DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | Partial | [test data](#cameras-test-data) |
-| Network cameras | DS-2CD2347G3-LIS2UY/SL | V5.8.13 build 250725 | Partial | [test data](#cameras-test-data) |
+| Network cameras | DS-2CD2347G3-LIS2UY/SL | V5.8.13 build 250725 \| V5.11.1 build 260826 | Partial | [test data](#cameras-test-data) |
 | Network cameras | DS-2CD2347G3-LIY | V5.8.13 build 250725 | Partial | [test data](#cameras-test-data) |
 | Network cameras | DS-2CD2366G2-ISU/SL | V5.7.13 build 230504 | Partial | [test data](#cameras-test-data) |
 | Network cameras | DS-2CD2386G2-ISU/SL | V5.7.18 build 240826 | Partial | [test data](#cameras-test-data) |
@@ -67,8 +66,7 @@ test data.
 | PTZ cameras | PTZ-N4MP-P | V5.8.1 build 240116 | Partial | [test data](#cameras-test-data) |
 | Thermal cameras | DS-2TD1228-2/QA | V5.5.98 build 240726 | Partial | [test data](#cameras-test-data) |
 | Recorders (NVR, DVR) | DS-7104HQHI-K1 | V3.5.37 build 180928 | Yes | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices) |
-| Recorders (NVR, DVR) | DS-7108HQHI-K1 | V4.20.000 build 181129 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | DS-7108HQHI-K1 | V4.30.301 build 210423 | Partial | [test data](#recorders-test-data) |
+| Recorders (NVR, DVR) | DS-7108HQHI-K1 | V4.20.000 build 181129 \| V4.30.301 build 210423 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7108N-SN/P | V3.0.13 build 150503 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7208HQHI-K1 | V4.20.000 build 181129 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7208HQHI-K1/E | V4.30.210 build 210111 | Partial | [test data](#recorders-test-data) |
@@ -83,17 +81,14 @@ test data.
 | Recorders (NVR, DVR) | DS-7608NXI-K2/8P | V4.76.015 build 240108 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7616NI-E2/16P | V3.4.96 build 171128 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7616NI-K2 | V4.74.210 build 240108 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | DS-7616NI-M2/16P | V4.61.430 build 231017 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | DS-7616NI-M2/16P | V4.61.430 build 240315 | Partial | [test data](#recorders-test-data) |
+| Recorders (NVR, DVR) | DS-7616NI-M2/16P | V4.61.430 build 231017 \| V4.61.430 build 240315 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7616NI-Q2/16P | V4.30.097 build 240401 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7616NXI-K2 | V4.76.005 build 231012 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7616NXI-K2(D) | V4.84.100 build 250918 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | DS-7732NI-M4 | V5.03.010 build 240606 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | DS-7732NI-M4 | V5.03.020 build 240904 | Partial | [test data](#recorders-test-data) |
+| Recorders (NVR, DVR) | DS-7732NI-M4 | V5.03.010 build 240606 \| V5.03.020 build 240904 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | DS-7932N-Z4/X(B) | V4.84.000 build 250409 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | ERI-K104-P4 | V3.4.100 build 190222 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | HWN-2108MH-8P | V4.30.300 build 210813 | Partial | [test data](#recorders-test-data) |
-| Recorders (NVR, DVR) | HWN-2108MH-8P | V4.74.115 build 240106 | Partial | [test data](#recorders-test-data) |
+| Recorders (NVR, DVR) | HWN-2108MH-8P | V4.30.300 build 210813 \| V4.74.115 build 240106 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | HWN-4108MH | V4.32.110 build 211009 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | iDS-7204HUHI-M1/E | V4.75.011 build 240625 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | iDS-7204HUHI-M1/FA/A | V4.26.120 build 210304 | Partial | [test data](#recorders-test-data) |
@@ -101,36 +96,114 @@ test data.
 | Recorders (NVR, DVR) | iDS-7208HUHI-M1/S | V4.26.131 build 210811 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | N46PCK | V4.30.216 build 211029 | Partial | [test data](#recorders-test-data) |
 | Recorders (NVR, DVR) | NVR-104MH-C/4P | V4.83.006 build 240910 | Partial | [test data](#recorders-test-data) |
-| Door stations | DS-KD-TDM (a door station's touch screen module) | V1.0.3 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices) |
-| Door stations | DS-KD8003-IME1(B) | V3.7.1 build 250929 | Partial | [test data](#door-stations-test-data) |
-| Door stations | DS-KD8003-IME1(B) | V3.7.1 build 251215 | Partial | [test data](#door-stations-test-data) |
-| Door stations | DS-KD8003-IME1(B) | V3.7.3 build 260915 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices); [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices); [test data](#door-stations-test-data) |
-| Door stations | DS-KV6113-PE1(C) | V2.2.57 build 230110 | Partial | [test data](#door-stations-test-data) |
-| Door stations | DS-KV6113-PE1(C) | V3.7.0 | Yes | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices) |
+| Door stations | DS-KD-TDM | V1.0.3 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices) |
+| Door stations | DS-KD8003-IME1(B) | V3.7.1 build 250929 \| V3.7.1 build 251215 \| V3.7.3 build 260915 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices); [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices); [test data](#door-stations-test-data) |
+| Door stations | DS-KV6113-PE1(C) | V2.2.57 build 230110 \| V3.7.0 | Yes | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices); [test data](#door-stations-test-data) |
 | Door stations | DS-KV6113-WPE1(C) | V2.2.65 build 231221 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices); [test data](#door-stations-test-data) |
 | Door stations | DS-KV8213-WME1(C) | V2.2.77 build 240515 | Partial | [test data](#door-stations-test-data) |
-| Door stations | DS-KV9503-WBE1 | V2.3.13 build 240904 | Partial | [test data](#door-stations-test-data) |
-| Door stations | DS-KV9503-WBE1 | V2.3.13 build 250407 | Partial | [test data](#door-stations-test-data) |
-| Door stations | DS-KV9503-WBE1 | V2.3.5 build 230906 | Partial | [test data](#door-stations-test-data) |
+| Door stations | DS-KV9503-WBE1 | V2.3.5 build 230906 \| V2.3.13 build 240904 \| V2.3.13 build 250407 | Partial | [test data](#door-stations-test-data) |
 | Door stations | VDM10-VM-POE-2.0 | V3.7.1 build 251112 | Partial | [test data](#door-stations-test-data) |
 | Indoor stations | DS-KH6320-WTE1 | V2.2.20 build 230601 | Partial | [test data](#indoor-stations-test-data) |
 | Indoor stations | DS-KH8301-WT | V1.5.1 build 190613 | Partial | [test data](#indoor-stations-test-data) |
 | Alarm panels (AX PRO, AX Hub) | DS-PHA20-P | V1.3.2 build 220121 | Partial | [test data](#other-devices-test-data) |
 | Alarm panels (AX PRO, AX Hub) | DS-PWA32-HG | V1.0.8 build 210809 | Partial | [test data](#other-devices-test-data) |
-| Alarm panels (AX PRO, AX Hub) | DS-PWA48-E-WB | V1.2.9 build 240621 | Partial | [test data](#other-devices-test-data) |
-| Alarm panels (AX PRO, AX Hub) | DS-PWA48-E-WB | V1.3.0 build 241205 | Partial | [test data](#other-devices-test-data) |
+| Alarm panels (AX PRO, AX Hub) | DS-PWA48-E-WB | V1.2.9 build 240621 \| V1.3.0 build 241205 | Partial | [test data](#other-devices-test-data) |
 | Alarm panels (AX PRO, AX Hub) | DS-PWA48-M-WB | V1.2.51 build 220309 | Partial | [test data](#other-devices-test-data) |
-| Alarm panels (AX PRO, AX Hub) | DS-PWA64-L-WE | V1.2.9 build 230711 | Partial | [test data](#other-devices-test-data) |
-| Alarm panels (AX PRO, AX Hub) | DS-PWA64-L-WE | V1.2.9 build 240516 | Partial | [test data](#other-devices-test-data) |
-| Alarm panels (AX PRO, AX Hub) | DS-PWA64-L-WE | V1.2.9 build 240621 | Partial | [test data](#other-devices-test-data) |
+| Alarm panels (AX PRO, AX Hub) | DS-PWA64-L-WE | V1.2.9 build 230711 \| V1.2.9 build 240516 \| V1.2.9 build 240621 | Partial | [test data](#other-devices-test-data) |
 | Alarm panels (AX PRO, AX Hub) | DS-PWA96-M-WB/12V | V1.2.8 build 230110 | Partial | [test data](#other-devices-test-data) |
 | Alarm panels (AX PRO, AX Hub) | DS-PWA96-M-WE | V1.2.9 build 240621 | Partial | [test data](#other-devices-test-data) |
 | Alarm panels (AX PRO, AX Hub) | DS-PWA96-M2H-WE | V1.2.88 build 230216 | Partial | [test data](#other-devices-test-data) |
-| Access control | DS-K1T341AM | V3.2.30 build 210609 | Partial | [test data](#other-devices-test-data) |
-| Access control | DS-K1T341AM | V3.2.30 build 220210 | Partial | [test data](#other-devices-test-data) |
+| Access control | DS-K1T341AM | V3.2.30 build 210609 \| V3.2.30 build 220210 | Partial | [test data](#other-devices-test-data) |
 | Access control | DS-K1T341M | V3.2.30 build 221223 | Partial | [test data](#other-devices-test-data) |
 | Access control | DS-K1T342MFWX | V3.16.1 build 230802 | Partial | [test data](#other-devices-test-data) |
 | Access control | DS-K1T343MWX | V3.14.0 build 230117 | Partial | [test data](#other-devices-test-data) |
+
+<!-- /device_tables.py -->
+
+The same devices by firmware version, without the build:
+
+<!-- device_tables.py: tested devices by version -->
+
+| Kind | Firmware | Models |
+|---|---|---|
+| Network cameras | V5.2.0 | DS-2CD2532F-IWS |
+| Network cameras | V5.2.5 | DS-2CD2132F-IS |
+| Network cameras | V5.4.7 | DS-2CD4A26FWD-IZS/P |
+| Network cameras | V5.5.5 | DS-2CD2425FWD-IW |
+| Network cameras | V5.6.5 | DS-2CD2443G0-IW |
+| Network cameras | V5.6.820 | DS-2CD2T47G1-L |
+| Network cameras | V5.7.0 | DS-2CD2023G2-IU |
+| Network cameras | V5.7.3 | DS-I253M(C) |
+| Network cameras | V5.7.13 | DS-2CD2366G2-ISU/SL |
+| Network cameras | V5.7.17 | DS-2CD2046G2-IU \| DS-2CD2146G2-ISU |
+| Network cameras | V5.7.18 | DS-2CD2386G2-ISU/SL |
+| Network cameras | V5.7.20 | DS-2CD2387G2P-LSU/SL |
+| Network cameras | V5.7.23 | DS-2CD2346G2-ISU/SL \| DS-2CD2T87G2-L |
+| Network cameras | V5.8.3 | DS-2CD20126G3-IUY \| DS-2CD2T166G3-IS2UY/SL |
+| Network cameras | V5.8.10 | DS-2CD1343G2-LIU \| DS-2CD1643G2-LIZSU |
+| Network cameras | V5.8.13 | DS-2CD2347G3-LIS2UY/SL \| DS-2CD2347G3-LIY |
+| Network cameras | V5.8.32 | DS-2CD2387G3-LIS2UY/SL |
+| Network cameras | V5.8.40 | DS-2CD2187G3-LIS2UY |
+| Network cameras | V5.11.0 | DS-2CD1047G3H-LIU |
+| Network cameras | V5.11.1 | DS-2CD2347G3-LIS2UY/SL |
+| PTZ cameras | V5.7.12 | DS-2SC3Q140MY-TE |
+| PTZ cameras | V5.8.0 | DS-2DE3A400BW-DE |
+| PTZ cameras | V5.8.1 | DS-2SE4C425MWG-E/26 \| PTZ-N4MP-P |
+| PTZ cameras | V5.8.13 | DS-2DE5425IW-AE(T5)(B) |
+| Thermal cameras | V5.5.98 | DS-2TD1228-2/QA |
+| Recorders (NVR, DVR) | V3.0.13 | DS-7108N-SN/P |
+| Recorders (NVR, DVR) | V3.4.92 | DS-7608NI-E2/A |
+| Recorders (NVR, DVR) | V3.4.96 | DS-7616NI-E2/16P |
+| Recorders (NVR, DVR) | V3.4.100 | ERI-K104-P4 |
+| Recorders (NVR, DVR) | V3.5.37 | DS-7104HQHI-K1 |
+| Recorders (NVR, DVR) | V4.1.18 | DS-7608NXI-I2/8P/4S |
+| Recorders (NVR, DVR) | V4.20.000 | DS-7108HQHI-K1 \| DS-7208HQHI-K1 |
+| Recorders (NVR, DVR) | V4.26.120 | iDS-7204HUHI-M1/FA/A |
+| Recorders (NVR, DVR) | V4.26.131 | iDS-7208HUHI-M1/S |
+| Recorders (NVR, DVR) | V4.30.097 | DS-7616NI-Q2/16P |
+| Recorders (NVR, DVR) | V4.30.210 | DS-7208HQHI-K1/E |
+| Recorders (NVR, DVR) | V4.30.216 | N46PCK |
+| Recorders (NVR, DVR) | V4.30.300 | HWN-2108MH-8P |
+| Recorders (NVR, DVR) | V4.30.301 | DS-7108HQHI-K1 |
+| Recorders (NVR, DVR) | V4.31.108 | DS-7608NI-I2 |
+| Recorders (NVR, DVR) | V4.32.110 | HWN-4108MH |
+| Recorders (NVR, DVR) | V4.32.115 | DS-7608NI-K2 |
+| Recorders (NVR, DVR) | V4.50.015 | DS-7608NI-I2/8P |
+| Recorders (NVR, DVR) | V4.61.430 | DS-7616NI-M2/16P |
+| Recorders (NVR, DVR) | V4.74.115 | HWN-2108MH-8P |
+| Recorders (NVR, DVR) | V4.74.210 | DS-7616NI-K2 |
+| Recorders (NVR, DVR) | V4.75.011 | iDS-7204HUHI-M1/E \| iDS-7208HQHI-M1(A)/S(C) |
+| Recorders (NVR, DVR) | V4.75.200 | DS-7608NI-Q2/8P |
+| Recorders (NVR, DVR) | V4.75.206 | DS-7608NI-K1/8P |
+| Recorders (NVR, DVR) | V4.76.005 | DS-7616NXI-K2 |
+| Recorders (NVR, DVR) | V4.76.015 | DS-7608NXI-K2/8P |
+| Recorders (NVR, DVR) | V4.83.006 | NVR-104MH-C/4P |
+| Recorders (NVR, DVR) | V4.84.000 | DS-7932N-Z4/X(B) |
+| Recorders (NVR, DVR) | V4.84.100 | DS-7616NXI-K2(D) |
+| Recorders (NVR, DVR) | V5.03.010 | DS-7732NI-M4 |
+| Recorders (NVR, DVR) | V5.03.020 | DS-7732NI-M4 |
+| Recorders (NVR, DVR) | V5.04.066 | DS-7608NXI-I2/8P/S |
+| Door stations | V1.0.3 | DS-KD-TDM |
+| Door stations | V2.2.57 | DS-KV6113-PE1(C) |
+| Door stations | V2.2.65 | DS-KV6113-WPE1(C) |
+| Door stations | V2.2.77 | DS-KV8213-WME1(C) |
+| Door stations | V2.3.5 | DS-KV9503-WBE1 |
+| Door stations | V2.3.13 | DS-KV9503-WBE1 |
+| Door stations | V3.7.0 | DS-KV6113-PE1(C) |
+| Door stations | V3.7.1 | DS-KD8003-IME1(B) \| VDM10-VM-POE-2.0 |
+| Door stations | V3.7.3 | DS-KD8003-IME1(B) |
+| Indoor stations | V1.5.1 | DS-KH8301-WT |
+| Indoor stations | V2.2.20 | DS-KH6320-WTE1 |
+| Alarm panels (AX PRO, AX Hub) | V1.0.8 | DS-PWA32-HG |
+| Alarm panels (AX PRO, AX Hub) | V1.2.8 | DS-PWA96-M-WB/12V |
+| Alarm panels (AX PRO, AX Hub) | V1.2.9 | DS-PWA48-E-WB \| DS-PWA64-L-WE \| DS-PWA96-M-WE |
+| Alarm panels (AX PRO, AX Hub) | V1.2.51 | DS-PWA48-M-WB |
+| Alarm panels (AX PRO, AX Hub) | V1.2.88 | DS-PWA96-M2H-WE |
+| Alarm panels (AX PRO, AX Hub) | V1.3.0 | DS-PWA48-E-WB |
+| Alarm panels (AX PRO, AX Hub) | V1.3.2 | DS-PHA20-P |
+| Access control | V3.2.30 | DS-K1T341AM \| DS-K1T341M |
+| Access control | V3.14.0 | DS-K1T343MWX |
+| Access control | V3.16.1 | DS-K1T342MFWX |
 
 <!-- /device_tables.py -->
 
