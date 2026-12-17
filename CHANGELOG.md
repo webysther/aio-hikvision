@@ -183,16 +183,20 @@ All notable changes to aiohikvision. The format follows
   the alarm panel.
 - The README says how to help with a device aiohikvision does not cover: its report, the test of
   a beta, a device lent or donated. The device report form asks for it too.
+- The README opens with its contents, in every language, then goes from what the library reaches and the
+  first steps to the door stations, how to help, the levels, every function, the extras, the other
+  projects and how the library is tested. The examples after the first one and the tables of every
+  function are folded, each under its heading.
 - [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md), a section per kind of device: cameras, recorders, door
   stations, indoor stations and the others. Each says what aiohikvision does with the kind, the
   reports received and what came of each, its rules and test data, and what a report would still
   tell; the index finds the section of a model by the start of its name. It opens with what is
-  supported and whether it was tested (Tested: Yes, Partial or No), which every README sums up in
-  its table of what the library reaches, and the tested devices, which every README lists below that
-  table: Yes for those Hikvision Bridge and Hikvision Virtual Indoor Station confirm in their
-  READMEs, Partial for those whose answers stand in the test data. The door stations' section also
-  says how a call is carried and why, and what was measured on one.
-- The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
+  supported and whether it was tested (Tested: Yes, Partial or No), and the tested devices, which every
+  README lists, folded, below its table of what the library reaches: Yes for those Hikvision Bridge and
+  Hikvision Virtual Indoor Station confirm in their READMEs, Partial for those whose answers stand in the
+  test data. The door stations' section also says how a call is carried and why, and what was measured
+  on one.
+- The README says how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
   (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (100%) do, in every language.
   [FEATURES.md](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) has the details: each feature, what aiohikvision offers for it, and what

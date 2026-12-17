@@ -446,10 +446,17 @@ for code no input can reach, with a comment saying why.
   its settings from environment variables (never an address in the text). Run each
   one before changing it, against the doubles of `tests/fakes` or, with the
   maintainer's approval, a real device.
-- The README is read by someone meeting the library for the first time: it starts with
-  the simplest thing (connect, ask what the device is), and each section builds on the
-  one before, level 3 first, down to the lower levels and the door stations. Say a
+- The README is read by someone meeting the library for the first time: after its contents
+  and what it reaches, it starts with the simplest thing (connect, ask what the device is),
+  and each section builds on the one before: the first steps, the door stations, how to help,
+  the levels, every function, the extras, the other projects, quality, development. Say a
   thing once, briefly; details go to `DEVICES.md` and `FEATURES.md`.
+- The contents list every `##` section and its `###` sub-sections, linked at the anchors GitHub
+  makes in that README's language: a heading added, renamed or moved changes them in every
+  README (`tests/test_readme_contents.py`, which also resolves every link to a README's heading).
+  The examples after the first one and the tables of "Everything it does" are folded in
+  `<details>` under their visible heading, a blank line after `<summary>` and before
+  `</details>` so that GitHub reads the Markdown inside.
 - The README says how many tests there are, in its badge and in "Quality", rounded down
   to the hundred (`3600+`). When a change takes the count past the next hundred, change
   both in every README, and the line of `[Unreleased]` in the changelog if it has one.

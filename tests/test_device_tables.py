@@ -298,11 +298,11 @@ def test_a_readme_of_an_unknown_language_is_refused(script: ModuleType) -> None:
 
 
 REACH: Final = [
-    "| Gerät | | Was du bekommst | Getestet |",
-    "|---|---|---|---|",
-    "| [Kameras](https://example.com/DEVICES.md#cameras) | `hik.camera` | Bilder | Ja |",
-    "| [Türstationen](https://example.com/DEVICES.md#door-stations) | `hik.door_station` | Türen | Ja |",
-    "| [AX PRO Alarmzentralen](https://example.com/#other) | `hik.alarm_panel` | Zonen | Teilweise |",
+    "| Gerät | | Was du bekommst |",
+    "|---|---|---|",
+    "| [Kameras](https://example.com/DEVICES.md#cameras) | `hik.camera` | Bilder |",
+    "| [Türstationen](https://example.com/DEVICES.md#door-stations) | `hik.door_station` | Türen |",
+    "| [AX PRO Alarmzentralen](https://example.com/#other) | `hik.alarm_panel` | Zonen |",
     "",
     "Jede Art im Detail: [DEVICES.md](https://example.com/DEVICES.md).",
     "",
@@ -321,9 +321,10 @@ def test_a_readme_without_a_table_above_is_refused(script: ModuleType) -> None:
 
 
 def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: ModuleType) -> None:
-    """The first and last headers, and each kind's name, are those of the table above, links left out.
+    """The first header and each kind's name are those of the table above, links left out.
 
-    Its firmwares lose their builds, each version once; the words are in the README's language.
+    Its firmwares lose their builds, each version once; the other words are the script's, in the README's
+    language. The table and its link are folded, the summary counting the devices.
     """
     profiles = [
         profile(script, "DS-2DE3A400BW-DE", "V5.8.0 build 230519"),
@@ -339,6 +340,9 @@ def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: Modu
         "",
         "<!-- device_tables.py: tested devices -->",
         "",
+        "<details>",
+        "<summary>Getestete Geräte (4)</summary>",
+        "",
         "| Gerät | Modell | Firmware | Getestet |",
         "|---|---|---|---|",
         "| Kameras | DS-2DE3A400BW-DE | V5.8.0 | Teilweise |",
@@ -348,8 +352,18 @@ def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: Modu
         "",
         f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
         "",
+        "</details>",
+        "",
         "<!-- /device_tables.py -->",
     ]
+
+
+def test_every_language_names_the_tested_column_and_counts_the_devices(script: ModuleType) -> None:
+    """Each README's language has the header of the column Tested and a summary that counts the devices."""
+    for language, words in script.LANGUAGES.items():
+        assert words.tested, language
+        assert "{count}" in words.summary, language
+    assert script.LANGUAGES[script.ENGLISH].tested == script.TESTED
 
 
 def test_a_readme_without_the_row_of_a_kind_is_refused(script: ModuleType) -> None:

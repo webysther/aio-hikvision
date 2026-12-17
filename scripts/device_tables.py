@@ -22,9 +22,10 @@ the text around them stays as it is written.
 - DEVICES.md, "<Section>: test data": a row per profile of the section, those captured here first, by
   file name, then those of the reports by model (case left out), firmware and uid.
 - Each README*.md: the tested devices again, in the README's language, their firmwares without the build,
-  each version once, then the line that links them in DEVICES.md. Their first and last columns are named
-  as the table of what it reaches names its own, above, and each device is named as that table names its
-  kind (the row of its kind's object, ``hik.camera``), without the link.
+  each version once, then the line that links them in DEVICES.md, both folded under a summary that counts
+  them. Their first column is named as the table of what it reaches names its own, above, and each device
+  is named as that table names its kind (the row of its kind's object, ``hik.camera``), without the link;
+  the other words are the script's, in LANGUAGES.
 """
 
 from __future__ import annotations
@@ -124,34 +125,98 @@ class Language:
 
     model: str
     firmware: str
+    tested: str
+    """The header of the column that says whether a device was tested."""
     yes: str
     partial: str
     link: str
     """The line after the table, ``{url}`` where it links the tested devices of DEVICES.md."""
+    summary: str
+    """What the folded table shows while closed, ``{count}`` where it says how many devices it has."""
 
 
 LANGUAGES: Final = {
     "en": Language(
-        "Model", "Firmware", "Yes", "Partial", "Where each one comes from: [Tested devices]({url})."
+        "Model",
+        "Firmware",
+        TESTED,
+        "Yes",
+        "Partial",
+        "Where each one comes from: [Tested devices]({url}).",
+        "Tested devices ({count})",
     ),
     "ar": Language(
-        "الطراز", "البرنامج الثابت", "نعم", "جزئيًا", "من أين جاء كل منها: [الأجهزة المُختبَرة]({url})."
+        "الطراز",
+        "البرنامج الثابت",
+        "مُختبَر",
+        "نعم",
+        "جزئيًا",
+        "من أين جاء كل منها: [الأجهزة المُختبَرة]({url}).",
+        "الأجهزة المُختبَرة ({count})",
     ),
-    "de": Language("Modell", "Firmware", "Ja", "Teilweise", "Woher jedes stammt: [Getestete Geräte]({url})."),
+    "de": Language(
+        "Modell",
+        "Firmware",
+        "Getestet",
+        "Ja",
+        "Teilweise",
+        "Woher jedes stammt: [Getestete Geräte]({url}).",
+        "Getestete Geräte ({count})",
+    ),
     "es": Language(
-        "Modelo", "Firmware", "Sí", "Parcial", "De dónde viene cada uno: [Dispositivos probados]({url})."
+        "Modelo",
+        "Firmware",
+        "Probado",
+        "Sí",
+        "Parcial",
+        "De dónde viene cada uno: [Dispositivos probados]({url}).",
+        "Dispositivos probados ({count})",
     ),
-    "fr": Language("Modèle", "Firmware", "Oui", "Partiel", "D'où vient chacun : [Appareils testés]({url})."),
+    "fr": Language(
+        "Modèle",
+        "Firmware",
+        "Testé",
+        "Oui",
+        "Partiel",
+        "D'où vient chacun : [Appareils testés]({url}).",
+        "Appareils testés ({count})",
+    ),
     "it": Language(
-        "Modello", "Firmware", "Sì", "Parziale", "Da dove viene ciascuno: [Dispositivi testati]({url})."
+        "Modello",
+        "Firmware",
+        "Testato",
+        "Sì",
+        "Parziale",
+        "Da dove viene ciascuno: [Dispositivi testati]({url}).",
+        "Dispositivi testati ({count})",
     ),
     "pt-BR": Language(
-        "Modelo", "Firmware", "Sim", "Parcial", "De onde vem cada um: [Dispositivos testados]({url})."
+        "Modelo",
+        "Firmware",
+        "Testado",
+        "Sim",
+        "Parcial",
+        "De onde vem cada um: [Dispositivos testados]({url}).",
+        "Dispositivos testados ({count})",
     ),
     "ru": Language(
-        "Модель", "Прошивка", "Да", "Частично", "Откуда каждое: [Протестированные устройства]({url})."
+        "Модель",
+        "Прошивка",
+        "Протестировано",
+        "Да",
+        "Частично",
+        "Откуда каждое: [Протестированные устройства]({url}).",
+        "Протестированные устройства ({count})",
     ),
-    "zh-CN": Language("型号", "固件", "是", "部分", "每台设备的来源：[已测试的设备]({url})。"),  # noqa: RUF001  # Chinese punctuation
+    "zh-CN": Language(
+        "型号",
+        "固件",
+        "已测试",
+        "是",
+        "部分",
+        "每台设备的来源：[已测试的设备]({url})。",  # noqa: RUF001  # Chinese punctuation
+        "已测试的设备（{count}）",  # noqa: RUF001  # Chinese punctuation
+    ),
 }
 """Each README's language, by the code its file name carries (``README.pt-BR.md``; ``en`` for none)."""
 ENGLISH: Final = "en"
@@ -454,8 +519,6 @@ class Reach:
 
     device: str
     """The header of its first column, which names the devices."""
-    tested: str
-    """The header of its last column, which says whether they were tested."""
     names: dict[str, str]
     """The name of each row, its link left out, by the object of its row (```hik.camera```)."""
 
@@ -483,16 +546,19 @@ def reach_above(lines: list[str], start: int, where: Path) -> Reach:
     if first == end:
         msg = f"{where}: no table above {MARKER.format(region=TESTED_REGION)}"
         raise TablesError(msg)
-    header = cells(lines[first])
     names = {row[1]: LINK.sub(r"\1", row[0]) for row in map(cells, lines[first + 2 : end])}
-    return Reach(header[0], header[-1], names)
+    return Reach(cells(lines[first])[0], names)
 
 
-def readme_table(rows: Iterable[Tested], language: str, reach: Reach, where: Path) -> list[str]:
-    """Return the tested devices as a README lists them, in its language, then the line that links them."""
+def readme_table(rows: Sequence[Tested], language: str, reach: Reach, where: Path) -> list[str]:
+    """Return the tested devices as a README lists them, in its language, then the line that links them.
+
+    Both are folded (``<details>``), the summary saying how many devices there are; the blank lines
+    inside let GitHub read the Markdown of the table and the line.
+    """
     words = LANGUAGES[language]
     lines = table(
-        (reach.device, words.model, words.firmware, reach.tested),
+        (reach.device, words.model, words.firmware, words.tested),
         (
             (
                 reach.name_of(row.kind, where),
@@ -503,7 +569,16 @@ def readme_table(rows: Iterable[Tested], language: str, reach: Reach, where: Pat
             for row in rows
         ),
     )
-    return [*lines, "", words.link.format(url=DEVICES_URL)]
+    return [
+        "<details>",
+        f"<summary>{words.summary.format(count=len(rows))}</summary>",
+        "",
+        *lines,
+        "",
+        words.link.format(url=DEVICES_URL),
+        "",
+        "</details>",
+    ]
 
 
 # The files

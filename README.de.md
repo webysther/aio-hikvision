@@ -15,78 +15,75 @@
 
 </div>
 
-Eine asyncio-Bibliothek für Hikvision: Kameras, Rekorder, Tür- und Innenstationen, Zutrittskontrolle und Alarmzentralen, in deinem Netzwerk oder über die Cloud von Hikvision. Typisiert, und nur die Teile, die du installierst.
+Die Bibliothek für Hikvision: alle Geräte und Protokolle, ohne Kompromisse.
 
 ```sh
-pip install "aiohikvision[isapi]"
+pip install "aiohikvision[all]"
 ```
-
-Python 3.13 oder neuer.
 
 | Darauf aufgebaut                                                                                     | In Home Assistant                                           |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Kameras, Rekorder und Türstationen                          |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Virtuelle Innenstation einer Türstation                     |
 
-| Bibliothek | Was es ist | Abgedeckt |
-|---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | Die Bibliothek von [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) im Kern von Home Assistant | 100 % |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Die Alarmzentrale AX PRO | 100 % |
-| [hikvision](https://github.com/fbradyirl/hikvision) | Die Bewegungserkennung älterer Kameras von [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) im Kern von Home Assistant | 100 % |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Geräte über die Cloud der Hik-Connect-App | 100 % |
+Es deckt auch [jede Funktion von mehr als 10 Projekten](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#warum-noch-ein-projekt) ab.
 
-| Projekt | Was es ist | Abgedeckt |
-|---|---|--:|
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 100 % |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Kameras und Rekorder in Home Assistant; nicht mehr gepflegt, steig auf [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) um | 100 % |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Der Alarmstream in Home Assistant; nicht mehr gepflegt, steig auf [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) um | 100 % |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Ein SIP-Server für Türstationen, per WebRTC mit dem Browser verbunden | 100 % |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Spricht über eine Türstation und spielt Dateien darauf ab; seit November 2025 unverändert, zum Sprechen aus Home Assistant nimm [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 100 % |
-| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Klingel und Türen in Home Assistant, über ISAPI | 100 % |
-| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-Draht-Sprechanlagen in Home Assistant, über das SDK von Hikvision | 100 % |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Eine Türstation als Apple-HomeKit-Videotürklingel | 100 % |
+## Inhalt
 
-Keines davon reicht allein:
-
-![Zwölf Projekte für Hikvision als Kreise, die sich teilweise überschneiden: Das größte hat 41 der 103 Funktionen, und für alle braucht es 10 Projekte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.de.svg)
-
-Also geschah, was immer geschieht:
-
-[![Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
-
-Mit einem Unterschied: Diese hier kann, [was jedes der anderen kann](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
-
-![Was aiohikvision von jedem Projekt abdeckt, als Mengen: jedes ein Kreis, so groß wie seine Funktionen, ganz in dem von aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.de.svg)
-
-[Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) von hikvision
-oder hikconnect heißt: den Import ändern.
-
-## Qualität
-
-Mehr als 4400 Tests halten die Bibliothek zusammen, und nichts wird veröffentlicht, solange eines davon scheitert:
-
-- **100 % Abdeckung, von Zeilen und Zweigen.** Das ist das Minimum, kein Ziel: Bei 99,99 % scheitert die CI.
-- **mypy strict**, für die Bibliothek und ihre Tests.
-- **Jede Regel von ruff** (`select = ["ALL"]`); die Ausnahmen stehen in [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), die meisten für Code aus einem anderen Projekt.
-- **Warnungen sind Fehler**: Etwas Veraltetes in einer Abhängigkeit lässt die Tests scheitern, bevor es dich erreicht.
-- **Python 3.13 und 3.14**, und das Paket allein installiert, als Beweis, dass es sonst nichts braucht.
-
-Mehr als 100 dieser Tests lassen die Clients von hikvision und hikconnect, den zwei Bibliotheken, die das Extra `shim` ersetzt, zusammen mit dieser Bibliothek und ihren Ersatzmodulen gegen dieselben Test-Doubles laufen und vergleichen, was jeder liest und schreibt. Mehr als 400 halten als Tests dieser Bibliothek allein fest, was die Clients der anderen Projekte auf denselben simulierten Geräten lesen und schreiben, und die Antworten, die diese Projekte veröffentlichen. So werden die [Prozentwerte oben](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) von hikvision und hikconnect gemessen; die der anderen Projekte sind aus den Funktionen auf dieser Seite gezählt. Die simulierten Geräte antworten, was echte gesagt haben, anonymisiert, soweit wir es haben.
+- [Was es erreicht](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#was-es-erreicht)
+- [Erste Schritte](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#erste-schritte)
+  - [Ein Bild und ein Stream](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#ein-bild-und-ein-stream)
+  - [Was es unterstützt](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#was-es-unterstützt)
+  - [Seine Ereignisse](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#seine-ereignisse)
+  - [Was es schaltet](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#was-es-schaltet)
+  - [Live-Video](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#live-video)
+- [Türstationen](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#türstationen)
+  - [Türen und Lautsprecher](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#türen-und-lautsprecher)
+  - [Ihre Anrufe, über SIP](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#ihre-anrufe-über-sip)
+- [Hilf uns, dein Gerät zu unterstützen](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#hilf-uns-dein-gerät-zu-unterstützen)
+- [Wenn etwas nicht funktioniert](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#wenn-etwas-nicht-funktioniert)
+- [Weiter gehen](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#weiter-gehen)
+  - [Drei Ebenen](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#drei-ebenen)
+  - [Wie sich Geräte unterscheiden](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#wie-sich-geräte-unterscheiden)
+- [Was alles möglich ist](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#was-alles-möglich-ist)
+  - [Das Gerät: `hik`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#das-gerät-hik)
+  - [Eine Kamera: `hik.camera`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#eine-kamera-hikcamera)
+  - [Ereignisse: `hik.events`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#ereignisse-hikevents)
+  - [Eine Türstation: `hik.door_station`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#eine-türstation-hikdoor_station)
+  - [Eine Innenstation: `hik.indoor_station`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#eine-innenstation-hikindoor_station)
+  - [Eine Alarmzentrale: `hik.alarm_panel`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#eine-alarmzentrale-hikalarm_panel)
+  - [Über die Cloud: `[cloud]`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#über-die-cloud-cloud)
+  - [Anrufe über SIP: `[sip]`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#anrufe-über-sip-sip)
+  - [Live-Video: `[rtsp]`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#live-video-rtsp)
+  - [Ebene 2: `hik.device`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#ebene-2-hikdevice)
+  - [Fehler](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#fehler)
+- [Extras](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#extras)
+  - [Das Extra `cgi`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#das-extra-cgi)
+  - [Das Extra `sdk`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#das-extra-sdk)
+  - [Das Extra `cloud`](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#das-extra-cloud)
+- [Andere Projekte](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#andere-projekte)
+  - [Warum noch ein Projekt?](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#warum-noch-ein-projekt)
+  - [Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg)
+- [Qualität](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#qualität)
+- [Entwicklung](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#entwicklung)
 
 ## Was es erreicht
 
-| Gerät | | Was du bekommst | Getestet |
-|---|---|---|---|
-| [Kameras](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | Bilder, Live-Video, Aufnahmen, Erkennungen, PTZ; Personenzählung, Gesichter, Kennzeichen, Temperaturen | Ja |
-| [Rekorder](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | dasselbe für jede Kamera, die er aufnimmt, seine Festplatten und die Kameras, die er erreicht | Ja |
-| [Türstationen](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | Türen, Anrufe, Sprechen, Personen, Karten und Passwörter, der Touchscreen, die ganze Videosprechanlage | Ja |
-| [Innenstationen](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | ihre Szene, Alarm, Relais und Anrufe; sie klingeln lassen und eine Mitteilung auf ihrem Bildschirm zeigen | Teilweise |
-| [Zutrittskontrolle](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | Fingerabdrücke, Gesichter, Kartenleser, die Wochenpläne von Türen und Personen | Teilweise |
-| [AX-PRO-Alarmzentralen](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | ihre Bereiche und Zonen, scharf und unscharf schalten, Zonen umgehen | Teilweise |
+| Gerät | | Was du bekommst |
+|---|---|---|
+| [Kameras](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#cameras) | `hik.camera` | Bilder, Live-Video, Aufnahmen, Erkennungen, PTZ; Personenzählung, Gesichter, Kennzeichen, Temperaturen |
+| [Rekorder](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#recorders) | `hik.cameras` | dasselbe für jede Kamera, die er aufnimmt, seine Festplatten und die Kameras, die er erreicht |
+| [Türstationen](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations) | `hik.door_station` | Türen, Anrufe, Sprechen, Personen, Karten und Passwörter, der Touchscreen, die ganze Videosprechanlage |
+| [Innenstationen](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#indoor-stations) | `hik.indoor_station` | ihre Szene, Alarm, Relais und Anrufe; sie klingeln lassen und eine Mitteilung auf ihrem Bildschirm zeigen |
+| [Zutrittskontrolle](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.device` | Fingerabdrücke, Gesichter, Kartenleser, die Wochenpläne von Türen und Personen |
+| [AX-PRO-Alarmzentralen](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#other-devices) | `hik.alarm_panel` | ihre Bereiche und Zonen, scharf und unscharf schalten, Zonen umgehen |
 
 Jede Art im Detail, wie die Bibliothek sie erkennt, die eingegangenen Berichte und was noch unbekannt ist: [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md).
 
 <!-- device_tables.py: tested devices -->
+
+<details>
+<summary>Getestete Geräte (82)</summary>
 
 | Gerät | Modell | Firmware | Getestet |
 |---|---|---|---|
@@ -175,6 +172,8 @@ Jede Art im Detail, wie die Bibliothek sie erkennt, die eingegangenen Berichte u
 
 Woher jedes stammt: [Getestete Geräte](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
 
+</details>
+
 <!-- /device_tables.py -->
 
 | Weg | Extra | Für |
@@ -217,7 +216,10 @@ Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
 beginnt bei `hik`; jede Funktion ist unter
 [Was alles möglich ist](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#was-alles-möglich-ist) aufgeführt.
 
-## Ein Bild und ein Stream
+### Ein Bild und ein Stream
+
+<details>
+<summary>Beispiel</summary>
 
 Jede Kamera des Geräts nimmt ein Bild auf und gibt ihre RTSP-Adresse an:
 
@@ -251,7 +253,12 @@ hat eine pro Kanal, `hik.cameras`. `await hik.channels()` sagt, woher jede kommt
 die Kamera, die ein Rekorder erreicht (`channel.name`, und `channel.online` jetzt), oder die
 eigene des Geräts (`channel.local`).
 
-## Was es unterstützt
+</details>
+
+### Was es unterstützt
+
+<details>
+<summary>Beispiel</summary>
 
 `hik.kind` sagt, was das Gerät ist, und `hik.supports`, was es kann:
 
@@ -281,7 +288,12 @@ door_station Supports(snapshot=True, streaming=True, events=True, smart=False, p
 
 `None` in `Supports` bedeutet, dass das Gerät es nicht gesagt hat.
 
-## Seine Ereignisse
+</details>
+
+### Seine Ereignisse
+
+<details>
+<summary>Beispiel</summary>
 
 `hik.events` sagt, welche Ereignisse das Gerät meldet, und verfolgt sie, wenn sie ein- und
 ausgeschaltet werden:
@@ -323,7 +335,12 @@ richtet einen seiner Slots auf einen Server und liest ihn zurück, und der Serve
 Post an `hik.events.push(body, content_type)` weiter, das dieselben Zustände ändert und
 dieselben Abonnenten benachrichtigt, mit oder ohne den Stream.
 
-## Was es schaltet
+</details>
+
+### Was es schaltet
+
+<details>
+<summary>Beispiel</summary>
 
 Eine Kamera sagt, welche Erkennungen sie ausführt, und schaltet sie; das Gerät listet seine
 Alarmeingänge und Relaisausgänge auf:
@@ -362,7 +379,12 @@ Eine Kamera hat außerdem ihre Aufzeichnungen (`recorded_days()`, `recordings(st
 (`image()`, `set_image()`), ihre Privatsphärenmaske und PTZ (`presets()`, `goto()`, `move()`,
 `stop()` und `step()`, um sie anzustupsen).
 
-## Live-Video
+</details>
+
+### Live-Video
+
+<details>
+<summary>Beispiel</summary>
 
 `camera.live()` spielt einen Stream über RTSP ab (mit [PyAV](https://pyav.basswood-io.com/), dem
 FFmpeg, das Home Assistant bereits mitbringt) und gibt ihn nicht dekodiert weiter, so wie die
@@ -410,158 +432,7 @@ Schlüsselbild.
 `python -m aiohikvision live <address>` spielt einen Stream 10 Sekunden lang im Terminal ab und
 sagt, wie er zustande kam: sein Codec, wie lange das erste Bild dauerte, die Bilder pro Sekunde.
 
-## Wenn etwas nicht funktioniert
-
-Erstelle den Bericht deines Geräts und schicke ihn uns:
-
-```sh
-python -m aiohikvision report 192.0.2.10 --username admin
-```
-
-Er fragt nach dem Passwort, gibt aus, was die Bibliothek aus dem Gerät macht, und schreibt eine
-Datei. Die Datei enthält die Antworten des Geräts, **anonymisiert** (ohne Konto, Adresse, Seriennummer
-oder Namen), und die mit `!` markierten Zeilen sind das, was der Bibliothek dafür fehlt. Lies sie,
-[eröffne dann einen Geräte-Bericht](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
-und hänge sie an: Sie wird zu einem Test und zur Unterstützung deines Modells.
-
-[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)
-sagt, was über jede Geräteart bekannt ist und was aus jedem Bericht geworden ist.
-
-Für das Debug-Log schalte den `aiohikvision`-Logger ein:
-
-```python
-import logging
-
-logging.basicConfig()
-logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
-```
-
-Es sagt einmal, wie das Gerät erkannt wurde, seine Streams und jede Anfrage, die fehlschlägt,
-und nichts für die Anfragen, die funktionieren.
-
-## Hilf uns, dein Gerät zu unterstützen
-
-Hikvision baut viel mehr Geräte, als wir haben. Manches, was aiohikvision schreibt, folgt der
-Dokumentation von Hikvision und wurde nie an einem echten Gerät ausprobiert: Das Log sagt es beim
-ersten Gebrauch. Der Rest ist noch nicht geschrieben und löst `NotImplementedYet` aus, das sagt, was
-fehlt. Das kannst du ändern, angefangen beim Einfachsten:
-
-- **Schick den Bericht deines Geräts** (siehe oben). Die mit `+` markierten Zeilen sind das, was
-  dein Gerät bietet und aiohikvision noch nicht kann: Sag, welche du brauchst.
-- **Sag uns, ob es funktioniert hat**, wenn das Log meldet, dass etwas nie ausprobiert wurde: Es
-  dauert eine Minute, und der Hinweis verschwindet für alle.
-- **Teste eine Beta.** Wir schreiben sie, du sagst uns, ob sie funktioniert hat.
-- **Verleihe oder spende ein Gerät**, auch ein altes oder eines mit einem defekten Teil. Schreib es
-  in das Issue, ohne deine Adresse: Wie es verschickt wird, klären wir privat.
-
-## Weiter gehen
-
-### Drei Ebenen
-
-Die Bibliothek ist in drei Ebenen aufgebaut, wie die Constructs des
-[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html). Jede Ebene besteht aus
-der darunterliegenden, beantwortet mehr mit weniger Code und ist weniger flexibel; reicht eine
-nicht aus, geh nach unten:
-
-| Ebene | Was                                                                                                              | Weg nach unten |
-| ----- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
-| 3     | `aiohikvision.connect()` → `Hikvision`, `Camera`, `Supports`: die Fragen, die eine Integration stellt            | `hik.device`   |
-| 2     | `Device`: Identität, Capabilities, die Regeln jedes Modells und jeder Firmware, ein Service pro Domäne (`device.streaming`) | `device.link`  |
-| 1     | `IsapiLink` und die Parser: ein ISAPI-Dokument nach dem anderen, vollständig                                     |                |
-
-```python
-import asyncio
-import os
-
-import aiohikvision
-from aiohikvision import Domain
-
-
-async def main() -> None:
-    async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
-    ) as hik:
-        print(hik.supports.ptz)  # level 3: the answer
-        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
-        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
-
-
-asyncio.run(main())
-```
-
-### Wie sich Geräte unterscheiden
-
-Geräte unterscheiden sich nach Modell und nach Firmware desselben Modells: Eine DS-KD8003 spielt den Ton
-eines Anrufs langsam ab, wenn nicht jedes RTP-Paket 40 ms trägt. Jeder Unterschied ist ein Verhalten (Behaviour),
-festgelegt durch Regeln für Modell und Firmware (`KNOWN_RULES`, jede mit dem Ort, an dem sie beobachtet wurde).
-
-![Was die meisten Hikvision-Geräte tun, als Linien, und wo jede Firmware sie bricht: 7 Geräte, keine zwei gleich, drei davon mit derselben V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.de.svg)
-
-Wo jede beobachtet wurde, ohne Gerät und ohne Extra: Eines der Geräte hat diese
-Bibliothek gemessen, die übrigen haben andere Projekte gemeldet:
-
-```python
-from aiohikvision import KNOWN_RULES
-
-for rule in KNOWN_RULES:
-    devices = rule.match.model or f"deviceType {rule.match.device_type}"
-    print(devices, *(f"{name}={value}" for name, value in rule.sets.changes().items()), sep="  ")
-    if seen := rule.measured:
-        print(f"    {seen.model} {seen.firmware}: {seen.source}")
-```
-
-```text
-DS-KD8003*  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
-deviceType VIS  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
-SF-VI111  call_status=always
-    SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
-DS-KV8113-WME1(B)  alert_stream=none
-    DS-KV8113-WME1(B) V2.2.53: pyHik reports: the alert stream sends 40 bytes, then closes
-DS-2CD3366WDV3-I  triggers=triggers_cap
-    DS-2CD3366WDV3-I V5.8.22: pyHik reports: /ISAPI/Event/triggers answers 5xx without storage
-DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
-    DS-KB8113-IME1(B) V2.2.60: hikvision-intercom-hass-integration (MIT), docs/protocol.md: the alert stream sends 40 bytes, then closes; its two-way audio channel is off from the factory, and silent so
-DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
-    DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
-DS-KV6124*  alert_stream=subscription  door_number=access_log
-    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
-```
-
-Für ein Gerät, das die Bibliothek noch nicht kennt, gib eigene Regeln an:
-
-```python
-import asyncio
-import os
-
-import aiohikvision
-from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
-
-RULES = [
-    Rule(
-        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
-        BehaviourPatch(talk_packet=PacketTime.MS_40),
-    )
-]
-
-
-async def main() -> None:
-    async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
-    ) as hik:
-        decision = hik.device.resolved.decisions["talk_packet"]
-        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
-
-
-asyncio.run(main())
-```
-
-```text
-40ms decided by rule
-```
-
-`overrides=BehaviourPatch(...)` hat Vorrang vor jeder Regel.
+</details>
 
 ## Türstationen
 
@@ -707,12 +578,168 @@ einem Terminal. Was die Türstation tut, gemessen, steht in
 [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-measured):
 richte ihre VoIP-Leitung auf deinen Server und setze ihr SIP-Audio nur auf G.711.
 
+## Hilf uns, dein Gerät zu unterstützen
+
+Erstelle den Bericht deines Geräts und schicke ihn uns:
+
+```sh
+python -m aiohikvision report 192.0.2.10 --username admin
+```
+
+Er fragt nach dem Passwort, gibt aus, was die Bibliothek aus dem Gerät macht, und schreibt eine
+Datei. Die Datei enthält die Antworten des Geräts, **anonymisiert** (ohne Konto, Adresse, Seriennummer
+oder Namen), und die mit `!` markierten Zeilen sind das, was der Bibliothek dafür fehlt. Lies sie,
+[eröffne dann einen Geräte-Bericht](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
+und hänge sie an: Sie wird zu einem Test und zur Unterstützung deines Modells.
+
+[DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)
+sagt, was über jede Geräteart bekannt ist und was aus jedem Bericht geworden ist.
+
+Für das Debug-Log schalte den `aiohikvision`-Logger ein:
+
+```python
+import logging
+
+logging.basicConfig()
+logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
+```
+
+Es sagt einmal, wie das Gerät erkannt wurde, seine Streams und jede Anfrage, die fehlschlägt,
+und nichts für die Anfragen, die funktionieren.
+
+## Wenn etwas nicht funktioniert
+
+Hikvision baut viel mehr Geräte, als wir haben. Manches, was aiohikvision schreibt, folgt der
+Dokumentation von Hikvision und wurde nie an einem echten Gerät ausprobiert: Das Log sagt es beim
+ersten Gebrauch. Der Rest ist noch nicht geschrieben und löst `NotImplementedYet` aus, das sagt, was
+fehlt. Das kannst du ändern, angefangen beim Einfachsten:
+
+- **[Schick den Bericht deines Geräts](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#hilf-uns-dein-gerät-zu-unterstützen).** Die mit `+` markierten Zeilen sind das, was
+  dein Gerät bietet und aiohikvision noch nicht kann: Sag, welche du brauchst.
+- **Sag uns, ob es funktioniert hat**, wenn das Log meldet, dass etwas nie ausprobiert wurde: Es
+  dauert eine Minute, und der Hinweis verschwindet für alle.
+- **Teste eine Beta.** Wir schreiben sie, du sagst uns, ob sie funktioniert hat.
+- **Verleihe oder spende ein Gerät**, auch ein altes oder eines mit einem defekten Teil. Schreib es
+  in das Issue, ohne deine Adresse: Wie es verschickt wird, klären wir privat.
+
+## Weiter gehen
+
+### Drei Ebenen
+
+Die Bibliothek ist in drei Ebenen aufgebaut, wie die Constructs des
+[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html). Jede Ebene besteht aus
+der darunterliegenden, beantwortet mehr mit weniger Code und ist weniger flexibel; reicht eine
+nicht aus, geh nach unten:
+
+| Ebene | Was                                                                                                              | Weg nach unten |
+| ----- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
+| 3     | `aiohikvision.connect()` → `Hikvision`, `Camera`, `Supports`: die Fragen, die eine Integration stellt            | `hik.device`   |
+| 2     | `Device`: Identität, Capabilities, die Regeln jedes Modells und jeder Firmware, ein Service pro Domäne (`device.streaming`) | `device.link`  |
+| 1     | `IsapiLink` und die Parser: ein ISAPI-Dokument nach dem anderen, vollständig                                     |                |
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import Domain
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.supports.ptz)  # level 3: the answer
+        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
+        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
+
+
+asyncio.run(main())
+```
+
+### Wie sich Geräte unterscheiden
+
+Geräte unterscheiden sich nach Modell und nach Firmware desselben Modells: Eine DS-KD8003 spielt den Ton
+eines Anrufs langsam ab, wenn nicht jedes RTP-Paket 40 ms trägt. Jeder Unterschied ist ein Verhalten (Behaviour),
+festgelegt durch Regeln für Modell und Firmware (`KNOWN_RULES`, jede mit dem Ort, an dem sie beobachtet wurde).
+
+![Was die meisten Hikvision-Geräte tun, als Linien, und wo jede Firmware sie bricht: 7 Geräte, keine zwei gleich, drei davon mit derselben V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.de.svg)
+
+Wo jede beobachtet wurde, ohne Gerät und ohne Extra: Eines der Geräte hat diese
+Bibliothek gemessen, die übrigen haben andere Projekte gemeldet:
+
+```python
+from aiohikvision import KNOWN_RULES
+
+for rule in KNOWN_RULES:
+    devices = rule.match.model or f"deviceType {rule.match.device_type}"
+    print(devices, *(f"{name}={value}" for name, value in rule.sets.changes().items()), sep="  ")
+    if seen := rule.measured:
+        print(f"    {seen.model} {seen.firmware}: {seen.source}")
+```
+
+```text
+DS-KD8003*  talk_packet=40ms
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
+deviceType VIS  talk_packet=40ms
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
+SF-VI111  call_status=always
+    SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
+DS-KV8113-WME1(B)  alert_stream=none
+    DS-KV8113-WME1(B) V2.2.53: pyHik reports: the alert stream sends 40 bytes, then closes
+DS-2CD3366WDV3-I  triggers=triggers_cap
+    DS-2CD3366WDV3-I V5.8.22: pyHik reports: /ISAPI/Event/triggers answers 5xx without storage
+DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
+    DS-KB8113-IME1(B) V2.2.60: hikvision-intercom-hass-integration (MIT), docs/protocol.md: the alert stream sends 40 bytes, then closes; its two-way audio channel is off from the factory, and silent so
+DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
+    DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
+DS-KV6124*  alert_stream=subscription  door_number=access_log
+    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
+```
+
+Für ein Gerät, das die Bibliothek noch nicht kennt, gib eigene Regeln an:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
+
+RULES = [
+    Rule(
+        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
+        BehaviourPatch(talk_packet=PacketTime.MS_40),
+    )
+]
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
+    ) as hik:
+        decision = hik.device.resolved.decisions["talk_packet"]
+        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
+
+
+asyncio.run(main())
+```
+
+```text
+40ms decided by rule
+```
+
+`overrides=BehaviourPatch(...)` hat Vorrang vor jeder Regel.
+
 ## Was alles möglich ist
 
 Jede Funktion, nach dem, wozu sie gehört. Die mit *write* markierten ändern das Gerät und lesen
 zurück, was sie geschrieben haben.
 
 ### Das Gerät: `hik`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -735,7 +762,12 @@ zurück, was sie geschrieben haben.
 | `await hik.check()` | Fragt, wer es ist: löst den Fehler eines Geräts aus, das ausgefallen ist oder das Konto abweist |
 | `hik.device` | Ebene 2 (unten) |
 
+</details>
+
 ### Eine Kamera: `hik.camera`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -756,7 +788,12 @@ zurück, was sie geschrieben haben.
 | `await camera.move(pan=, tilt=, zoom=)`, `stop()` | Bewegt weiter bis `stop()`, jede Geschwindigkeit von -100 bis 100 |
 | `await camera.step(direction)` | Stupst sie einen Schritt an: `pan_left`, `tilt_up`, `zoom_in`… |
 
+</details>
+
 ### Ereignisse: `hik.events`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -767,7 +804,12 @@ zurück, was sie geschrieben haben.
 | `events.state(source)` | Wie es steht: `active`, `changed`, `count`; ein Ereignis, das es nicht mehr sendet, schaltet sich nach 5 s aus |
 | `events.push(body, content_type)` | Nimmt eine Benachrichtigung entgegen, die das Gerät an einen Benachrichtigungs-Host gesendet hat, wie es der Stream täte |
 
+</details>
+
 ### Eine Türstation: `hik.door_station`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -802,7 +844,12 @@ zurück, was sie geschrieben haben.
 | `door.station`, `buttons`, `phone_book`, `lifts` | Der Rest der Videosprechanlage: ihr Platz und ihre Verknüpfungen, ihre Ruftasten, die Nummern, die sie anruft, die Aufzüge |
 | `async with door.alarms() as alarms` | Jeder Alarm, sobald er geschieht, nur über Port 8000 (`[sdk]`) |
 
+</details>
+
 ### Eine Innenstation: `hik.indoor_station`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -816,7 +863,12 @@ zurück, was sie geschrieben haben.
 | `async with indoor.ring() as ring`, `ring.wait()` | Lässt sie klingeln und sagt, was der Haushalt tut, nur über Port 8000 (`[sdk]`, *write*) |
 | `await indoor.notify(title, text, picture=)` | Zeigt eine Mitteilung auf ihrem Bildschirm, nur über Port 8000 (`[sdk]`, *write*) |
 
+</details>
+
 ### Eine Alarmzentrale: `hik.alarm_panel`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -827,7 +879,12 @@ zurück, was sie geschrieben haben.
 | `await panel.disarm(partition)`, `clear_alarm(partition)` | Schaltet ihn unscharf; löscht seine Alarme (*write*) |
 | `await panel.bypass(zone)`, `end_bypass(zone)` | Nimmt eine Zone von der Scharfschaltung aus; überwacht sie wieder (*write*) |
 
+</details>
+
 ### Über die Cloud: `[cloud]`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -837,7 +894,12 @@ zurück, was sie geschrieben haben.
 | `account.at(device)` | Was die Cloud mit einem Gerät macht: `open_door()`, `snapshot()`, `live()`, `talk()`, `read_call()`, `answer_call()`, `reject_call()`, `hang_up()`, `cameras()`, `areas` |
 | `async for message in account.messages()` | Das Klingeln, die Alarme und die Geräte, die offline gehen, sobald es geschieht |
 
+</details>
+
 ### Anrufe über SIP: `[sip]`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -858,7 +920,12 @@ zurück, was sie geschrieben haben.
 | `BrowserSound(codec, on_sound=, on_end=, ice_servers=)` | Der Ton der Tür in einem Browser über WebRTC, in beide Richtungen: `answer(offer)`, `play(sound)`, `close()` (`[webrtc]`) |
 | `SipPeerProfile.of(behaviours)` | Wie eine Türstation ihr Audio will (40-ms-Pakete bei einer DS-KD8003) |
 
+</details>
+
 ### Live-Video: `[rtsp]`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -866,7 +933,12 @@ zurück, was sie geschrieben haben.
 | `live(audio=True)` | Fügt `AudioConfig` und `AudioChunk`s hinzu (G.711, AAC, Opus) |
 | `hik.hub`, `LiveHub` | Die Sitzungen eines Geräts, eine RTSP-Sitzung pro Stream, 10 s nach ihrem letzten Betrachter beendet |
 
+</details>
+
 ### Ebene 2: `hik.device`
+
+<details>
+<summary>Funktionen</summary>
 
 | | Was es tut |
 |---|---|
@@ -883,7 +955,12 @@ zurück, was sie geschrieben haben.
 | `device.link` | Ebene 1: `read_xml()`, `read_json()`, `read_text()`, `read_bytes()`, `write_xml()`, `call()` |
 | `device.report()`, `summary()` | Der anonymisierte Bericht; wie es erkannt wurde, für ein Log |
 
+</details>
+
 ### Fehler
+
+<details>
+<summary>Alle Fehler</summary>
 
 Jeder Fehler ist ein `HikvisionError`:
 
@@ -908,23 +985,7 @@ Jeder Fehler ist ein `HikvisionError`:
 
 `python -m aiohikvision report <address>` und `live <address>` tun dasselbe aus einem Terminal.
 
-## Der Umstieg
-
-aiohikvision will die eine Bibliothek sein, die die Hikvision-Projekte brauchen.
-Um von einer anderen Bibliothek umzusteigen, installiere das Extra `shim` und ändere den Import; dein Code bleibt:
-
-```bash
-pip install "aiohikvision[shim]"
-```
-
-| Bibliothek | Davor | Danach |
-|---|---|---|
-| hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
-| hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
-
-Jeder Ersatz hat alle Methoden des Originals, mit denselben Namen, Argumenten, Antworten und Fehlern;
-die Arbeit macht aiohikvision. Wo er abweicht, steht im Docstring des jeweiligen Moduls.
-Für neuen Code ist die eigene API von aiohikvision die bessere Wahl.
+</details>
 
 ## Extras
 
@@ -1075,6 +1136,69 @@ Für einen eigenen Weg schreib eine Klasse, die `aiohikvision.CloudRoute` implem
 Der Bericht eines solchen Geräts: `python -m aiohikvision report <serial> --cloud --username <user>`,
 oder, mit einem Teams-Konto, `--cloud europe --username <appKey>`.
 
+## Andere Projekte
+
+### Warum noch ein Projekt?
+
+| Bibliothek | Was es ist | Abgedeckt |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | Die Bibliothek von [`hikvision`](https://www.home-assistant.io/integrations/hikvision/) im Kern von Home Assistant | 100 % |
+| [hikvision](https://github.com/fbradyirl/hikvision) | Die Bewegungserkennung älterer Kameras von [`hikvisioncam`](https://www.home-assistant.io/integrations/hikvisioncam/) im Kern von Home Assistant | 100 % |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | Die Alarmzentrale AX PRO | 100 % |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Geräte über die Cloud der Hik-Connect-App | 100 % |
+
+| Projekt | Was es ist | Abgedeckt |
+|---|---|--:|
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Tür- und Innenstationen: das Add-on Hikvision Doorbell | 100 % |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Kameras und Rekorder in Home Assistant; nicht mehr gepflegt, steig auf [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) um | 100 % |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | Der Alarmstream in Home Assistant; nicht mehr gepflegt, steig auf [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) um | 100 % |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | Ein SIP-Server für Türstationen, per WebRTC mit dem Browser verbunden | 100 % |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Spricht über eine Türstation und spielt Dateien darauf ab; seit November 2025 unverändert, zum Sprechen aus Home Assistant nimm [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 100 % |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Klingel und Türen in Home Assistant, über ISAPI | 100 % |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-Draht-Sprechanlagen in Home Assistant, über das SDK von Hikvision | 100 % |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Eine Türstation als Apple-HomeKit-Videotürklingel | 100 % |
+
+Keines davon reicht allein:
+
+![Zwölf Projekte für Hikvision als Kreise, die sich teilweise überschneiden: Das größte hat 41 der 103 Funktionen, und für alle braucht es 10 Projekte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.de.svg)
+
+Also geschah, was immer geschieht:
+
+<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg" width="100%" alt="Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards"></a>
+
+Mit einem Unterschied: Diese hier kann, [was jedes der anderen kann](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
+
+![Was aiohikvision von jedem Projekt abdeckt, als Mengen: jedes ein Kreis, so groß wie seine Funktionen, ganz in dem von aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.de.svg)
+
+[Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) von hikvision
+oder hikconnect heißt: den Import ändern.
+
+### Der Umstieg
+
+aiohikvision will die eine Bibliothek sein, die die Hikvision-Projekte brauchen.
+Um von einer anderen Bibliothek umzusteigen, installiere das Extra `shim` und ändere den Import; dein Code bleibt:
+
+```bash
+pip install "aiohikvision[shim]"
+```
+
+| Bibliothek | Davor | Danach |
+|---|---|---|
+| hikvision | `from hikvision.api import CreateDevice` | `from aiohikvision.shim.hikvision.api import CreateDevice` |
+| hikconnect | `from hikconnect.api import HikConnect` | `from aiohikvision.shim.hikconnect.api import HikConnect` |
+
+Jeder Ersatz hat alle Methoden des Originals, mit denselben Namen, Argumenten, Antworten und Fehlern;
+die Arbeit macht aiohikvision. Wo er abweicht, steht im Docstring des jeweiligen Moduls.
+Für neuen Code ist die eigene API von aiohikvision die bessere Wahl.
+
+## Qualität
+
+Mehr als 4400 Tests halten die Bibliothek zusammen, und nichts wird veröffentlicht, solange eines davon scheitert:
+
+- **100 % Abdeckung.** Das ist das Minimum, kein Ziel: Bei 99,99 % scheitert die CI.
+- **mypy strict**, für die Bibliothek und ihre Tests.
+- **Warnungen sind Fehler**: Etwas Veraltetes in einer Abhängigkeit lässt die Tests scheitern, bevor es dich erreicht.
+
 ## Entwicklung
 
 ```sh
@@ -1090,7 +1214,3 @@ Die Tests erreichen nie ein Gerät: Sie laufen gegen Doubles der gemessenen
 Diese Tests lesen nur (jede Anfrage, die das Gerät ändern könnte, scheitert, bevor sie es verlässt) und
 geben aus, was sie gemessen haben. Die Beispiele oben lesen dieselben Variablen: `set -a; . ./.env; set +a`
 exportiert sie in deine Shell.
-
-## Lizenz
-
-MIT

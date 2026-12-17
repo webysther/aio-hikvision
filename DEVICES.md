@@ -234,11 +234,11 @@ device sold under another brand goes in the section of what it is, named there u
 ## Send a report
 
 Make the report of your device as
-[When something does not work](README.md#when-something-does-not-work) says, and attach it
+[Help us cover your device](README.md#help-us-cover-your-device) says, and attach it
 to a [device report](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml).
 It is read and compared with the library, and becomes a test, a rule with its model and firmware,
 or a fix. The section of its kind says which, in its Reports table. To test a beta, or to lend or
-donate a device: [Help us cover your device](README.md#help-us-cover-your-device).
+donate a device: [When something does not work](README.md#when-something-does-not-work).
 
 ## What this page never holds
 
