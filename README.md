@@ -48,7 +48,7 @@
 | src/aiohikvision/isapi/wire/carried.py                   |       29 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/codes.py                     |       18 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/faults.py                    |      141 |        0 |       32 |        0 |     100% |           |
-| src/aiohikvision/isapi/wire/feed.py                      |      666 |        0 |      168 |        0 |     100% |           |
+| src/aiohikvision/isapi/wire/feed.py                      |      670 |        0 |      168 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/link.py                      |      699 |        0 |      198 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/scrub.py                     |       64 |        0 |       12 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/xmlview.py                   |      187 |        0 |       66 |        0 |     100% |           |
@@ -252,7 +252,7 @@
 | src/aiohikvision/services/thermal.py                     |      233 |        0 |       40 |        0 |     100% |           |
 | src/aiohikvision/services/write.py                       |       82 |        0 |       30 |        0 |     100% |           |
 | src/aiohikvision/shim/\_\_init\_\_.py                    |        3 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/shim/\_background.py                    |       88 |        0 |       12 |        0 |     100% |           |
+| src/aiohikvision/shim/\_background.py                    |       50 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/shim/hikconnect/\_\_init\_\_.py         |        0 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/shim/hikconnect/\_route.py              |       29 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/shim/hikconnect/api.py                  |      291 |        0 |       40 |        0 |     100% |           |
@@ -264,12 +264,6 @@
 | src/aiohikvision/shim/hikvision/\_\_init\_\_.py          |        0 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/shim/hikvision/api.py                   |       71 |        0 |        8 |        0 |     100% |           |
 | src/aiohikvision/shim/hikvision/error.py                 |       12 |        0 |        2 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/\_\_init\_\_.py              |        5 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/\_raw.py                     |       46 |        0 |        4 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/constants.py                 |       15 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/hikvision.py                 |      443 |        0 |      106 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/image.py                     |      170 |        0 |       46 |        0 |     100% |           |
-| src/aiohikvision/shim/pyhik/isapi.py                     |      622 |        0 |      114 |        0 |     100% |           |
 | src/aiohikvision/sip/\_\_init\_\_.py                     |        2 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/call\_video.py                      |       43 |        0 |       18 |        0 |     100% |           |
 | src/aiohikvision/sip/calls.py                            |      450 |        0 |      132 |        0 |     100% |           |
@@ -284,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **28912** |    **0** | **4992** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27577** |    **0** | **4716** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
