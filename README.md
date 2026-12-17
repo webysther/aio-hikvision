@@ -26,38 +26,7 @@ pip install "aiohikvision[all]"
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Cameras, recorders and door stations                   |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Virtual indoor station of a door station |
 
-| Library | What it is | Covered |
-|---|---|--:|
-| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's [hikvision](https://www.home-assistant.io/integrations/hikvision/) | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | The legacy camera's motion detection of Home Assistant core's [hikvisioncam](https://www.home-assistant.io/integrations/hikvisioncam/) | 100% |
-| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
-| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
-
-| Project | What it is | Covered |
-|---|---|--:|
-| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 100% |
-| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant; not maintained, migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
-| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant; not maintained, migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
-| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | A SIP server for door stations, joined to the browser by WebRTC | 100% |
-| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Talks through a door station and plays files on it; unchanged since November 2025, to talk from Home Assistant use [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 100% |
-| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Doorbell and doors in Home Assistant, over ISAPI | 100% |
-| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-wire intercoms in Home Assistant, through Hikvision's SDK | 100% |
-| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 100% |
-
-None of them is enough on its own:
-
-![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.svg)
-
-So what always happens happened:
-
-<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg" width="100%" alt="Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards"></a>
-
-With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
-
-![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
-
-[Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) from hikvision
-or hikconnect is a change of import.
+Also we cover more than 10 repositories.
 
 ## Quality
 
@@ -408,7 +377,7 @@ picture.
 `python -m aiohikvision live <address>` plays a stream for 10 seconds from a terminal, and
 says how it came: its codec, how long the first picture took, the pictures a second.
 
-## When something does not work
+## Help us cover your device
 
 Make the report of your device, and send it to us:
 
@@ -437,7 +406,7 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 It says once how the device was recognised, its streams, and each request that fails,
 and nothing for the requests that work.
 
-## Help us cover your device
+## When something does not work
 
 Hikvision makes many more devices than we have. Some of what aiohikvision writes follows
 Hikvision's documents and was never tried on a real device: the log says so the first time you
@@ -486,6 +455,41 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+### Why another project?
+
+| Library | What it is | Covered |
+|---|---|--:|
+| [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's [hikvision](https://www.home-assistant.io/integrations/hikvision/) | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | The legacy camera's motion detection of Home Assistant core's [hikvisioncam](https://www.home-assistant.io/integrations/hikvisioncam/) | 100% |
+| [hikaxpro](https://github.com/petrleocompel/hikaxpro) | The AX PRO alarm panel | 100% |
+| [hikconnect](https://github.com/tomasbedrich/hikconnect) | Devices through the cloud of the Hik-Connect app | 100% |
+
+| Project | What it is | Covered |
+|---|---|--:|
+| [Hikvision-Addons](https://github.com/pergolafabio/Hikvision-Addons) | Door and indoor stations: the Hikvision Doorbell add-on | 100% |
+| [hikvision_next](https://github.com/maciej-or/hikvision_next) | Cameras and recorders in Home Assistant; not maintained, migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
+| [homeassistant_hikvision](https://github.com/corvis/homeassistant_hikvision) | The alert stream in Home Assistant; not maintained, migrate to [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | 100% |
+| [sip-indoor-station](https://github.com/arturzx/sip-indoor-station) | A SIP server for door stations, joined to the browser by WebRTC | 100% |
+| [hikvision-doorbell-server](https://github.com/acardace/hikvision-doorbell-server) | Talks through a door station and plays files on it; unchanged since November 2025, to talk from Home Assistant use [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 100% |
+| [hikvision-intercom-hass-integration](https://github.com/schmidt-gabriel/hikvision-intercom-hass-integration) | Doorbell and doors in Home Assistant, over ISAPI | 100% |
+| [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-wire intercoms in Home Assistant, through Hikvision's SDK | 100% |
+| [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | A door station as an Apple HomeKit video doorbell | 100% |
+
+None of them is enough on its own:
+
+![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.svg)
+
+So what always happens happened:
+
+<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg" width="100%" alt="Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards"></a>
+
+With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
+
+![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
+
+[Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) from hikvision
+or hikconnect is a change of import.
 
 ### How devices differ
 
