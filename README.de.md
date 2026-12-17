@@ -48,15 +48,15 @@ Python 3.13 oder neuer.
 
 Keines davon reicht allein:
 
-![Zwölf Projekte für Hikvision als Kreise, die sich teilweise überschneiden: Das größte hat 41 der 103 Funktionen, und für alle braucht es 10 Projekte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.de.svg)
+![Zwölf Projekte für Hikvision als Kreise, die sich teilweise überschneiden: Das größte hat 41 der 103 Funktionen, und für alle braucht es 10 Projekte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.de.svg)
 
 Also geschah, was immer geschieht:
 
-[![Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+[![Comic: Es gibt 14 konkurrierende Standards; jemand schafft einen, der alle Anwendungsfälle abdeckt; bald gibt es 15 konkurrierende Standards](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
 
 Mit einem Unterschied: Diese hier kann, [was jedes der anderen kann](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![Was aiohikvision von jedem Projekt abdeckt, als Mengen: jedes ein Kreis, so groß wie seine Funktionen, ganz in dem von aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.de.svg)
+![Was aiohikvision von jedem Projekt abdeckt, als Mengen: jedes ein Kreis, so groß wie seine Funktionen, ganz in dem von aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.de.svg)
 
 [Der Umstieg](https://github.com/webysther/aio-hikvision/blob/main/README.de.md#der-umstieg) von hikvision
 oder hikconnect heißt: den Import ändern.
@@ -495,7 +495,7 @@ Geräte unterscheiden sich nach Modell und nach Firmware desselben Modells: Eine
 eines Anrufs langsam ab, wenn nicht jedes RTP-Paket 40 ms trägt. Jeder Unterschied ist ein Verhalten (Behaviour),
 festgelegt durch Regeln für Modell und Firmware (`KNOWN_RULES`, jede mit dem Ort, an dem sie beobachtet wurde).
 
-![Was die meisten Hikvision-Geräte tun, als Linien, und wo jede Firmware sie bricht: 7 Geräte, keine zwei gleich, drei davon mit derselben V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.de.svg)
+![Was die meisten Hikvision-Geräte tun, als Linien, und wo jede Firmware sie bricht: 7 Geräte, keine zwei gleich, drei davon mit derselben V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.de.svg)
 
 Wo jede beobachtet wurde, ohne Gerät und ohne Extra: Eines der Geräte hat diese
 Bibliothek gemessen, die übrigen haben andere Projekte gemeldet:
@@ -978,7 +978,7 @@ Mehr gibt es dort nicht: Was ISAPI später hinzufügte, etwa die intelligenten E
 in den Aufzeichnungen, fehlt. Außer dem Schalter der Bewegungserkennung wurde das Ändern einer Kamera auf
 diesem Weg nie an einer echten ausprobiert: Das Log sagt es beim ersten Mal.
 
-![Von PSIA über das SDK und CGI zu ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.de.svg)
+![Von PSIA über das SDK und CGI zu ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.de.svg)
 
 Warum etwas so Altes unterstützen? Eine Kamera, die noch funktioniert, sollte nicht zu Müll werden, weil
 ihre API veraltet ist. Diesen Grund nennt auch Home Assistant dafür, Geräte über

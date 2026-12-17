@@ -15,7 +15,7 @@
 
 </div>
 
-One asyncio library for Hikvision: cameras, recorders, door and indoor stations, access control and alarm panels, on your network or through Hikvision's cloud. Typed, and only the parts you install.
+The library for Hikvision: all devices and protocols, no compromise.
 
 ```sh
 pip install "aiohikvision[all]"
@@ -32,13 +32,9 @@ Also we cover [all features of more than 10 repositories](https://github.com/web
 
 More than 4,400 tests hold the library in place, and nothing is released while one of these fails:
 
-- **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
+- **100% coverage** It is the minimum, not a goal: at 99.99% CI fails.
 - **mypy strict**, over the library and its tests.
-- **Every rule of ruff** (`select = ["ALL"]`); the exceptions are listed in [pyproject.toml](https://github.com/webysther/aio-hikvision/blob/main/pyproject.toml), most of them for code that came from another project.
 - **Warnings are errors**: a deprecation in a dependency fails the tests before it reaches you.
-- **Python 3.13 and 3.14**, and the package installed alone, to prove that it needs nothing else.
-
-Of those tests, more than 100 run the clients of hikvision and hikconnect, the two libraries the `shim` extra stands in for, with this library and its stand-ins against the same doubles, and compare what each reads and writes. More than 400 hold, as tests of this library alone, what the clients of the other projects read and write on the same fake devices, and the answers those projects publish. That is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) of hikvision and hikconnect are measured; those of the other projects are counted from the features listed on that page. The fake devices answer with what real ones said, anonymized, where we have it.
 
 ## What it reaches
 
@@ -478,15 +474,15 @@ asyncio.run(main())
 
 None of them is enough on its own:
 
-![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.svg)
+![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.svg)
 
 So what always happens happened:
 
-<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg" width="100%" alt="Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards"></a>
+<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg" width="100%" alt="Comic: there are 14 competing standards; somebody makes one that covers everyone's use cases; soon there are 15 competing standards"></a>
 
 With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.svg)
+![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.svg)
 
 [Migrating to it](https://github.com/webysther/aio-hikvision#migrating-to-it) from hikvision
 or hikconnect is a change of import.
@@ -497,7 +493,7 @@ Devices differ by model, and by firmware of the same model: a DS-KD8003 plays th
 of a call slowly unless each RTP packet carries 40 ms. Each difference is a behaviour,
 set by rules of model and firmware (`KNOWN_RULES`, each with where it was seen).
 
-![What most Hikvision devices do, as lines, and where each firmware breaks them: 7 devices, no two alike, three of them on the same V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.svg)
+![What most Hikvision devices do, as lines, and where each firmware breaks them: 7 devices, no two alike, three of them on the same V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.svg)
 
 Where each one was seen, without a device or an extra: this library measured one of
 the devices, and other projects reported the rest:
@@ -979,7 +975,7 @@ It has no more than that: what ISAPI added later, such as the smart detections a
 the recordings, is missing. Apart from the switch of the motion detection, changing a camera this way was
 never tried on a real one: the log says so the first time.
 
-![From PSIA, through the SDK and CGI, to ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.svg)
+![From PSIA, through the SDK and CGI, to ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.svg)
 
 Why support something this old? A camera that still works should not become waste because its API did.
 It is the reason Home Assistant gives for controlling devices by

@@ -48,15 +48,15 @@ Python 3.13 или новее.
 
 Ни одного из них недостаточно:
 
-![Двенадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 103 функций, а чтобы собрать все, нужно 10 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.ru.svg)
+![Двенадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 103 функций, а чтобы собрать все, нужно 10 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.ru.svg)
 
 И случилось то, что случается всегда:
 
-[![Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+[![Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
 
 С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ru.svg)
+![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.ru.svg)
 
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с hikvision
 или hikconnect сводится к замене импорта.
@@ -501,7 +501,7 @@ asyncio.run(main())
 различие это поведение, заданное правилами модели и прошивки (`KNOWN_RULES`, у каждого
 указано, где оно встретилось).
 
-![Что делает большинство устройств Hikvision, в виде линий, и где каждая прошивка их разрывает: 7 устройств, все разные, три из них с одной и той же V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.ru.svg)
+![Что делает большинство устройств Hikvision, в виде линий, и где каждая прошивка их разрывает: 7 устройств, все разные, три из них с одной и той же V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.ru.svg)
 
 Где замечено каждое, без устройства и без extra: одно из устройств измерила эта
 библиотека, об остальных сообщили другие проекты:
@@ -988,7 +988,7 @@ CGI — это то, чем был ISAPI, пока у него не появил
 поиска записей, не хватает. Кроме включения и выключения детектора движения, изменение камеры таким
 способом ни разу не проверялось на настоящей: журнал сообщает об этом в первый раз.
 
-![От PSIA через SDK и CGI к ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.ru.svg)
+![От PSIA через SDK и CGI к ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.ru.svg)
 
 Зачем поддерживать такое старое? Камера, которая ещё работает, не должна становиться мусором из-за того,
 что устарел её API. Так же объясняет Home Assistant управление устройствами по

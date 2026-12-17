@@ -50,15 +50,15 @@ pip install "aiohikvision[isapi]"
 
 لا يكفي أيٌّ منها وحده:
 
-![اثنا عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 103 ميزات، ولا تكتمل إلا بجمع 10 مشاريع](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.ar.svg)
+![اثنا عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 103 ميزات، ولا تكتمل إلا بجمع 10 مشاريع](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.ar.svg)
 
 فحدث ما يحدث دائمًا:
 
-[![رسم هزلي: هناك 14 معيارًا متنافسًا؛ يضع أحدهم معيارًا يغطي حالات استخدام الجميع؛ وسرعان ما يصبح هناك 15 معيارًا متنافسًا](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+[![رسم هزلي: هناك 14 معيارًا متنافسًا؛ يضع أحدهم معيارًا يغطي حالات استخدام الجميع؛ وسرعان ما يصبح هناك 15 معيارًا متنافسًا](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
 
 مع فارق واحد: هذه المكتبة تفعل [ما يفعله كل مشروع من المشاريع الأخرى](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.ar.svg)
+![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.ar.svg)
 
 [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) من hikvision أو
 hikconnect هو تغيير سطر الاستيراد.
@@ -495,7 +495,7 @@ asyncio.run(main())
 المكالمة ببطء ما لم تحمل كل حزمة RTP مدة 40 ms. كل اختلاف هو سلوك (behaviour)،
 تحدده قواعد الطراز والبرنامج الثابت (`KNOWN_RULES`، ومعها مكان رؤية كل واحدة).
 
-![ما تفعله معظم أجهزة Hikvision على شكل خطوط، وأين يكسرها كل برنامج ثابت: 7 أجهزة لا يتشابه منها اثنان، ثلاثة منها بالإصدار نفسه V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.ar.svg)
+![ما تفعله معظم أجهزة Hikvision على شكل خطوط، وأين يكسرها كل برنامج ثابت: 7 أجهزة لا يتشابه منها اثنان، ثلاثة منها بالإصدار نفسه V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.ar.svg)
 
 أين شوهدت كل واحدة، من دون جهاز ولا extra: قاست هذه المكتبة أحد الأجهزة،
 وأبلغت مشاريع أخرى عن البقية:
@@ -978,7 +978,7 @@ pip install "aiohikvision[shim]"
 ولا يوجد أكثر من ذلك: ينقص ما أضافته ISAPI لاحقًا، مثل الاكتشافات الذكية والبحث في التسجيلات. وباستثناء
 تشغيل اكتشاف الحركة وإيقافه، لم يُجرَّب تغيير كاميرا بهذه الطريقة على جهاز حقيقي: يذكر السجل ذلك في المرة الأولى.
 
-![من PSIA إلى ISAPI مرورًا بالـ SDK وCGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.ar.svg)
+![من PSIA إلى ISAPI مرورًا بالـ SDK وCGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.ar.svg)
 
 لماذا ندعم شيئًا بهذا القِدم؟ لا ينبغي أن تتحول كاميرا ما زالت تعمل إلى نفايات لأن واجهتها البرمجية
 قديمة. وهذا هو السبب الذي يذكره Home Assistant للتحكم في الأجهزة عبر

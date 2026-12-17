@@ -4,7 +4,7 @@ One SVG per language of the READMEs (firmware.svg in English, firmware.<language
 others). Its devices, and where each differs, are those of the library's KNOWN_RULES. Run it after
 changing one of them, look at the figures, and commit them:
 
-    python3 docs/images/firmware.py
+    python3 assets/firmware.py
 
 It needs only the standard library and the src folder next to it.
 """
@@ -22,7 +22,7 @@ from typing import NamedTuple
 from xml.sax.saxutils import escape, quoteattr
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "src"))
+sys.path.insert(0, str(HERE.parent / "src"))
 
 from aiohikvision.behaviours import Behaviours  # noqa: E402 - the src folder has to be in the path first
 from aiohikvision.behaviours.rules import KNOWN_RULES, resolve  # noqa: E402

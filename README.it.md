@@ -48,15 +48,15 @@ Python 3.13 o più recente.
 
 Nessuno basta da solo:
 
-![Dodici progetti per Hikvision come cerchi che si incrociano in parte: il più grande ha 41 delle 103 funzioni, e servono 10 progetti per averle tutte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.it.svg)
+![Dodici progetti per Hikvision come cerchi che si incrociano in parte: il più grande ha 41 delle 103 funzioni, e servono 10 progetti per averle tutte](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.it.svg)
 
 Così è successo quello che succede sempre:
 
-[![Vignetta: ci sono 14 standard in concorrenza; qualcuno ne crea uno che copre i casi d'uso di tutti; presto ci sono 15 standard in concorrenza](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+[![Vignetta: ci sono 14 standard in concorrenza; qualcuno ne crea uno che copre i casi d'uso di tutti; presto ci sono 15 standard in concorrenza](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
 
 Con una differenza: questa fa [quello che fa ciascuno degli altri](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![Che cosa copre aiohikvision di ogni progetto, come insiemi: ognuno è un cerchio grande quanto le sue funzioni, per intero dentro quello di aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.it.svg)
+![Che cosa copre aiohikvision di ogni progetto, come insiemi: ognuno è un cerchio grande quanto le sue funzioni, per intero dentro quello di aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.it.svg)
 
 [Migrare ad aiohikvision](https://github.com/webysther/aio-hikvision/blob/main/README.it.md#migrare-ad-aiohikvision) da
 hikvision o hikconnect vuol dire cambiare l'import.
@@ -497,7 +497,7 @@ riproduce l'audio di una chiamata lentamente a meno che ogni pacchetto RTP non p
 Ogni differenza è un comportamento, stabilito da regole di modello e firmware (`KNOWN_RULES`,
 ciascuna con dove è stata osservata).
 
-![Ciò che fa la maggior parte dei dispositivi Hikvision, in linee, e dove ogni firmware le spezza: 7 dispositivi, tutti diversi, tre dei quali con la stessa V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.it.svg)
+![Ciò che fa la maggior parte dei dispositivi Hikvision, in linee, e dove ogni firmware le spezza: 7 dispositivi, tutti diversi, tre dei quali con la stessa V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.it.svg)
 
 Dove è stata osservata ognuna, senza dispositivo né extra: questa libreria ha misurato uno dei
 dispositivi, e altri progetti hanno riferito gli altri:
@@ -983,7 +983,7 @@ Non c'è altro: manca ciò che ISAPI ha aggiunto dopo, come i rilevamenti intell
 registrazioni. A parte l'interruttore del rilevamento del movimento, modificare una telecamera
 in questo modo non è mai stato provato su una vera: il registro lo dice la prima volta.
 
-![Da PSIA, passando per l'SDK e CGI, a ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.it.svg)
+![Da PSIA, passando per l'SDK e CGI, a ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.it.svg)
 
 Perché supportare qualcosa di così vecchio? Una telecamera che funziona ancora non dovrebbe diventare un
 rifiuto perché la sua API è invecchiata. È il motivo che dà Home Assistant per controllare i dispositivi

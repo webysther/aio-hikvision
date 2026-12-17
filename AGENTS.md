@@ -259,16 +259,16 @@ DEVICES.md       the devices: what is supported, the index (the section of a mod
                  checked by tests/test_device_pages.py
 FEATURES.md      what the other projects do and what the library offers for each feature,
                  with their percentages (tests/test_coverage_page.py)
-docs/            images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
+assets/          apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
                  CGI and ISAPI, in each language: run it after changing it;
-                 images/coverage.py draws coverage*.svg, the projects of FEATURES.md as
-                 sets, and images/projects.py draws projects*.svg, how they overlap
+                 coverage.py draws coverage*.svg, the projects of FEATURES.md as
+                 sets, and projects.py draws projects*.svg, how they overlap
                  without us (about a minute), both for the READMEs, in each language:
                  run them when a mark changes, and change the percentages
                  (tests/test_coverage_page.py);
-                 images/firmware.py draws firmware*.svg, where each device of
+                 firmware.py draws firmware*.svg, where each device of
                  KNOWN_RULES differs, in each language: run it when a rule changes;
-                 images/xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
+                 xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
                  never in the wheel nor the sdist (tests/test_distributions.py)
 ```
 
@@ -525,7 +525,7 @@ or from the issue, the reporter's included. To triage one:
    table of its kind in DEVICES.md (and its rule in its part; the test data and the tested
    devices by running `scripts/device_tables.py`), and the changelog when users see it. A
    rule also changes the output of the READMEs' example of `KNOWN_RULES`, in all nine, and
-   the figure `docs/images/firmware.py` draws
+   the figure `assets/firmware.py` draws
    (`tests/test_firmware_figure.py`).
 
 Anything posted on the issue, a question included, is approved by the maintainer

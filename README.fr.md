@@ -48,15 +48,15 @@ Python 3.13 ou plus récent.
 
 Aucun ne suffit à lui seul :
 
-![Douze projets pour Hikvision en cercles qui se croisent en partie : le plus grand a 41 des 103 fonctions, et il faut 10 projets pour les avoir toutes](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.fr.svg)
+![Douze projets pour Hikvision en cercles qui se croisent en partie : le plus grand a 41 des 103 fonctions, et il faut 10 projets pour les avoir toutes](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.fr.svg)
 
 Il est donc arrivé ce qui arrive toujours :
 
-[![Bande dessinée : il y a 14 standards concurrents ; quelqu'un en crée un qui couvre les besoins de tous ; bientôt, il y a 15 standards concurrents](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+[![Bande dessinée : il y a 14 standards concurrents ; quelqu'un en crée un qui couvre les besoins de tous ; bientôt, il y a 15 standards concurrents](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
 
 À une différence près : celle-ci fait [ce que fait chacun des autres](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) :
 
-![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.fr.svg)
+![Ce qu'aiohikvision couvre de chaque projet, en ensembles : chacun est un cercle de la taille de ses fonctions, en entier dans celui d'aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.fr.svg)
 
 [Migrer vers la bibliothèque](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md#migrer-vers-la-bibliothèque) depuis
 hikvision ou hikconnect revient à changer l'import.
@@ -495,7 +495,7 @@ Les appareils diffèrent par le modèle, et par le firmware d'un même modèle :
 d'un appel lentement sauf si chaque paquet RTP porte 40 ms. Chaque différence est un comportement,
 fixé par des règles de modèle et de firmware (`KNOWN_RULES`, chacune avec l'endroit où elle a été vue).
 
-![Ce que fait la plupart des appareils Hikvision, en lignes, et où chaque firmware les rompt : 7 appareils, tous différents, dont trois avec la même V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.fr.svg)
+![Ce que fait la plupart des appareils Hikvision, en lignes, et où chaque firmware les rompt : 7 appareils, tous différents, dont trois avec la même V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.fr.svg)
 
 Où chacune a été vue, sans appareil ni extra : cette bibliothèque a mesuré un des
 appareils, et d'autres projets ont signalé les autres :
@@ -978,7 +978,7 @@ Il n'y a rien de plus : il manque ce qu'ISAPI a ajouté ensuite, comme les déte
 recherche des enregistrements. À part l'interrupteur de la détection de mouvement, modifier
 une caméra ainsi n'a jamais été essayé sur une vraie : le journal le dit la première fois.
 
-![De PSIA à ISAPI, en passant par le SDK et CGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.fr.svg)
+![De PSIA à ISAPI, en passant par le SDK et CGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.fr.svg)
 
 Pourquoi prendre en charge quelque chose d'aussi ancien ? Une caméra qui fonctionne encore ne devrait
 pas devenir un déchet parce que son API a vieilli. C'est la raison que donne Home Assistant pour

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Hikvision Bridge (Home Assistant)
+    url: https://github.com/yannik2480/hikvision_bridge/issues
+    about: Cameras, recorders and door stations in Home Assistant through Hikvision Bridge
+  - name: Hikvision Virtual Indoor Station (Home Assistant)
+    url: https://github.com/webysther/ha-hikvision-virtual-indoor-station/issues
+    about: Home Assistant as the indoor station of a door station
+  - name: What is known of each device
+    url: https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md
+    about: Each kind of device, the devices tested and what is still unknown

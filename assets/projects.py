@@ -8,7 +8,7 @@ large as the features they share, as close as circles can get: the script prints
 figure says how many features there are, what part each project has, and how few projects together
 have them all. Run it after changing a mark of the page, look at the figures, and commit them:
 
-    python3 docs/images/projects.py
+    python3 assets/projects.py
 
 It needs only the standard library, and takes about a minute: it searches for the places of the
 circles. The search starts from fixed seeds, so the same page gives the same figure.

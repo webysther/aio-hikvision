@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT: Final = Path(__file__).resolve().parent.parent
-SCRIPT: Final = ROOT / "docs/images/firmware.py"
+SCRIPT: Final = ROOT / "assets/firmware.py"
 READMES: Final = sorted(ROOT.glob("README*.md"))
 EXAMPLE: Final = re.compile(
     r"```python\n(from aiohikvision import KNOWN_RULES\n.*?)```\n\n```text\n(.*?)```", re.DOTALL
@@ -46,8 +46,8 @@ def test_each_readme_shows_the_figure_of_its_language(readme: Path) -> None:
     label = fromstring(drawn).get("aria-label")  # noqa: S314 - our own document
     assert label is not None
     assert all(rule.measured.model in label for rule in KNOWN_RULES if rule.measured)
-    assert path.read_text(encoding="utf-8") == drawn, "run python3 docs/images/firmware.py"
-    assert f"/main/docs/images/{path.name})" in readme.read_text(encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == drawn, "run python3 assets/firmware.py"
+    assert f"/main/assets/{path.name})" in readme.read_text(encoding="utf-8")
 
 
 def test_every_language_has_the_same_texts() -> None:

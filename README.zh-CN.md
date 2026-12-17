@@ -48,15 +48,15 @@ pip install "aiohikvision[isapi]"
 
 没有一个单独就够用：
 
-![十二个海康威视项目，以部分重叠的圆表示：最大的有 103 项功能中的 41 项，要凑齐全部需要 10 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/projects.zh-CN.svg)
+![十二个海康威视项目，以部分重叠的圆表示：最大的有 103 项功能中的 41 项，要凑齐全部需要 10 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.zh-CN.svg)
 
 于是发生了总会发生的事：
 
-[![漫画：现有 14 个互相竞争的标准；有人做了一个涵盖所有人需求的标准；很快就有了 15 个互相竞争的标准](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/xkcd-927.svg)](https://xkcd.com/927/)
+[![漫画：现有 14 个互相竞争的标准；有人做了一个涵盖所有人需求的标准；很快就有了 15 个互相竞争的标准](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg)](https://xkcd.com/927/)
 
 但有一点不同：[其他每个项目能做的](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md)，本库都能做：
 
-![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/coverage.zh-CN.svg)
+![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.zh-CN.svg)
 
 从 hikvision 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)，只需更改导入。
 
@@ -447,7 +447,7 @@ asyncio.run(main())
 
 设备因型号而异，同一型号也因固件而异：DS-KD8003 除非每个 RTP 包都带 40 ms，否则播放通话声音会变慢。每个差异都是一种行为（behaviour），由型号和固件的规则（`KNOWN_RULES`，每条都注明了在哪里见到）设定。
 
-![大多数海康威视设备的做法以线条表示，以及每个固件在哪里将其打断：7 台设备，没有两台相同，其中三台都是 V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/firmware.zh-CN.svg)
+![大多数海康威视设备的做法以线条表示，以及每个固件在哪里将其打断：7 台设备，没有两台相同，其中三台都是 V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.zh-CN.svg)
 
 每条规则在哪里见到，无需设备，也无需 extra：其中一台设备由本库实测，其余来自其他项目的报告：
 
@@ -892,7 +892,7 @@ CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/I
 
 仅此而已：ISAPI 后来增加的功能（例如智能侦测和录像搜索）都没有。除移动侦测的开关外，以这种方式修改摄像机尚未在真实设备上试过：第一次修改时日志会说明这一点。
 
-![从 PSIA，经由 SDK 和 CGI，到 ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/docs/images/apis.zh-CN.svg)
+![从 PSIA，经由 SDK 和 CGI，到 ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.zh-CN.svg)
 
 为什么要支持这么旧的东西？一台仍能工作的摄像机，不应仅仅因为它的 API 过时就变成垃圾。Home Assistant 支持通过[红外](https://www.home-assistant.io/blog/2026/04/01/release-20264/)和[射频](https://www.home-assistant.io/blog/2026/05/06/release-20265/)控制设备，也是出于同样的理由：延长现有设备的寿命，减少电子垃圾。
 

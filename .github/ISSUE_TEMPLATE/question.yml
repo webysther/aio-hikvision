@@ -1,0 +1,18 @@
+name: Question
+description: How to do something with aiohikvision
+title: "Question: <what you want to do>"
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [README](https://github.com/webysther/aio-hikvision#readme) goes from the first steps
+        to every call, and [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md)
+        says what is known of each kind of device.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to do, with which device, and what you tried
+    validations:
+      required: true

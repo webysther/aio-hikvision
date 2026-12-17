@@ -1,0 +1,44 @@
+name: Something it does not do yet
+description: A feature your device has and aiohikvision lacks, or a `NotImplementedYet` error
+title: "Feature: <what you need>"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The [report of your device](https://github.com/webysther/aio-hikvision#help-us-cover-your-device)
+        says what it offers that aiohikvision cannot do yet (its lines marked `+`): attach it if you can, it
+        is what lets us write the feature without the device.
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What you need
+      description: What the device should do through aiohikvision, and what for
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Model and firmware
+      placeholder: DS-KV6113-WPE1(C) V2.2.65 build 231221
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The `NotImplementedYet` message, or the report's `+` lines (optional)
+      render: text
+  - type: input
+    id: elsewhere
+    attributes:
+      label: Another project that does it (optional)
+      description: An app, the device's web page, or another library or integration that already does it
+  - type: checkboxes
+    id: help
+    attributes:
+      label: How you can help (optional)
+      description: Never write your address here; how to send a device is agreed in private
+      options:
+        - label: I can attach the report of my device
+        - label: I can test a beta on this device
+        - label: I can lend or donate a device

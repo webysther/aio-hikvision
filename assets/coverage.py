@@ -7,7 +7,7 @@ Each project is a circle, as large as the features it has in that page. What aio
 it is inside aiohikvision's circle, and what it lacks is outside, in proportion: a project it covers
 whole is inside. Run it after changing a mark of the page, look at the figures, and commit them:
 
-    python3 docs/images/coverage.py
+    python3 assets/coverage.py
 
 It needs only the standard library.
 """
@@ -23,7 +23,7 @@ from typing import NamedTuple
 from xml.sax.saxutils import escape, quoteattr
 
 HERE = Path(__file__).resolve().parent
-PAGE = HERE.parents[1] / "FEATURES.md"
+PAGE = HERE.parent / "FEATURES.md"
 
 # The texts of each language, in the words of its README
 TEXTS: dict[str, dict[str, str]] = {

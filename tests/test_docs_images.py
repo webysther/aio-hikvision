@@ -1,4 +1,4 @@
-"""Tests of docs/images/apis.py, the figure of the README."""
+"""Tests of assets/apis.py, the figure of the README."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "docs/images/apis.py"
+SCRIPT = ROOT / "assets/apis.py"
 READMES = sorted(ROOT.glob("README*.md"))
 
 
@@ -35,8 +35,8 @@ def test_each_readme_shows_the_figure_of_its_language(readme: Path) -> None:
     path: Path = apis.file_of(language)
     drawn: str = apis.figure(language)
     assert fromstring(drawn).get("aria-label")  # noqa: S314 - our own document
-    assert path.read_text(encoding="utf-8") == drawn, "run python3 docs/images/apis.py"
-    assert f"/main/docs/images/{path.name})" in readme.read_text(encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == drawn, "run python3 assets/apis.py"
+    assert f"/main/assets/{path.name})" in readme.read_text(encoding="utf-8")
 
 
 def test_every_language_has_the_same_texts() -> None:
