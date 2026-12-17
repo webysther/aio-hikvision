@@ -2,11 +2,11 @@
 
 # aiohikvision
 
-[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · **中文** · [Español](https://github.com/webysther/aio-hikvision/blob/main/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/README.it.md)
+[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · **中文** · [Español](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md)
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 4400+](https://img.shields.io/badge/测试-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 4400+](https://img.shields.io/badge/测试-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -26,22 +26,22 @@ pip install "aiohikvision[all]"
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | 摄像机、录像机和门口机                                 |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | 门口机的虚拟室内机                                    |
 
-它还涵盖了 [10 多个项目的全部功能](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#为什么又一个项目)。
+它还涵盖了 [10 多个项目的全部功能](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#为什么又一个项目)。
 
 ## 目录
 
-- [它能访问什么](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#它能访问什么)
-- [第一步](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#第一步)
-- [门口机](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#门口机)
-- [帮助我们支持你的设备](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#帮助我们支持你的设备)
-- [出了问题怎么办](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#出了问题怎么办)
-- [它能做的一切](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#它能做的一切)
-- [Extras](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#extras)
-- [进阶](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#进阶)
-- [为什么又一个项目？](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#为什么又一个项目)
-- [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)
-- [质量](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
-- [开发](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#开发)
+- [它能访问什么](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#它能访问什么)
+- [第一步](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#第一步)
+- [门口机](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#门口机)
+- [帮助我们支持你的设备](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#帮助我们支持你的设备)
+- [出了问题怎么办](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#出了问题怎么办)
+- [它能做的一切](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#它能做的一切)
+- [Extras](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#extras)
+- [进阶](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#进阶)
+- [为什么又一个项目？](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#为什么又一个项目)
+- [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#迁移到它)
+- [质量](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#质量)
+- [开发](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#开发)
 
 ## 它能访问什么
 
@@ -58,42 +58,51 @@ pip install "aiohikvision[all]"
 
 <!-- device_tables.py: tested devices -->
 
+| 设备 | 型号 | 固件 | 已测试 |
+|---|---|---|---|
+| 摄像机 | DS-2CD20126G3-IUY | V5.8.3 | 是 |
+| 摄像机 | DS-2CD2023G2-IU | V5.7.0 | 是 |
+| 摄像机 | DS-2CD2187G3-LIS2UY | V5.8.40 | 是 |
+| 摄像机 | DS-2CD2346G2-ISU/SL | V5.7.23 | 是 |
+| 摄像机 | DS-2CD2387G2P-LSU/SL | V5.7.20 | 是 |
+| 摄像机 | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | 是 |
+| 摄像机 | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | 是 |
+| 摄像机 | DS-2CD2T87G2-L | V5.7.23 | 是 |
+| 摄像机 | DS-I253M(C) | V5.7.3 | 是 |
+| 摄像机 | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | 是 |
+| 录像机 | DS-7104HQHI-K1 | V3.5.37 | 是 |
+| 录像机 | DS-7608NXI-I2/8P/4S | V4.1.18 | 是 |
+| 录像机 | DS-7608NXI-I2/8P/S | V5.04.066 | 是 |
+| 门口机 | DS-KD-TDM | V1.0.3 | 是 |
+| 门口机 | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | 是 |
+| 门口机 | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | 是 |
+| 门口机 | DS-KV6113-WPE1(C) | V2.2.65 | 是 |
+
 <details>
-<summary>已测试的设备（82）</summary>
+<summary>查看更多（65）</summary>
 
 | 设备 | 型号 | 固件 | 已测试 |
 |---|---|---|---|
 | 摄像机 | DS-2CD1047G3H-LIU | V5.11.0 | 部分 |
 | 摄像机 | DS-2CD1343G2-LIU | V5.8.10 | 部分 |
 | 摄像机 | DS-2CD1643G2-LIZSU | V5.8.10 | 部分 |
-| 摄像机 | DS-2CD20126G3-IUY | V5.8.3 | 是 |
-| 摄像机 | DS-2CD2023G2-IU | V5.7.0 | 是 |
 | 摄像机 | DS-2CD2046G2-IU | V5.7.17 | 部分 |
 | 摄像机 | DS-2CD2132F-IS | V5.2.5 | 部分 |
 | 摄像机 | DS-2CD2146G2-ISU | V5.7.17 | 部分 |
-| 摄像机 | DS-2CD2187G3-LIS2UY | V5.8.40 | 是 |
-| 摄像机 | DS-2CD2346G2-ISU/SL | V5.7.23 | 是 |
 | 摄像机 | DS-2CD2347G3-LIS2UY/SL | V5.8.13 \| V5.11.1 | 部分 |
 | 摄像机 | DS-2CD2347G3-LIY | V5.8.13 | 部分 |
 | 摄像机 | DS-2CD2366G2-ISU/SL | V5.7.13 | 部分 |
 | 摄像机 | DS-2CD2386G2-ISU/SL | V5.7.18 | 部分 |
-| 摄像机 | DS-2CD2387G2P-LSU/SL | V5.7.20 | 是 |
-| 摄像机 | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | 是 |
 | 摄像机 | DS-2CD2425FWD-IW | V5.5.5 | 部分 |
 | 摄像机 | DS-2CD2443G0-IW | V5.6.5 | 部分 |
 | 摄像机 | DS-2CD2532F-IWS | V5.2.0 | 部分 |
-| 摄像机 | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | 是 |
 | 摄像机 | DS-2CD2T47G1-L | V5.6.820 | 部分 |
-| 摄像机 | DS-2CD2T87G2-L | V5.7.23 | 是 |
 | 摄像机 | DS-2CD4A26FWD-IZS/P | V5.4.7 | 部分 |
-| 摄像机 | DS-I253M(C) | V5.7.3 | 是 |
 | 摄像机 | DS-2DE3A400BW-DE | V5.8.0 | 部分 |
-| 摄像机 | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | 是 |
 | 摄像机 | DS-2SC3Q140MY-TE | V5.7.12 | 部分 |
 | 摄像机 | DS-2SE4C425MWG-E/26 | V5.8.1 | 部分 |
 | 摄像机 | PTZ-N4MP-P | V5.8.1 | 部分 |
 | 摄像机 | DS-2TD1228-2/QA | V5.5.98 | 部分 |
-| 录像机 | DS-7104HQHI-K1 | V3.5.37 | 是 |
 | 录像机 | DS-7108HQHI-K1 | V4.20.000 \| V4.30.301 | 部分 |
 | 录像机 | DS-7108N-SN/P | V3.0.13 | 部分 |
 | 录像机 | DS-7208HQHI-K1 | V4.20.000 | 部分 |
@@ -104,8 +113,6 @@ pip install "aiohikvision[all]"
 | 录像机 | DS-7608NI-K1/8P | V4.75.206 | 部分 |
 | 录像机 | DS-7608NI-K2 | V4.32.115 | 部分 |
 | 录像机 | DS-7608NI-Q2/8P | V4.75.200 | 部分 |
-| 录像机 | DS-7608NXI-I2/8P/4S | V4.1.18 | 是 |
-| 录像机 | DS-7608NXI-I2/8P/S | V5.04.066 | 是 |
 | 录像机 | DS-7608NXI-K2/8P | V4.76.015 | 部分 |
 | 录像机 | DS-7616NI-E2/16P | V3.4.96 | 部分 |
 | 录像机 | DS-7616NI-K2 | V4.74.210 | 部分 |
@@ -124,10 +131,6 @@ pip install "aiohikvision[all]"
 | 录像机 | iDS-7208HUHI-M1/S | V4.26.131 | 部分 |
 | 录像机 | N46PCK | V4.30.216 | 部分 |
 | 录像机 | NVR-104MH-C/4P | V4.83.006 | 部分 |
-| 门口机 | DS-KD-TDM | V1.0.3 | 是 |
-| 门口机 | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | 是 |
-| 门口机 | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | 是 |
-| 门口机 | DS-KV6113-WPE1(C) | V2.2.65 | 是 |
 | 门口机 | DS-KV8213-WME1(C) | V2.2.77 | 部分 |
 | 门口机 | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | 部分 |
 | 门口机 | VDM10-VM-POE-2.0 | V3.7.1 | 部分 |
@@ -146,9 +149,9 @@ pip install "aiohikvision[all]"
 | 门禁 | DS-K1T342MFWX | V3.16.1 | 部分 |
 | 门禁 | DS-K1T343MWX | V3.14.0 | 部分 |
 
-每台设备的来源：[已测试的设备](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices)。
-
 </details>
+
+每台设备的来源：[已测试的设备](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices)。
 
 <!-- /device_tables.py -->
 
@@ -189,7 +192,7 @@ Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
 ```
 
 `connect` 只读取一次设备，且只用 GET：设备上不会有任何改动。之后的一切都从 `hik` 开始；所有函数都列在
-[它能做的一切](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#它能做的一切)中。
+[它能做的一切](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#它能做的一切)中。
 
 ### 图片和视频流
 
@@ -525,7 +528,7 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 
 海康威视生产的设备远比我们手上的多。aiohikvision 的一部分写入操作依照海康威视的文档实现，从未在真实设备上试过：第一次使用时日志会说明。其余的尚未编写，会抛出 `NotImplementedYet`，说明缺少什么。你可以改变这一点，从最简单的开始：
 
-- **[发送你设备的报告](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#帮助我们支持你的设备)**。其中以 `+` 标记的行是你的设备提供、而 aiohikvision 还做不到的功能：告诉我们你需要哪些。
+- **[发送你设备的报告](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#帮助我们支持你的设备)**。其中以 `+` 标记的行是你的设备提供、而 aiohikvision 还做不到的功能：告诉我们你需要哪些。
 - **告诉我们是否有效**：当日志提示某个功能从未试过时，只需一分钟，这条提示就会对所有人消失。
 - **测试 beta 版本。** 我们来写，你告诉我们是否有效。
 - **借出或捐赠一台设备**，旧的或有部件损坏的也可以。请在 issue 中说明，但不要写你的地址：寄送方式我们私下商定。
@@ -827,7 +830,7 @@ CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/I
 
 仅此而已：ISAPI 后来增加的功能（例如智能侦测和录像搜索）都没有。除移动侦测的开关外，以这种方式修改摄像机尚未在真实设备上试过：第一次修改时日志会说明这一点。
 
-![从 PSIA，经由 SDK 和 CGI，到 ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.zh-CN.svg)
+![从 PSIA，经由 SDK 和 CGI，到 ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis/apis.zh-CN.svg)
 
 为什么要支持这么旧的东西？一台仍能工作的摄像机，不应仅仅因为它的 API 过时就变成垃圾。Home Assistant 支持通过[红外](https://www.home-assistant.io/blog/2026/04/01/release-20264/)和[射频](https://www.home-assistant.io/blog/2026/05/06/release-20265/)控制设备，也是出于同样的理由：延长现有设备的寿命，减少电子垃圾。
 
@@ -931,7 +934,7 @@ asyncio.run(main())
 
 设备因型号而异，同一型号也因固件而异：DS-KD8003 除非每个 RTP 包都带 40 ms，否则播放通话声音会变慢。每个差异都是一种行为（behaviour），由型号和固件的规则（`KNOWN_RULES`，每条都注明了在哪里见到）设定。
 
-![大多数海康威视设备的做法以线条表示，以及每个固件在哪里将其打断：7 台设备，没有两台相同，其中三台都是 V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.zh-CN.svg)
+![大多数海康威视设备的做法以线条表示，以及每个固件在哪里将其打断：7 台设备，没有两台相同，其中三台都是 V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware/firmware.zh-CN.svg)
 
 每条规则在哪里见到，无需设备，也无需 extra：其中一台设备由本库实测，其余来自其他项目的报告：
 
@@ -1002,7 +1005,7 @@ asyncio.run(main())
 
 没有一个单独就够用：
 
-![十二个海康威视项目，以部分重叠的圆表示：最大的有 103 项功能中的 41 项，要凑齐全部需要 10 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.zh-CN.svg)
+![十二个海康威视项目，以部分重叠的圆表示：最大的有 103 项功能中的 41 项，要凑齐全部需要 10 个项目](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects/projects.zh-CN.svg)
 
 于是发生了总会发生的事：
 
@@ -1010,7 +1013,7 @@ asyncio.run(main())
 
 但有一点不同：[其他每个项目能做的](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md)，本库都能做：
 
-![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.zh-CN.svg)
+![以集合表示 aiohikvision 对各项目的覆盖：每个项目是一个圆，功能越多圆越大，全部完整位于 aiohikvision 的圆内](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage/coverage.zh-CN.svg)
 
 | 库 | 是什么 | 覆盖率 |
 |---|---|--:|
@@ -1030,7 +1033,7 @@ asyncio.run(main())
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Home Assistant 中的二线制对讲，通过 Hikvision 的 SDK | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | 把门口机变成 Apple HomeKit 可视门铃 | 100% |
 
-从 hikvision 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#迁移到它)，只需更改导入。
+从 hikvision 或 hikconnect [迁移到它](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#迁移到它)，只需更改导入。
 
 ## 迁移到它
 

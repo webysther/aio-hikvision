@@ -21,11 +21,11 @@ the text around them stays as it is written.
   out), the models of each in one cell. Versions compare as numbers: V5.8.3 comes before V5.11.0.
 - DEVICES.md, "<Section>: test data": a row per profile of the section, those captured here first, by
   file name, then those of the reports by model (case left out), firmware and uid.
-- Each README*.md: the tested devices again, in the README's language, their firmwares without the build,
-  each version once, then the line that links them in DEVICES.md, both folded under a summary that counts
-  them. Their first column is named as the table of what it reaches names its own, above, and each device
-  is named as that table names its kind (the row of its kind's object, ``hik.camera``), without the link;
-  the other words are the script's, in LANGUAGES.
+- Each README: the tested devices again, in the README's language, their firmwares without the build,
+  each version once: those confirmed (Yes) shown, the others (Partial) folded under a summary that
+  counts them, then the line that links them in DEVICES.md. Their first column is named as the table of
+  what it reaches names its own, above, and each device is named as that table names its kind (the row
+  of its kind's object, ``hik.camera``), without the link; the other words are the script's, in LANGUAGES.
 """
 
 from __future__ import annotations
@@ -49,7 +49,10 @@ REPORTS: Final = FIXTURES / "reports"
 CONFIRMED: Final = Path("scripts/assets/devices_confirmed.json")
 """The devices the projects built on the library confirm in their READMEs, as they write them."""
 DEVICES_PAGE: Final = Path("DEVICES.md")
-README_GLOB: Final = "README*.md"
+README: Final = Path("README.md")
+TRANSLATIONS: Final = Path("assets/readme")
+"""The README in each other language: ``README.<language>.md``."""
+TRANSLATION_GLOB: Final = "README.*.md"
 
 MADE_UP: Final = "DS-0000"
 """How the models made up for the profiles captured here start (a camera's, a recorder's): no real device."""
@@ -131,8 +134,8 @@ class Language:
     partial: str
     link: str
     """The line after the table, ``{url}`` where it links the tested devices of DEVICES.md."""
-    summary: str
-    """What the folded table shows while closed, ``{count}`` where it says how many devices it has."""
+    more: str
+    """What the folded table of the Partial devices shows while closed, ``{count}`` where it counts them."""
 
 
 LANGUAGES: Final = {
@@ -143,7 +146,7 @@ LANGUAGES: Final = {
         "Yes",
         "Partial",
         "Where each one comes from: [Tested devices]({url}).",
-        "Tested devices ({count})",
+        "See more ({count})",
     ),
     "ar": Language(
         "الطراز",
@@ -152,7 +155,7 @@ LANGUAGES: Final = {
         "نعم",
         "جزئيًا",
         "من أين جاء كل منها: [الأجهزة المُختبَرة]({url}).",
-        "الأجهزة المُختبَرة ({count})",
+        "عرض المزيد ({count})",
     ),
     "de": Language(
         "Modell",
@@ -161,7 +164,7 @@ LANGUAGES: Final = {
         "Ja",
         "Teilweise",
         "Woher jedes stammt: [Getestete Geräte]({url}).",
-        "Getestete Geräte ({count})",
+        "Mehr anzeigen ({count})",
     ),
     "es": Language(
         "Modelo",
@@ -170,7 +173,7 @@ LANGUAGES: Final = {
         "Sí",
         "Parcial",
         "De dónde viene cada uno: [Dispositivos probados]({url}).",
-        "Dispositivos probados ({count})",
+        "Ver más ({count})",
     ),
     "fr": Language(
         "Modèle",
@@ -179,7 +182,7 @@ LANGUAGES: Final = {
         "Oui",
         "Partiel",
         "D'où vient chacun : [Appareils testés]({url}).",
-        "Appareils testés ({count})",
+        "Voir plus ({count})",
     ),
     "it": Language(
         "Modello",
@@ -188,7 +191,7 @@ LANGUAGES: Final = {
         "Sì",
         "Parziale",
         "Da dove viene ciascuno: [Dispositivi testati]({url}).",
-        "Dispositivi testati ({count})",
+        "Mostra altro ({count})",
     ),
     "pt-BR": Language(
         "Modelo",
@@ -197,7 +200,7 @@ LANGUAGES: Final = {
         "Sim",
         "Parcial",
         "De onde vem cada um: [Dispositivos testados]({url}).",
-        "Dispositivos testados ({count})",
+        "Ver mais ({count})",
     ),
     "ru": Language(
         "Модель",
@@ -206,7 +209,7 @@ LANGUAGES: Final = {
         "Да",
         "Частично",
         "Откуда каждое: [Протестированные устройства]({url}).",
-        "Протестированные устройства ({count})",
+        "Показать ещё ({count})",
     ),
     "zh-CN": Language(
         "型号",
@@ -215,7 +218,7 @@ LANGUAGES: Final = {
         "是",
         "部分",
         "每台设备的来源：[已测试的设备]({url})。",  # noqa: RUF001  # Chinese punctuation
-        "已测试的设备（{count}）",  # noqa: RUF001  # Chinese punctuation
+        "查看更多（{count}）",  # noqa: RUF001  # Chinese punctuation
     ),
 }
 """Each README's language, by the code its file name carries (``README.pt-BR.md``; ``en`` for none)."""
@@ -553,32 +556,38 @@ def reach_above(lines: list[str], start: int, where: Path) -> Reach:
 def readme_table(rows: Sequence[Tested], language: str, reach: Reach, where: Path) -> list[str]:
     """Return the tested devices as a README lists them, in its language, then the line that links them.
 
-    Both are folded (``<details>``), the summary saying how many devices there are; the blank lines
-    inside let GitHub read the Markdown of the table and the line.
+    Those a project confirms (Yes) are shown; the others (Partial) are folded (``<details>``) under a
+    summary that counts them. The blank lines inside let GitHub read the Markdown of their table.
     """
     words = LANGUAGES[language]
-    lines = table(
-        (reach.device, words.model, words.firmware, words.tested),
-        (
+    header = (reach.device, words.model, words.firmware, words.tested)
+
+    def lines_of(chosen: Iterable[Tested], word: str) -> list[str]:
+        return table(
+            header,
             (
-                reach.name_of(row.kind, where),
-                row.model,
-                IN_CELL.join(row.versions()),
-                words.yes if row.confirmed else words.partial,
-            )
-            for row in rows
-        ),
-    )
-    return [
-        "<details>",
-        f"<summary>{words.summary.format(count=len(rows))}</summary>",
-        "",
-        *lines,
-        "",
-        words.link.format(url=DEVICES_URL),
-        "",
-        "</details>",
-    ]
+                (reach.name_of(row.kind, where), row.model, IN_CELL.join(row.versions()), word)
+                for row in chosen
+            ),
+        )
+
+    confirmed = [row for row in rows if row.confirmed]
+    partial = [row for row in rows if not row.confirmed]
+    lines: list[str] = []
+    if confirmed:
+        lines += [*lines_of(confirmed, words.yes), ""]
+    if partial:
+        more = words.more.format(count=len(partial))
+        lines += [
+            "<details>",
+            f"<summary>{more}</summary>",
+            "",
+            *lines_of(partial, words.partial),
+            "",
+            "</details>",
+            "",
+        ]
+    return [*lines, words.link.format(url=DEVICES_URL)]
 
 
 # The files
@@ -638,7 +647,7 @@ def written(root: Path) -> dict[Path, str]:
     profiles = read_profiles(root)
     rows = tested_devices(read_confirmed(root), profiles)
     files = {DEVICES_PAGE: devices_page((root / DEVICES_PAGE).read_text(encoding="utf-8"), rows, profiles)}
-    for path in sorted(root.glob(README_GLOB)):
+    for path in [root / README, *sorted((root / TRANSLATIONS).glob(TRANSLATION_GLOB))]:
         name = path.relative_to(root)
         files[name] = readme(path.read_text(encoding="utf-8"), rows, name)
     return files

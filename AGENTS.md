@@ -259,17 +259,18 @@ DEVICES.md       the devices: what is supported, the index (the section of a mod
                  checked by tests/test_device_pages.py
 FEATURES.md      what the other projects do and what the library offers for each feature,
                  with their percentages (tests/test_coverage_page.py)
-assets/          apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
-                 CGI and ISAPI, in each language: run it after changing it;
-                 coverage.py draws coverage*.svg, the projects of FEATURES.md as
-                 sets, and projects.py draws projects*.svg, how they overlap
-                 without us (about a minute), both for the READMEs, in each language:
-                 run them when a mark changes, and change the percentages
-                 (tests/test_coverage_page.py);
-                 firmware.py draws firmware*.svg, where each device of
-                 KNOWN_RULES differs, in each language: run it when a rule changes;
-                 xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
-                 never in the wheel nor the sdist (tests/test_distributions.py)
+assets/          a folder per figure the READMEs show, its script with every language
+                 of it: apis/apis.py draws apis*.svg, PSIA, the SDK, CGI and ISAPI:
+                 run it after changing it; coverage/coverage.py draws coverage*.svg,
+                 the projects of FEATURES.md as sets, and projects/projects.py draws
+                 projects*.svg, how they overlap without us (about a minute): run
+                 them when a mark changes, and change the percentages
+                 (tests/test_coverage_page.py); firmware/firmware.py draws
+                 firmware*.svg, where each device of KNOWN_RULES differs: run it
+                 when a rule changes. xkcd-927.svg, drawn by no script, is Randall
+                 Munroe's comic, CC BY-NC 2.5: never in the wheel nor the sdist
+                 (tests/test_distributions.py). readme/ holds the README of each
+                 other language, README.<language>.md (tests/readmes.py finds them)
 ```
 
 The public API is what `aiohikvision/__init__.py` exports in `__all__`, plus
@@ -449,10 +450,10 @@ for code no input can reach, with a comment saying why.
 - The README is read by someone meeting the library for the first time: after its contents
   and what it reaches, it starts with the simplest thing (connect, ask what the device is),
   and each section builds on the one before: the first steps, the door stations, how to help,
-  the levels, every function, the extras, the other projects, quality, development. Say a
-  thing once, briefly; details go to `DEVICES.md` and `FEATURES.md`.
-- The contents list every `##` section and its `###` sub-sections, linked at the anchors GitHub
-  makes in that README's language: a heading added, renamed or moved changes them in every
+  every function, the extras, the levels, why another project, migrating, quality,
+  development. Say a thing once, briefly; details go to `DEVICES.md` and `FEATURES.md`.
+- The contents list every `##` section (not the `###` ones), linked at the anchors GitHub
+  makes in that README's language: a section added, renamed or moved changes them in every
   README (`tests/test_readme_contents.py`, which also resolves every link to a README's heading).
   The examples after the first one and the tables of "Everything it does" are folded in
   `<details>` under their visible heading, a blank line after `<summary>` and before
@@ -462,7 +463,7 @@ for code no input can reach, with a comment saying why.
   both in every README, and the line of `[Unreleased]` in the changelog if it has one.
   It counts every test, parity and device ones included, with the clones in place
   (`scripts/clone_projects.py`): `uv run pytest --collect-only -q -o addopts=`.
-- `README.<language>.md` (zh-CN, es, pt-BR, fr, ar, ru, de, it, chosen by where
+- `assets/readme/README.<language>.md` (zh-CN, es, pt-BR, fr, ar, ru, de, it, chosen by where
   Hikvision sells and where Home Assistant is used) change with the English README, in
   the same step, section by section: a change to one is a change to all nine. Code
   blocks, commands, links and badges stay identical to the English; `ar` sits inside
@@ -489,7 +490,7 @@ for code no input can reach, with a comment saying why.
   and that no real address, MAC or e-mail is written there. The READMEs' table of what it reaches links each kind's section.
 - The tables between `<!-- device_tables.py: … -->` and `<!-- /device_tables.py -->` (the
   tested devices, by model and by version, and the test data of DEVICES.md; the tested devices
-  of every README) are generated: never edit them by hand. After adding a profile or a device confirmed by a project
+  of every README, the Partial ones folded) are generated: never edit them by hand. After adding a profile or a device confirmed by a project
   (`scripts/assets/devices_confirmed.json`), run `python scripts/device_tables.py`;
   `tests/test_device_tables.py` fails until it has.
 
@@ -532,7 +533,7 @@ or from the issue, the reporter's included. To triage one:
    table of its kind in DEVICES.md (and its rule in its part; the test data and the tested
    devices by running `scripts/device_tables.py`), and the changelog when users see it. A
    rule also changes the output of the READMEs' example of `KNOWN_RULES`, in all nine, and
-   the figure `assets/firmware.py` draws
+   the figure `assets/firmware/firmware.py` draws
    (`tests/test_firmware_figure.py`).
 
 Anything posted on the issue, a question included, is approved by the maintainer

@@ -161,7 +161,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/parity_report.py" = ["INP001"]
 "scripts/clone_projects.py" = ["INP001"]
 "scripts/device_tables.py" = ["INP001"]
-"assets/*.py" = ["INP001"]
+"assets/*/*.py" = ["INP001"]
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
 # Inherited from Hikvision Bridge (aiohikvision.isapi, the services that came from its device
 # model, and its fake device): checked by mypy

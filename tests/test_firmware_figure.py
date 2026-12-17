@@ -13,13 +13,13 @@ from xml.etree.ElementTree import fromstring
 import pytest
 
 from aiohikvision.behaviours.rules import KNOWN_RULES
+from tests.readmes import READMES
 
 if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT: Final = Path(__file__).resolve().parent.parent
-SCRIPT: Final = ROOT / "assets/firmware.py"
-READMES: Final = sorted(ROOT.glob("README*.md"))
+SCRIPT: Final = ROOT / "assets/firmware/firmware.py"
 EXAMPLE: Final = re.compile(
     r"```python\n(from aiohikvision import KNOWN_RULES\n.*?)```\n\n```text\n(.*?)```", re.DOTALL
 )
@@ -46,8 +46,8 @@ def test_each_readme_shows_the_figure_of_its_language(readme: Path) -> None:
     label = fromstring(drawn).get("aria-label")  # noqa: S314 - our own document
     assert label is not None
     assert all(rule.measured.model in label for rule in KNOWN_RULES if rule.measured)
-    assert path.read_text(encoding="utf-8") == drawn, "run python3 assets/firmware.py"
-    assert f"/main/assets/{path.name})" in readme.read_text(encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == drawn, "run python3 assets/firmware/firmware.py"
+    assert f"/main/assets/firmware/{path.name})" in readme.read_text(encoding="utf-8")
 
 
 def test_every_language_has_the_same_texts() -> None:

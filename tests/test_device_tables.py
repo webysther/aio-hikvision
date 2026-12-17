@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT: Final = Path(__file__).resolve().parent.parent
+TRANSLATIONS: Final = Path("assets/readme")
+"""Where the READMEs of the other languages are."""
 BRIDGE: Final = {"name": "Bridge", "url": "https://example.com/bridge#tested"}
 """A project that confirms devices, made up for the tests."""
 STATION: Final = {"name": "Station", "url": "https://example.com/station#supported"}
@@ -206,8 +208,9 @@ def test_a_made_up_model_of_no_section_is_refused(script: ModuleType) -> None:
 
 def copy_repository(tmp_path: Path) -> Path:
     """Copy what the script reads and writes into a folder of the test."""
-    for name in ("DEVICES.md", *(path.name for path in ROOT.glob("README*.md"))):
-        shutil.copy(ROOT / name, tmp_path / name)
+    shutil.copy(ROOT / "DEVICES.md", tmp_path / "DEVICES.md")
+    shutil.copy(ROOT / "README.md", tmp_path / "README.md")
+    shutil.copytree(ROOT / TRANSLATIONS, tmp_path / TRANSLATIONS)
     shutil.copytree(ROOT / "tests/fakes/fixtures", tmp_path / "tests/fakes/fixtures")
     (tmp_path / "scripts/assets").mkdir(parents=True)
     shutil.copy(ROOT / "scripts/assets/devices_confirmed.json", tmp_path / "scripts/assets")
@@ -228,12 +231,13 @@ def test_a_stale_table_is_found_and_written(
     assert script.main(["--check", "--root", str(root)]) == 1
     out = capsys.readouterr().out
     assert "DEVICES.md: out of date (run python scripts/device_tables.py)" in out
-    assert "README.pt-BR.md: out of date" in out
+    assert "assets/readme/README.pt-BR.md: out of date" in out
     assert (root / "README.md").read_text(encoding="utf-8") == before
 
     assert script.main(["--root", str(root)]) == 0
     assert "README.md: written" in capsys.readouterr().out
-    assert "| DS-KH9510-WTE1 | V2.0.0 | Sim |" in (root / "README.pt-BR.md").read_text(encoding="utf-8")
+    translated = (root / "assets/readme/README.pt-BR.md").read_text(encoding="utf-8")
+    assert "| DS-KH9510-WTE1 | V2.0.0 | Sim |" in translated
     assert "| Indoor stations | DS-KH9510-WTE1 | V2.0.0 | Yes |" in (root / "DEVICES.md").read_text(
         encoding="utf-8"
     )
@@ -324,7 +328,8 @@ def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: Modu
     """The first header and each kind's name are those of the table above, links left out.
 
     Its firmwares lose their builds, each version once; the other words are the script's, in the README's
-    language. The table and its link are folded, the summary counting the devices.
+    language. Those a project confirms are shown; the others are folded, the summary counting them; the
+    link follows.
     """
     profiles = [
         profile(script, "DS-2DE3A400BW-DE", "V5.8.0 build 230519"),
@@ -340,29 +345,47 @@ def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: Modu
         "",
         "<!-- device_tables.py: tested devices -->",
         "",
+        "| Gerät | Modell | Firmware | Getestet |",
+        "|---|---|---|---|",
+        "| Türstationen | DS-KD-TDM | V1.0.3 | Ja |",
+        "",
         "<details>",
-        "<summary>Getestete Geräte (4)</summary>",
+        "<summary>Mehr anzeigen (3)</summary>",
         "",
         "| Gerät | Modell | Firmware | Getestet |",
         "|---|---|---|---|",
         "| Kameras | DS-2DE3A400BW-DE | V5.8.0 | Teilweise |",
-        "| Türstationen | DS-KD-TDM | V1.0.3 | Ja |",
         r"| AX PRO Alarmzentralen | DS-PWA48-E-WB | V1.2.9 \| V1.3.0 | Teilweise |",
         "| AX PRO Alarmzentralen | DS-PWA64-L-WE | V1.2.9 | Teilweise |",
         "",
-        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
-        "",
         "</details>",
+        "",
+        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
         "",
         "<!-- /device_tables.py -->",
     ]
 
 
+def test_a_readme_with_every_device_confirmed_folds_nothing(script: ModuleType) -> None:
+    """Without a Partial device there is nothing to fold: the table of those confirmed, then the link."""
+    rows = script.tested_devices([script.Confirmed(project(script, BRIDGE), "DS-KD-TDM", "V1.0.3")], [])
+    written = script.readme("\n".join(REACH), rows, Path("README.de.md")).split("\n")
+    assert written[8:15] == [
+        "<!-- device_tables.py: tested devices -->",
+        "",
+        "| Gerät | Modell | Firmware | Getestet |",
+        "|---|---|---|---|",
+        "| Türstationen | DS-KD-TDM | V1.0.3 | Ja |",
+        "",
+        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
+    ]
+
+
 def test_every_language_names_the_tested_column_and_counts_the_devices(script: ModuleType) -> None:
-    """Each README's language has the header of the column Tested and a summary that counts the devices."""
+    """Each README's language has the header of the column Tested and a summary that counts the Partial."""
     for language, words in script.LANGUAGES.items():
         assert words.tested, language
-        assert "{count}" in words.summary, language
+        assert "{count}" in words.more, language
     assert script.LANGUAGES[script.ENGLISH].tested == script.TESTED
 
 

@@ -2,11 +2,11 @@
 
 # aiohikvision
 
-[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · [中文](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/README.es.md) · **Português** · [Français](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/README.it.md)
+[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · [中文](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.es.md) · **Português** · [Français](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md)
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![testes: 4400+](https://img.shields.io/badge/testes-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#qualidade)
+[![testes: 4400+](https://img.shields.io/badge/testes-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#qualidade)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -26,22 +26,22 @@ pip install "aiohikvision[all]"
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Câmeras, gravadores e porteiros                                    |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Estação interna virtual de um porteiro                             |
 
-Ela também cobre [todos os recursos de mais de 10 projetos](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#por-que-mais-um-projeto).
+Ela também cobre [todos os recursos de mais de 10 projetos](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#por-que-mais-um-projeto).
 
 ## Sumário
 
-- [O que ela alcança](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#o-que-ela-alcança)
-- [Primeiros passos](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#primeiros-passos)
-- [Porteiros](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#porteiros)
-- [Ajude a cobrir o seu dispositivo](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#ajude-a-cobrir-o-seu-dispositivo)
-- [Quando algo não funciona](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#quando-algo-não-funciona)
-- [Tudo o que ela faz](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#tudo-o-que-ela-faz)
-- [Extras](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#extras)
-- [Indo além](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#indo-além)
-- [Por que mais um projeto?](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#por-que-mais-um-projeto)
-- [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela)
-- [Qualidade](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#qualidade)
-- [Desenvolvimento](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#desenvolvimento)
+- [O que ela alcança](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#o-que-ela-alcança)
+- [Primeiros passos](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#primeiros-passos)
+- [Porteiros](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#porteiros)
+- [Ajude a cobrir o seu dispositivo](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#ajude-a-cobrir-o-seu-dispositivo)
+- [Quando algo não funciona](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#quando-algo-não-funciona)
+- [Tudo o que ela faz](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#tudo-o-que-ela-faz)
+- [Extras](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#extras)
+- [Indo além](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#indo-além)
+- [Por que mais um projeto?](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#por-que-mais-um-projeto)
+- [Migrando para ela](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#migrando-para-ela)
+- [Qualidade](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#qualidade)
+- [Desenvolvimento](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#desenvolvimento)
 
 ## O que ela alcança
 
@@ -58,42 +58,51 @@ Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e 
 
 <!-- device_tables.py: tested devices -->
 
+| Dispositivo | Modelo | Firmware | Testado |
+|---|---|---|---|
+| Câmeras | DS-2CD20126G3-IUY | V5.8.3 | Sim |
+| Câmeras | DS-2CD2023G2-IU | V5.7.0 | Sim |
+| Câmeras | DS-2CD2187G3-LIS2UY | V5.8.40 | Sim |
+| Câmeras | DS-2CD2346G2-ISU/SL | V5.7.23 | Sim |
+| Câmeras | DS-2CD2387G2P-LSU/SL | V5.7.20 | Sim |
+| Câmeras | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Sim |
+| Câmeras | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Sim |
+| Câmeras | DS-2CD2T87G2-L | V5.7.23 | Sim |
+| Câmeras | DS-I253M(C) | V5.7.3 | Sim |
+| Câmeras | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Sim |
+| Gravadores | DS-7104HQHI-K1 | V3.5.37 | Sim |
+| Gravadores | DS-7608NXI-I2/8P/4S | V4.1.18 | Sim |
+| Gravadores | DS-7608NXI-I2/8P/S | V5.04.066 | Sim |
+| Porteiros | DS-KD-TDM | V1.0.3 | Sim |
+| Porteiros | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Sim |
+| Porteiros | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Sim |
+| Porteiros | DS-KV6113-WPE1(C) | V2.2.65 | Sim |
+
 <details>
-<summary>Dispositivos testados (82)</summary>
+<summary>Ver mais (65)</summary>
 
 | Dispositivo | Modelo | Firmware | Testado |
 |---|---|---|---|
 | Câmeras | DS-2CD1047G3H-LIU | V5.11.0 | Parcial |
 | Câmeras | DS-2CD1343G2-LIU | V5.8.10 | Parcial |
 | Câmeras | DS-2CD1643G2-LIZSU | V5.8.10 | Parcial |
-| Câmeras | DS-2CD20126G3-IUY | V5.8.3 | Sim |
-| Câmeras | DS-2CD2023G2-IU | V5.7.0 | Sim |
 | Câmeras | DS-2CD2046G2-IU | V5.7.17 | Parcial |
 | Câmeras | DS-2CD2132F-IS | V5.2.5 | Parcial |
 | Câmeras | DS-2CD2146G2-ISU | V5.7.17 | Parcial |
-| Câmeras | DS-2CD2187G3-LIS2UY | V5.8.40 | Sim |
-| Câmeras | DS-2CD2346G2-ISU/SL | V5.7.23 | Sim |
 | Câmeras | DS-2CD2347G3-LIS2UY/SL | V5.8.13 \| V5.11.1 | Parcial |
 | Câmeras | DS-2CD2347G3-LIY | V5.8.13 | Parcial |
 | Câmeras | DS-2CD2366G2-ISU/SL | V5.7.13 | Parcial |
 | Câmeras | DS-2CD2386G2-ISU/SL | V5.7.18 | Parcial |
-| Câmeras | DS-2CD2387G2P-LSU/SL | V5.7.20 | Sim |
-| Câmeras | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Sim |
 | Câmeras | DS-2CD2425FWD-IW | V5.5.5 | Parcial |
 | Câmeras | DS-2CD2443G0-IW | V5.6.5 | Parcial |
 | Câmeras | DS-2CD2532F-IWS | V5.2.0 | Parcial |
-| Câmeras | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Sim |
 | Câmeras | DS-2CD2T47G1-L | V5.6.820 | Parcial |
-| Câmeras | DS-2CD2T87G2-L | V5.7.23 | Sim |
 | Câmeras | DS-2CD4A26FWD-IZS/P | V5.4.7 | Parcial |
-| Câmeras | DS-I253M(C) | V5.7.3 | Sim |
 | Câmeras | DS-2DE3A400BW-DE | V5.8.0 | Parcial |
-| Câmeras | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Sim |
 | Câmeras | DS-2SC3Q140MY-TE | V5.7.12 | Parcial |
 | Câmeras | DS-2SE4C425MWG-E/26 | V5.8.1 | Parcial |
 | Câmeras | PTZ-N4MP-P | V5.8.1 | Parcial |
 | Câmeras | DS-2TD1228-2/QA | V5.5.98 | Parcial |
-| Gravadores | DS-7104HQHI-K1 | V3.5.37 | Sim |
 | Gravadores | DS-7108HQHI-K1 | V4.20.000 \| V4.30.301 | Parcial |
 | Gravadores | DS-7108N-SN/P | V3.0.13 | Parcial |
 | Gravadores | DS-7208HQHI-K1 | V4.20.000 | Parcial |
@@ -104,8 +113,6 @@ Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e 
 | Gravadores | DS-7608NI-K1/8P | V4.75.206 | Parcial |
 | Gravadores | DS-7608NI-K2 | V4.32.115 | Parcial |
 | Gravadores | DS-7608NI-Q2/8P | V4.75.200 | Parcial |
-| Gravadores | DS-7608NXI-I2/8P/4S | V4.1.18 | Sim |
-| Gravadores | DS-7608NXI-I2/8P/S | V5.04.066 | Sim |
 | Gravadores | DS-7608NXI-K2/8P | V4.76.015 | Parcial |
 | Gravadores | DS-7616NI-E2/16P | V3.4.96 | Parcial |
 | Gravadores | DS-7616NI-K2 | V4.74.210 | Parcial |
@@ -124,10 +131,6 @@ Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e 
 | Gravadores | iDS-7208HUHI-M1/S | V4.26.131 | Parcial |
 | Gravadores | N46PCK | V4.30.216 | Parcial |
 | Gravadores | NVR-104MH-C/4P | V4.83.006 | Parcial |
-| Porteiros | DS-KD-TDM | V1.0.3 | Sim |
-| Porteiros | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Sim |
-| Porteiros | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Sim |
-| Porteiros | DS-KV6113-WPE1(C) | V2.2.65 | Sim |
 | Porteiros | DS-KV8213-WME1(C) | V2.2.77 | Parcial |
 | Porteiros | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | Parcial |
 | Porteiros | VDM10-VM-POE-2.0 | V3.7.1 | Parcial |
@@ -146,9 +149,9 @@ Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e 
 | Controle de acesso | DS-K1T342MFWX | V3.16.1 | Parcial |
 | Controle de acesso | DS-K1T343MWX | V3.14.0 | Parcial |
 
-De onde vem cada um: [Dispositivos testados](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
-
 </details>
+
+De onde vem cada um: [Dispositivos testados](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
 
 <!-- /device_tables.py -->
 
@@ -190,7 +193,7 @@ Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
 
 `connect` lê o dispositivo uma vez, só com GET: nada nele muda. Tudo o que vem a
 seguir parte de `hik`; cada função está listada em
-[Tudo o que ela faz](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#tudo-o-que-ela-faz).
+[Tudo o que ela faz](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#tudo-o-que-ela-faz).
 
 ### Uma imagem e um fluxo
 
@@ -589,7 +592,7 @@ segue a documentação da Hikvision e nunca foi testada em um dispositivo de ver
 primeira vez que você usa. O resto ainda não foi escrito e lança `NotImplementedYet`, que diz o que
 falta. Você pode mudar isso, começando pelo mais fácil:
 
-- **[Envie o relatório do seu dispositivo](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#ajude-a-cobrir-o-seu-dispositivo).** As linhas marcadas com `+` são o que o seu
+- **[Envie o relatório do seu dispositivo](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#ajude-a-cobrir-o-seu-dispositivo).** As linhas marcadas com `+` são o que o seu
   dispositivo oferece e a aiohikvision ainda não sabe fazer: diga de quais você precisa.
 - **Diga se funcionou** quando o log avisar que algo nunca foi testado: leva um minuto, e o aviso
   some para todo mundo.
@@ -905,7 +908,7 @@ Não há mais que isso: falta o que a ISAPI trouxe depois, como as detecções i
 gravações. Fora o liga e desliga da detecção de movimento, alterar uma câmera por esse caminho
 nunca foi testado em uma real: o log diz isso na primeira vez.
 
-![Da PSIA, passando pelo SDK e pelo CGI, à ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.pt-BR.svg)
+![Da PSIA, passando pelo SDK e pelo CGI, à ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis/apis.pt-BR.svg)
 
 Por que dar suporte a algo tão antigo? Uma câmera que ainda funciona não deve virar lixo porque a API
 dela envelheceu. É o motivo que o Home Assistant dá para controlar dispositivos por
@@ -1040,7 +1043,7 @@ Os dispositivos diferem por modelo, e pelo firmware do mesmo modelo: um DS-KD800
 de uma chamada devagar, a menos que cada pacote RTP leve 40 ms. Cada diferença é um comportamento,
 definido por regras de modelo e firmware (`KNOWN_RULES`, cada uma com onde foi vista).
 
-![O que a maioria dos dispositivos Hikvision faz, em linhas, e onde cada firmware as quebra: 7 dispositivos, nenhum igual a outro, três deles com a mesma V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.pt-BR.svg)
+![O que a maioria dos dispositivos Hikvision faz, em linhas, e onde cada firmware as quebra: 7 dispositivos, nenhum igual a outro, três deles com a mesma V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware/firmware.pt-BR.svg)
 
 Onde cada uma foi vista, sem dispositivo nem extra: esta biblioteca mediu um dos
 dispositivos, e outros projetos relataram os demais:
@@ -1112,7 +1115,7 @@ asyncio.run(main())
 
 Nenhum deles basta sozinho:
 
-![Doze projetos para Hikvision em círculos que se cruzam em parte: o maior tem 41 dos 103 recursos, e só juntando 10 projetos se tem todos](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.pt-BR.svg)
+![Doze projetos para Hikvision em círculos que se cruzam em parte: o maior tem 41 dos 103 recursos, e só juntando 10 projetos se tem todos](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects/projects.pt-BR.svg)
 
 Então aconteceu o de sempre:
 
@@ -1120,7 +1123,7 @@ Então aconteceu o de sempre:
 
 Com uma diferença: esta faz [o que cada um dos outros faz](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![O que a aiohikvision cobre de cada projeto, em conjuntos: cada um é um círculo do tamanho dos seus recursos, inteiro dentro do da aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.pt-BR.svg)
+![O que a aiohikvision cobre de cada projeto, em conjuntos: cada um é um círculo do tamanho dos seus recursos, inteiro dentro do da aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage/coverage.pt-BR.svg)
 
 | Biblioteca | O que é | Coberto |
 |---|---|--:|
@@ -1140,7 +1143,7 @@ Com uma diferença: esta faz [o que cada um dos outros faz](https://github.com/w
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | Interfones de 2 fios no Home Assistant, pelo SDK da Hikvision | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | O porteiro como campainha com vídeo do Apple HomeKit | 100% |
 
-[Migrar para ela](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md#migrando-para-ela) a partir de
+[Migrar para ela](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md#migrando-para-ela) a partir de
 hikvision ou hikconnect é trocar o import.
 
 ## Migrando para ela

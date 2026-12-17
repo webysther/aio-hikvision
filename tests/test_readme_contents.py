@@ -1,38 +1,45 @@
-"""Tests of the READMEs' contents: each lists its own headings, in order, and its links to itself resolve.
+"""Tests of the READMEs' contents: each lists its own sections, in order, and its links to itself resolve.
 
-The contents are the first section of every README, a list of links to each section and its sub-sections.
-A heading added, renamed or moved changes them in the same step; a link to a heading of a README (the
-contents, a badge, a line that points further down) must lead to one that is there.
+The contents are the first section of every README, a list of links to each of its other sections (the
+``##`` headings; not their sub-sections). A section added, renamed or moved changes them in the same
+step; a link to a heading of a README (the contents, a badge, a line that points further down) must lead
+to one that is there.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
-ROOT: Final = Path(__file__).resolve().parent.parent
-READMES: Final = sorted(ROOT.glob("README*.md"))
+from tests.readmes import READMES, ROOT
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
 REPOSITORY: Final = "https://github.com/webysther/aio-hikvision"
 """The repository on GitHub: the README is also the PyPI page, so its links to itself are absolute."""
 HEADING: Final = re.compile(r"^(#{1,6}) (.+?)\s*#*\s*$")
 CODE: Final = re.compile(r"`([^`]*)`")
 LINK: Final = re.compile(r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(([^()\s]+)\)")
 """A Markdown link: its text (brackets in it balanced, as a code span's ``[sip]``) and its target."""
-ITEM: Final = re.compile(r"^( *)- \[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(([^()\s]+)\)$")
-"""An entry of the contents: its indentation, its text and its link."""
-SUB_INDENT: Final = "  "
-"""How far a sub-section's entry is indented under its section's."""
+ITEM: Final = re.compile(r"^- \[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(([^()\s]+)\)$")
+"""An entry of the contents: its text and its link."""
 SECTION: Final = 2
-SUB_SECTION: Final = 3
+"""The level of a section's heading, ``##``: the contents list those only."""
+LANGUAGES: Final = 9
+"""The READMEs: English and eight translations."""
 
 
 def url_of(readme: Path) -> str:
-    """Return where GitHub shows a README: the repository's page for README.md."""
-    return REPOSITORY if readme.name == "README.md" else f"{REPOSITORY}/blob/main/{readme.name}"
+    """Return where GitHub shows a README: the repository's page for README.md, else its file."""
+    return (
+        REPOSITORY
+        if readme == ROOT / "README.md"
+        else f"{REPOSITORY}/blob/main/{readme.relative_to(ROOT).as_posix()}"
+    )
 
 
 def text_of(heading: str) -> str:
@@ -78,36 +85,38 @@ def contents(readme: Path) -> list[str]:
     return [line for line in lines[start + 1 : end] if line.strip()]
 
 
+def test_every_language_is_found() -> None:
+    """The tests read all nine READMEs: the English one and those of assets/readme/."""
+    assert len(READMES) == LANGUAGES
+
+
 @pytest.mark.parametrize("readme", READMES, ids=lambda path: path.name)
-def test_the_contents_list_every_heading_in_order(readme: Path) -> None:
-    """Every section after the contents and each of its sub-sections, as written, in order, nested."""
-    found = [(level, text) for level, text, _ in headings(readme) if level in {SECTION, SUB_SECTION}][1:]
-    listed: list[tuple[int, str]] = []
+def test_the_contents_list_every_section_in_order(readme: Path) -> None:
+    """Every section after the contents, as written, in order, and nothing else."""
+    found = [text for level, text, _ in headings(readme) if level == SECTION][1:]
+    listed: list[str] = []
     for line in contents(readme):
         item = ITEM.match(line)
         assert item, f"not an entry of the contents: {line}"
-        assert item[1] in {"", SUB_INDENT}, f"indented as neither a section nor a sub-section: {line}"
-        listed.append((SUB_SECTION if item[1] else SECTION, item[2]))
+        listed.append(item[1])
     assert listed == found
 
 
 @pytest.mark.parametrize("readme", READMES, ids=lambda path: path.name)
 def test_each_entry_leads_to_its_heading(readme: Path) -> None:
-    """Each entry links the README itself at the anchor of the heading it names."""
+    """Each entry links the README itself at the anchor of the section it names."""
     anchors = [
-        (text, f"{url_of(readme)}#{anchor}")
-        for level, text, anchor in headings(readme)
-        if level in {SECTION, SUB_SECTION}
-    ][1:]
-    entries = [(item[2], item[3]) for item in map(ITEM.match, contents(readme)) if item]
-    assert entries == anchors
+        (text, f"{url_of(readme)}#{anchor}") for level, text, anchor in headings(readme) if level == SECTION
+    ]
+    entries = [(item[1], item[2]) for item in map(ITEM.match, contents(readme)) if item]
+    assert entries == anchors[1:]
 
 
 @pytest.mark.parametrize("readme", READMES, ids=lambda path: path.name)
 def test_every_link_to_a_heading_of_a_readme_resolves(readme: Path) -> None:
     """A link to a heading of this README or of another one leads to a heading there."""
     readmes = {url_of(path): path for path in READMES}
-    readmes |= {f"{REPOSITORY}/blob/main/{path.name}": path for path in READMES}
+    readmes[f"{REPOSITORY}/blob/main/README.md"] = ROOT / "README.md"
     links = [target for _, target in LINK.findall(readme.read_text(encoding="utf-8")) if "#" in target]
     broken: list[str] = []
     checked = 0

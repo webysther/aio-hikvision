@@ -2,11 +2,11 @@
 
 # aiohikvision
 
-[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · [中文](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md) · **العربية** · [Русский](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/README.it.md)
+[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · [中文](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md) · **العربية** · [Русский](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md)
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 4400+](https://img.shields.io/badge/tests-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 4400+](https://img.shields.io/badge/tests-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -28,22 +28,22 @@ pip install "aiohikvision[all]"
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge) | الكاميرات وأجهزة التسجيل وأجهزة الباب |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | محطة داخلية افتراضية لجهاز الباب |
 
-وهي تغطي أيضًا [كل ميزات أكثر من 10 مشاريع](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#لماذا-مشروع-آخر).
+وهي تغطي أيضًا [كل ميزات أكثر من 10 مشاريع](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#لماذا-مشروع-آخر).
 
 ## المحتويات
 
-- [ما الذي تصل إليه](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#ما-الذي-تصل-إليه)
-- [الخطوات الأولى](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الخطوات-الأولى)
-- [أجهزة الباب](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#أجهزة-الباب)
-- [ساعدنا على دعم جهازك](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#ساعدنا-على-دعم-جهازك)
-- [عندما لا يعمل شيء](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#عندما-لا-يعمل-شيء)
-- [كل ما تفعله](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#كل-ما-تفعله)
-- [الإضافات الاختيارية (Extras)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الإضافات-الاختيارية-extras)
-- [للمتقدمين](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#للمتقدمين)
-- [لماذا مشروع آخر؟](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#لماذا-مشروع-آخر)
-- [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها)
-- [الجودة](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
-- [التطوير](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#التطوير)
+- [ما الذي تصل إليه](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#ما-الذي-تصل-إليه)
+- [الخطوات الأولى](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#الخطوات-الأولى)
+- [أجهزة الباب](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#أجهزة-الباب)
+- [ساعدنا على دعم جهازك](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#ساعدنا-على-دعم-جهازك)
+- [عندما لا يعمل شيء](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#عندما-لا-يعمل-شيء)
+- [كل ما تفعله](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#كل-ما-تفعله)
+- [الإضافات الاختيارية (Extras)](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#الإضافات-الاختيارية-extras)
+- [للمتقدمين](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#للمتقدمين)
+- [لماذا مشروع آخر؟](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#لماذا-مشروع-آخر)
+- [الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#الترحيل-إليها)
+- [الجودة](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#الجودة)
+- [التطوير](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#التطوير)
 
 ## ما الذي تصل إليه
 
@@ -60,42 +60,51 @@ pip install "aiohikvision[all]"
 
 <!-- device_tables.py: tested devices -->
 
+| الجهاز | الطراز | البرنامج الثابت | مُختبَر |
+|---|---|---|---|
+| الكاميرات | DS-2CD20126G3-IUY | V5.8.3 | نعم |
+| الكاميرات | DS-2CD2023G2-IU | V5.7.0 | نعم |
+| الكاميرات | DS-2CD2187G3-LIS2UY | V5.8.40 | نعم |
+| الكاميرات | DS-2CD2346G2-ISU/SL | V5.7.23 | نعم |
+| الكاميرات | DS-2CD2387G2P-LSU/SL | V5.7.20 | نعم |
+| الكاميرات | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | نعم |
+| الكاميرات | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | نعم |
+| الكاميرات | DS-2CD2T87G2-L | V5.7.23 | نعم |
+| الكاميرات | DS-I253M(C) | V5.7.3 | نعم |
+| الكاميرات | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | نعم |
+| أجهزة التسجيل | DS-7104HQHI-K1 | V3.5.37 | نعم |
+| أجهزة التسجيل | DS-7608NXI-I2/8P/4S | V4.1.18 | نعم |
+| أجهزة التسجيل | DS-7608NXI-I2/8P/S | V5.04.066 | نعم |
+| أجهزة الباب | DS-KD-TDM | V1.0.3 | نعم |
+| أجهزة الباب | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | نعم |
+| أجهزة الباب | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | نعم |
+| أجهزة الباب | DS-KV6113-WPE1(C) | V2.2.65 | نعم |
+
 <details>
-<summary>الأجهزة المُختبَرة (82)</summary>
+<summary>عرض المزيد (65)</summary>
 
 | الجهاز | الطراز | البرنامج الثابت | مُختبَر |
 |---|---|---|---|
 | الكاميرات | DS-2CD1047G3H-LIU | V5.11.0 | جزئيًا |
 | الكاميرات | DS-2CD1343G2-LIU | V5.8.10 | جزئيًا |
 | الكاميرات | DS-2CD1643G2-LIZSU | V5.8.10 | جزئيًا |
-| الكاميرات | DS-2CD20126G3-IUY | V5.8.3 | نعم |
-| الكاميرات | DS-2CD2023G2-IU | V5.7.0 | نعم |
 | الكاميرات | DS-2CD2046G2-IU | V5.7.17 | جزئيًا |
 | الكاميرات | DS-2CD2132F-IS | V5.2.5 | جزئيًا |
 | الكاميرات | DS-2CD2146G2-ISU | V5.7.17 | جزئيًا |
-| الكاميرات | DS-2CD2187G3-LIS2UY | V5.8.40 | نعم |
-| الكاميرات | DS-2CD2346G2-ISU/SL | V5.7.23 | نعم |
 | الكاميرات | DS-2CD2347G3-LIS2UY/SL | V5.8.13 \| V5.11.1 | جزئيًا |
 | الكاميرات | DS-2CD2347G3-LIY | V5.8.13 | جزئيًا |
 | الكاميرات | DS-2CD2366G2-ISU/SL | V5.7.13 | جزئيًا |
 | الكاميرات | DS-2CD2386G2-ISU/SL | V5.7.18 | جزئيًا |
-| الكاميرات | DS-2CD2387G2P-LSU/SL | V5.7.20 | نعم |
-| الكاميرات | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | نعم |
 | الكاميرات | DS-2CD2425FWD-IW | V5.5.5 | جزئيًا |
 | الكاميرات | DS-2CD2443G0-IW | V5.6.5 | جزئيًا |
 | الكاميرات | DS-2CD2532F-IWS | V5.2.0 | جزئيًا |
-| الكاميرات | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | نعم |
 | الكاميرات | DS-2CD2T47G1-L | V5.6.820 | جزئيًا |
-| الكاميرات | DS-2CD2T87G2-L | V5.7.23 | نعم |
 | الكاميرات | DS-2CD4A26FWD-IZS/P | V5.4.7 | جزئيًا |
-| الكاميرات | DS-I253M(C) | V5.7.3 | نعم |
 | الكاميرات | DS-2DE3A400BW-DE | V5.8.0 | جزئيًا |
-| الكاميرات | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | نعم |
 | الكاميرات | DS-2SC3Q140MY-TE | V5.7.12 | جزئيًا |
 | الكاميرات | DS-2SE4C425MWG-E/26 | V5.8.1 | جزئيًا |
 | الكاميرات | PTZ-N4MP-P | V5.8.1 | جزئيًا |
 | الكاميرات | DS-2TD1228-2/QA | V5.5.98 | جزئيًا |
-| أجهزة التسجيل | DS-7104HQHI-K1 | V3.5.37 | نعم |
 | أجهزة التسجيل | DS-7108HQHI-K1 | V4.20.000 \| V4.30.301 | جزئيًا |
 | أجهزة التسجيل | DS-7108N-SN/P | V3.0.13 | جزئيًا |
 | أجهزة التسجيل | DS-7208HQHI-K1 | V4.20.000 | جزئيًا |
@@ -106,8 +115,6 @@ pip install "aiohikvision[all]"
 | أجهزة التسجيل | DS-7608NI-K1/8P | V4.75.206 | جزئيًا |
 | أجهزة التسجيل | DS-7608NI-K2 | V4.32.115 | جزئيًا |
 | أجهزة التسجيل | DS-7608NI-Q2/8P | V4.75.200 | جزئيًا |
-| أجهزة التسجيل | DS-7608NXI-I2/8P/4S | V4.1.18 | نعم |
-| أجهزة التسجيل | DS-7608NXI-I2/8P/S | V5.04.066 | نعم |
 | أجهزة التسجيل | DS-7608NXI-K2/8P | V4.76.015 | جزئيًا |
 | أجهزة التسجيل | DS-7616NI-E2/16P | V3.4.96 | جزئيًا |
 | أجهزة التسجيل | DS-7616NI-K2 | V4.74.210 | جزئيًا |
@@ -126,10 +133,6 @@ pip install "aiohikvision[all]"
 | أجهزة التسجيل | iDS-7208HUHI-M1/S | V4.26.131 | جزئيًا |
 | أجهزة التسجيل | N46PCK | V4.30.216 | جزئيًا |
 | أجهزة التسجيل | NVR-104MH-C/4P | V4.83.006 | جزئيًا |
-| أجهزة الباب | DS-KD-TDM | V1.0.3 | نعم |
-| أجهزة الباب | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | نعم |
-| أجهزة الباب | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | نعم |
-| أجهزة الباب | DS-KV6113-WPE1(C) | V2.2.65 | نعم |
 | أجهزة الباب | DS-KV8213-WME1(C) | V2.2.77 | جزئيًا |
 | أجهزة الباب | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | جزئيًا |
 | أجهزة الباب | VDM10-VM-POE-2.0 | V3.7.1 | جزئيًا |
@@ -148,9 +151,9 @@ pip install "aiohikvision[all]"
 | التحكم في الدخول | DS-K1T342MFWX | V3.16.1 | جزئيًا |
 | التحكم في الدخول | DS-K1T343MWX | V3.14.0 | جزئيًا |
 
-من أين جاء كل منها: [الأجهزة المُختبَرة](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
-
 </details>
+
+من أين جاء كل منها: [الأجهزة المُختبَرة](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
 
 <!-- /device_tables.py -->
 
@@ -192,7 +195,7 @@ Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
 
 يقرأ `connect` الجهاز مرة واحدة، بطلبات GET فقط: لا يتغير شيء عليه. وكل ما يلي ينطلق
 من `hik`؛ وكل دالة مدرجة في
-[كل ما تفعله](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#كل-ما-تفعله).
+[كل ما تفعله](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#كل-ما-تفعله).
 
 ### صورة وتدفق
 
@@ -589,7 +592,7 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 Hikvision ولم يُجرَّب قط على جهاز حقيقي: يقول السجل ذلك عند أول استخدام. أما الباقي فلم يُكتب بعد
 ويرفع `NotImplementedYet` الذي يقول ما الناقص. يمكنك تغيير ذلك، بدءًا من الأسهل:
 
-- **[أرسل تقرير جهازك](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#ساعدنا-على-دعم-جهازك).** الأسطر المعلَّمة بـ `+` فيه هي ما يقدمه جهازك
+- **[أرسل تقرير جهازك](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#ساعدنا-على-دعم-جهازك).** الأسطر المعلَّمة بـ `+` فيه هي ما يقدمه جهازك
   ولا تستطيع aiohikvision فعله بعد: قل أيها تحتاج.
 - **أخبرنا هل نجح الأمر** عندما يقول السجل إن شيئًا لم يُجرَّب قط: يستغرق ذلك دقيقة، ويختفي
   التنبيه للجميع.
@@ -906,7 +909,7 @@ Hikvision ولم يُجرَّب قط على جهاز حقيقي: يقول الس
 ولا يوجد أكثر من ذلك: ينقص ما أضافته ISAPI لاحقًا، مثل الاكتشافات الذكية والبحث في التسجيلات. وباستثناء
 تشغيل اكتشاف الحركة وإيقافه، لم يُجرَّب تغيير كاميرا بهذه الطريقة على جهاز حقيقي: يذكر السجل ذلك في المرة الأولى.
 
-![من PSIA إلى ISAPI مرورًا بالـ SDK وCGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.ar.svg)
+![من PSIA إلى ISAPI مرورًا بالـ SDK وCGI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis/apis.ar.svg)
 
 لماذا ندعم شيئًا بهذا القِدم؟ لا ينبغي أن تتحول كاميرا ما زالت تعمل إلى نفايات لأن واجهتها البرمجية
 قديمة. وهذا هو السبب الذي يذكره Home Assistant للتحكم في الأجهزة عبر
@@ -1043,7 +1046,7 @@ asyncio.run(main())
 المكالمة ببطء ما لم تحمل كل حزمة RTP مدة 40 ms. كل اختلاف هو سلوك (behaviour)،
 تحدده قواعد الطراز والبرنامج الثابت (`KNOWN_RULES`، ومعها مكان رؤية كل واحدة).
 
-![ما تفعله معظم أجهزة Hikvision على شكل خطوط، وأين يكسرها كل برنامج ثابت: 7 أجهزة لا يتشابه منها اثنان، ثلاثة منها بالإصدار نفسه V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.ar.svg)
+![ما تفعله معظم أجهزة Hikvision على شكل خطوط، وأين يكسرها كل برنامج ثابت: 7 أجهزة لا يتشابه منها اثنان، ثلاثة منها بالإصدار نفسه V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware/firmware.ar.svg)
 
 أين شوهدت كل واحدة، من دون جهاز ولا extra: قاست هذه المكتبة أحد الأجهزة،
 وأبلغت مشاريع أخرى عن البقية:
@@ -1115,7 +1118,7 @@ asyncio.run(main())
 
 لا يكفي أيٌّ منها وحده:
 
-![اثنا عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 103 ميزات، ولا تكتمل إلا بجمع 10 مشاريع](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.ar.svg)
+![اثنا عشر مشروعًا لأجهزة Hikvision على شكل دوائر تتقاطع جزئيًا: أكبرها فيه 41 من 103 ميزات، ولا تكتمل إلا بجمع 10 مشاريع](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects/projects.ar.svg)
 
 فحدث ما يحدث دائمًا:
 
@@ -1123,7 +1126,7 @@ asyncio.run(main())
 
 مع فارق واحد: هذه المكتبة تفعل [ما يفعله كل مشروع من المشاريع الأخرى](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.ar.svg)
+![ما تغطيه aiohikvision من كل مشروع، على شكل مجموعات: كل مشروع دائرة بحجم ميزاته، بكاملها داخل دائرة aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage/coverage.ar.svg)
 
 | المكتبة | ما هو | التغطية |
 |---|---|--:|
@@ -1143,7 +1146,7 @@ asyncio.run(main())
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | أنظمة إنترفون بسلكين في Home Assistant، عبر SDK الخاص بـ Hikvision | 100% |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | جهاز الباب كجرس باب بالفيديو في Apple HomeKit | 100% |
 
-[الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الترحيل-إليها) من hikvision أو
+[الترحيل إليها](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#الترحيل-إليها) من hikvision أو
 hikconnect هو تغيير سطر الاستيراد.
 
 ## الترحيل إليها

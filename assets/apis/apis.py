@@ -3,7 +3,7 @@
 One SVG per language of the READMEs (apis.svg in English, apis.<language>.svg for the others),
 from the same layout. Run it after changing a text or the layout, and commit the SVGs:
 
-    python3 assets/apis.py
+    python3 assets/apis/apis.py
 
 It needs only the standard library.
 """

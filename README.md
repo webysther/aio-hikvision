@@ -2,7 +2,7 @@
 
 # aiohikvision
 
-**English** · [中文](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/README.it.md)
+**English** · [中文](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md) · [Русский](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md) · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md)
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
@@ -58,42 +58,51 @@ Each kind in detail, how the library recognises it, the reports received and wha
 
 <!-- device_tables.py: tested devices -->
 
+| Device | Model | Firmware | Tested |
+|---|---|---|---|
+| Cameras | DS-2CD20126G3-IUY | V5.8.3 | Yes |
+| Cameras | DS-2CD2023G2-IU | V5.7.0 | Yes |
+| Cameras | DS-2CD2187G3-LIS2UY | V5.8.40 | Yes |
+| Cameras | DS-2CD2346G2-ISU/SL | V5.7.23 | Yes |
+| Cameras | DS-2CD2387G2P-LSU/SL | V5.7.20 | Yes |
+| Cameras | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Yes |
+| Cameras | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Yes |
+| Cameras | DS-2CD2T87G2-L | V5.7.23 | Yes |
+| Cameras | DS-I253M(C) | V5.7.3 | Yes |
+| Cameras | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Yes |
+| Recorders | DS-7104HQHI-K1 | V3.5.37 | Yes |
+| Recorders | DS-7608NXI-I2/8P/4S | V4.1.18 | Yes |
+| Recorders | DS-7608NXI-I2/8P/S | V5.04.066 | Yes |
+| Door stations | DS-KD-TDM | V1.0.3 | Yes |
+| Door stations | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Yes |
+| Door stations | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Yes |
+| Door stations | DS-KV6113-WPE1(C) | V2.2.65 | Yes |
+
 <details>
-<summary>Tested devices (82)</summary>
+<summary>See more (65)</summary>
 
 | Device | Model | Firmware | Tested |
 |---|---|---|---|
 | Cameras | DS-2CD1047G3H-LIU | V5.11.0 | Partial |
 | Cameras | DS-2CD1343G2-LIU | V5.8.10 | Partial |
 | Cameras | DS-2CD1643G2-LIZSU | V5.8.10 | Partial |
-| Cameras | DS-2CD20126G3-IUY | V5.8.3 | Yes |
-| Cameras | DS-2CD2023G2-IU | V5.7.0 | Yes |
 | Cameras | DS-2CD2046G2-IU | V5.7.17 | Partial |
 | Cameras | DS-2CD2132F-IS | V5.2.5 | Partial |
 | Cameras | DS-2CD2146G2-ISU | V5.7.17 | Partial |
-| Cameras | DS-2CD2187G3-LIS2UY | V5.8.40 | Yes |
-| Cameras | DS-2CD2346G2-ISU/SL | V5.7.23 | Yes |
 | Cameras | DS-2CD2347G3-LIS2UY/SL | V5.8.13 \| V5.11.1 | Partial |
 | Cameras | DS-2CD2347G3-LIY | V5.8.13 | Partial |
 | Cameras | DS-2CD2366G2-ISU/SL | V5.7.13 | Partial |
 | Cameras | DS-2CD2386G2-ISU/SL | V5.7.18 | Partial |
-| Cameras | DS-2CD2387G2P-LSU/SL | V5.7.20 | Yes |
-| Cameras | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Yes |
 | Cameras | DS-2CD2425FWD-IW | V5.5.5 | Partial |
 | Cameras | DS-2CD2443G0-IW | V5.6.5 | Partial |
 | Cameras | DS-2CD2532F-IWS | V5.2.0 | Partial |
-| Cameras | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Yes |
 | Cameras | DS-2CD2T47G1-L | V5.6.820 | Partial |
-| Cameras | DS-2CD2T87G2-L | V5.7.23 | Yes |
 | Cameras | DS-2CD4A26FWD-IZS/P | V5.4.7 | Partial |
-| Cameras | DS-I253M(C) | V5.7.3 | Yes |
 | Cameras | DS-2DE3A400BW-DE | V5.8.0 | Partial |
-| Cameras | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Yes |
 | Cameras | DS-2SC3Q140MY-TE | V5.7.12 | Partial |
 | Cameras | DS-2SE4C425MWG-E/26 | V5.8.1 | Partial |
 | Cameras | PTZ-N4MP-P | V5.8.1 | Partial |
 | Cameras | DS-2TD1228-2/QA | V5.5.98 | Partial |
-| Recorders | DS-7104HQHI-K1 | V3.5.37 | Yes |
 | Recorders | DS-7108HQHI-K1 | V4.20.000 \| V4.30.301 | Partial |
 | Recorders | DS-7108N-SN/P | V3.0.13 | Partial |
 | Recorders | DS-7208HQHI-K1 | V4.20.000 | Partial |
@@ -104,8 +113,6 @@ Each kind in detail, how the library recognises it, the reports received and wha
 | Recorders | DS-7608NI-K1/8P | V4.75.206 | Partial |
 | Recorders | DS-7608NI-K2 | V4.32.115 | Partial |
 | Recorders | DS-7608NI-Q2/8P | V4.75.200 | Partial |
-| Recorders | DS-7608NXI-I2/8P/4S | V4.1.18 | Yes |
-| Recorders | DS-7608NXI-I2/8P/S | V5.04.066 | Yes |
 | Recorders | DS-7608NXI-K2/8P | V4.76.015 | Partial |
 | Recorders | DS-7616NI-E2/16P | V3.4.96 | Partial |
 | Recorders | DS-7616NI-K2 | V4.74.210 | Partial |
@@ -124,10 +131,6 @@ Each kind in detail, how the library recognises it, the reports received and wha
 | Recorders | iDS-7208HUHI-M1/S | V4.26.131 | Partial |
 | Recorders | N46PCK | V4.30.216 | Partial |
 | Recorders | NVR-104MH-C/4P | V4.83.006 | Partial |
-| Door stations | DS-KD-TDM | V1.0.3 | Yes |
-| Door stations | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Yes |
-| Door stations | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Yes |
-| Door stations | DS-KV6113-WPE1(C) | V2.2.65 | Yes |
 | Door stations | DS-KV8213-WME1(C) | V2.2.77 | Partial |
 | Door stations | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | Partial |
 | Door stations | VDM10-VM-POE-2.0 | V3.7.1 | Partial |
@@ -146,9 +149,9 @@ Each kind in detail, how the library recognises it, the reports received and wha
 | Access control | DS-K1T342MFWX | V3.16.1 | Partial |
 | Access control | DS-K1T343MWX | V3.14.0 | Partial |
 
-Where each one comes from: [Tested devices](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
-
 </details>
+
+Where each one comes from: [Tested devices](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
 
 <!-- /device_tables.py -->
 
@@ -905,7 +908,7 @@ It has no more than that: what ISAPI added later, such as the smart detections a
 the recordings, is missing. Apart from the switch of the motion detection, changing a camera this way was
 never tried on a real one: the log says so the first time.
 
-![From PSIA, through the SDK and CGI, to ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.svg)
+![From PSIA, through the SDK and CGI, to ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis/apis.svg)
 
 Why support something this old? A camera that still works should not become waste because its API did.
 It is the reason Home Assistant gives for controlling devices by
@@ -1040,7 +1043,7 @@ Devices differ by model, and by firmware of the same model: a DS-KD8003 plays th
 of a call slowly unless each RTP packet carries 40 ms. Each difference is a behaviour,
 set by rules of model and firmware (`KNOWN_RULES`, each with where it was seen).
 
-![What most Hikvision devices do, as lines, and where each firmware breaks them: 7 devices, no two alike, three of them on the same V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.svg)
+![What most Hikvision devices do, as lines, and where each firmware breaks them: 7 devices, no two alike, three of them on the same V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware/firmware.svg)
 
 Where each one was seen, without a device or an extra: this library measured one of
 the devices, and other projects reported the rest:
@@ -1112,7 +1115,7 @@ asyncio.run(main())
 
 None of them is enough on its own:
 
-![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.svg)
+![Twelve projects for Hikvision as circles that overlap in part: the largest has 41 of the 103 features, and it takes 10 projects to have them all](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects/projects.svg)
 
 So what always happens happened:
 
@@ -1120,7 +1123,7 @@ So what always happens happened:
 
 With one difference: this one does [what each of the others does](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.svg)
+![What aiohikvision covers of each project, as sets: each is a circle as large as its features, whole inside aiohikvision's](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage/coverage.svg)
 
 | Library | What it is | Covered |
 |---|---|--:|

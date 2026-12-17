@@ -8,7 +8,7 @@ large as the features they share, as close as circles can get: the script prints
 figure says how many features there are, what part each project has, and how few projects together
 have them all. Run it after changing a mark of the page, look at the figures, and commit them:
 
-    python3 assets/projects.py
+    python3 assets/projects/projects.py
 
 It needs only the standard library, and takes about a minute: it searches for the places of the
 circles. The search starts from fixed seeds, so the same page gives the same figure.
@@ -34,9 +34,9 @@ HERE = Path(__file__).resolve().parent
 
 
 def coverage_script() -> ModuleType:
-    """Load coverage.py, next to this one: by its path, for the tool that measures tests has its name."""
-    spec = importlib.util.spec_from_file_location("coverage_figure", HERE / "coverage.py")
-    assert spec is not None  # noqa: S101 - the file is next to this one
+    """Load coverage.py, in the folder next to this one: by its path, for the tool that measures tests has its name."""
+    spec = importlib.util.spec_from_file_location("coverage_figure", HERE.parent / "coverage" / "coverage.py")
+    assert spec is not None  # noqa: S101 - the file is in the folder next to this one
     assert spec.loader is not None  # noqa: S101
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

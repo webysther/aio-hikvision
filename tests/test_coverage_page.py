@@ -11,13 +11,14 @@ from xml.etree.ElementTree import fromstring
 
 import pytest
 
+from tests.readmes import READMES
+
 if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 PAGE: Final = ROOT / "FEATURES.md"
 IMAGES: Final = ROOT / "assets"
-READMES: Final = sorted(ROOT.glob("README*.md"))
 
 MARKS: Final = {"✅": 1.0, "🟡": 0.5, "❌": 0.0}
 """What a feature counts, as the page says: in part is a half."""
@@ -45,7 +46,7 @@ CIRCLE: Final = re.compile(r"<title>(\S+) \((\d+)\): (\d+)%</title>")
 
 def script(name: str) -> ModuleType:
     """Load a script that draws a figure, which is not in a package."""
-    spec = importlib.util.spec_from_file_location(f"{name}_figure", IMAGES / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(f"{name}_figure", IMAGES / name / f"{name}.py")
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -93,8 +94,8 @@ def test_the_percentages_are_those_of_the_marks(path: Path) -> None:
 def test_the_figure_is_that_of_the_marks(path: Path) -> None:
     """Each README shows the figure of its language, drawn from the marks."""
     figure = path.name.replace("README", "coverage").replace(".md", ".svg")
-    assert f"/main/assets/{figure})" in path.read_text(encoding="utf-8")
-    circles = CIRCLE.findall((IMAGES / figure).read_text(encoding="utf-8"))
+    assert f"/main/assets/coverage/{figure})" in path.read_text(encoding="utf-8")
+    circles = CIRCLE.findall((IMAGES / "coverage" / figure).read_text(encoding="utf-8"))
     drawn = {name: (int(features), int(percentage)) for name, features, percentage in circles}
     assert drawn == counted(), f"a mark changed: {figure} has to be drawn again"
 
@@ -103,25 +104,25 @@ def test_the_figure_is_that_of_the_marks(path: Path) -> None:
 def test_the_figure_of_the_other_projects_is_that_of_the_marks(path: Path) -> None:
     """Each README shows how the other projects overlap, with the features each one has."""
     figure = path.name.replace("README", "projects").replace(".md", ".svg")
-    assert f"/main/assets/{figure})" in path.read_text(encoding="utf-8")
-    circles = ALONE.findall((IMAGES / figure).read_text(encoding="utf-8"))
+    assert f"/main/assets/projects/{figure})" in path.read_text(encoding="utf-8")
+    circles = ALONE.findall((IMAGES / "projects" / figure).read_text(encoding="utf-8"))
     drawn = {name: int(features) for name, features in circles}
     assert drawn == {name: features for name, (features, _) in counted().items()}, f"draw {figure} again"
 
 
 @pytest.mark.parametrize("readme", READMES, ids=lambda path: path.name)
 def test_the_figure_is_the_one_its_script_draws(readme: Path) -> None:
-    """The SVG of each language is what assets/coverage.py draws now."""
+    """The SVG of each language is what assets/coverage/coverage.py draws now."""
     coverage = script("coverage")
     language = language_of(readme)
     path: Path = coverage.file_of(language)
     drawn: str = coverage.figure(PAGE.read_text(encoding="utf-8"), language)
-    assert path.read_text(encoding="utf-8") == drawn, "run python3 assets/coverage.py"
+    assert path.read_text(encoding="utf-8") == drawn, "run python3 assets/coverage/coverage.py"
 
 
 @pytest.mark.parametrize("readme", READMES, ids=lambda path: path.name)
 def test_the_figure_of_the_other_projects_says_what_its_script_says(readme: Path) -> None:
-    """The SVG of each language tells the numbers assets/projects.py counts now.
+    """The SVG of each language tells the numbers assets/projects/projects.py counts now.
 
     Not its circles: the search for their places takes a minute.
     """
@@ -134,4 +135,4 @@ def test_the_figure_of_the_other_projects_says_what_its_script_says(readme: Path
     label = fromstring(drawn).get("aria-label")  # noqa: S314 - our own document
     assert label
     shown = fromstring(path.read_text(encoding="utf-8"))  # noqa: S314 - our own document
-    assert shown.get("aria-label") == label, "run python3 assets/projects.py"
+    assert shown.get("aria-label") == label, "run python3 assets/projects/projects.py"

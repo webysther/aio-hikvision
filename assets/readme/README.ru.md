@@ -2,11 +2,11 @@
 
 # aiohikvision
 
-[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · [中文](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md) · **Русский** · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/README.it.md)
+[English](https://github.com/webysther/aio-hikvision/blob/main/README.md) · [中文](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md) · [Español](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.es.md) · [Português](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.pt-BR.md) · [Français](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md) · [العربية](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md) · **Русский** · [Deutsch](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md) · [Italiano](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md)
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 4400+](https://img.shields.io/badge/тесты-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 4400+](https://img.shields.io/badge/тесты-4400%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -26,22 +26,22 @@ pip install "aiohikvision[all]"
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Камеры, регистраторы и вызывные панели                        |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Виртуальная абонентская панель для вызывной панели            |
 
-Она также покрывает [все функции более чем 10 проектов](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#зачем-ещё-один-проект).
+Она также покрывает [все функции более чем 10 проектов](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#зачем-ещё-один-проект).
 
 ## Содержание
 
-- [До чего она достаёт](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#до-чего-она-достаёт)
-- [Первые шаги](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#первые-шаги)
-- [Вызывные панели](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#вызывные-панели)
-- [Помогите нам поддержать ваше устройство](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#помогите-нам-поддержать-ваше-устройство)
-- [Когда что-то не работает](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#когда-что-то-не-работает)
-- [Всё, что оно умеет](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#всё-что-оно-умеет)
-- [Extras](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#extras)
-- [Углубляемся](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#углубляемся)
-- [Зачем ещё один проект?](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#зачем-ещё-один-проект)
-- [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё)
-- [Качество](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
-- [Разработка](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#разработка)
+- [До чего она достаёт](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#до-чего-она-достаёт)
+- [Первые шаги](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#первые-шаги)
+- [Вызывные панели](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#вызывные-панели)
+- [Помогите нам поддержать ваше устройство](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#помогите-нам-поддержать-ваше-устройство)
+- [Когда что-то не работает](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#когда-что-то-не-работает)
+- [Всё, что оно умеет](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#всё-что-оно-умеет)
+- [Extras](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#extras)
+- [Углубляемся](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#углубляемся)
+- [Зачем ещё один проект?](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#зачем-ещё-один-проект)
+- [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#переход-на-неё)
+- [Качество](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#качество)
+- [Разработка](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#разработка)
 
 ## До чего она достаёт
 
@@ -58,42 +58,51 @@ pip install "aiohikvision[all]"
 
 <!-- device_tables.py: tested devices -->
 
+| Устройство | Модель | Прошивка | Протестировано |
+|---|---|---|---|
+| Камеры | DS-2CD20126G3-IUY | V5.8.3 | Да |
+| Камеры | DS-2CD2023G2-IU | V5.7.0 | Да |
+| Камеры | DS-2CD2187G3-LIS2UY | V5.8.40 | Да |
+| Камеры | DS-2CD2346G2-ISU/SL | V5.7.23 | Да |
+| Камеры | DS-2CD2387G2P-LSU/SL | V5.7.20 | Да |
+| Камеры | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Да |
+| Камеры | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Да |
+| Камеры | DS-2CD2T87G2-L | V5.7.23 | Да |
+| Камеры | DS-I253M(C) | V5.7.3 | Да |
+| Камеры | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Да |
+| Регистраторы | DS-7104HQHI-K1 | V3.5.37 | Да |
+| Регистраторы | DS-7608NXI-I2/8P/4S | V4.1.18 | Да |
+| Регистраторы | DS-7608NXI-I2/8P/S | V5.04.066 | Да |
+| Вызывные панели | DS-KD-TDM | V1.0.3 | Да |
+| Вызывные панели | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Да |
+| Вызывные панели | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Да |
+| Вызывные панели | DS-KV6113-WPE1(C) | V2.2.65 | Да |
+
 <details>
-<summary>Протестированные устройства (82)</summary>
+<summary>Показать ещё (65)</summary>
 
 | Устройство | Модель | Прошивка | Протестировано |
 |---|---|---|---|
 | Камеры | DS-2CD1047G3H-LIU | V5.11.0 | Частично |
 | Камеры | DS-2CD1343G2-LIU | V5.8.10 | Частично |
 | Камеры | DS-2CD1643G2-LIZSU | V5.8.10 | Частично |
-| Камеры | DS-2CD20126G3-IUY | V5.8.3 | Да |
-| Камеры | DS-2CD2023G2-IU | V5.7.0 | Да |
 | Камеры | DS-2CD2046G2-IU | V5.7.17 | Частично |
 | Камеры | DS-2CD2132F-IS | V5.2.5 | Частично |
 | Камеры | DS-2CD2146G2-ISU | V5.7.17 | Частично |
-| Камеры | DS-2CD2187G3-LIS2UY | V5.8.40 | Да |
-| Камеры | DS-2CD2346G2-ISU/SL | V5.7.23 | Да |
 | Камеры | DS-2CD2347G3-LIS2UY/SL | V5.8.13 \| V5.11.1 | Частично |
 | Камеры | DS-2CD2347G3-LIY | V5.8.13 | Частично |
 | Камеры | DS-2CD2366G2-ISU/SL | V5.7.13 | Частично |
 | Камеры | DS-2CD2386G2-ISU/SL | V5.7.18 | Частично |
-| Камеры | DS-2CD2387G2P-LSU/SL | V5.7.20 | Да |
-| Камеры | DS-2CD2387G3-LIS2UY/SL | V5.8.32 | Да |
 | Камеры | DS-2CD2425FWD-IW | V5.5.5 | Частично |
 | Камеры | DS-2CD2443G0-IW | V5.6.5 | Частично |
 | Камеры | DS-2CD2532F-IWS | V5.2.0 | Частично |
-| Камеры | DS-2CD2T166G3-IS2UY/SL | V5.8.3 | Да |
 | Камеры | DS-2CD2T47G1-L | V5.6.820 | Частично |
-| Камеры | DS-2CD2T87G2-L | V5.7.23 | Да |
 | Камеры | DS-2CD4A26FWD-IZS/P | V5.4.7 | Частично |
-| Камеры | DS-I253M(C) | V5.7.3 | Да |
 | Камеры | DS-2DE3A400BW-DE | V5.8.0 | Частично |
-| Камеры | DS-2DE5425IW-AE(T5)(B) | V5.8.13 | Да |
 | Камеры | DS-2SC3Q140MY-TE | V5.7.12 | Частично |
 | Камеры | DS-2SE4C425MWG-E/26 | V5.8.1 | Частично |
 | Камеры | PTZ-N4MP-P | V5.8.1 | Частично |
 | Камеры | DS-2TD1228-2/QA | V5.5.98 | Частично |
-| Регистраторы | DS-7104HQHI-K1 | V3.5.37 | Да |
 | Регистраторы | DS-7108HQHI-K1 | V4.20.000 \| V4.30.301 | Частично |
 | Регистраторы | DS-7108N-SN/P | V3.0.13 | Частично |
 | Регистраторы | DS-7208HQHI-K1 | V4.20.000 | Частично |
@@ -104,8 +113,6 @@ pip install "aiohikvision[all]"
 | Регистраторы | DS-7608NI-K1/8P | V4.75.206 | Частично |
 | Регистраторы | DS-7608NI-K2 | V4.32.115 | Частично |
 | Регистраторы | DS-7608NI-Q2/8P | V4.75.200 | Частично |
-| Регистраторы | DS-7608NXI-I2/8P/4S | V4.1.18 | Да |
-| Регистраторы | DS-7608NXI-I2/8P/S | V5.04.066 | Да |
 | Регистраторы | DS-7608NXI-K2/8P | V4.76.015 | Частично |
 | Регистраторы | DS-7616NI-E2/16P | V3.4.96 | Частично |
 | Регистраторы | DS-7616NI-K2 | V4.74.210 | Частично |
@@ -124,10 +131,6 @@ pip install "aiohikvision[all]"
 | Регистраторы | iDS-7208HUHI-M1/S | V4.26.131 | Частично |
 | Регистраторы | N46PCK | V4.30.216 | Частично |
 | Регистраторы | NVR-104MH-C/4P | V4.83.006 | Частично |
-| Вызывные панели | DS-KD-TDM | V1.0.3 | Да |
-| Вызывные панели | DS-KD8003-IME1(B) | V3.7.1 \| V3.7.3 | Да |
-| Вызывные панели | DS-KV6113-PE1(C) | V2.2.57 \| V3.7.0 | Да |
-| Вызывные панели | DS-KV6113-WPE1(C) | V2.2.65 | Да |
 | Вызывные панели | DS-KV8213-WME1(C) | V2.2.77 | Частично |
 | Вызывные панели | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | Частично |
 | Вызывные панели | VDM10-VM-POE-2.0 | V3.7.1 | Частично |
@@ -146,9 +149,9 @@ pip install "aiohikvision[all]"
 | Контроль доступа | DS-K1T342MFWX | V3.16.1 | Частично |
 | Контроль доступа | DS-K1T343MWX | V3.14.0 | Частично |
 
-Откуда каждое: [Протестированные устройства](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
-
 </details>
+
+Откуда каждое: [Протестированные устройства](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
 
 <!-- /device_tables.py -->
 
@@ -190,7 +193,7 @@ Door Station · DS-KD8003-IME1(B) V3.7.3 build 260915
 
 `connect` один раз читает устройство, только запросами GET: на нём ничего не меняется.
 Всё дальнейшее начинается с `hik`; каждая функция перечислена в
-[Everything it does](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#всё-что-оно-умеет).
+[Everything it does](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#всё-что-оно-умеет).
 
 ### Снимок и поток
 
@@ -597,7 +600,7 @@ Hikvision выпускает гораздо больше устройств, ч�
 сообщает об этом при первом использовании. Остальное ещё не написано и вызывает `NotImplementedYet`,
 где сказано, чего не хватает. Вы можете это изменить, начиная с самого простого:
 
-- **[Пришлите отчёт о вашем устройстве](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#помогите-нам-поддержать-ваше-устройство).** Строки, помеченные `+`, это то, что ваше
+- **[Пришлите отчёт о вашем устройстве](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#помогите-нам-поддержать-ваше-устройство).** Строки, помеченные `+`, это то, что ваше
   устройство предлагает, а aiohikvision пока не умеет: скажите, какие из них вам нужны.
 - **Скажите, сработало ли**, когда журнал сообщает, что что-то ни разу не проверялось: это минута, и
   предупреждение исчезнет для всех.
@@ -913,7 +916,7 @@ CGI — это то, чем был ISAPI, пока у него не появил
 поиска записей, не хватает. Кроме включения и выключения детектора движения, изменение камеры таким
 способом ни разу не проверялось на настоящей: журнал сообщает об этом в первый раз.
 
-![От PSIA через SDK и CGI к ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis.ru.svg)
+![От PSIA через SDK и CGI к ISAPI](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/apis/apis.ru.svg)
 
 Зачем поддерживать такое старое? Камера, которая ещё работает, не должна становиться мусором из-за того,
 что устарел её API. Так же объясняет Home Assistant управление устройствами по
@@ -1050,7 +1053,7 @@ asyncio.run(main())
 различие это поведение, заданное правилами модели и прошивки (`KNOWN_RULES`, у каждого
 указано, где оно встретилось).
 
-![Что делает большинство устройств Hikvision, в виде линий, и где каждая прошивка их разрывает: 7 устройств, все разные, три из них с одной и той же V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.ru.svg)
+![Что делает большинство устройств Hikvision, в виде линий, и где каждая прошивка их разрывает: 7 устройств, все разные, три из них с одной и той же V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware/firmware.ru.svg)
 
 Где замечено каждое, без устройства и без extra: одно из устройств измерила эта
 библиотека, об остальных сообщили другие проекты:
@@ -1123,7 +1126,7 @@ asyncio.run(main())
 
 Ни одного из них недостаточно:
 
-![Двенадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 103 функций, а чтобы собрать все, нужно 10 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.ru.svg)
+![Двенадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 103 функций, а чтобы собрать все, нужно 10 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects/projects.ru.svg)
 
 И случилось то, что случается всегда:
 
@@ -1131,7 +1134,7 @@ asyncio.run(main())
 
 С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
 
-![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.ru.svg)
+![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage/coverage.ru.svg)
 
 | Библиотека | Что это | Покрыто |
 |---|---|--:|
@@ -1151,7 +1154,7 @@ asyncio.run(main())
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-проводные домофоны в Home Assistant, через SDK Hikvision | 100 % |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Вызывная панель как видеозвонок Apple HomeKit | 100 % |
 
-[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с hikvision
+[Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ru.md#переход-на-неё) с hikvision
 или hikconnect сводится к замене импорта.
 
 ## Переход на неё
