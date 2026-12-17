@@ -32,38 +32,14 @@ pip install "aiohikvision[all]"
 
 - [До чего она достаёт](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#до-чего-она-достаёт)
 - [Первые шаги](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#первые-шаги)
-  - [Снимок и поток](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#снимок-и-поток)
-  - [Что оно поддерживает](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#что-оно-поддерживает)
-  - [Его события](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#его-события)
-  - [Что оно переключает](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#что-оно-переключает)
-  - [Видео в реальном времени](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#видео-в-реальном-времени)
 - [Вызывные панели](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#вызывные-панели)
-  - [Двери и динамик](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#двери-и-динамик)
-  - [Её вызовы по SIP](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#её-вызовы-по-sip)
 - [Помогите нам поддержать ваше устройство](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#помогите-нам-поддержать-ваше-устройство)
 - [Когда что-то не работает](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#когда-что-то-не-работает)
-- [Углубляемся](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#углубляемся)
-  - [Три уровня](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#три-уровня)
-  - [Чем различаются устройства](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#чем-различаются-устройства)
 - [Всё, что оно умеет](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#всё-что-оно-умеет)
-  - [Устройство: `hik`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#устройство-hik)
-  - [Камера: `hik.camera`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#камера-hikcamera)
-  - [События: `hik.events`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#события-hikevents)
-  - [Вызывная панель: `hik.door_station`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#вызывная-панель-hikdoor_station)
-  - [Абонентская панель: `hik.indoor_station`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#абонентская-панель-hikindoor_station)
-  - [Охранная панель: `hik.alarm_panel`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#охранная-панель-hikalarm_panel)
-  - [Через облако: `[cloud]`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#через-облако-cloud)
-  - [Вызовы по SIP: `[sip]`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#вызовы-по-sip-sip)
-  - [Видео в реальном времени: `[rtsp]`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#видео-в-реальном-времени-rtsp)
-  - [Уровень 2: `hik.device`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#уровень-2-hikdevice)
-  - [Ошибки](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#ошибки)
 - [Extras](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#extras)
-  - [Extra `cgi`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#extra-cgi)
-  - [Extra `sdk`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#extra-sdk)
-  - [Extra `cloud`](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#extra-cloud)
-- [Другие проекты](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#другие-проекты)
-  - [Зачем ещё один проект?](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#зачем-ещё-один-проект)
-  - [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё)
+- [Углубляемся](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#углубляемся)
+- [Зачем ещё один проект?](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#зачем-ещё-один-проект)
+- [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё)
 - [Качество](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 - [Разработка](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#разработка)
 
@@ -629,117 +605,6 @@ Hikvision выпускает гораздо больше устройств, ч�
 - **Одолжите или подарите устройство**, пусть даже старое или с неисправной деталью. Напишите об
   этом в issue, без вашего адреса: как его отправить, договоримся лично.
 
-## Углубляемся
-
-### Три уровня
-
-Библиотека построена на трёх уровнях, как конструкции
-[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html). Каждый уровень состоит
-из нижнего, отвечает на больше вопросов меньшим кодом и менее гибок; когда одного
-уровня не хватает, спускайтесь вниз:
-
-| Уровень | Что | Путь вниз |
-|---|---|---|
-| 3 | `aiohikvision.connect()` → `Hikvision`, `Camera`, `Supports`: вопросы, которые задаёт интеграция | `hik.device` |
-| 2 | `Device`: идентичность, возможности, правила каждой модели и прошивки, по одному сервису на домен (`device.streaming`) | `device.link` |
-| 1 | `IsapiLink` и парсеры: по одному документу ISAPI, целиком | |
-
-```python
-import asyncio
-import os
-
-import aiohikvision
-from aiohikvision import Domain
-
-
-async def main() -> None:
-    async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
-    ) as hik:
-        print(hik.supports.ptz)  # level 3: the answer
-        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
-        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
-
-
-asyncio.run(main())
-```
-
-### Чем различаются устройства
-
-Устройства различаются по модели и по прошивке одной и той же модели: DS-KD8003
-воспроизводит звук вызова замедленно, если каждый RTP-пакет не несёт 40 мс. Каждое
-различие это поведение, заданное правилами модели и прошивки (`KNOWN_RULES`, у каждого
-указано, где оно встретилось).
-
-![Что делает большинство устройств Hikvision, в виде линий, и где каждая прошивка их разрывает: 7 устройств, все разные, три из них с одной и той же V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.ru.svg)
-
-Где замечено каждое, без устройства и без extra: одно из устройств измерила эта
-библиотека, об остальных сообщили другие проекты:
-
-```python
-from aiohikvision import KNOWN_RULES
-
-for rule in KNOWN_RULES:
-    devices = rule.match.model or f"deviceType {rule.match.device_type}"
-    print(devices, *(f"{name}={value}" for name, value in rule.sets.changes().items()), sep="  ")
-    if seen := rule.measured:
-        print(f"    {seen.model} {seen.firmware}: {seen.source}")
-```
-
-```text
-DS-KD8003*  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
-deviceType VIS  talk_packet=40ms
-    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
-SF-VI111  call_status=always
-    SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
-DS-KV8113-WME1(B)  alert_stream=none
-    DS-KV8113-WME1(B) V2.2.53: pyHik reports: the alert stream sends 40 bytes, then closes
-DS-2CD3366WDV3-I  triggers=triggers_cap
-    DS-2CD3366WDV3-I V5.8.22: pyHik reports: /ISAPI/Event/triggers answers 5xx without storage
-DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
-    DS-KB8113-IME1(B) V2.2.60: hikvision-intercom-hass-integration (MIT), docs/protocol.md: the alert stream sends 40 bytes, then closes; its two-way audio channel is off from the factory, and silent so
-DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
-    DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
-DS-KV6124*  alert_stream=subscription  door_number=access_log
-    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
-```
-
-Для устройства, которого библиотека ещё не знает,
-задайте свои правила:
-
-```python
-import asyncio
-import os
-
-import aiohikvision
-from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
-
-RULES = [
-    Rule(
-        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
-        BehaviourPatch(talk_packet=PacketTime.MS_40),
-    )
-]
-
-
-async def main() -> None:
-    async with aiohikvision.connect(
-        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
-    ) as hik:
-        decision = hik.device.resolved.decisions["talk_packet"]
-        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
-
-
-asyncio.run(main())
-```
-
-```text
-40ms decided by rule
-```
-
-`overrides=BehaviourPatch(...)` главнее любого правила.
-
 ## Всё, что оно умеет
 
 Каждая функция, по тому, к чему она относится. Помеченные *write* меняют устройство и
@@ -1143,9 +1008,130 @@ account = aiohikvision.CloudAccount(app_key, secret_key, route)
 Отчёт о таком устройстве: `python -m aiohikvision report <serial> --cloud --username <user>`,
 или, с учётной записью Teams, `--cloud europe --username <appKey>`.
 
-## Другие проекты
+## Углубляемся
 
-### Зачем ещё один проект?
+### Три уровня
+
+Библиотека построена на трёх уровнях, как конструкции
+[AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/constructs.html). Каждый уровень состоит
+из нижнего, отвечает на больше вопросов меньшим кодом и менее гибок; когда одного
+уровня не хватает, спускайтесь вниз:
+
+| Уровень | Что | Путь вниз |
+|---|---|---|
+| 3 | `aiohikvision.connect()` → `Hikvision`, `Camera`, `Supports`: вопросы, которые задаёт интеграция | `hik.device` |
+| 2 | `Device`: идентичность, возможности, правила каждой модели и прошивки, по одному сервису на домен (`device.streaming`) | `device.link` |
+| 1 | `IsapiLink` и парсеры: по одному документу ISAPI, целиком | |
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import Domain
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"]
+    ) as hik:
+        print(hik.supports.ptz)  # level 3: the answer
+        print(hik.device.capabilities.support(Domain.PTZ))  # level 2: present, absent or unknown
+        print(await hik.device.link.read_text("/ISAPI/System/time"))  # level 1: the document
+
+
+asyncio.run(main())
+```
+
+### Чем различаются устройства
+
+Устройства различаются по модели и по прошивке одной и той же модели: DS-KD8003
+воспроизводит звук вызова замедленно, если каждый RTP-пакет не несёт 40 мс. Каждое
+различие это поведение, заданное правилами модели и прошивки (`KNOWN_RULES`, у каждого
+указано, где оно встретилось).
+
+![Что делает большинство устройств Hikvision, в виде линий, и где каждая прошивка их разрывает: 7 устройств, все разные, три из них с одной и той же V2.2.53](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/firmware.ru.svg)
+
+Где замечено каждое, без устройства и без extra: одно из устройств измерила эта
+библиотека, об остальных сообщили другие проекты:
+
+```python
+from aiohikvision import KNOWN_RULES
+
+for rule in KNOWN_RULES:
+    devices = rule.match.model or f"deviceType {rule.match.device_type}"
+    print(devices, *(f"{name}={value}" for name, value in rule.sets.changes().items()), sep="  ")
+    if seen := rule.measured:
+        print(f"    {seen.model} {seen.firmware}: {seen.source}")
+```
+
+```text
+DS-KD8003*  talk_packet=40ms
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations: 20 ms packets play at about 0.65 speed
+deviceType VIS  talk_packet=40ms
+    DS-KD8003-IME1(B) V3.7.3: aiohikvision DEVICES.md, door stations, and 0.1.x sending 40 ms to every door station
+SF-VI111  call_status=always
+    SF-VI111 V2.2.53: Hikvision Bridge: answers callStatus without isSupportCallStatus
+DS-KV8113-WME1(B)  alert_stream=none
+    DS-KV8113-WME1(B) V2.2.53: pyHik reports: the alert stream sends 40 bytes, then closes
+DS-2CD3366WDV3-I  triggers=triggers_cap
+    DS-2CD3366WDV3-I V5.8.22: pyHik reports: /ISAPI/Event/triggers answers 5xx without storage
+DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
+    DS-KB8113-IME1(B) V2.2.60: hikvision-intercom-hass-integration (MIT), docs/protocol.md: the alert stream sends 40 bytes, then closes; its two-way audio channel is off from the factory, and silent so
+DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
+    DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
+DS-KV6124*  alert_stream=subscription  door_number=access_log
+    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
+```
+
+Для устройства, которого библиотека ещё не знает,
+задайте свои правила:
+
+```python
+import asyncio
+import os
+
+import aiohikvision
+from aiohikvision import BehaviourPatch, Match, PacketTime, Rule, VersionRange
+
+RULES = [
+    Rule(
+        Match(model="DS-KD9403*", firmware=VersionRange.parse(">=2.2,<2.3")),
+        BehaviourPatch(talk_packet=PacketTime.MS_40),
+    )
+]
+
+
+async def main() -> None:
+    async with aiohikvision.connect(
+        os.environ["DEVICE_HOST"], os.environ["DEVICE_USERNAME"], os.environ["DEVICE_PASSWORD"], rules=RULES
+    ) as hik:
+        decision = hik.device.resolved.decisions["talk_packet"]
+        print(hik.device.behaviours.talk_packet, "decided by", decision.source)
+
+
+asyncio.run(main())
+```
+
+```text
+40ms decided by rule
+```
+
+`overrides=BehaviourPatch(...)` главнее любого правила.
+
+## Зачем ещё один проект?
+
+Ни одного из них недостаточно:
+
+![Двенадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 103 функций, а чтобы собрать все, нужно 10 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.ru.svg)
+
+И случилось то, что случается всегда:
+
+<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg" width="100%" alt="Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15"></a>
+
+С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
+
+![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.ru.svg)
 
 | Библиотека | Что это | Покрыто |
 |---|---|--:|
@@ -1165,22 +1151,10 @@ account = aiohikvision.CloudAccount(app_key, secret_key, route)
 | [hikvision-intercom](https://github.com/TimLuist1/hikvision-intercom) | 2-проводные домофоны в Home Assistant, через SDK Hikvision | 100 % |
 | [intercom-homekit](https://github.com/DmytryS/intercom-homekit) | Вызывная панель как видеозвонок Apple HomeKit | 100 % |
 
-Ни одного из них недостаточно:
-
-![Двенадцать проектов для Hikvision в виде частично пересекающихся кругов: у самого большого 41 из 103 функций, а чтобы собрать все, нужно 10 проектов](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/projects.ru.svg)
-
-И случилось то, что случается всегда:
-
-<a href="https://xkcd.com/927/"><img src="https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/xkcd-927.svg" width="100%" alt="Комикс: есть 14 конкурирующих стандартов; кто-то создаёт один, который подходит всем; вскоре конкурирующих стандартов уже 15"></a>
-
-С одним отличием: эта библиотека умеет [то, что умеет каждый из остальных](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md):
-
-![Что aiohikvision покрывает из каждого проекта, в виде множеств: каждый — круг размером с его функции, целиком внутри круга aiohikvision](https://raw.githubusercontent.com/webysther/aio-hikvision/main/assets/coverage.ru.svg)
-
 [Переход на неё](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#переход-на-неё) с hikvision
 или hikconnect сводится к замене импорта.
 
-### Переход на неё
+## Переход на неё
 
 aiohikvision стремится стать единственной библиотекой, которая нужна проектам Hikvision.
 Чтобы перейти с другой библиотеки, установите extra `shim` и замените
