@@ -5,7 +5,7 @@
 | Name                                                     |    Stmts |     Miss |   Branch |   BrPart |    Cover |   Missing |
 |--------------------------------------------------------- | -------: | -------: | -------: | -------: | -------: | --------: |
 | src/aiohikvision/\_\_init\_\_.py                         |       36 |        0 |        2 |        0 |     100% |           |
-| src/aiohikvision/\_\_main\_\_.py                         |      141 |        0 |       36 |        0 |     100% |           |
+| src/aiohikvision/\_\_main\_\_.py                         |      144 |        0 |       38 |        0 |     100% |           |
 | src/aiohikvision/\_aes.py                                |       73 |        0 |       18 |        0 |     100% |           |
 | src/aiohikvision/\_extras.py                             |       20 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/\_uncovered\_table.py                   |        8 |        0 |        0 |        0 |     100% |           |
@@ -40,7 +40,7 @@
 | src/aiohikvision/cloud/routes.py                         |       49 |        0 |        4 |        0 |     100% |           |
 | src/aiohikvision/cloud/statuses.py                       |       45 |        0 |        8 |        0 |     100% |           |
 | src/aiohikvision/cloud/teams.py                          |      145 |        0 |       26 |        0 |     100% |           |
-| src/aiohikvision/device.py                               |      115 |        0 |        6 |        0 |     100% |           |
+| src/aiohikvision/device.py                               |      116 |        0 |        6 |        0 |     100% |           |
 | src/aiohikvision/errors.py                               |       29 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/\_\_init\_\_.py                   |        2 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/\_\_init\_\_.py              |        0 |        0 |        0 |        0 |     100% |           |
@@ -141,7 +141,7 @@
 | src/aiohikvision/patterns/events.py                      |      116 |        0 |       28 |        0 |     100% |           |
 | src/aiohikvision/patterns/hikvision.py                   |      279 |        0 |       24 |        0 |     100% |           |
 | src/aiohikvision/patterns/indoor\_station.py             |       15 |        0 |        0 |        0 |     100% |           |
-| src/aiohikvision/report.py                               |      103 |        0 |        2 |        0 |     100% |           |
+| src/aiohikvision/report.py                               |      113 |        0 |        2 |        0 |     100% |           |
 | src/aiohikvision/rtp/\_\_init\_\_.py                     |        2 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/rtp/feedback.py                         |       20 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/rtp/pacing.py                           |      147 |        0 |       32 |        0 |     100% |           |
@@ -278,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **27584** |    **0** | **4718** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27598** |    **0** | **4720** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
