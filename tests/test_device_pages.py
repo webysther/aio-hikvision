@@ -32,6 +32,8 @@ INDEX: Final = PAGES / "README.md"
 GROUPS: Final = sorted(path for path in PAGES.glob("*.md") if path != INDEX)
 """The page of each group of devices."""
 FIXTURES: Final = ROOT / "tests/fakes/fixtures"
+# The profiles scripts/profile_from_report.py makes of the device reports, one folder each
+REPORT_PROFILES: Final = FIXTURES / "reports"
 
 SECTIONS: Final = ("Series", "Reports", "Rules", "Test data", "Still unknown")
 """The headings of the sections of a group's page, in their order."""
@@ -373,7 +375,7 @@ def test_each_row_of_the_rules_is_a_rule() -> None:
 
 
 def test_each_profile_is_the_test_data_of_one_page() -> None:
-    """Every folder of tests/fakes/fixtures is linked from the test data of exactly one page."""
+    """Every profile of tests/fakes/fixtures, and of its reports/, is in the test data of one page."""
     linked = Counter(
         path
         for page in GROUPS
@@ -381,7 +383,8 @@ def test_each_profile_is_the_test_data_of_one_page() -> None:
             resolve(page, target)[0] for target in targets(sections(page)["Test data"]) if relative(target)
         }
     )
-    profiles = sorted(path for path in FIXTURES.iterdir() if path.is_dir())
+    folders = [path for path in FIXTURES.iterdir() if path.is_dir() and path != REPORT_PROFILES]
+    profiles = sorted([*folders, *(path for path in REPORT_PROFILES.iterdir() if path.is_dir())])
     assert {path.name: linked[path] for path in profiles} == {path.name: 1 for path in profiles}
 
 

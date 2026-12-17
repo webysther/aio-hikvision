@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IOInputPortList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<IOInputPort>
+<id>1</id>
+<enabled opt="true,false"></enabled>
+<triggering opt="high,low"></triggering>
+<name></name>
+</IOInputPort>
+</IOInputPortList>

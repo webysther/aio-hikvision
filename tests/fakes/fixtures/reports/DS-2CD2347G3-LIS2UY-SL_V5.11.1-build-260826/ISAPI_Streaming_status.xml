@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StreamingStatus version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<totalStreamingSessions>2</totalStreamingSessions>
+<StreamingSessionStatusList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<StreamingSessionStatus>
+<clientAddress>
+<ipAddress>192.0.2.2</ipAddress>
+</clientAddress>
+</StreamingSessionStatus>
+<StreamingSessionStatus>
+<clientAddress>
+<ipAddress>192.0.2.2</ipAddress>
+</clientAddress>
+</StreamingSessionStatus>
+</StreamingSessionStatusList>
+</StreamingStatus>

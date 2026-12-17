@@ -99,6 +99,8 @@ REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/System/Video/inputs/channels/1/VCAResource/capabilities", Domain.STREAMING),
     ("/ISAPI/Image/channels", Domain.STREAMING),
     ("/ISAPI/Image/channels/1/capabilities", Domain.STREAMING),
+    ("/ISAPI/Image/channels/1", Domain.STREAMING),
+    ("/ISAPI/Image/channels/1/supplementLight", Domain.STREAMING),
     ("/ISAPI/System/IO/capabilities", Domain.IO),
     ("/ISAPI/System/IO/inputs", Domain.IO),
     ("/ISAPI/System/IO/inputs/capabilities", Domain.IO),
@@ -113,6 +115,7 @@ REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/Event/capabilities", Domain.EVENTS),
     ("/ISAPI/Event/channels/capabilities", Domain.EVENTS),
     ("/ISAPI/Event/triggers", Domain.EVENTS),
+    ("/ISAPI/Event/triggersCap", Domain.EVENTS),
     ("/ISAPI/Event/notification/subscribeEventCap", Domain.EVENTS),
     ("/ISAPI/Smart/capabilities", Domain.SMART),
     ("/ISAPI/ContentMgmt/capabilities", None),
@@ -190,9 +193,9 @@ COVERAGE: Final[dict[Domain, Coverage]] = {
     Domain.STREAMING: Coverage.SERVICE,
     Domain.VIDEO_INTERCOM: Coverage.DOOR_STATION,
     Domain.ACCESS_CONTROL: Coverage.DOOR_STATION,
-    Domain.TWO_WAY_AUDIO: Coverage.DOOR_STATION,
-    Domain.IO: Coverage.DOOR_STATION,
-    Domain.EVENTS: Coverage.DOOR_STATION,
+    Domain.TWO_WAY_AUDIO: Coverage.SERVICE,
+    Domain.IO: Coverage.SERVICE,
+    Domain.EVENTS: Coverage.SERVICE,
     Domain.SMART: Coverage.SERVICE,
     Domain.PTZ: Coverage.SERVICE,
     Domain.HOLIDAYS: Coverage.SERVICE,
@@ -200,7 +203,45 @@ COVERAGE: Final[dict[Domain, Coverage]] = {
     Domain.INDOOR_STATION: Coverage.INDOOR_STATION,
     Domain.THERMAL: Coverage.SERVICE,
 }
-"""How this library covers each domain today."""
+"""How this library covers each domain on the device it is typical of; :func:`coverage` says it of a
+device."""
+
+PATTERN_SERVES: Final[dict[Coverage, frozenset[Domain]]] = {
+    Coverage.DOOR_STATION: frozenset(
+        {Domain.VIDEO_INTERCOM, Domain.ACCESS_CONTROL, Domain.EVENTS, Domain.IO, Domain.TWO_WAY_AUDIO}
+    ),
+    Coverage.INDOOR_STATION: frozenset({Domain.INDOOR_STATION, Domain.VIDEO_INTERCOM, Domain.IO}),
+}
+"""What ``DoorStation`` serves on a door station (its calls, doors, alarms, inputs and outputs, and
+speaker) and ``IndoorStation`` on an indoor station (its scenes and alarm, calls and relays), besides
+the services of ``Device``."""
+
+
+def coverage(device: Device) -> dict[Domain, Coverage]:
+    """Return how this library covers each domain a device may have, by what serves it on that device.
+
+    On a door station or an indoor station, its pattern (``DoorStation``, ``IndoorStation``) serves the
+    domains of :data:`PATTERN_SERVES`. Any other domain, and every domain of another device, is served
+    by the services of ``Device``: a camera's events, inputs and outputs, and its speaker's volumes
+    (settings) are ``service``.
+    """
+    from aiohikvision.patterns.hikvision import Kind  # noqa: PLC0415  # it imports this module
+
+    patterns = {Kind.DOOR_STATION: Coverage.DOOR_STATION, Kind.INDOOR_STATION: Coverage.INDOOR_STATION}
+    pattern = patterns.get(Kind.of(device.identity.device_type, device.capabilities))
+
+    def covered(domain: Domain) -> Coverage:
+        if pattern is not None and domain in PATTERN_SERVES[pattern]:
+            return pattern
+        typical = COVERAGE[domain]
+        # A pattern's domain on another device: the services of Device serve it
+        return Coverage.SERVICE if typical in PATTERN_SERVES else typical
+
+    return {
+        domain: covered(domain)
+        for domain in Domain
+        if device.capabilities.support(domain) is not Support.ABSENT
+    }
 
 
 def readable(path: str) -> bool:
@@ -240,7 +281,8 @@ class CapabilityReport:
     """Each behaviour of the device by name: its ``value``, what ``decided_by`` it, and the model (or glob) of
     the ``rule`` that did, or None."""
     unknown: tuple[str, ...]
-    """What this library did not recognise, in words: a codec of a stream, a model no rule knows."""
+    """What this library did not recognise, in words: a codec of a stream. A model no rule knows is not
+    in it: its behaviours say they are the defaults."""
     entries: tuple[ReportEntry, ...] = field(default=())
     """Each document asked for, in the order asked."""
     not_covered: tuple[UncoveredWrite, ...] = ()
@@ -309,8 +351,6 @@ async def collect_report(device: Device, *, secrets: Iterable[str] = ()) -> Capa
         for stream in streams
         if stream.audio is AudioCodec.OTHER
     ]
-    if not any(decision.rule for decision in device.resolved.decisions.values()):
-        unknown.append("no rule knows this model and firmware: its behaviours are the defaults")
     return CapabilityReport(
         library=__version__,
         device={
@@ -320,11 +360,7 @@ async def collect_report(device: Device, *, secrets: Iterable[str] = ()) -> Capa
             "hardware": identity.hardware,
         },
         domains={domain: device.capabilities.support(domain) for domain in Domain},
-        coverage={
-            domain: COVERAGE[domain]
-            for domain in Domain
-            if device.capabilities.support(domain) is not Support.ABSENT
-        },
+        coverage=dict(coverage(device).items()),
         behaviours={
             name: {
                 "value": getattr(device.behaviours, name),

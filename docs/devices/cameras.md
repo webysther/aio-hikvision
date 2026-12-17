@@ -59,7 +59,7 @@ temperatures and the rules that watch them, and `Detection.THERMOMETRY` switches
 
 | Model | Firmware | Report | What it showed | What came of it |
 |---|---|---|---|---|
-| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | [aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1) | Its `deviceType` is `IPCamera`; the report was made with aiohikvision 0.2.11, through Hikvision Bridge, and sent on 2026-12-16. Its supplement light has four modes: `eventIntelligence`, `colorVuWhiteLight`, `irLight` and `close`. With the brightness regulated automatically, the white and IR brightness stay at 100, and the camera offers limits instead, `whiteLightbrightLimit` and `irLightbrightLimit` (0 to 100), which each mode keeps in a block of its own. `/ISAPI/Event/triggers` answered HTTP 500. The reporter asks for the two limits, and can test a beta. | Open: being evaluated. |
+| DS-2CD2347G3-LIS2UY/SL | V5.11.1 build 260826 | [aiohikvision #1](https://github.com/webysther/aio-hikvision/issues/1) | Its `deviceType` is `IPCamera`; the report was made with aiohikvision 0.2.11, through Hikvision Bridge, and sent on 2026-12-16. Its supplement light has four modes: `eventIntelligence`, `colorVuWhiteLight`, `irLight` and `close`. With the brightness regulated automatically, the white and IR brightness stay at 100, and the camera offers limits instead, `whiteLightbrightLimit` and `irLightbrightLimit` (0 to 100), which each mode keeps in a block of its own. `/ISAPI/Event/triggers` answered HTTP 500. The reporter asks for the two limits, and can test a beta. | A fix: the two limits are read and written where each mode keeps them, and offered from the start; the report now also reads the picture's channel, its `supplementLight` and `/ISAPI/Event/triggersCap`. No rule: the 500 looks like the installation rather than the model, and the events already fall back on `triggersCap`. The report is kept in [data/reports](../../data/reports/DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826.json). |
 
 ## Rules
 
@@ -83,12 +83,20 @@ camera, anonymized:
 - [`camera_noio`](../../tests/fakes/fixtures/camera_noio): another, DS-0000CAM-G3B, V1.0.0, whose
   inputs and outputs answer 403.
 
+The profiles made of the reports, by `scripts/profile_from_report.py`, the model and firmware as
+reported, its serial numbers and addresses made up:
+
+- [`DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826`](../../tests/fakes/fixtures/reports/DS-2CD2347G3-LIS2UY-SL_V5.11.1-build-260826):
+  the camera of issue #1, what its report read (a report of 0.2.11, so not the picture's own
+  documents), `/ISAPI/Event/triggers` failing with 500.
+
 ## Still unknown
 
-- [Issue #1](https://github.com/webysther/aio-hikvision/issues/1) is being evaluated: the two
-  limits of the supplement light, and `/ISAPI/Event/triggers` answering 500 on that camera. The
-  behaviour `triggers` (`triggers_cap`, see [Rules](#rules)) is for a camera that fails there;
-  `overrides=` sets it for another one.
+- Whether `/ISAPI/Event/triggersCap` gives the events of the camera of
+  [issue #1](https://github.com/webysther/aio-hikvision/issues/1), whose `/ISAPI/Event/triggers`
+  answers 500 (likely as it has no memory card): its next report, which reads it, will say. The
+  behaviour `triggers` (`triggers_cap`, see [Rules](#rules)) is for a camera that always fails
+  there; `overrides=` sets it for another one.
 - A camera without ISAPI, over CGI, was tested against doubles only: changing one this way was
   never tried on a real camera, but for the switch of motion detection, which the project
   hikvision has long sent ([The `cgi` extra](../../README.md#the-cgi-extra)).

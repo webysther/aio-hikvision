@@ -24,7 +24,7 @@ from aiohikvision.models.calls import CallStatus
 from aiohikvision.models.capabilities import Capabilities, CapabilityTree
 from aiohikvision.patterns.hikvision import Kind
 from aiohikvision.patterns.indoor_station import IndoorStation
-from aiohikvision.report import COVERAGE, REPORT_PATHS, Coverage
+from aiohikvision.report import COVERAGE, REPORT_PATHS, Coverage, coverage
 from aiohikvision.services.intercom import call_signal
 from aiohikvision.services.intercom.call_signal import CallCommand
 from aiohikvision.services.intercom.indoor import (
@@ -164,6 +164,29 @@ async def test_an_indoor_station_is_recognised(serve: Serve) -> None:
         assert indoor.host == "127.0.0.1"
         assert await indoor.read_info() == info
         await indoor.check()
+
+
+async def test_what_serves_an_indoor_station(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """Its calls are IndoorStation's; its events, speaker and access control are services of Device.
+
+    No DoorStation is made for it, so nothing says ``door_station``.
+    """
+    fake = indoor_station()
+    speaker = SYSTEM_CAPABILITIES.replace(
+        "</DeviceCap>",
+        "<AudioCap><audioOutputNums>1</audioOutputNums></AudioCap>"
+        "<isSupportAccessControlCap>true</isSupportAccessControlCap></DeviceCap>",
+    )
+    fake.overrides["/ISAPI/System/capabilities"] = (200, speaker)
+    device = await Device.from_link(await link_to(serve, session, fake))
+    assert coverage(device) == {
+        Domain.STREAMING: Coverage.SERVICE,
+        Domain.EVENTS: Coverage.SERVICE,
+        Domain.VIDEO_INTERCOM: Coverage.INDOOR_STATION,
+        Domain.ACCESS_CONTROL: Coverage.SERVICE,
+        Domain.TWO_WAY_AUDIO: Coverage.SERVICE,
+        Domain.INDOOR_STATION: Coverage.INDOOR_STATION,
+    }
 
 
 async def test_a_door_station_is_no_indoor_station(serve: Serve) -> None:

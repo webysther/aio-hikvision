@@ -27,6 +27,9 @@ from aiohttp import web
 from aiohikvision.auth.session import SessionChallenge, session_password
 
 FIXTURES = Path(__file__).parent / "fixtures"
+REPORT_PROFILES = FIXTURES / "reports"
+"""The profiles made from the device reports of ``data/reports``, once, by ``scripts/profile_from_report.py``:
+a folder each, named by model and firmware as its report."""
 SESSION_LOGIN = "/ISAPI/Security/sessionLogin"
 SESSION_ID = "1d2c3b4a"
 SESSION_CHALLENGE = "c0ffee"
@@ -332,6 +335,13 @@ class FakeIsapiDevice:
         application = web.Application()
         application.router.add_route("*", "/{tail:.*}", self.handle)
         return application
+
+
+def report_profiles() -> list[str]:
+    """Return the profiles made from device reports, as ``FakeIsapiDevice`` takes them: ``reports/<name>``."""
+    return sorted(
+        f"{REPORT_PROFILES.name}/{folder.name}" for folder in REPORT_PROFILES.iterdir() if folder.is_dir()
+    )
 
 
 def xml_part(xml: str, content_type: str = 'application/xml; charset="UTF-8"') -> bytes:

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<EventCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportHDFull>true</isSupportHDFull>
+<isSupportHDError>true</isSupportHDError>
+<isSupportNicBroken>true</isSupportNicBroken>
+<isSupportIpConflict>true</isSupportIpConflict>
+<isSupportIllAccess>true</isSupportIllAccess>
+<isSupportViException>false</isSupportViException>
+<isSupportViMismatch>false</isSupportViMismatch>
+<isSupportRecordException>false</isSupportRecordException>
+<isSupportTriggerFocus>false</isSupportTriggerFocus>
+<isSupportMotionDetection>true</isSupportMotionDetection>
+<isSupportTamperDetection>true</isSupportTamperDetection>
+<isSupportPerimeterAlgoTargetFilterParams>true</isSupportPerimeterAlgoTargetFilterParams>
+<isSupportFaceSnap>false</isSupportFaceSnap>
+</EventCap>

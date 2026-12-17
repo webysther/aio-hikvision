@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, NoReturn
 from aiohikvision.behaviours.rules import KNOWN_RULES, Source, resolve
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 from aiohikvision.models.capabilities import Domain, Support
-from aiohikvision.report import COVERAGE, collect_report
+from aiohikvision.report import collect_report, coverage
 from aiohikvision.services.accounts import Accounts
 from aiohikvision.services.alarm_panel import AlarmPanel
 from aiohikvision.services.alarm_panel_config import AlarmPanelConfig
@@ -169,7 +169,8 @@ class Device:
         if not self.capabilities.tree:
             lines.append("Domains: unknown, the device sent no capabilities: each service asks it")
         else:
-            present = ", ".join(f"{domain} ({COVERAGE[domain]})" for domain in self.capabilities.domains)
+            covered = coverage(self)
+            present = ", ".join(f"{domain} ({covered[domain]})" for domain in self.capabilities.domains)
             absent = ", ".join(
                 domain for domain in Domain if self.capabilities.support(domain) is Support.ABSENT
             )
@@ -181,7 +182,10 @@ class Device:
             for name, decision in self.resolved.decisions.items()
             if decision.source is not Source.DEFAULT
         ]
-        lines.extend(decided or ["Behaviours: the defaults, no rule knows this model and firmware"])
+        lines.extend(
+            decided
+            or ["Behaviours: the defaults, as nothing special was needed so far for this model and firmware"]
+        )
         return lines
 
     @property

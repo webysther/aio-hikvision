@@ -39,6 +39,7 @@ async def test_a_report_from_the_terminal(
     printed = capsys.readouterr().out
     assert "DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)" in printed
     assert "talk_packet: 40ms (rule)" in printed
+    assert "These are the defaults" not in printed
     assert "things aiohikvision cannot do yet:" in printed
     assert "  + Change whether the device connects to Hik-Connect." in printed
     assert "attach it to https://github.com/webysther/aio-hikvision/issues/new" in printed
@@ -77,7 +78,7 @@ async def test_a_device_that_offers_nothing_more(
 async def test_what_was_not_recognised_is_printed(
     serve: Serve, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A model no rule knows, and the documents that failed, are pointed out."""
+    """The documents that failed are pointed out; a model no rule knows is said plainly, as no failure."""
     fake = FakeIsapiDevice("camera_g3", overrides={"/ISAPI/System/status": (500, "")})
     server = await serve(fake)
     output = tmp_path / "camera.json"
@@ -88,7 +89,11 @@ async def test_what_was_not_recognised_is_printed(
         == 0
     )
     printed = capsys.readouterr().out
-    assert "! no rule knows this model and firmware" in printed
+    assert (
+        "\n  These are the defaults, as nothing special was needed so far for this model and firmware\n"
+        in printed
+    )
+    assert "! no rule" not in printed
     assert "! failed: /ISAPI/System/status" in printed
     assert output.exists()
 

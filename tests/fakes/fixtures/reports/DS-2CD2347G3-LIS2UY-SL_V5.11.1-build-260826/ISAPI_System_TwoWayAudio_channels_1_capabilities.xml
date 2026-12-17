@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TwoWayAudioChannel version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<id>1</id>
+<enabled>false</enabled>
+<audioCompressionType opt="G.722.1,G.711alaw,G.711ulaw,MP2L2,G.726,AAC,PCM,MP3">AAC</audioCompressionType>
+<speakerVolume min="0" max="100">50</speakerVolume>
+<microphoneVolume min="0" max="100">100</microphoneVolume>
+<noisereduce opt="true,false">true</noisereduce>
+<audioInputType opt="MicIn,LineIn">MicIn</audioInputType>
+<audioOutputType opt="Speaker,LineOut">Speaker</audioOutputType>
+<isSupportEchoCancellation>true</isSupportEchoCancellation>
+<matrixPickUp opt="true,false">false</matrixPickUp>
+<isSupportRestore>true</isSupportRestore>
+</TwoWayAudioChannel>

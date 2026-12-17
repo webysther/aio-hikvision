@@ -63,6 +63,17 @@ async def test_how_a_door_station_was_recognised(
     assert records == ["\n  ".join(summary)]
 
 
+async def test_how_a_camera_was_recognised(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A camera's events, IO and speaker's volumes are services of Device."""
+    device = await Device.from_link(await link_of(serve, session, FakeIsapiDevice("camera_g3")))
+    assert device.summary()[1].startswith(
+        "Domains: streaming (service), events (service), io (service), two_way_audio (service), smart (service);"
+    )
+    assert device.summary()[2] == (
+        "Behaviours: the defaults, as nothing special was needed so far for this model and firmware"
+    )
+
+
 async def test_a_door_station_that_shows_no_video(serve: Serve, session: aiohttp.ClientSession) -> None:
     """Streaming implied by the calls is said apart: neither present nor absent, asked."""
     document = (
@@ -86,7 +97,7 @@ async def test_a_device_no_rule_knows(serve: Serve, session: aiohttp.ClientSessi
     device = await Device.from_link(await link_of(serve, session, fake))
     assert device.summary()[1:] == [
         "Domains: unknown, the device sent no capabilities: each service asks it",
-        "Behaviours: the defaults, no rule knows this model and firmware",
+        "Behaviours: the defaults, as nothing special was needed so far for this model and firmware",
     ]
     overridden = await Device.from_link(device.link, overrides=BehaviourPatch(talk_packet=PacketTime.MS_40))
     assert overridden.summary()[2] == "Behaviour talk_packet=40ms: the caller's override"

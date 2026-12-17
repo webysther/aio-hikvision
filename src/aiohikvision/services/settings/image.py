@@ -135,6 +135,31 @@ _TRIED: Final[tuple[SettingSpec, ...]] = (
         "EventIntelligenceModeCfg/whiteLightTime",
         seconds=True,
     ),
+    # The limit of each light, in the block of the light mode that is on (each capture of the supplement
+    # light holds that block alone), then as documented, directly under SupplementLight. A user
+    # read and wrote them on a DS-2CD2347G3-LIS2UY/SL (V5.11.1): the limit is what acts while
+    # light_brightness_control is auto, the brightness above while it is manual. A SettingSpec has
+    # no condition, so both are offered whatever the control: a consumer may show the one that acts.
+    _s(
+        "white_light_brightness_limit",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "EventIntelligenceModeCfg/whiteLightbrightLimit",
+        "colorVuWhiteLightModeCfg/whiteLightbrightLimit",
+        "whiteLightbrightnessLimit",
+        enabled_default=True,
+    ),
+    _s(
+        "ir_light_brightness_limit",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "EventIntelligenceModeCfg/irLightbrightLimit",
+        "IrLightModeCfg/irLightbrightLimit",
+        "irLightbrightnessLimit",
+        enabled_default=True,
+    ),
     _s("brightness", SettingKind.NUMBER, "Color", "color", "brightnessLevel", enabled_default=True),
     _s("contrast", SettingKind.NUMBER, "Color", "color", "contrastLevel", enabled_default=True),
     _s("saturation", SettingKind.NUMBER, "Color", "color", "saturationLevel", enabled_default=True),
@@ -174,7 +199,8 @@ _TRIED: Final[tuple[SettingSpec, ...]] = (
         "enabled",
     ),
 )
-"""Those other projects and Hikvision Bridge change on real cameras."""
+"""Those other projects and Hikvision Bridge change on real cameras, and those a user tried on their own (the
+comment above each says where)."""
 _UNTRIED: Final[tuple[SettingSpec, ...]] = (
     # The day and night switch, the supplement light
     _s("day_to_night_sensitivity", SettingKind.SELECT, "IrcutFilter", "IrcutFilter", "dayToNightFilterLevel"),
@@ -203,13 +229,6 @@ _UNTRIED: Final[tuple[SettingSpec, ...]] = (
         "unscheduledBrightness",
     ),
     _s(
-        "white_light_brightness_limit",
-        SettingKind.NUMBER,
-        "SupplementLight",
-        "supplementLight",
-        "whiteLightbrightnessLimit",
-    ),
-    _s(
         "white_light_far_brightness",
         SettingKind.NUMBER,
         "SupplementLight",
@@ -222,13 +241,6 @@ _UNTRIED: Final[tuple[SettingSpec, ...]] = (
         "SupplementLight",
         "supplementLight",
         "lowWhiteLightBrightness",
-    ),
-    _s(
-        "ir_light_brightness_limit",
-        SettingKind.NUMBER,
-        "SupplementLight",
-        "supplementLight",
-        "irLightbrightnessLimit",
     ),
     _s(
         "ir_light_far_brightness",

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ChannelEventCapList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<ChannelEventCap>
+<eventType opt="motionDetection,VMD,tamperDetection,Shelteralarm,fieldDetection,fielddetection,sceneChangeDetection,scenechangedetection,lineDetection,linedetection,regionEntrance,regionExiting,storageDetection,diskfull,diskerror,nicbroken,ipconflict,illaccess,IO,certificateRevocation"/>
+<shieldEventType opt=""/>
+<channelID>1</channelID>
+</ChannelEventCap>
+</ChannelEventCapList>

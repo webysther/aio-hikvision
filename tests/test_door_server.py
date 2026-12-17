@@ -3,29 +3,22 @@
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import struct
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from aiohikvision import CallState, EndReason
 from tests.fakes import FakeDoorStation
+from tests.scripts import load_script
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 HOST = "127.0.0.1"
-SCRIPT = Path(__file__).parent.parent / "scripts" / "door_server.py"
 
 
 def load() -> Any:  # noqa: ANN401 (a script loaded by path)
     """Import the script, which is not part of the package."""
-    spec = importlib.util.spec_from_file_location("door_server", SCRIPT)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_script("door_server")
 
 
 async def until(condition: Callable[[], object], timeout: float = 30.0) -> None:  # noqa: ASYNC109

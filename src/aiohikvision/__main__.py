@@ -126,6 +126,15 @@ async def run_cloud_report(
         return await _report_of(connect_cloud(account, serial), output=output)
 
 
+def file_safe(text: str | None, fallback: str) -> str:
+    """Return a text as the report command writes it in the name of its file.
+
+    What is not a letter, a digit, a dot or a dash becomes ``-``, none at either end; ``fallback``
+    stands for no text.
+    """
+    return re.sub(r"[^A-Za-z0-9.-]+", "-", text or fallback).strip("-")
+
+
 async def _report_of(connecting: Connecting, *, output: Path | None) -> int:
     """Read the device of a connection, print what the library makes of it, and write its report."""
     from aiohikvision.errors import HikvisionError  # noqa: PLC0415
@@ -136,13 +145,14 @@ async def _report_of(connecting: Connecting, *, output: Path | None) -> int:
     except HikvisionError as err:
         print(f"The device could not be read: {type(err).__name__} {err}", file=sys.stderr)
         return 1
-    model = re.sub(r"[^A-Za-z0-9.-]+", "-", report.device["model"] or "device").strip("-")
-    target = output or Path(f"aiohikvision-report-{model}.json")
+    target = output or Path(f"aiohikvision-report-{file_safe(report.device['model'], 'device')}.json")
     target.write_text(report.to_json() + "\n", encoding="utf-8")
     print(f"{report.device['model']} {report.device['firmware']} ({report.device['device_type']})")
     print("Domains:", ", ".join(f"{domain} ({how})" for domain, how in report.coverage.items()))
     for name, behaviour in report.behaviours.items():
         print(f"  {name}: {behaviour['value']} ({behaviour['decided_by']})")
+    if not any(behaviour["rule"] for behaviour in report.behaviours.values()):
+        print("  These are the defaults, as nothing special was needed so far for this model and firmware")
     for note in (*report.unknown, *(f"failed: {entry.path}" for entry in report.failed)):
         print(f"  ! {note}")
     if report.not_covered:

@@ -3,7 +3,8 @@
 - ``door``: a door station's SIP side on loopback (registers, keeps alive, calls, cancels,
   hangs up, receives RTP), with its captured INVITE and SDP.
 - ``isapi``: an ISAPI device over HTTP with digest authentication, serving the anonymized
-  answers of real devices in ``fixtures/`` (``door_station`` is a DS-KD8003).
+  answers of real devices in ``fixtures/`` (``door_station`` is a DS-KD8003; ``reports/`` holds those
+  made from the device reports of ``data/reports``, ``report_profiles()``).
 - ``talk``: the two-way audio endpoint, whose upload an HTTP test server cannot serve.
 - ``sdk``: a device's port 8000, the one of Hikvision's SDK, serving the same answers.
 - ``cloud``: Hikvision's cloud for Teams accounts, relaying to the same device.

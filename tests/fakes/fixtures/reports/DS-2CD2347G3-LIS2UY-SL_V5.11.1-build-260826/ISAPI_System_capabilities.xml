@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DeviceCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<SysCap>
+<isSupportDst>true</isSupportDst>
+<NetworkCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportWireless>false</isSupportWireless>
+<isSupportPPPoE>true</isSupportPPPoE>
+<isSupportBond>false</isSupportBond>
+<isSupport802_1x>true</isSupport802_1x>
+<isSupportNtp>true</isSupportNtp>
+<isSupportFtp>true</isSupportFtp>
+<isSupportUpnp>true</isSupportUpnp>
+<isSupportDdns>true</isSupportDdns>
+<isSupportHttps>true</isSupportHttps>
+<isSupportSSH>true</isSupportSSH>
+<SnmpCap>
+<isSupport>true</isSupport>
+</SnmpCap>
+<isSupportExtNetCfg>false</isSupportExtNetCfg>
+<isSupportIPFilter>true</isSupportIPFilter>
+<isSupportEZVIZ>true</isSupportEZVIZ>
+<isSupportEhome>true</isSupportEhome>
+<isSupportWirelessDial>false</isSupportWirelessDial>
+<isSupportWirelessDialSchedule>false</isSupportWirelessDialSchedule>
+<isSupportWirelessServer>false</isSupportWirelessServer>
+<isSupportWPS>false</isSupportWPS>
+<isWirelessMutexWithWirelessServer>false</isWirelessMutexWithWirelessServer>
+<verificationCode max="16" >REDACTED</verificationCode>
+<VerificationCodeModification>
+<verificationCodeType opt="normal,empty">empty</verificationCodeType>
+<isSupportDeclarationURL>true</isSupportDeclarationURL>
+<isSupportPrivacyPolicyURL>true</isSupportPrivacyPolicyURL>
+<verificationCodeModify opt="true,false">false</verificationCodeModify>
+<Hyperlinks>
+<declarationURL>https://www.hik-connect.com/views/terms/termsofservice.html</declarationURL>
+<privacyPolicyURL>https://www.hik-connect.com/views/terms/privacypolicy.html</privacyPolicyURL>
+</Hyperlinks>
+</VerificationCodeModification>
+<isSupportIntegrate>true</isSupportIntegrate>
+<isSupportWebSocket>true</isSupportWebSocket>
+<isSupportWebSocketS>true</isSupportWebSocketS>
+<isSupportVoiceTalkOverWebSocket>true</isSupportVoiceTalkOverWebSocket>
+<isSupportPlaybackOverWebSocket>true</isSupportPlaybackOverWebSocket>
+<WebSocketPlaybackCap>
+<cmdType opt="speed,pause,resume,stop"></cmdType>
+</WebSocketPlaybackCap>
+<isSupportVideoImgDB>false</isSupportVideoImgDB>
+<isSupportEmailEncrypt>true</isSupportEmailEncrypt>
+<isSupportDynamicHostName>true</isSupportDynamicHostName>
+<isSupportDSTPServerCfg>true</isSupportDSTPServerCfg>
+<isSupportDSTPProtocolsCap>true</isSupportDSTPProtocolsCap>
+<isSupportHTTPSecurityHeader>true</isSupportHTTPSecurityHeader>
+<isSupportRTSPOverHttpCfg>true</isSupportRTSPOverHttpCfg>
+</NetworkCap>
+<IOCap  version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<IOInputPortNums>1</IOInputPortNums>
+<IOOutputPortNums>1</IOOutputPortNums>
+<isSupportStrobeLamp>false</isSupportStrobeLamp>
+</IOCap>
+<SerialCap  version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<rs485PortNums>0</rs485PortNums>
+<supportRS232Config>true</supportRS232Config>
+<rs422PortNums>0</rs422PortNums>
+<rs232PortNums>1</rs232PortNums>
+<isSupportAuthenticationService>false</isSupportAuthenticationService>
+<isSupportPhysicalDebugSerialPortSwitch>true</isSupportPhysicalDebugSerialPortSwitch>
+</SerialCap>
+<VideoCap  version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<videoInputPortNums>0</videoInputPortNums>
+<videoOutputPortNums>0</videoOutputPortNums>
+<isSupportPicture>false</isSupportPicture>
+<isSupportPIP>false</isSupportPIP>
+<OSDLanguage opt="GBK,EUC-KR,Hebrew" def="GBK"/>
+</VideoCap>
+<AudioCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<audioInputNums>1</audioInputNums>
+<audioOutputNums>1</audioOutputNums>
+<isSupportDeviceAudioCapture>true</isSupportDeviceAudioCapture>
+</AudioCap>
+<isSupportExternalDevice>false</isSupportExternalDevice>
+<isSupportActiveMulticast>true</isSupportActiveMulticast>
+<isSupportSubscribeEvent>true</isSupportSubscribeEvent>
+<isSupportDiagnosedData>true</isSupportDiagnosedData>
+<isSupportMetadata>true</isSupportMetadata>
+<notSupportCatalogUpgrade>true</notSupportCatalogUpgrade>
+</SysCap>
+<voicetalkNums>1</voicetalkNums>
+<isSupportSnapshot>true</isSupportSnapshot>
+<SecurityCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<supportUserNums>32</supportUserNums>
+<userBondIpNums>0</userBondIpNums>
+<userBondMacNums>0</userBondMacNums>
+<isSupCertificate>true</isSupCertificate>
+<issupIllegalLoginLock>true</issupIllegalLoginLock>
+<isSupportOnlineUser>true</isSupportOnlineUser>
+<isSupportAnonymous>false</isSupportAnonymous>
+<isSupportStreamEncryption>false</isSupportStreamEncryption>
+<securityVersion opt="1"/>
+<keyIterateNum>100</keyIterateNum>
+<isSupportUserCheck>true</isSupportUserCheck>
+<isSupportSecurityQuestionConfig>true</isSupportSecurityQuestionConfig>
+<supportSecurityNode opt="wirelessServer"/>
+<SecurityLimits>
+<LoginPasswordLenLimit min="1" max="16"/>
+<SecurityAnswerLenLimit min="1" max="128"/>
+</SecurityLimits>
+<RSAKeyLength opt="1024,2048,3072" def="3072"/>
+<isSupportONVIFUserManagement>true</isSupportONVIFUserManagement>
+<WebCertificateCap>
+<CertificateType opt="digest,digest/basic"/>
+<SecurityAlgorithm>
+<algorithmType opt="MD5,SHA256,MD5/SHA256"/>
+</SecurityAlgorithm>
+</WebCertificateCap>
+<isSupportConfigFileImport>true</isSupportConfigFileImport>
+<isSupportConfigFileExport>true</isSupportConfigFileExport>
+<cfgFileSecretKeyLenLimit min="1" max="16"/>
+<isSupportPasswordProtection>REDACTED</isSupportPasswordProtection>
+<isIrreversible>true</isIrreversible>
+<salt>REDACTED</salt>
+<isSupportSecurityEmail>true</isSupportSecurityEmail>
+<isSupportOnvifInfo>true</isSupportOnvifInfo>
+<isSupportDeviceSelfSignCertExport>true</isSupportDeviceSelfSignCertExport>
+<isSupportCertificateCustomID>true</isSupportCertificateCustomID>
+<isSupportEncryptCertificate>true</isSupportEncryptCertificate>
+<maxIllegalLoginTimes min="3" max="20" default="5"/>
+<isSupportSoftwareLicense>true</isSupportSoftwareLicense>
+<SecurityAdvanced>
+<noOperationEnabled>true</noOperationEnabled>
+<noOperationTime min="1" max="60" default="15"/>
+</SecurityAdvanced>
+<LoginLinkNum>
+<maxLinkNum min="1" max="128" default="50"/>
+</LoginLinkNum>
+<DoubleVerificationCap>
+<isSupportFactoryReset>true</isSupportFactoryReset>
+<factoryResetMode opt="full">full</factoryResetMode>
+</DoubleVerificationCap>
+<isSupportGetProtocolFirewallRulesFileImportStatus>true</isSupportGetProtocolFirewallRulesFileImportStatus>
+<isSupportImportProtocolFirewallRulesFile>true</isSupportImportProtocolFirewallRulesFile>
+<isSupportGetProtocolFirewallEngineUpgradeStatus>true</isSupportGetProtocolFirewallEngineUpgradeStatus>
+<isSupportUpgradeProtocolFirewallEngine>true</isSupportUpgradeProtocolFirewallEngine>
+<isSupportProtocolFirewallVersionInfo>true</isSupportProtocolFirewallVersionInfo>
+<isSupportProtocolFirewallParams>true</isSupportProtocolFirewallParams>
+<isSupportGetIntrusionPreventionEngineUpgradeStatus>true</isSupportGetIntrusionPreventionEngineUpgradeStatus>
+<isSupportIntrusionPreventionEngineVersionInfo>true</isSupportIntrusionPreventionEngineVersionInfo>
+<isSupportIntrusionPreventionParams>true</isSupportIntrusionPreventionParams>
+<isSupportUpgradeIntrusionPreventionEngine>true</isSupportUpgradeIntrusionPreventionEngine>
+<maxIllegalLoginLockTime min="1" max="120" default="30"/>
+<isSupportAddCustomWeakPwd>REDACTED</isSupportAddCustomWeakPwd>
+<isSupportModifyCustomWeakPwd>REDACTED</isSupportModifyCustomWeakPwd>
+<isSupportGetCustomWeakPwdList>REDACTED</isSupportGetCustomWeakPwdList>
+<isSupportDeleteCustomWeakPwdList>REDACTED</isSupportDeleteCustomWeakPwdList>
+</SecurityCap>
+<EventCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportHDFull>true</isSupportHDFull>
+<isSupportHDError>true</isSupportHDError>
+<isSupportNicBroken>true</isSupportNicBroken>
+<isSupportIpConflict>true</isSupportIpConflict>
+<isSupportIllAccess>true</isSupportIllAccess>
+<isSupportViException>false</isSupportViException>
+<isSupportViMismatch>false</isSupportViMismatch>
+<isSupportRecordException>false</isSupportRecordException>
+<isSupportTriggerFocus>false</isSupportTriggerFocus>
+<isSupportMotionDetection>true</isSupportMotionDetection>
+<isSupportTamperDetection>true</isSupportTamperDetection>
+<isSupportPerimeterAlgoTargetFilterParams>true</isSupportPerimeterAlgoTargetFilterParams>
+<isSupportFaceSnap>false</isSupportFaceSnap>
+</EventCap>
+<RacmCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<nasNums>8</nasNums>
+<pictureSearchType opt="allPic,CMR,MOTION,ALARM,LineDetection,FieldDetection,scenechangedetection,regionEntrance,regionExiting"/>
+<recordSearchType opt="CMR,MOTION,ALARM,EDR,ALARMANDMOTION,AllEvent,LineDetection,FieldDetection,scenechangedetection,regionEntrance,regionExiting"/>
+<SecurityLog>
+<isSupportSecurityLog>true</isSupportSecurityLog>
+<isSupportLogServer>true</isSupportLogServer>
+<isSupportLogServerTest>true</isSupportLogServerTest>
+<SecurityLogTypeList>
+<SecurityLogType>
+<primaryType>All</primaryType>
+<secondaryType opt="all"/>
+</SecurityLogType>
+<SecurityLogType>
+<primaryType>Operation</primaryType>
+<secondaryType opt="all,alarmSmsSend,callOnline,devicePowerOff,devicePowerOn,deviceRecycle,localAddIpc,localAddNas,localUserManagement,localCfgSecurity,localCfgNetwork,localCfgTime,localCfgPara,localCtrlPtz,localDelIpc,localDelNas,localDial,localDialParaSet,localDialScheduleSet,localDownloadCfgFile,localDownloadCountingFile,localDownloadHeatMapFile,localDownloadPicFile,localDownloadRecFile,localExportBlackWhiteListFile,localExportIpcCfg,localFormatDisk,localHdTest,localImportBlackWhiteListFile,localImportIpcCfg,localIpcUpgrade,localLock,localLockFile,localLogOut,localLogin,localManulAlarm,localPin,localPlayByFile,localPlayByTime,localResetPasswd,localSetIpc,localSetNas,localSetSIPServer,localSetSnmp,localSmsRead,localSmsSearch,localSmsSend,localSpareOperate,localStartPicRec,localStartRec,localStopPicRec,localStopRec,localTagOperation,localUnlock,localUnlockFile,localUpdate,localUploadCfgFile,localWhitelistSet,platOper,remoteAddIpc,remoteAddNas,remoteArm,remotecfgauditpolicy,remoteUserManagement,remoteCfgSecurity,remoteCfgNetwork,remoteCfgTime,remoteCfgPara,remoteCreateCloudStoragePool,remoteCtrlPtz,remoteDelHdisk,remoteDelIpc,remoteDelNas,remoteDeleteCloudStoragePool,remoteDeletePic,remoteDeleteRecord,remoteDialConnect,remoteDialDisconn,remoteDialParaSet,remoteDialScheduleSet,remoteDisArm,remoteDisableCloudStorage,remoteDownloadCfgFile,remoteDownloadRecFile,remoteEnableCloudStorage,remoteExportBlackWhiteListFile,remoteExportIpcCfg,remoteFormatHd,remoteGetParaSecurity,remoteGetParaNetwork,remoteGetPara,remoteGetStatus,remoteImportBlackWhiteListFile,VcaLibRestore,remoteImportIpcCfg,remoteLoadHdisk,remoteLockFile,remoteLogin,remoteLogout,remoteManulAlarm,remoteModCloudStorageParam,remoteModCloudStorageVolume,remotePicBackUp,remotePin,remotePlayByFile,remotePlayByTime,remotePowerOff,remotePowerRecycle,remoteSetIpc,remoteSetNas,remoteSetSIPServer,remoteSetSnmp,remoteSmsRead,remoteSmsSearch,remoteSmsSend,remoteSpareOperate,remoteStartPicRec,remoteStartRec,remoteStartTransChan,remoteStopPicRec,remoteStopRec,remoteStopTransChan,remoteTagOperation,remoteUnloadHdisk,remoteUnlockFile,remoteUpgrade,remoteUploadCfgFile,remoteWhitelistSet,remotelIpcUpgrade,smsControl,smsRecv,startVoiceTalk,stopAbnormal,stopVoiceTalk,localSetDeviceActive,localParamSimpleDefault,localParamFactoryDefault,remoteSetDeviceActive,remoteParamSimpleDefault,remoteParamFactoryDefault,localWPSLink,remoteWPSLink,localResetLoginPassWord,remoteResetLoginPassWord,localfaceBaseCreate,localfaceBaseModify,localfaceBaseDelete,localfaceDataAppend,localfaceDataEdit,localfaceDataDelete,localVcaAnalysisConfig,remotefaceBaseCreate,remotefaceBaseModify,remotefaceBaseDelete,remotefaceDataAppend,remotefaceDataEdit,remotefaceDataDelete,remoteVcaAnalysisConfig,localClusterNetworkConfig,localClusterAddDevice,localClusterDelDevice,remoteClusterNetworkConfig,remoteClusterAddDevice,remoteClusterDelDevice,localSetPoeWorkMode,remoteSetPoeWorkMode,localClusterModeConfig,remoteClusterModeConfig,localIOTCfgFileInput,localIOTCfgFileOutput,localIOTAdd,localIOTDelete,localIOTSet,remoteIOTCfgFileInput,remoteIOTCfgFileOutput,remoteIOTAdd,remoteIOTDelete,remoteIOTSet,localCheckTime,remoteCheckTime,remoteFaceContrastTask,unlockSession,terminateHttp,terminateHttps,terminateSSH,selfTest,singlecertification,modifyUserPwdPeriod,addCustomWeakPwd,deleteCustomWeakPwdList,modifyCustomWeakPwd,gb28181PlateCfg,remotePreview,remotePreviewStop,remoterecplan"/>
+</SecurityLogType>
+<SecurityLogType>
+<primaryType>Event</primaryType>
+<secondaryType opt="all,anrRecordException,dialException,hdError,hdFull,illlegealAccess,ipConflict,ipcDisconnect,ipcIpConfilict,ipcmCrash,netBroken,poePowerException,recordError,recordOverFLow,spareException,startIpcMasException,uploadDataCsException,viAndResMismatch,videoException,videoFormatMismatch,videoLost,syncIPCPasswd,ezvizOffline,SDCardAbnormal,SDCardDamage,plateAbnormal,abnormalPort,POC,vcaCameraAngleAnomaly,dataDiskError,intelligentSystemRunningError,facesnapResolutionOverflow,SMDResolutionOverflow,clusterConfigFailed,clusterStorFullException,clusterOfflineNodeException,clusterRecordCycleException,clusterIPCTransferException,vcaSenceException,ClusterDeviceOffline,clusterDisasterToleranceExcept,clusterVersionException,getSubStreamFailure,locked,hddSHMDetectException,safetyHelmetException,faceModelException,validateCert,establishSecSession,replayAttacks,ntpCheckTime,lowAuditLogStorage,httpConnect,httpsConnect,sshConnect,httpDisconnect,httpsDisconnect,sshDisconnect,signcheck35114,IntrusionPrevention,applicationProtocolFirewall"/>
+</SecurityLogType>
+<SecurityLogType>
+<primaryType>Other</primaryType>
+<secondaryType opt="all"/>
+</SecurityLogType>
+</SecurityLogTypeList>
+<logMinItemNum>4000</logMinItemNum>
+</SecurityLog>
+<isSupportRacmChannelsCap opt="true,false">true</isSupportRacmChannelsCap>
+</RacmCap>
+<SmartCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportROI>true</isSupportROI>
+<isSupportFaceDetect>false</isSupportFaceDetect>
+<isSupportDefocusDetection>false</isSupportDefocusDetection>
+<isSupportAudioDetection>false</isSupportAudioDetection>
+<isSupportSceneChangeDetection>true</isSupportSceneChangeDetection>
+<isSupportIntelliTrace>false</isSupportIntelliTrace>
+<isSupportFieldDetection>true</isSupportFieldDetection>
+<isSupportLineDetection>true</isSupportLineDetection>
+<isSupportRegionEntrance>true</isSupportRegionEntrance>
+<isSupportRegionExiting>true</isSupportRegionExiting>
+<isSupportLoitering>false</isSupportLoitering>
+<isSupportGroup>false</isSupportGroup>
+<isSupportRapidMove>false</isSupportRapidMove>
+<isSupportParking>false</isSupportParking>
+<isSupportUnattendedBaggage>false</isSupportUnattendedBaggage>
+<isSupportAttendedBaggage>false</isSupportAttendedBaggage>
+<isSupportSmartCalibration>true</isSupportSmartCalibration>
+<isSupportStorageDetection>false</isSupportStorageDetection>
+<advancedParaSupportChannels opt="1"/>
+<isSupportSmartOverlapParams>true</isSupportSmartOverlapParams>
+</SmartCap>
+<WLAlarmCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportPIR>false</isSupportPIR>
+</WLAlarmCap>
+<isSupportGIS>true</isSupportGIS>
+<isSupportCompass>false</isSupportCompass>
+<isSupportRoadInfoOverlays>false</isSupportRoadInfoOverlays>
+<TestCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportFTPTest>true</isSupportFTPTest>
+<isSupportPingTest>true</isSupportPingTest>
+<isSupportNTPTest>true</isSupportNTPTest>
+<isSupportNASTest>true</isSupportNASTest>
+<isSupportEmailTest>true</isSupportEmailTest>
+</TestCap>
+<isSupportRtspOverHTTPS>true</isSupportRtspOverHTTPS>
+<isSupportRemoveStorage>false</isSupportRemoveStorage>
+<isSupportRemovePlaybackRecord>false</isSupportRemovePlaybackRecord>
+<isSupportSnapshotAsync>true</isSupportSnapshotAsync>
+<isSupportSnapshotAsyncTrackID>true</isSupportSnapshotAsyncTrackID>
+<isSupportOnlineUpgradeTask>true</isSupportOnlineUpgradeTask>
+<isSupportFirmwareVersionInfo>true</isSupportFirmwareVersionInfo>
+<isSupportStreamDualVCA>true</isSupportStreamDualVCA>
+<isSupportAutoMaintenance>true</isSupportAutoMaintenance>
+<isSupportSIMCardStatus>false</isSupportSIMCardStatus>
+<isSupportTimeZone>true</isSupportTimeZone>
+<isSupportChannelEventCap>true</isSupportChannelEventCap>
+<isSupportChannelEventListCap>true</isSupportChannelEventListCap>
+<isSupportISUPHttpPassthrough>true</isSupportISUPHttpPassthrough>
+<isSupportManualRecord>true</isSupportManualRecord>
+<isSupportTimeTypeSTD>true</isSupportTimeTypeSTD>
+<isSupportAuthorizeMicAcquisitionParam>true</isSupportAuthorizeMicAcquisitionParam>
+<DualVCA>
+<overlapRangeType opt="ruleRegion,fullScreen">ruleRegion</overlapRangeType>
+</DualVCA>
+<isSupportPosOverlayTest>true</isSupportPosOverlayTest>
+<isSupportFullScreenPosOverlay>true</isSupportFullScreenPosOverlay>
+<isSupportFullScreenPosOverlayCap>true</isSupportFullScreenPosOverlayCap>
+<isSupportGetFlashLifespanInfo>true</isSupportGetFlashLifespanInfo>
+<isSupportFlashLifespanProtectParams>true</isSupportFlashLifespanProtectParams>
+<isSupportVoiceTalkEvent>true</isSupportVoiceTalkEvent>
+<characteristicCode min="1" max="128"/>
+<isSupportSwitchToUpgradePreparationMode>true</isSupportSwitchToUpgradePreparationMode>
+<isSupportEDRAccessList>true</isSupportEDRAccessList>
+<isSupportGetNetworkCaptureStatus>true</isSupportGetNetworkCaptureStatus>
+<isSupportStartNetworkCapture>true</isSupportStartNetworkCapture>
+<isSupportStopNetworkCapture>true</isSupportStopNetworkCapture>
+<isSupportFileUploadServerList>true</isSupportFileUploadServerList>
+<isSupportFileUploadServerTest>true</isSupportFileUploadServerTest>
+<isSupportGetChallengeV3>true</isSupportGetChallengeV3>
+<isSupportStartActivateV3>true</isSupportStartActivateV3>
+<isSupportDiscoveryMode>true</isSupportDiscoveryMode>
+<isSupportPasswordPeriodPrompt>REDACTED</isSupportPasswordPeriodPrompt>
+<isSupportResetMode>true</isSupportResetMode>
+<isSupportAccountDormancy>true</isSupportAccountDormancy>
+<isSupportEmailResetParams>true</isSupportEmailResetParams>
+</DeviceCap>

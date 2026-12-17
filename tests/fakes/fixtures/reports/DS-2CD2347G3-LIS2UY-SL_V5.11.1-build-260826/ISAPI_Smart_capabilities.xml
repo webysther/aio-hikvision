@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SmartCap version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+<isSupportROI>true</isSupportROI>
+<isSupportFaceDetect>false</isSupportFaceDetect>
+<isSupportDefocusDetection>false</isSupportDefocusDetection>
+<isSupportAudioDetection>false</isSupportAudioDetection>
+<isSupportSceneChangeDetection>true</isSupportSceneChangeDetection>
+<isSupportIntelliTrace>false</isSupportIntelliTrace>
+<isSupportFieldDetection>true</isSupportFieldDetection>
+<isSupportLineDetection>true</isSupportLineDetection>
+<isSupportRegionEntrance>true</isSupportRegionEntrance>
+<isSupportRegionExiting>true</isSupportRegionExiting>
+<isSupportLoitering>false</isSupportLoitering>
+<isSupportGroup>false</isSupportGroup>
+<isSupportRapidMove>false</isSupportRapidMove>
+<isSupportParking>false</isSupportParking>
+<isSupportUnattendedBaggage>false</isSupportUnattendedBaggage>
+<isSupportAttendedBaggage>false</isSupportAttendedBaggage>
+<isSupportSmartCalibration>true</isSupportSmartCalibration>
+<isSupportStorageDetection>false</isSupportStorageDetection>
+<advancedParaSupportChannels opt="1"/>
+<isSupportSmartOverlapParams>true</isSupportSmartOverlapParams>
+</SmartCap>

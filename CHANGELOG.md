@@ -447,6 +447,16 @@ All notable changes to aiohikvision. The format follows
   `hik.door_station` is None for it.
 - Switching something the device does not have (an unknown holiday, a document without an
   `enabled` element) raises `Unsupported`; it wrote the document back unchanged.
+- The report of a device (`python -m aiohikvision report`, `device.report()`) also reads
+  `/ISAPI/Image/channels/1` and its `supplementLight`, where the picture's settings are read from, and
+  `/ISAPI/Event/triggersCap`, which the events fall back on when the list of triggers fails.
+- A model and firmware no rule knows is no longer a line of the report marked `!`, as if something were
+  missing: the command says plainly that the behaviours are the defaults, as nothing special was needed
+  so far, and `report.unknown` leaves it out (each behaviour still says it was decided by `default`).
+- How the report covers each domain now says what serves it on that device. Events, IO and two-way audio
+  are `service` on a camera or a recorder (its speaker's volumes are settings), where they said
+  `door_station` on every device; on an indoor station its calls and relays are `indoor_station`, and
+  access control is `service` on any device but a door station. The debug log of a connection says the same.
 
 ### Removed
 
@@ -462,6 +472,13 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- `white_light_brightness_limit` and `ir_light_brightness_limit` are found where a DS-2CD2347G3-LIS2UY/SL
+  (V5.11.1) keeps them, in the block of the light mode that is on (`EventIntelligenceModeCfg`,
+  `colorVuWhiteLightModeCfg`, `IrLightModeCfg`). The betas of 0.3.0 looked only directly under
+  `SupplementLight`, so that camera had neither. Its user read and wrote them: the limit is what dims the
+  light while `light_brightness_control` is `auto`, the brightness while it is `manual`. Both are offered
+  whatever the control, shown from the start (`enabled_default`) as the brightness is, and the log no longer
+  says they were never tried.
 - An event stream that worked and that the device ends is no longer told as a drop while it is opened again:
   `hik.events.connected` turns off only when the reconnect fails. Some devices end it from time to time, and
   their entities were unavailable for five seconds each time. A subscription (`device.events.subscribe()`, and

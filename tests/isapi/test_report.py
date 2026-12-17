@@ -14,6 +14,7 @@ from aiohikvision.isapi.wire.faults import BadCredentials
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.report import NEVER_READ, REPORT_PATHS, Coverage, Outcome, readable
 from tests.fakes import FakeIsapiDevice
+from tests.fakes.isapi import report_profiles
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable
@@ -40,7 +41,7 @@ async def connect(serve: Serve, session: aiohttp.ClientSession, fake: FakeIsapiD
     )
 
 
-@pytest.mark.parametrize("profile", ["door_station", "camera_g3", "camera_noio", "nvr"])
+@pytest.mark.parametrize("profile", ["door_station", "camera_g3", "camera_noio", "nvr", *report_profiles()])
 async def test_a_report_shares_nothing_of_a_home(
     serve: Serve, session: aiohttp.ClientSession, profile: str
 ) -> None:
@@ -85,7 +86,7 @@ async def test_what_a_door_station_report_says(serve: Serve, session: aiohttp.Cl
 
 
 async def test_what_is_missing_and_what_failed(serve: Serve, session: aiohttp.ClientSession) -> None:
-    """A model no rule knows, codecs not recognised, refusals and failures are all said."""
+    """Codecs not recognised, refusals and failures are all said; a model no rule knows is no failure."""
     listing = (
         '<StreamingChannelList xmlns="http://www.isapi.org/ver20/XMLSchema"><StreamingChannel><id>101</id>'
         "<Video><videoCodecType>SVAC</videoCodecType></Video>"
@@ -110,14 +111,75 @@ async def test_what_is_missing_and_what_failed(serve: Serve, session: aiohttp.Cl
     assert report.unknown == (
         "stream 101: video codec not recognised",
         "stream 101: sound codec not recognised",
-        "no rule knows this model and firmware: its behaviours are the defaults",
     )
+    assert {behaviour["decided_by"] for behaviour in report.behaviours.values()} == {"default"}
     assert [entry.path for entry in report.failed] == ["/ISAPI/System/status"]
     assert report.failed[0].error is not None
     assert report.as_dict()["failed"] == ["/ISAPI/System/status"]
     outcomes = {entry.path: entry.outcome for entry in report.entries}
     assert outcomes["/ISAPI/Security/illegalLoginLock"] is Outcome.FORBIDDEN
     assert report.coverage[Domain.SMART] is Coverage.SERVICE
+
+
+@pytest.mark.parametrize(
+    ("profile", "served"),
+    [
+        (
+            "camera_g3",
+            {
+                Domain.EVENTS: Coverage.SERVICE,
+                Domain.IO: Coverage.SERVICE,
+                Domain.TWO_WAY_AUDIO: Coverage.SERVICE,
+            },
+        ),
+        ("camera_noio", {Domain.EVENTS: Coverage.SERVICE}),
+        (
+            "nvr",
+            {
+                Domain.EVENTS: Coverage.SERVICE,
+                Domain.IO: Coverage.SERVICE,
+                Domain.TWO_WAY_AUDIO: Coverage.SERVICE,
+            },
+        ),
+    ],
+)
+async def test_what_serves_each_domain_of_a_camera(
+    serve: Serve, session: aiohttp.ClientSession, profile: str, served: dict[Domain, Coverage]
+) -> None:
+    """Out of a door station, events, IO and the speaker's volumes (settings) are services of Device."""
+    device = await connect(serve, session, FakeIsapiDevice(profile))
+    report = await device.report()
+    assert {domain: report.coverage[domain] for domain in served} == served
+    assert Domain.TWO_WAY_AUDIO in served or Domain.TWO_WAY_AUDIO not in report.coverage
+    assert Coverage.DOOR_STATION not in report.coverage.values()
+
+
+async def test_the_report_reads_what_the_picture_and_the_events_are_read_from(
+    serve: Serve, session: aiohttp.ClientSession
+) -> None:
+    """The channel's picture and its supplement light, and the triggers' capabilities the events fall back on."""
+    fake = FakeIsapiDevice(
+        "camera_g3",
+        overrides={
+            "/ISAPI/Event/triggers": (
+                500,
+                "<ResponseStatus><statusString>Device Error</statusString>"
+                "<subStatusCode>deviceError</subStatusCode></ResponseStatus>",
+            )
+        },
+    )
+    report = await (await connect(serve, session, fake)).report()
+    outcomes = {entry.path: entry.outcome for entry in report.entries}
+    for path in (
+        "/ISAPI/Image/channels/1",
+        "/ISAPI/Image/channels/1/supplementLight",
+        "/ISAPI/Event/triggersCap",
+    ):
+        assert ("GET", path) in fake.requests
+        assert path in outcomes
+    assert outcomes["/ISAPI/Image/channels/1/supplementLight"] is Outcome.ANSWERED
+    assert outcomes["/ISAPI/Event/triggers"] is Outcome.FAILED
+    assert "/ISAPI/Image/channels" in outcomes  # the list stays
 
 
 async def test_a_refused_login_stops_the_report(serve: Serve, session: aiohttp.ClientSession) -> None:

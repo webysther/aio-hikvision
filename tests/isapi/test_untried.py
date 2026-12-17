@@ -11,8 +11,10 @@ from aiohikvision.errors import HELP_URL, ISSUE_URL
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.services import settings
 from aiohikvision.services._untried import UNTRIED, untried
+from aiohikvision.services.alarm_panel import AlarmPanel
 from aiohikvision.services.ptz import Ptz
 from aiohikvision.services.settings import image, temperature_range
+from aiohikvision.services.system import System
 
 if TYPE_CHECKING:
     from aiohikvision.isapi.wire.link import IsapiLink
@@ -66,9 +68,16 @@ async def test_what_another_project_does_is_not_said(said: pytest.LogCaptureFixt
 
 def test_the_marks() -> None:
     """A method is named with its class and a function with its module; it keeps its docstring."""
-    assert {"Ptz.move_to", "AlarmPanel.clear_alarm", "temperature_range.write"} <= UNTRIED
-    assert not {"Ptz.move", "AlarmPanel.disarm", "System.reboot"} & UNTRIED
-    assert temperature_range.write.__doc__
+    # A mark is made as its module is imported: the modules of these are, whatever ran before.
+    marked = {
+        "Ptz.move_to": Ptz.move_to,
+        "AlarmPanel.clear_alarm": AlarmPanel.clear_alarm,
+        "temperature_range.write": temperature_range.write,
+    }
+    tried = {"Ptz.move": Ptz.move, "AlarmPanel.disarm": AlarmPanel.disarm, "System.reboot": System.reboot}
+    assert set(marked) <= UNTRIED
+    assert not set(tried) & UNTRIED
+    assert all(write.__doc__ for write in (*marked.values(), *tried.values()))
 
 
 async def test_it_gives_back_what_the_write_returns(said: pytest.LogCaptureFixture) -> None:
@@ -90,7 +99,7 @@ async def test_a_setting_never_tried(said: pytest.LogCaptureFixture) -> None:
     link: IsapiLink = Link()  # type: ignore[assignment]  # a double without documents
     assert settings.BY_KEY["brightness"].tried
     assert not settings.BY_KEY["hue"].tried
-    assert sum(not setting.tried for setting in image.SETTINGS) == 85
+    assert sum(not setting.tried for setting in image.SETTINGS) == 83
     for key in ("brightness", "hue", "eptz_mode"):
         with pytest.raises((Unsupported, AttributeError)):
             await settings.write(link, "1", key, settings.BY_KEY[key].fields[0], "1")

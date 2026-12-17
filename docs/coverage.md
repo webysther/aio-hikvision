@@ -211,7 +211,8 @@ it. The marks, the same as above, say what their code and documents do, at the c
 
 None of the seven projects of [the first table](#the-table) does what follows, so no percentage counts it. All of it is on level 2
 (`hik.device`), tested against the documents devices answer with. A door station's part was read
-on a DS-KD8003; the rest was not tried on a device yet. A write neither we nor another project is
+on a DS-KD8003, and the limits of a camera's supplement light on a DS-2CD2347G3-LIS2UY/SL; the rest
+was not tried on a device yet. A write neither we nor another project is
 known to have tried says so in the log the first time it is used, and is sent all the same.
 
 | Part | What it does |
