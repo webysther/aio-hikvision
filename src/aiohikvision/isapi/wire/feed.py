@@ -696,11 +696,12 @@ class StreamBehaviour(Enum):
     """
 
     LIVE = "live"
-    """Frames, or a connection that lasted: connect again after the first delay. The feed stays
-    connected meanwhile, as for ``QUIET``."""
+    """Frames, or a connection that lasted: connect again after the first delay. Its end is no drop,
+    as that of ``QUIET``, unless the feed says otherwise (:attr:`Retry.drop`)."""
     QUIET = "quiet"
     """Nothing for ``SILENCE_LIMIT``: door stations send no heartbeats. Reopened at once, and the
-    feed stays connected (a failing reconnect still reports the drop)."""
+    feed stays connected (a failing reconnect still reports the drop); a subscription has heartbeats,
+    so its silence is a drop."""
     QUICK_CLOSE = "quick_close"
     """Closed at once with nothing in it: no sign of a working stream, the backoff keeps growing."""
     BARE = "bare"
@@ -731,6 +732,9 @@ class Retry:
     """How the stream behaved at that connection."""
     delay: float
     """Seconds to wait before connecting again; 0 to reconnect at once."""
+    drop: bool
+    """Whether ``on_state`` is told the stream is down until then, and up once it is back. Not for a
+    stream that works and is soon open again: only a failed reconnect is its drop."""
 
 
 class Reconnects:
@@ -740,13 +744,18 @@ class Reconnects:
     delay starts at the first one and doubles up to BACKOFF_MAX until a connection works.
     """
 
-    def __init__(self, first: float | None = None, after_quiet: float = 0.0) -> None:
+    def __init__(
+        self, first: float | None = None, after_quiet: float = 0.0, *, every_end_drops: bool = False
+    ) -> None:
         """Start at the ``first`` delay (BACKOFF_FIRST unless given), with no bare answer seen.
 
         ``after_quiet`` is the delay after a silence: 0, unless the device says it is there.
+        ``every_end_drops`` makes the end of a stream that works a drop too, for one that cannot be
+        opened again soon: what happens meanwhile is missed, and whoever listens has to know.
         """
         self._first = BACKOFF_FIRST if first is None else first
         self._after_quiet = after_quiet
+        self._every_end_drops = every_end_drops
         self._delay = self._first
         self._bare_streak = 0
 
@@ -754,18 +763,19 @@ class Reconnects:
         """Judge a connection that ended without an error."""
         self._bare_streak = self._bare_streak + 1 if session.bare else 0
         if self._bare_streak >= BARE_LIMIT:
-            return Retry(StreamBehaviour.NO_STREAM, UNSUPPORTED_RETRY)
+            return Retry(StreamBehaviour.NO_STREAM, UNSUPPORTED_RETRY, drop=True)
         if session.worked:
             self._delay = self._first
         if session.end is SessionEnd.QUIET:
-            return Retry(StreamBehaviour.QUIET, self._after_quiet)
+            return Retry(StreamBehaviour.QUIET, self._after_quiet, drop=self._every_end_drops)
         if self._bare_streak:
             behaviour = StreamBehaviour.BARE
         elif session.worked:
             behaviour = StreamBehaviour.LIVE
         else:
             behaviour = StreamBehaviour.QUICK_CLOSE
-        return Retry(behaviour, self._next_delay())
+        drop = self._every_end_drops or behaviour is not StreamBehaviour.LIVE
+        return Retry(behaviour, self._next_delay(), drop=drop)
 
     def after_failure(self) -> float:
         """The delay after a connection that failed (refused, timed out, broken)."""
@@ -813,7 +823,7 @@ class AlarmFeed:
 
     @property
     def connected(self) -> bool:
-        """Tell whether the stream is open now (one that worked, being reopened, counts as open)."""
+        """Tell whether the stream is open now (one whose end is no drop counts as open: :class:`Retry`)."""
         return self._connected
 
     @property
@@ -939,8 +949,8 @@ class AlarmFeed:
         self._behaviour = behaviour
         if behaviour.error is not None:
             self.stats.last_error = behaviour.error
-        if behaviour is StreamBehaviour.LIVE or (behaviour is StreamBehaviour.QUIET and not retry.delay):
-            return  # some devices end a stream that works from time to time: only a failed reconnect is a drop
+        if not retry.drop:
+            return
         if behaviour is not StreamBehaviour.NO_STREAM:
             await self._set_state(False, None)
             return

@@ -250,6 +250,8 @@ class Events:
         door contacts of a DS-KV6124: ``access_event_of`` and ``door_event_of`` (of
         ``aiohikvision.services.intercom.access_log``) read an access controller event. Every
         event is asked for, unless ``subscription`` names some (:meth:`subscription_limits`).
+        ``on_state`` is told each time it ends and each time it is back, three heartbeats later or more:
+        what happened meanwhile is not sent, so read again the states you keep.
         Not through port 8000 nor the cloud, which carry no stream: ``Unsupported`` once run.
         """
         return SubscriptionFeed(

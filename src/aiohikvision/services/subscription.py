@@ -3,6 +3,7 @@
 Some devices post there what their alert stream does not bring (the door contacts of a DS-KV6124,
 firmware V3.9.0). A device sends a heartbeat as often as asked, so a silence means it went away;
 and it holds a subscription cut without a word for three heartbeats, refusing another meanwhile.
+What happens until the next one is taken is never sent: ``on_state`` is told of every end.
 """
 
 from __future__ import annotations
@@ -54,7 +55,11 @@ class SubscriptionFeed(AlarmFeed):
         *,
         fix: FrameFixer | None = None,
     ) -> None:
-        """Subscribe through ``link``, once run; the handlers and ``fix`` are those of :class:`AlarmFeed`."""
+        """Subscribe through ``link``, once run; the handlers and ``fix`` are those of :class:`AlarmFeed`.
+
+        Unlike there, ``on_state`` is told each time a subscription ends and the next one is taken, even
+        when it worked: read again then what may have changed in between.
+        """
         super().__init__(link, on_frame, on_state, SUBSCRIBE, fix=fix)
         self.subscription = subscription
         self.refused: tuple[str, ...] = ()
@@ -66,9 +71,9 @@ class SubscriptionFeed(AlarmFeed):
         return self.subscription.heartbeat * HEARTBEATS_HELD + SILENCE_MARGIN
 
     def _reconnects(self) -> Reconnects:
-        """Subscribe again only once the device let go of the subscription that ended."""
+        """Subscribe again only once the device let go of the subscription that ended: every end is a drop."""
         released = self.subscription.heartbeat * HEARTBEATS_HELD + HELD_MARGIN
-        return Reconnects(first=released, after_quiet=released)
+        return Reconnects(first=released, after_quiet=released, every_end_drops=True)
 
     @asynccontextmanager
     async def _stream(self) -> AsyncIterator[aiohttp.ClientResponse]:

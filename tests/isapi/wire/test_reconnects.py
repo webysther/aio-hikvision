@@ -23,11 +23,25 @@ def judge(*sessions: Session) -> list[Retry]:
 
 
 def test_a_working_stream_reconnects_after_the_first_delay() -> None:
-    assert judge(EVENTS, LONG, EVENTS) == [Retry(StreamBehaviour.LIVE, feed.BACKOFF_FIRST)] * 3
+    assert judge(EVENTS, LONG, EVENTS) == [Retry(StreamBehaviour.LIVE, feed.BACKOFF_FIRST, drop=False)] * 3
 
 
 def test_a_quiet_stream_is_reopened_at_once() -> None:
-    assert judge(SILENT) == [Retry(StreamBehaviour.QUIET, 0.0)]
+    assert judge(SILENT) == [Retry(StreamBehaviour.QUIET, 0.0, drop=False)]
+
+
+def test_a_stream_that_did_not_work_is_a_drop() -> None:
+    assert all(retry.drop for retry in judge(QUICK, BARE, BARE, BARE))
+
+
+def test_every_end_is_a_drop_for_a_stream_not_soon_open_again() -> None:
+    reconnects = Reconnects(first=18, after_quiet=18, every_end_drops=True)
+    assert [reconnects.after(session) for session in (EVENTS, SILENT, LONG)] == [
+        Retry(StreamBehaviour.LIVE, 18, drop=True),
+        Retry(StreamBehaviour.QUIET, 18, drop=True),
+        Retry(StreamBehaviour.LIVE, 18, drop=True),
+    ]
+    assert reconnects.after(QUICK).drop
 
 
 def test_quick_closes_double_the_delay_up_to_the_limit() -> None:

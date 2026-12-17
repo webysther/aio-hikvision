@@ -453,7 +453,9 @@ All notable changes to aiohikvision. The format follows
 
 - An event stream that worked and that the device ends is no longer told as a drop while it is opened again:
   `hik.events.connected` turns off only when the reconnect fails. Some devices end it from time to time, and
-  their entities were unavailable for five seconds each time.
+  their entities were unavailable for five seconds each time. A subscription (`device.events.subscribe()`, and
+  `hik.events` of a DS-KV6124) goes on telling it, and that it is back: another is asked for only after three
+  heartbeats, and what happens meanwhile is never sent, so read the states again then. 0.3.0b8 did not tell it.
 - `hik.events.fault` is `Unsupported` for a device known to have no event stream, as for one that turns out to
   have none: it was None, as if the stream were fine.
 - A detection that names no target says none (`EventState.target`), instead of the target of the detection

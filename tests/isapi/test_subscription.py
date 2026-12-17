@@ -300,6 +300,21 @@ async def test_silence_means_the_device_went_away(
     assert feed.behaviour is StreamBehaviour.QUIET
 
 
+async def test_a_subscription_the_device_ends_is_told(connect: Callable[..., Awaitable[Events]]) -> None:
+    """It worked, and the next one is taken: the drop and the return are told all the same.
+
+    The device is asked again only once it let go of the one that ended, and what happens meanwhile
+    is never sent: whoever listens reads the states again.
+    """
+    device = Subscribed([heartbeat(), access()])
+    events = await connect(FakeIsapiDevice("door_station", responders={SUBSCRIBE: device}))
+    states: list[tuple[bool, object]] = []
+    feed = events.subscribe(lambda _: None, lambda up, fault: states.append((up, fault)))
+    await run_until(feed, lambda: len(device.asked) > 1 and feed.stats.connects > 1)
+    assert feed.behaviour is StreamBehaviour.LIVE
+    assert states[:3] == [(True, None), (False, None), (True, None)]
+
+
 def test_the_delays_of_a_real_subscription(monkeypatch: pytest.MonkeyPatch) -> None:
     """With a heartbeat of 5 seconds: 19 of silence, then 18 before asking again."""
     monkeypatch.setattr(module, "HELD_MARGIN", 3.0)
