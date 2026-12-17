@@ -18,13 +18,15 @@ from tests.fakes import FakeIsapiDevice
 from tests.fakes.isapi import report_profiles
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Awaitable, Callable
+    from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 
     from aiohttp.test_utils import TestServer
 
 type Serve = Callable[[FakeIsapiDevice], Awaitable[TestServer]]
 ADDRESS = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 FIXTURES = Path(__file__).parents[1] / "fakes/fixtures"
+MARKUP_NAME = re.compile(r"</?[\w.:-]+|[\w.:-]+(?=\s*=\s*[\"'])|\"[\w.:-]+\"(?=\s*:)")
+"""The names of XML tags and attributes and of JSON keys, where a secret may be part of a name."""
 DOCUMENTATION = ("192.0.2.", "198.51.100.", "203.0.113.", "127.", "0.0.0.0", "255.")  # noqa: S104  # kept
 
 
@@ -33,6 +35,19 @@ async def session() -> AsyncIterator[aiohttp.ClientSession]:
     """Yield a session for the links of a test."""
     async with aiohttp.ClientSession() as client:
         yield client
+
+
+def strings(data: object) -> Iterator[str]:
+    """Yield every string of JSON data, its keys among them."""
+    if isinstance(data, str):
+        yield data
+    elif isinstance(data, dict):
+        for key, value in data.items():
+            yield key
+            yield from strings(value)
+    elif isinstance(data, list):
+        for item in data:
+            yield from strings(item)
 
 
 async def connect(serve: Serve, session: aiohttp.ClientSession, fake: FakeIsapiDevice) -> Device:
@@ -47,14 +62,19 @@ async def connect(serve: Serve, session: aiohttp.ClientSession, fake: FakeIsapiD
 async def test_a_report_shares_nothing_of_a_home(
     serve: Serve, session: aiohttp.ClientSession, profile: str
 ) -> None:
-    """No account, serial, MAC, real address or name of a home leaves in a report; GET only."""
+    """No account, serial, MAC, real address or name of a home leaves in a report; GET only.
+
+    A secret may stay only inside a markup name, as it is masked: the fake's account, ``operator``, is
+    part of an element's name in an alarm panel's documents (``operatorKeypadPassword``).
+    """
     fake = FakeIsapiDevice(profile)
     device = await connect(serve, session, fake)
     report = await device.report(secrets=["Door Station"])
     text = report.to_json()
     assert json.loads(text) == json.loads(json.dumps(report.as_dict()))
+    outside_names = [MARKUP_NAME.sub("", string) for string in strings(json.loads(text))]
     for secret in (fake.password, fake.username, device.identity.serial, "Door Station"):
-        assert secret not in text
+        assert not any(secret in string for string in outside_names), secret
     assert not re.search(r"\b[0-9a-f]{2}(:[0-9a-f]{2}){5}\b", text, re.IGNORECASE)
     for address in ADDRESS.findall(text):
         assert address.startswith(DOCUMENTATION), address

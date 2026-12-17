@@ -19,7 +19,7 @@ import ipaddress
 import re
 from typing import TYPE_CHECKING, Final
 
-from aiohikvision.isapi.wire.scrub import MASK, scrub_text
+from aiohikvision.isapi.wire.scrub import MASK, identifying, scrub_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -65,8 +65,12 @@ class Anonymizer:
     """
 
     def __init__(self, secrets: Iterable[str] = ()) -> None:
-        """Mask the given literal secrets (the account, the address, the serial) too."""
-        self._secrets = tuple(secret for secret in secrets if secret)
+        """Mask the given literal secrets (the account, the address, the serial) too.
+
+        Each wherever it appears, glued to other characters too, but inside a markup name it is only
+        part of; and only those that may identify somebody: a MAC address given as ``0`` masks nothing.
+        """
+        self._secrets = tuple(filter(identifying, secrets))
         self._addresses: dict[str, str] = {}
 
     def text(self, text: str) -> str:

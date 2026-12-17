@@ -5,9 +5,27 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from typing import Final
 
 MASK = "**REDACTED**"
+
+MIN_SECRET_LENGTH: Final = 3
+"""The shortest literal secret masked. A shorter one says nothing of a home (a device that gives its MAC
+address as ``0``), and masking it would mask each of its characters all over a document: the date of a
+firmware among them."""
+_NOTHING: Final = re.compile(r"[0:.-]*")
+"""A value made of zeros and separators only (``00:00:00:00:00:00``, ``0.0.0.0``): no device's own."""
+
+_MARKUP_NAME: Final = r"[A-Za-z_][\w.:-]*"
+_QUOTED: Final = r"(?:\"[^\"]*\"|'[^']*')"
+_XML_TAG: Final = re.compile(
+    rf"</?(?P<name>{_MARKUP_NAME})(?P<attributes>(?:\s+{_MARKUP_NAME}\s*=\s*{_QUOTED})*)\s*/?>"
+)
+"""An opening or closing XML tag whose attributes are all quoted: anything else is no tag, and no name in
+it is spared."""
+_XML_ATTRIBUTE: Final = re.compile(rf"(?P<name>{_MARKUP_NAME})\s*=\s*{_QUOTED}")
+_JSON_KEY: Final = re.compile(rf'"(?P<name>{_MARKUP_NAME})"\s*:')
 
 # Element / key names whose values never leave the integration unmasked.
 SENSITIVE_NAMES: frozenset[str] = frozenset(
@@ -66,10 +84,69 @@ _REALM_SERIAL = re.compile(r'(realm="[^"(]*\()[^)"]*(\))')
 _MAC = re.compile(r"\b[0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5}\b")
 
 
+def identifying(secret: str) -> bool:
+    """Return whether a literal secret may say whose it is: long enough, and not zeros alone."""
+    return len(secret) >= MIN_SECRET_LENGTH and _NOTHING.fullmatch(secret) is None
+
+
+def _markup_names(text: str) -> list[tuple[int, int]]:
+    """Return where the names of the markup stand: XML tag and attribute names, JSON object keys."""
+    names = []
+    for tag in _XML_TAG.finditer(text):
+        names.append(tag.span("name"))
+        offset = tag.start("attributes")
+        names.extend(
+            (offset + attribute.start("name"), offset + attribute.end("name"))
+            for attribute in _XML_ATTRIBUTE.finditer(tag["attributes"])
+        )
+    names.extend(key.span("name") for key in _JSON_KEY.finditer(text))
+    return names
+
+
+def _occurrences(text: str, secret: str) -> Iterator[tuple[int, int]]:
+    """Yield the span of every occurrence of ``secret`` in ``text``, overlapping ones included."""
+    start = text.find(secret)
+    while start >= 0:
+        yield start, start + len(secret)
+        start = text.find(secret, start + 1)
+
+
+def _mask_literals(text: str, secrets: Iterable[str]) -> str:
+    """Return ``text`` with every occurrence of each literal secret masked, but inside a markup name.
+
+    A secret is masked as a substring, as continuous integration services mask their logs: one glued to
+    other characters (a serial in ``E12345678_20261217.jpg``, a token in a URL) is masked too, where
+    masking whole words only would let it through. Inside the name of an XML tag or attribute, or of a
+    JSON key, it is masked only when it is the whole name: an account called ``operator`` once masked part
+    of the element ``<operatorKeypadPassword>``, and such a name is the device's, never the person's. The
+    spans are all found in the text as it came, then masked at once, so no secret matches inside the mask.
+    """
+    names = _markup_names(text)
+    whole_names = set(names)
+    masked: list[tuple[int, int]] = []
+    for secret in set(filter(identifying, secrets)):
+        masked.extend(
+            span
+            for span in _occurrences(text, secret)
+            if span in whole_names or not any(start <= span[0] and span[1] <= end for start, end in names)
+        )
+    pieces = []
+    position = 0
+    for start, end in sorted(masked):
+        if start >= position:
+            pieces += [text[position:start], MASK]
+        position = max(position, end)
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
 def scrub_text(text: str, secrets: Iterable[str] = ()) -> str:
-    """Return ``text`` with credentials, serials and identifiers masked."""
-    for secret in sorted((s for s in secrets if s), key=len, reverse=True):
-        text = text.replace(secret, MASK)
+    """Return ``text`` with credentials, serials and identifiers masked.
+
+    Each literal secret that may identify somebody (:func:`identifying`) is masked wherever it appears,
+    but inside a markup name it is only part of (:func:`_mask_literals`).
+    """
+    text = _mask_literals(text, secrets)
     text = _URL_USERINFO.sub(lambda m: f"{m['scheme']}{MASK}@", text)
     text = _XML_ELEMENT.sub(_mask_xml, text)
     text = _JSON_PAIR.sub(_mask_json, text)
@@ -106,7 +183,7 @@ class ScrubbingFilter(logging.Filter):
 
     def remember(self, *secrets: str) -> None:
         """Register literal secrets (passwords, usernames) to be masked."""
-        self._secrets.update(s for s in secrets if s and len(s) >= 3)
+        self._secrets.update(filter(identifying, secrets))
 
     def forget(self, *secrets: str) -> None:
         """Stop masking the given literals (after an entry was removed)."""

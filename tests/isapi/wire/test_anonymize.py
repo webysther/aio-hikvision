@@ -61,3 +61,39 @@ def test_more_addresses_than_a_range() -> None:
     assert replaced[252] == "192.0.2.254"
     assert replaced[253] == "198.51.100.2"  # .1 of each range reads as a gateway: skipped
     assert len(set(replaced)) == 260
+
+
+def test_a_value_that_identifies_nobody_masks_nothing() -> None:
+    """A MAC address given as 0, an empty one, all zeros or too short to say anything, masks nothing.
+
+    A DS-PWA48-E-WB on V1.2.9 build 240621 gave its MAC address as 0: every 0 of its report was masked,
+    the date of its firmware too.
+    """
+    nothing = ("", "0", "00:00:00:00:00:00", "000000000000", "0.0.0.0", "ab")  # noqa: S104 - a value, never bound
+    anonymizer = Anonymizer(nothing)
+    text = '<firmwareVersion>V1.2.9</firmwareVersion> {"firmwareReleasedDate": "build 240621", "zone": 10}'
+    assert anonymizer.text(text) == text
+
+
+def test_a_secret_is_masked_wherever_it_appears_but_inside_a_markup_name() -> None:
+    """A secret is masked glued to anything, as a whole name, but never inside a longer name.
+
+    Masking whole words only would let a serial in a file name, or a token in a URL, through.
+    """
+    anonymizer = Anonymizer(["E12345678", "operator", "t0k3n"])
+    text = anonymizer.text(
+        "<serialNumber2>E12345678</serialNumber2> E12345678_20261217.jpg xE12345678 E123456789 "
+        "http://host/path?a=1t0k3nz <operator>x</operator> <x>operator</x> operator_1 xoperatorx "
+        '<operatorKeypadPassword operatorLevel="operator1"/> {"operatorId": "operator", "operator": 1}'
+    )
+    assert text == (
+        f"<serialNumber2>{MASK}</serialNumber2> {MASK}_20261217.jpg x{MASK} {MASK}9 "
+        f"http://host/path?a=1{MASK}z <{MASK}>x</{MASK}> <x>{MASK}</x> {MASK}_1 x{MASK}x "
+        f'<operatorKeypadPassword operatorLevel="{MASK}1"/> {{"operatorId": "{MASK}", "{MASK}": 1}}'
+    )
+
+
+def test_secrets_that_overlap_are_masked_once() -> None:
+    """Overlapping or nested secrets make one mask, and no secret is found inside the mask."""
+    anonymizer = Anonymizer(["abcd", "cdef", "bcd", "RED"])
+    assert anonymizer.text("abcdef abcd") == f"{MASK} {MASK}"
