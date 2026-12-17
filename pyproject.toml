@@ -111,23 +111,13 @@ dev = [
   "types-defusedxml>=0.7",
 ]
 # The parity tests (pytest -m parity, .github/workflows/parity.yml): the dependencies of the
-# projects compared. Their code comes from their clones at pinned commits (PARITY_SOURCES), not
-# from PyPI: hikvision 2.0.4 and 0.4 share one import name, pyHik's commit is past its 0.5.1,
-# and homeassistant_hikvision is not on PyPI
+# libraries compared, those the extra shim stands in for. Their code comes from clones at pinned
+# commits (tests/clones.py, put in place by scripts/clone_projects.py), not from PyPI: hikvision
+# 2.0.4 and 0.4 share one import name
 parity = [
   { include-group = "dev" },
-  # pyHik, hikvision (2.0.4 and 0.4) and hikaxpro
+  # hikvision (2.0.4 and 0.4); hikconnect needs only aiohttp and cryptography, of dev
   "requests==2.34.2",
-  # pyHik, homeassistant_hikvision (which also uses aiohttp, of dev) and hikvision_next
-  "xmltodict==1.0.2",
-  # hikvision_next
-  "httpx==0.29.0",
-  # Hikvision-Addons
-  "goodconf==6.1.2",
-  "ha-mqtt-discoverable==0.23.0",
-  "loguru==0.8.0",
-  "paho-mqtt==2.1.0",
-  "pydantic==2.12.4",
 ]
 
 [tool.hatch.version]
@@ -167,6 +157,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/assets/**" = ["ALL"]
 "scripts/door_server.py" = ["INP001"] # a script, not a package
 "scripts/parity_report.py" = ["INP001"]
+"scripts/clone_projects.py" = ["INP001"]
 "docs/images/*.py" = ["INP001"]
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
 # Inherited from Hikvision Bridge (aiohikvision.isapi, the services that came from its device
@@ -203,7 +194,13 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "tests", "scripts/door_server.py", "scripts/parity_report.py"]
+files = [
+  "src",
+  "tests",
+  "scripts/door_server.py",
+  "scripts/parity_report.py",
+  "scripts/clone_projects.py",
+]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
@@ -226,7 +223,7 @@ testpaths = ["tests"]
 addopts = "--strict-markers --strict-config -m 'not device and not parity'"
 markers = [
   "device: against the real device of .env, read-only (pytest -m device)",
-  "parity: other projects' clients against the fake device, compared with the library (pytest -m parity)",
+  "parity: hikvision's and hikconnect's clients against the fakes, compared with the library and its stand-ins (pytest -m parity)",
   "row(feature, project): the row of docs/coverage.md a parity test measures",
 ]
 filterwarnings = ["error"]

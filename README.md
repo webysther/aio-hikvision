@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3900+](https://img.shields.io/badge/tests-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
+[![tests: 3500+](https://img.shields.io/badge/tests-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision#quality)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -61,7 +61,7 @@ or hikconnect is a change of import.
 
 ## Quality
 
-More than 3,900 tests hold the library in place, and nothing is released while one of these fails:
+More than 3,500 tests hold the library in place, and nothing is released while one of these fails:
 
 - **100% coverage, of lines and branches.** It is the minimum, not a goal: at 99.99% CI fails.
 - **mypy strict**, over the library and its tests.
@@ -69,7 +69,7 @@ More than 3,900 tests hold the library in place, and nothing is released while o
 - **Warnings are errors**: a deprecation in a dependency fails the tests before it reaches you.
 - **Python 3.13 and 3.14**, and the package installed alone, to prove that it needs nothing else.
 
-Of those tests, more than 650 run the other projects' own clients and this library against the same fake device, and compare what each reads and writes: that is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) are checked, except for those of the last five projects, counted from the features listed on that page. The fake devices answer with what real ones said, anonymized, where we have it.
+Of those tests, more than 100 run the clients of hikvision and hikconnect, the two libraries the `shim` extra stands in for, with this library and its stand-ins against the same doubles, and compare what each reads and writes. More than 400 hold, as tests of this library alone, what the clients of the other projects read and write on the same fake devices, and the answers those projects publish. That is how the [percentages above](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) of hikvision and hikconnect are measured; those of the other projects are counted from the features listed on that page. The fake devices answer with what real ones said, anonymized, where we have it.
 
 ## What it reaches
 

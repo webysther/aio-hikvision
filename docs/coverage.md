@@ -11,7 +11,7 @@ hikconnect moves by a change of import, with
 |---|---|---|---|--:|
 | [pyHik](https://github.com/mezz64/pyHik) | The library of Home Assistant core's `hikvision` integration: the event stream (`HikCamera`) and an ISAPI client (`ISAPIClient`) | 0.5.1, commit of 2026-12-07 | MIT | 100% |
 | [hikaxpro](https://github.com/petrleocompel/hikaxpro) | A library for the AX PRO alarm panel. This fork has every feature of [gunkutzeybek/hikaxpro](https://github.com/gunkutzeybek/hikaxpro) (last changed 2022) | 2.3.1, 2026-09-14 | MIT | 100% |
-| [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.4 (2020) | MIT | 100% |
+| [hikvision](https://github.com/fbradyirl/hikvision) | A library that reads and switches a camera's motion detection | 2.0.4 (2020), with the fixes after it up to 2024-06-12 | MIT | 100% |
 | [hikconnect](https://github.com/tomasbedrich/hikconnect) | The library of the Hik-Connect integration: devices through the cloud of the Hik-Connect app, by the user and password of a person | 3.5.2, commit 460a719 of 2026-12-10 | MIT up to that commit; AGPL-3.0 from the next one, which changes the license only | 100% |
 
 The projects: integrations, add-ons and servers, which a person installs. The last five put a video
@@ -38,20 +38,20 @@ returns.
 A project's percentage counts its own features: each ✅ counts as 1, each 🟡
 as half, each ❌ as 0, divided by the number of its features.
 
-The parity tests (`pytest -m parity`) measure the rows of the seven projects of [the first table](#the-table): each project's
-own client and aiohikvision run against the same fake device, and what they read and write is
-compared. Hikvision-Addons runs without Hikvision's SDK, which the tests stand in for by
-passing its ISAPI requests on to the fake device. The ring and the notice it hands the SDK are
-compared with what aiohikvision sends through port 8000; a visitor's ring, motion alerts,
-talking and whether the device answers are not measured. hikconnect and aiohikvision run against
-the same double of the cloud, its servers of video, sound and messages included: neither reaches
-Hikvision's, so a row says that both do the same, not that the cloud of today still takes it.
-`scripts/parity_report.py` gives the measured percentage. It is lower than the table's where a
-difference is by design: the add-on answers a door station through the SDK (aiohikvision over
-SIP) and numbers the door's passwords otherwise; pyHik's ids (aiohikvision has its own; Home Assistant core migrates the unique IDs made from
-pyHik's), how a recorder's ports and holidays are counted, and the snapshot size, whose
-query aiohikvision names as hikvision_next does (`videoResolutionWidth`), pyHik otherwise
-(`width`): which one devices honour is not measured.
+The parity tests (`pytest -m parity`) measure the rows of hikvision and hikconnect, the two
+libraries the `shim` extra stands in for: each one's own client, its stand-in and aiohikvision
+run against the same fake device, and what they read and write is compared. hikconnect and
+aiohikvision run against the same double of the cloud, its servers of video, sound and messages
+included: neither reaches Hikvision's, so a row says that both do the same, not that the cloud
+of today still takes it. `scripts/parity_report.py` gives the measured percentage. They run on
+demand and before each release, from clones at the commits the tables were read at
+(`scripts/clone_projects.py`). What the other projects' clients read from the same fake device
+is kept as tests of aiohikvision alone (`tests/upstream`), their code no longer run. Some
+differences are by design: the add-on answers a door station through the SDK (aiohikvision over
+SIP) and numbers the door's passwords otherwise; pyHik's ids (aiohikvision has its own; Home
+Assistant core migrates the unique IDs made from pyHik's), how a recorder's ports and holidays
+are counted, and the snapshot size, whose query aiohikvision names as hikvision_next does
+(`videoResolutionWidth`), pyHik otherwise (`width`): which one devices honour is not measured.
 
 ## The table
 
@@ -166,9 +166,9 @@ the add-on does, not how.
 ## The intercom projects
 
 Five projects put a Hikvision video intercom in Home Assistant or HomeKit. They are
-applications, not libraries: no parity test runs them, so their percentage counts the marks below,
-by the rule above, and no test measures it. The marks, the same as above, say what their code and
-documents do, at the commit read. Hikvision-Addons and hikconnect, which serve intercoms too, are in
+applications, not libraries: like the projects of the first table other than hikvision and
+hikconnect, their percentage counts the marks below, by the rule above, and no test measures
+it. The marks, the same as above, say what their code and documents do, at the commit read. Hikvision-Addons and hikconnect, which serve intercoms too, are in
 [the first table](#the-table).
 
 | Feature | SIS | server | ISAPI | 2-wire | HomeKit | aiohikvision |

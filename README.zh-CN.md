@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![测试: 3900+](https://img.shields.io/badge/测试-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
+[![测试: 3500+](https://img.shields.io/badge/测试-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.zh-CN.md#质量)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -62,7 +62,7 @@ pip install "aiohikvision[isapi]"
 
 ## 质量
 
-3900 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
+3500 多个测试守护着这个库，只要下面任何一项失败，就不会发布：
 
 - **100% 覆盖率，包括行和分支。**这是最低要求，不是目标：99.99% 时 CI 就会失败。
 - **mypy strict**，覆盖库及其测试。
@@ -70,7 +70,7 @@ pip install "aiohikvision[isapi]"
 - **警告即错误**：依赖项中的弃用内容会先让测试失败，而不是先影响到你。
 - **Python 3.13 和 3.14**，并单独安装软件包，以证明它不需要其他任何东西。
 
-其中 650 多个测试让其他项目自己的客户端和本库面对同一台模拟设备运行，并比较各自读取和写入的内容：[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)就是这样核对的，最后五个项目除外：它们的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
+其中 100 多个测试让 hikvision 和 hikconnect（`shim` extra 所替代的两个库）自己的客户端、本库及其替代品面对同一组测试替身运行，并比较各自读取和写入的内容。另有 400 多个测试作为本库自身的测试，固定其他项目的客户端在同一台模拟设备上读取和写入的内容，以及这些项目公开的回答。[上面的百分比](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)中，hikvision 和 hikconnect 的就是这样测得的；其他项目的百分比按该页列出的功能统计。只要我们有真实设备的回答，模拟设备就用它来回答，并已匿名化。
 
 ## 它能访问什么
 

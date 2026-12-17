@@ -1,10 +1,10 @@
 """Parity with hikvision (fbradyirl): its ``CreateDevice`` and the library, on the same fake device.
 
-Two releases: 2.0.4, the last (its clone, ``hikvision``), with the ISAPI paths or, with
-``strict_isapi=False``, the paths of before ISAPI; and 0.4, the release Home Assistant core's
-``hikvisioncam`` pins (``hikvision-0.4``: the tag 0.4 of the same repository), which knows only
-the paths of before ISAPI and Basic authentication. Each is synchronous (requests): it runs in a
-thread, against the fake device on a real socket.
+Two releases: 2.0.4, the last, with the fixes after its tag (its clone, ``hikvision``), with the
+ISAPI paths or, with ``strict_isapi=False``, the paths of before ISAPI; and 0.4, the release Home
+Assistant core's ``hikvisioncam`` pins (``hikvision-0.4``: the tag 0.4 of the same repository),
+which knows only the paths of before ISAPI and Basic authentication. Each is synchronous
+(requests): it runs in a thread, against the fake device on a real socket.
 
 hikvision 2.0.4 spells ``/ISAPI/System/Video/Inputs/...`` with a capital, which the cameras it
 was written for answer as the usual path: the fake device finds paths whatever their case.
@@ -20,10 +20,12 @@ import pytest
 from aiohikvision import Detection
 from aiohikvision.isapi.wire.faults import InsecureAuth
 from tests.fakes import FakeIsapiDevice
-from tests.parity._harness import connect, load, row, writes, xml_differences
+from tests.fakes.served import connect, writes, xml_differences
+from tests.parity._harness import load, row
 
 if TYPE_CHECKING:
-    from tests.parity.conftest import Certificate, Serve
+    from tests.fakes.served import Certificate
+    from tests.parity.conftest import Serve
 
 pytestmark = pytest.mark.parity
 

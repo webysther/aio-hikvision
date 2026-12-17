@@ -1,13 +1,12 @@
 name: Parity
 
-# Other projects' clients against the library's fake device, each compared with the library
-# feature by feature (tests/parity, pytest -m parity); the percentages of the README come from
-# its report. Apart from Tests: it clones the seven projects and installs their dependencies.
+# The clients of hikvision and hikconnect, the libraries the extra shim stands in for, against the
+# library's fakes, each compared with the library and with its stand-in (tests/parity, pytest -m
+# parity), and hikvision_next's device dumps read by the library (tests/upstream). On demand, and
+# started by publish.sh on the commit of a release: it clones the projects at their pinned
+# commits (tests/clones.py) and installs their dependencies.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -18,8 +17,9 @@ env:
 
 jobs:
   parity:
-    name: Parity with the other projects
+    name: Parity with hikvision and hikconnect
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -34,32 +34,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --editable . --group parity
 
-      # The commits docs/coverage.md was read at; hikvision 0.4 (Home Assistant core's pin) is
-      # the tag 0.4 of the same repository
       - name: Clone the projects at their pinned commits
-        run: |
-          set -euo pipefail
-          mkdir -p "$PARITY_SOURCES"
-          clone() {
-            git clone --quiet --filter=blob:none "https://github.com/$1.git" "$PARITY_SOURCES/$2"
-            git -C "$PARITY_SOURCES/$2" checkout --quiet "$3"
-          }
-          clone mezz64/pyHik pyHik f6f93c3
-          clone fbradyirl/hikvision hikvision be8f72b
-          clone corvis/homeassistant_hikvision homeassistant_hikvision 380cd2a
-          clone petrleocompel/hikaxpro hikaxpro 074914e
-          clone maciej-or/hikvision_next hikvision_next d908d70
-          # Its last commit under the MIT license: the next one is under the AGPL
-          clone tomasbedrich/hikconnect hikconnect 460a719
-          # Only the add-on's Python: the SDK's binaries next to it are never downloaded
-          git clone --quiet --filter=blob:none --no-checkout \
-            https://github.com/pergolafabio/Hikvision-Addons.git "$PARITY_SOURCES/Hikvision-Addons"
-          git -C "$PARITY_SOURCES/Hikvision-Addons" checkout --quiet 84b7718 -- hikvision-doorbell/src asterisk
-          mkdir -p "$PARITY_SOURCES/hikvision-0.4"
-          git -C "$PARITY_SOURCES/hikvision" archive 0.4 | tar -x -C "$PARITY_SOURCES/hikvision-0.4"
+        run: python scripts/clone_projects.py
 
       - name: Compare (pytest -m parity) and report the rows per project
         run: python scripts/parity_report.py --verbose --json parity.json -rxs
+
+      - name: Read hikvision_next's device dumps
+        run: python -m pytest -p no:cacheprovider tests/upstream -rs
 
       - name: Keep the results
         if: always()

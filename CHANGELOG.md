@@ -156,7 +156,9 @@ All notable changes to aiohikvision. The format follows
   Its example prints where each rule was seen.
 - The README says which devices the library reaches and by which ways in, and lists what indoor
   stations, alarm panels and the cloud do; the description on PyPI says the same.
-- The README says how the library is tested: more than 3,900 tests, 100% of lines and branches.
+- The README says how the library is tested: more than 3,500 tests, 100% of lines and branches. The clients
+  of hikvision and hikconnect run against the same doubles as the library and its stand-ins; what the other
+  projects read and write is held by tests of the library alone.
 - The report of a device says how its requests got in (`signed_in`: `digest`, `sdk`, `cloud`…).
 - `NotImplementedYet`: what aiohikvision does not do yet says so, instead of failing in silence.
   `aiohikvision.uncovered` lists the 846 documented writes no service implements, each with what
@@ -183,7 +185,7 @@ All notable changes to aiohikvision. The format follows
   data, and what a report would still tell; the index finds the page of a model by the start of its name.
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
-  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (94%) do, in every language.
+  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (100%) do, in every language.
   `docs/coverage.md` has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
 - Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`

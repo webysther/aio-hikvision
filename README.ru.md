@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![тесты: 3900+](https://img.shields.io/badge/тесты-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
+[![тесты: 3500+](https://img.shields.io/badge/тесты-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ru.md#качество)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -63,7 +63,7 @@ Python 3.13 или новее.
 
 ## Качество
 
-Библиотеку держат более 3900 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
+Библиотеку держат более 3500 тестов, и ничего не выпускается, пока не проходит хоть одна из этих проверок:
 
 - **Покрытие 100 %, строк и ветвей.** Это минимум, а не цель: при 99,99 % CI не проходит.
 - **mypy strict** для библиотеки и её тестов.
@@ -71,7 +71,7 @@ Python 3.13 или новее.
 - **Предупреждения считаются ошибками**: устаревшее в зависимости роняет тесты раньше, чем дойдёт до вас.
 - **Python 3.13 и 3.14**, и пакет, установленный отдельно, чтобы доказать, что ему больше ничего не нужно.
 
-Из этих тестов более 650 запускают клиенты других проектов и эту библиотеку против одного и того же имитируемого устройства и сравнивают, что каждый читает и пишет: так проверяются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) (кроме последних пяти проектов: их проценты подсчитаны по функциям на той странице). Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
+Из этих тестов более 100 запускают клиенты hikvision и hikconnect, двух библиотек, которые заменяет extra `shim`, вместе с этой библиотекой и её заменами против одних и тех же имитаций и сравнивают, что каждый читает и пишет. Более 400 фиксируют, как тесты одной этой библиотеки, что клиенты других проектов читают и пишут на тех же имитируемых устройствах, и ответы, которые эти проекты публикуют. Так измеряются [проценты выше](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) для hikvision и hikconnect; проценты остальных проектов подсчитаны по функциям на той странице. Имитируемые устройства отвечают тем, что сказали настоящие, в анонимном виде, когда такой ответ у нас есть.
 
 ## До чего она достаёт
 

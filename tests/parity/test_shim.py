@@ -28,9 +28,10 @@ from tests.cloud.test_app_video import CODE, encrypt, packets, pictures
 from tests.fakes import FakeAppCloud, FakeIsapiDevice, FakePushServer, FakeStreamServer, FakeTalkServer, video
 from tests.fakes.app_cloud import SERIAL, device_entry, encrypted_picture
 from tests.fakes.app_servers import encryption_extension, media_head, public_key, rtp
+from tests.fakes.served import writes, xml_differences
 from tests.isapi.test_indoor_station import indoor_station, relay_page
 from tests.parity import test_hikvision as hikvision
-from tests.parity._harness import load, writes, xml_differences
+from tests.parity._harness import load
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable

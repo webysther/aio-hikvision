@@ -1,7 +1,9 @@
-"""Print, per project, how many of its rows of docs/coverage.md the parity tests find the same.
+"""Print, for hikvision and hikconnect, the share of their rows of docs/coverage.md found the same.
 
-Run from the repository root, with the parity group installed and the projects' clones in
-``PARITY_SOURCES``::
+The parity tests are kept for these two, the libraries the extra ``shim`` stands in for; what
+the other projects of the table read is tested in tests/upstream, and has no percentage here.
+Run from the repository root, with the parity group installed and the clones of tests/clones.py
+in place (``python scripts/clone_projects.py``)::
 
     PYTHONPATH=src python scripts/parity_report.py            # runs pytest -m parity tests/parity
     PYTHONPATH=src python scripts/parity_report.py --json out.json   # and keeps the results
@@ -11,7 +13,13 @@ A row counts as the README counts it: 1 when every test of the row passes, a hal
 pass and others are expected failures (a difference by design or a known gap, ``xfail``), 0
 when none passes. A row whose tests were all skipped (a clone or a dependency missing, or
 behaviour that lives outside the project's client), or that has no test yet, is not measured:
-the percentage is over the measured rows, and the unmeasured are listed.
+the percentage is over the measured rows, and the unmeasured are listed. A project none of whose
+rows was measured is left out.
+
+It exits 0 only when the run measured something of each project and nothing failed: pytest's own
+exit code when it is not 0 (a test without a row failed, ``test_shim.py``'s, or the collection
+broke, a row renamed in docs/coverage.md), else 1 when a row's test failed or a project has no
+measured row (every test skipped: the clones or the group's dependencies missing).
 """
 
 from __future__ import annotations
@@ -71,14 +79,14 @@ class Collector:
         ]
 
 
-def run(arguments: Sequence[str]) -> list[dict[str, str]]:
-    """Run the parity tests and return their results."""
+def run(arguments: Sequence[str]) -> tuple[list[dict[str, str]], int]:
+    """Run the parity tests and return their results, and pytest's exit code."""
     collector = Collector()
-    pytest.main(
+    exit_code = pytest.main(
         ["-m", "parity", "-p", "no:cacheprovider", "-q", str(ROOT / "tests" / "parity"), *arguments],
         plugins=[collector],
     )
-    return collector.results()
+    return collector.results(), int(exit_code)
 
 
 def score(outcomes: list[str]) -> float | None:
@@ -129,14 +137,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--json", type=Path, help="keep the results of the run in this file")
     parser.add_argument("-v", "--verbose", action="store_true", help="list each row's score")
     arguments, pytest_arguments = parser.parse_known_args(argv)
+    exit_code = int(pytest.ExitCode.OK)
     if arguments.results is not None:
         results = json.loads(arguments.results.read_text(encoding="utf-8"))
     else:
-        results = run(pytest_arguments)
+        results, exit_code = run(pytest_arguments)
         if arguments.json is not None:
             arguments.json.write_text(json.dumps(results, indent=1), encoding="utf-8")
-    report(results, verbose=arguments.verbose)
-    return 0 if all(result["outcome"] != "failed" for result in results) else 1
+    summary = report(results, verbose=arguments.verbose)
+    unmeasured = [project for project in PROJECTS if project not in summary]
+    for project in unmeasured:
+        print(f"{project}: no row measured, every test skipped (its clone or a dependency missing?)")  # noqa: T201
+    if exit_code != pytest.ExitCode.OK:
+        return exit_code
+    failed = any(result["outcome"] == "failed" for result in results)
+    return 1 if failed or unmeasured else 0
 
 
 if __name__ == "__main__":

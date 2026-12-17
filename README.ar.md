@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml/badge.svg)](https://github.com/webysther/aio-hikvision/actions/workflows/tests.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/webysther/aio-hikvision/python-coverage-comment-action-data/endpoint.json)](https://github.com/webysther/aio-hikvision/tree/python-coverage-comment-action-data)
-[![tests: 3900+](https://img.shields.io/badge/tests-3900%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
+[![tests: 3500+](https://img.shields.io/badge/tests-3500%2B-brightgreen)](https://github.com/webysther/aio-hikvision/blob/main/README.ar.md#الجودة)
 [![PyPI](https://img.shields.io/pypi/v/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![Python](https://img.shields.io/pypi/pyversions/aiohikvision)](https://pypi.org/project/aiohikvision/)
 [![mypy strict](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
@@ -65,7 +65,7 @@ hikconnect هو تغيير سطر الاستيراد.
 
 ## الجودة
 
-أكثر من 3900 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
+أكثر من 3500 اختبار تحفظ تماسك المكتبة، ولا يصدر شيء ما دام واحد مما يلي يفشل:
 
 - **تغطية 100%، للأسطر وللتفرعات.** إنها الحد الأدنى لا هدف: عند 99.99% يفشل CI.
 - **mypy strict**، على المكتبة واختباراتها.
@@ -73,7 +73,7 @@ hikconnect هو تغيير سطر الاستيراد.
 - **التحذيرات أخطاء**: أي شيء مهجور في إحدى التبعيات يُفشل الاختبارات قبل أن يصل إليك.
 - **Python 3.13 و3.14**، والحزمة مثبّتة وحدها، لإثبات أنها لا تحتاج إلى شيء آخر.
 
-ومن هذه الاختبارات أكثر من 650 تشغّل عملاء المشاريع الأخرى وهذه المكتبة على الجهاز المحاكى نفسه، وتقارن ما يقرؤه كل منها ويكتبه: هكذا نتحقق من [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md)، ما عدا نسب المشاريع الخمسة الأخيرة، فهي محسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
+ومن هذه الاختبارات أكثر من 100 تشغّل عميلَي hikvision وhikconnect، المكتبتين اللتين يحلّ محلّهما الـ extra `shim`، مع هذه المكتبة وبدائلها على المحاكيات نفسها، وتقارن ما يقرؤه كل منها ويكتبه. وأكثر من 400 تثبّت، كاختبارات لهذه المكتبة وحدها، ما يقرؤه عملاء المشاريع الأخرى ويكتبونه على الأجهزة المحاكاة نفسها، والإجابات التي تنشرها تلك المشاريع. هكذا نقيس [النسب أعلاه](https://github.com/webysther/aio-hikvision/blob/main/docs/coverage.md) لـ hikvision وhikconnect، أما نسب المشاريع الأخرى فمحسوبة من الميزات المذكورة في تلك الصفحة. وتجيب الأجهزة المحاكاة بما قالته أجهزة حقيقية، بعد إخفاء الهوية، متى توفر لدينا ذلك.
 
 ## ما الذي تصل إليه
 

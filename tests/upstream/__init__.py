@@ -1,7 +1,10 @@
-"""What other Hikvision projects publish in their tests, fed to this library's parsers and services.
+"""What other Hikvision projects publish in their tests and what their clients read, against this library.
 
 The answers of the MIT projects are copied in ``tests/fixtures/upstream`` (each folder with its
-license); hikvision_next's, which has no license, are read from a clone of it at test time.
+license); hikvision_next's, which has no license, are read at test time from its clone at the
+commit of ``tests/clones.py`` (``scripts/clone_projects.py``). What the other projects' clients
+read from the library's fake devices is recorded here too, as ordinary tests: their code is not
+run, the parity tests are kept for the libraries the extra ``shim`` stands in for.
 """
 
 from __future__ import annotations

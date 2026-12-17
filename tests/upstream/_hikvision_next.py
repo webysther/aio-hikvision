@@ -1,8 +1,10 @@
 """hikvision_next's device dumps, read from a clone of it and served by the fake device.
 
 hikvision_next publishes its fixtures without a license: they are never copied into this
-repository, and nothing of them is written here. They are read where a clone of it is
-(``$PARITY_SOURCES/hikvision_next``, ``/code`` by default).
+repository, and nothing of them is written here. They are read from its clone at the commit of
+``tests/clones.py``, which ``scripts/clone_projects.py`` puts in ``PARITY_SOURCES`` (by default a
+folder of the user's cache): a module that reads them calls :func:`require_clone` first, and each
+of its tests :func:`require_commit`.
 
 A device dump holds, for each path hikvision_next asked, the answer (as a dictionary of
 xmltodict), the HTTP status it got, or the error it raised; it is written back as XML here and
@@ -12,14 +14,18 @@ served by the fake device.
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 from xml.sax.saxutils import escape, quoteattr
 
 from aiohikvision.isapi.wire.xmlview import XmlNode, parse
+from tests.clones import CLONES, cloned, pinned
 
-SOURCES: Final = Path(os.environ.get("PARITY_SOURCES", "/code")) / "hikvision_next" / "tests" / "fixtures"
+if TYPE_CHECKING:
+    from pathlib import Path
+
+CLONE: Final = CLONES["hikvision_next"]
+"""hikvision_next's clone, at the commit docs/coverage.md read."""
+SOURCES: Final = CLONE.path / "tests" / "fixtures"
 """The fixtures of hikvision_next, in its clone."""
 DUMPS: Final = sorted((SOURCES / "devices").glob("*.json"))
 """Its device dumps; none without a clone."""
@@ -28,6 +34,19 @@ REFUSAL: Final = (
 )
 """What the fake device answers for a path the dump has no answer for."""
 FORBIDDEN: Final = 403
+
+
+def require_clone() -> None:
+    """Skip the module that calls it, as it is imported, without the clone."""
+    cloned(CLONE.folder)
+
+
+def require_commit() -> None:
+    """Fail the test that calls it with a clone at another commit.
+
+    In a test, not at import: a failure there would stop the whole run, not this module alone.
+    """
+    pinned(CLONE.folder)
 
 
 def _xml(tag: str, value: Any) -> str:  # noqa: ANN401  # a node of xmltodict: text, dictionary or list
@@ -52,6 +71,11 @@ def listed(value: Any) -> list[Any]:  # noqa: ANN401  # xmltodict gives one entr
     return value if isinstance(value, list) else [value]
 
 
+def text(value: Any) -> str | None:  # noqa: ANN401  # a node of xmltodict: text, or a dictionary
+    """Return the text of a node of xmltodict, which writes one with attributes as a dictionary."""
+    return value.get("#text") if isinstance(value, dict) else value
+
+
 class Dump:
     """A device dump of hikvision_next: each path's answer, as data and as XML."""
 
@@ -72,6 +96,22 @@ class Dump:
             return None
         ((root, body),) = response.items()
         return parse(_xml(root, body))
+
+    def document(self, path: str, **changes: str) -> str | None:
+        """Return a path's answer as XML, as the fake device serves it; None when it has no answer.
+
+        ``changes`` give children of its root another text (``enabled="false"``), their attributes
+        kept: the document a client writes back to change only them.
+        """
+        response = self.answers.get(path, {}).get("response")
+        if response is None:
+            return None
+        ((root, body),) = response.items()
+        changed = dict(body)
+        for name, value in changes.items():
+            node = changed[name]
+            changed[name] = {**node, "#text": value} if isinstance(node, dict) else value
+        return _xml(root, changed)
 
     def _stream_list(self) -> str | None:
         """Return the list of the streams the dump holds one by one; None when it holds none.

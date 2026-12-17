@@ -34,6 +34,9 @@ def test_each_minor_type_is_one_member(enum: type[IntEnum]) -> None:
 def test_spot_codes_have_their_values() -> None:
     assert AcsAlarm.ALARMIN_SHORT_CIRCUIT.value == 0x400
     assert AcsAlarm.STRESS_ALARM.value == 0x40A
+    # Two alarms the Hikvision Doorbell add-on fires on, by these numbers: not their RESUME codes
+    assert AcsAlarm.SECURITY_MODULE_DESMANTLE_ALARM.value == 0x40F
+    assert AcsAlarm.FIRE_IMPORT_SHORT_CIRCUIT.value == 0x415
     assert AcsException.NET_BROKEN.value == 0x27
     assert AcsException.MODULE_4G_ONLINE.value == 0x438
     assert AcsOperation.REMOTE_OPEN_DOOR.value == 0x400

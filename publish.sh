@@ -18,15 +18,18 @@
 # src/aiohikvision/__init__.py to VERSION and, for a stable release, names and dates
 # that section "## [VERSION] - YYYY-MM-DD"; a beta leaves the changelog as it is.
 #
-# The commit being released must be on GitHub and the Tests workflow must have passed
-# on it: while it runs, the release waits for it, and nothing (commit, tag, release) is
-# made before it passes.
+# The commit being released must be on GitHub and the Tests and Parity workflows must
+# have passed on it. Parity runs only on demand: the release starts it on the commit when
+# it has not run there. While they run, the release waits for them, and nothing (commit,
+# tag, release) is made before they pass.
 set -euo pipefail
 
 readonly CHANGELOG=CHANGELOG.md
 readonly VERSION_FILE=src/aiohikvision/__init__.py
 readonly BRANCH=main
-readonly REQUIRED_WORKFLOWS=(Tests)
+readonly REQUIRED_WORKFLOWS=(Tests Parity)
+# Of those, the ones that run only on demand: started on the commit when they have not run there
+readonly ON_DEMAND_WORKFLOWS=(Parity)
 # How many releases "list" shows
 readonly LIST_LIMIT=20
 # How often to ask GitHub about the running workflows, how long to wait for them, and
@@ -222,6 +225,15 @@ workflow_states() {
     ' <<<"$runs"
   done
 }
+# A workflow that runs only on demand is started on this commit (the tip of BRANCH on
+# GitHub, checked above) when it has not run there; a dry run only says so.
+started_here=()
+for workflow in "${ON_DEMAND_WORKFLOWS[@]}"; do
+  if workflow_states | grep -qx "$workflow"$'\tmissing'; then
+    run gh workflow run "$workflow" --ref "$BRANCH"
+    started_here+=("$workflow")
+  fi
+done
 # A real release waits for the running workflows, asking again every WORKFLOW_POLL
 # seconds; a dry run only reports them.
 started=$SECONDS
@@ -249,7 +261,13 @@ done
 while IFS=$'\t' read -r workflow state; do
   case $state in
     passed) echo "$workflow: passed" ;;
-    missing) check "the $workflow workflow did not run on this commit" ;;
+    missing)
+      if $dry_run && [[ " ${started_here[*]} " == *" $workflow "* ]]; then
+        echo "$workflow: would be started on this commit"
+      else
+        check "the $workflow workflow did not run on this commit"
+      fi
+      ;;
     failed*) check "the $workflow workflow failed (${state#failed }): fix it first" ;;
     running)
       if $dry_run; then

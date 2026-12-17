@@ -225,15 +225,24 @@ tests/           pytest; tests/fakes holds the doubles of the measured devices
                  (a door station's SIP on loopback, an ISAPI device with the
                  anonymized answers of real devices in fakes/fixtures, the
                  two-way audio endpoint, an RTSP server and files of synthetic video
-                 encoded with PyAV: video.py); tests/fixtures/upstream holds the
-                 answers other projects publish (MIT, a folder each with its
-                 LICENSE and a README of its commit and changes), fed to the
-                 parsers and services by tests/upstream (hikvision_next's,
-                 unlicensed, read from a clone at $PARITY_SOURCES, /code by
-                 default, and skipped without one)
+                 encoded with PyAV: video.py; served.py, one on a socket, as a client
+                 reaches it); tests/fixtures/upstream holds the answers other projects
+                 publish (MIT, a folder each with its LICENSE and a README of its
+                 commit and changes), fed to the parsers and services by tests/upstream
+                 (hikvision_next's, unlicensed, read from its clone of tests/clones.py);
+                 tests/upstream also records what the clients of pyHik, hikvision_next,
+                 hikaxpro, homeassistant_hikvision and Hikvision-Addons read and write
+                 on the fake devices, as ordinary tests, their code not run;
+                 tests/parity (pytest -m parity) runs the clients of hikvision and
+                 hikconnect, the libraries shim/ stands in for, from their clones;
+                 tests/clones.py, the clones, each at a pinned commit (pinned(), in a
+                 test: skipped without one, failing at another commit; cloned(), at
+                 import: skipped without one)
 scripts/         door_server.py (the library as a door's SIP server, from a
-                 terminal), sip_probe.py (the measuring tool of the findings) and
-                 parity_report.py (each project's percentage, from the parity tests)
+                 terminal), sip_probe.py (the measuring tool of the findings),
+                 parity_report.py (the percentage of hikvision and hikconnect, from the
+                 parity tests) and clone_projects.py (the clones of tests/clones.py, at
+                 their commits)
 docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
@@ -332,27 +341,37 @@ uv sync
 uv run ruff format --check . && uv run ruff check .  # every rule ("ALL")
 uv run mypy                                          # strict, src and tests
 uv run pytest -n auto --dist worksteal --cov          # in parallel; without -n, in series
-uv sync --group parity && uv run pytest -m parity -n auto --dist worksteal   # the other projects, against the fakes
+uv sync --group parity && uv run python scripts/clone_projects.py   # the clones of tests/clones.py, at their commits
+uv run pytest -m parity -n auto --dist worksteal      # hikvision and hikconnect, against the fakes
 ```
 
-The parity tests (`tests/parity`, deselected by default) run the clients of pyHik,
-hikvision (2.0.4 and 0.4), homeassistant_hikvision, hikaxpro, hikvision_next and the
-Hikvision Doorbell add-on (its SDK stood in for: only its ISAPI requests reach the device)
-against `FakeIsapiDevice` on a socket, and that of hikconnect against `FakeAppCloud`, one test per row of `docs/coverage.md` (the `row`
-marker; an xfail says "by design" or "gap"), and compare what each reads and writes
-with the library. They import the projects from clones in `PARITY_SOURCES` (`/code` by
-default; hikvision 0.4 as `hikvision-0.4`, the tag `0.4` of the same repository) and
-skip a project whose clone or dependency is missing. hikvision_next has no license: its code
-and answers are only read from the clone, never copied here; hikconnect's clone stays at
-460a719, its last MIT commit. `scripts/parity_report.py` gives
-each project's percentage from their results; `parity.yml` runs them in CI.
+The parity tests (`tests/parity`, deselected by default) are kept for the libraries
+`aiohikvision.shim` stands in for, whose answers it promises to give: they run the clients
+of hikvision (2.0.4 and 0.4) against `FakeIsapiDevice` on a socket, and that of hikconnect
+against `FakeAppCloud` and its servers, one test per row of `docs/coverage.md` (the `row`
+marker; an xfail says "by design" or "gap"), and compare what each reads and writes with the
+library, and with its stand-in (`test_shim.py`). Another project is not compared there: what
+its client reads from the fakes is an ordinary test in `tests/upstream`, with the values
+recorded and its code never run. The projects come from clones at the commits of
+`tests/clones.py`, which `scripts/clone_projects.py` puts in `PARITY_SOURCES` (by default a
+folder of the user's cache, never a working copy someone may move): a test is skipped
+without its clone, and fails with a clone at another commit. A module that reads a clone as it
+is imported only skips there (`cloned()`) and checks the commit in each test (`pinned()`): a
+failure at import stops the whole run. hikvision_next has no license:
+its device dumps are only read from its clone, never copied here; hikconnect's clone stays
+at 460a719, its last MIT commit. `scripts/parity_report.py` gives the percentage of each of
+the two from their results. `parity.yml` runs them, and the tests of hikvision_next's dumps, on
+demand, not on every push, and `publish.sh` starts it on the commit of a release and waits for it.
+The report fails when pytest fails (a test without a row, `test_shim.py`'s, or the collection),
+when a row's test fails, and when a project has no measured row (every test skipped).
 
 When a change is meant to fix a failing project command, run that exact command
 before editing to capture all existing failures, then run it again after the
 fix. For release work, this means `./publish.sh VERSION --dry-run`; its dry run
 continues through formatting, lint and mypy even when the working-tree preflight
-reports uncommitted changes (not through the tests: it asks for the Tests workflow
-of the commit). Report that preflight block separately
+reports uncommitted changes (not through the tests: it asks for the Tests and Parity
+workflows of the commit; a real release starts Parity there when it has not run, a dry run says
+it would). Report that preflight block separately
 from the code checks. Do not call the checks successful until every check has
 passed, and do not infer that lint, typing or tests pass from a formatter run.
 
@@ -408,8 +427,8 @@ for code no input can reach, with a comment saying why.
 - The README says how many tests there are, in its badge and in "Quality", rounded down
   to the hundred (`3600+`). When a change takes the count past the next hundred, change
   both in every README, and the line of `[Unreleased]` in the changelog if it has one.
-  It counts every test, parity and device ones included:
-  `uv run pytest --collect-only -q -o addopts=`.
+  It counts every test, parity and device ones included, with the clones in place
+  (`scripts/clone_projects.py`): `uv run pytest --collect-only -q -o addopts=`.
 - `README.<language>.md` (zh-CN, es, pt-BR, fr, ar, ru, de, it, chosen by where
   Hikvision sells and where Home Assistant is used) change with the English README, in
   the same step, section by section: a change to one is a change to all nine. Code
