@@ -248,7 +248,7 @@ docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  images/firmware.py draws firmware*.svg, where each device of
                  KNOWN_RULES differs, in each language: run it when a rule changes;
                  images/xkcd-927.svg is Randall Munroe's comic, CC BY-NC 2.5:
-                 never in the wheel nor the sdist
+                 never in the wheel nor the sdist (tests/test_distributions.py)
 ```
 
 The public API is what `aiohikvision/__init__.py` exports in `__all__`, plus

@@ -99,6 +99,8 @@ dev = [
   "cryptography>=42",
   "defusedxml>=0.7.1",
   "yarl>=1.9",
+  # The build backend of [build-system]: tests/test_distributions.py builds the wheel and the sdist
+  "hatchling>=1.27",
   "mypy>=1.15",
   "pytest>=8.3",
   "pytest-asyncio>=1.0",
@@ -135,7 +137,10 @@ path = "src/aiohikvision/__init__.py"
 packages = ["src/aiohikvision"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE"]
+# What the wheel is built from and what says what the package is: the tests stay in the repository,
+# which they need (its docs, READMEs and scripts). Anchored: hatchling reads these as .gitignore
+# does, where README.md alone matches one in any folder (tests/test_distributions.py)
+include = ["/src", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [tool.ruff]
 target-version = "py313"
