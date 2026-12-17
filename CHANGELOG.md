@@ -177,6 +177,10 @@ All notable changes to aiohikvision. The format follows
   the alarm panel.
 - The README says how to help with a device aiohikvision does not cover: its report, the test of
   a beta, a device lent or donated. The device report form asks for it too.
+- [The device pages](https://github.com/webysther/aio-hikvision/tree/main/docs/devices), one per group of
+  devices: cameras, recorders, door stations, indoor stations and the others. Each says what
+  aiohikvision does with the group, the reports received and what came of each, its rules and test
+  data, and what a report would still tell; the index finds the page of a model by the start of its name.
 - The README opens with how much aiohikvision covers of what pyHik (100%), hikvision_next
   (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
   (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (94%) do, in every language.

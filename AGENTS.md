@@ -238,6 +238,12 @@ docs/            DEVICE_FINDINGS.md (what the door station does, measured),
                  ADR-0001-hybrid-call.md (why the call is SIP and the picture
                  RTSP) and ADR-0002-door-sound-over-sip.md (the door's sound of
                  a call over SIP, for players without the RTSP sound);
+                 devices/: README.md, the index (the page of a model, by the start
+                 of its name), and a page per group of devices (cameras.md,
+                 recorders.md, door-stations.md, indoor-stations.md,
+                 other-devices.md): its series, the reports and what came of each,
+                 its rules, its test data, what is still unknown; checked by
+                 tests/test_device_pages.py;
                  images/apis.py draws apis*.svg, the README's figure of PSIA, the SDK,
                  CGI and ISAPI, in each language: run it after changing it;
                  images/coverage.py draws coverage*.svg, the projects of coverage.md as
@@ -416,6 +422,58 @@ for code no input can reach, with a comment saying why.
 - `docs/DEVICE_FINDINGS.md` holds what was measured on a real door station, with the
   firmware and the date; add what you measure to it. `docs/ADR-*.md` hold the
   decisions and why.
+- `docs/devices/` has a page per group of devices: what the library does with it, its
+  series, the reports received and what came of each, the rules of `KNOWN_RULES` for
+  it, the profiles of `tests/fakes/fixtures` that stand for it, and what a report
+  would still tell. [Its index](docs/devices/README.md) leads from the start of a
+  model's name to its page. The pages go by group, not by model, since Hikvision makes
+  thousands; a series that grows may get a page of its own. A report, a rule or a
+  profile changes its page in the same step: `tests/test_device_pages.py` checks that
+  each rule and each profile is on its page, that the links between the files
+  resolve, and that no real address, MAC or e-mail is written there.
+
+## Device reports
+
+A device report is an issue of the form `.github/ISSUE_TEMPLATE/device_report.yml`,
+labelled `device report`, with the JSON file that
+`python -m aiohikvision report <address>` wrote. The library anonymized it; read it
+all the same, and never copy an address, serial number, MAC address or name from it
+or from the issue, the reporter's included. To triage one:
+
+1. The first line the command printed, which the form asks for, gives the model, the
+   firmware and the `deviceType`: `DS-KD8003-IME1(B) V3.7.3 build 260915 (VIS)`. The
+   JSON has them in `device`, and in `library` the version that made it. Find the
+   device's page by [the index of docs/devices](docs/devices/README.md).
+2. Read what the library made of it: how it covers each domain (`Domains:`); each
+   behaviour and what decided it (`talk_packet: 40ms (rule)`: a rule, whose model
+   or glob the JSON gives in `rule`, null for the rule of deviceType `VIS`; the
+   default; or an override); the lines marked `!`, what it did not
+   recognise (a codec, a model and firmware no rule knows) or could not read
+   (`failed: <path>`: a document that failed, neither absent nor forbidden); and the
+   lines marked `+`, what the device offers and the library cannot do yet
+   (`not_covered`).
+3. Compare it with the library and with the page: what the series is known to do,
+   its rules, the profile that stands for it.
+4. Reproduce it in a test with the report's answers (`documents`: each path, its
+   outcome and its body), served by `FakeIsapiDevice` (`overrides=`, over the
+   closest profile). A new profile goes in `tests/fakes/fixtures` only when it
+   stands for a series the profiles miss, anonymized as they are (read their
+   `ISAPI_System_deviceInfo.xml`): the model `DS-0000…` and the firmware `V1.0.0`,
+   unless the tests are about that model (`door_station` keeps its DS-KD8003-IME1(B)
+   V3.7.3); serial numbers and device ids, which the library parses, made up;
+   names `REDACTED` or generic labels (the cameras' `Front Yard`); cards and
+   secrets `REDACTED`; MAC and IP addresses in the documentation ranges.
+5. What comes of it: a rule in `KNOWN_RULES` whose `Measured` has the reporter's
+   model and firmware, the date and the issue as its source
+   (`"aiohikvision issue #<number>: …"`); a fix; a feature; or a question back.
+6. In the same change: the report's row in the Reports table of its page (and its
+   rule and test data in their sections), and the changelog when users see it. A
+   rule also changes the output of the READMEs' example of `KNOWN_RULES`, in all
+   nine, and the figure `docs/images/firmware.py` draws
+   (`tests/test_firmware_figure.py`).
+
+Anything posted on the issue, a question included, is approved by the maintainer
+first.
 
 ## The door station
 

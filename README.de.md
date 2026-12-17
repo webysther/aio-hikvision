@@ -331,6 +331,9 @@ oder Namen), und die mit `!` markierten Zeilen sind das, was der Bibliothek daf�
 [eröffne dann einen Geräte-Bericht](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 und hänge sie an: Sie wird zu einem Test und zur Unterstützung deines Modells.
 
+[Die Geräteseiten](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+sagen, was über jede Gerätegruppe bekannt ist und was aus jedem Bericht geworden ist.
+
 Für das Debug-Log schalte den `aiohikvision`-Logger ein:
 
 ```python

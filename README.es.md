@@ -331,6 +331,9 @@ ni nombres), y las líneas marcadas con `!` son lo que a la biblioteca le falta 
 luego [abre un informe de dispositivo](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 y adjúntalo: se convierte en una prueba, y en compatibilidad con tu modelo.
 
+[Las páginas de los dispositivos](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+dicen lo que se sabe de cada grupo de dispositivos y en qué quedó cada informe.
+
 Para el registro de depuración, activa el logger `aiohikvision`:
 
 ```python

@@ -332,6 +332,9 @@ quel dispositivo. Leggilo, poi
 [apri un rapporto del dispositivo](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 e allegalo: diventa un test, e il supporto al tuo modello.
 
+[Le pagine dei dispositivi](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+dicono che cosa si sa di ogni gruppo di dispositivi e a che cosa ha portato ogni rapporto.
+
 Per il log di debug, attiva il logger `aiohikvision`:
 
 ```python

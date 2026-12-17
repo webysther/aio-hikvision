@@ -1,0 +1,54 @@
+# Other devices
+
+Access control, alarm hubs, encoders, master stations and the rest. The library counts a device as
+other (`Kind.OTHER`) when what it says makes it no other kind. It reads, in this order: scenes or an
+alarm armed from afar in its capabilities make an [indoor station](indoor-stations.md); a
+`deviceType` `VIS`, or the calls of a video intercom in its capabilities, a
+[door station](door-stations.md); `NVR`, `DVR`, `HVR`, `DVS` or `recorder` in its `deviceType`, a
+[recorder](recorders.md); `camera` or `dome` in it, or video channels in its capabilities, a
+[camera](cameras.md). A device of this page may so be read as one of those. Whatever its kind, what
+its capabilities show decides what it has: an alarm panel has `hik.alarm_panel`, its partitions,
+zones and peripherals, armed, disarmed and bypassed
+([An alarm panel](../../README.md#an-alarm-panel-hikalarm_panel)); an access controller has, at
+[level 2](../../README.md#level-2-hikdevice), the weekly plans of its doors and people, the
+fingerprints and faces of its persons and its card readers, and through port 8000 its events as
+they happen (`AccessRecord`, [changelog](../../CHANGELOG.md)).
+
+## Series
+
+| Prefix | What it is | What we know |
+|---|---|---|
+| anything else | access control: controllers and terminals of doors, people and cards | Nothing yet |
+| anything else | alarm hubs: the AX PRO and other alarm panels | Nothing yet |
+| anything else | encoders, master stations and the rest | Nothing yet |
+
+## Reports
+
+None yet: [send the report](README.md#send-a-report) of yours.
+
+## Rules
+
+None yet.
+
+## Test data
+
+None yet.
+
+## Still unknown
+
+- No alarm panel was tried yet: neither arming, disarming, bypassing and clearing its alarms with
+  `hik.alarm_panel`, nor its configuration (`device.alarm_panel_config`)
+  ([changelog](../../CHANGELOG.md)).
+- The events of an access controller through port 8000 (`AccessRecord`), and those a device sends
+  there as ISAPI describes them (`DocumentAlarm`), are read where Hikvision's SDK reads them; no
+  device sent one yet.
+- Of the plans, fingerprints, faces and card readers of level 2 (`device.plans`, `biometrics`,
+  `readers`), only what a DS-KD8003 has was read on one: its card reader and the limits of its
+  people's plans. No write was tried on a device yet.
+- The writes such a device may offer and the library does not do yet raise `NotImplementedYet`;
+  among them an alarm panel's `device.alarm_panel.switch_siren()`, `switch_outputs()`,
+  `raise_alarm()`, `acknowledge_faults()` and `take_picture()`, its users
+  (`device.alarm_panel_config.add_user()`, `change_user()`, `remove_user()`), and an access
+  controller's `device.plans.forget_passages()`, `link_event()`, `set_attendance_mode()`,
+  `set_remote_password()` and `device.readers.set_spoken_result()`. The lines marked `+` of a
+  report name those of them its capabilities show.

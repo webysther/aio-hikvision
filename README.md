@@ -329,6 +329,9 @@ or names), and the lines marked `!` are what the library is missing for it. Read
 then [open a device report](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 and attach it: it becomes a test, and support for your model.
 
+[The device pages](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+say what is known of each group of devices, and what came of each report.
+
 For the debug log, turn on the `aiohikvision` logger:
 
 ```python

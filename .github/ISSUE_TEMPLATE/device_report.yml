@@ -9,6 +9,8 @@ body:
         Thank you! Make the report with `python -m aiohikvision report <address>` (it reads,
         never writes), or `await device.report()` in your code. It is anonymized: no account,
         address, serial, MAC or name you gave. Read it before you attach it.
+        [The device pages](https://github.com/webysther/aio-hikvision/tree/main/docs/devices)
+        say what is known of your device's group, and what came of the reports so far.
   - type: input
     id: model
     attributes:

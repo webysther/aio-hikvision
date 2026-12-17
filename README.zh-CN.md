@@ -296,6 +296,8 @@ python -m aiohikvision report 192.0.2.10 --username admin
 
 它会询问密码，打印库对该设备的理解，并写出一个文件。文件包含设备的各项回答，已**匿名化**（不含账号、地址、序列号或名称），以 `!` 标记的行是库对该设备还缺少的部分。读一读它，然后[提交设备报告](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)并附上文件：它会变成一个测试，也就是对你这个型号的支持。
 
+[设备页面](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)记录了每一类设备的已知情况，以及每份报告带来的结果。
+
 要查看调试日志，请打开 `aiohikvision` 日志记录器：
 
 ```python

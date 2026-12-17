@@ -336,6 +336,9 @@ python -m aiohikvision report 192.0.2.10 --username admin
 затем [откройте отчёт об устройстве](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 и приложите файл: он станет тестом и поддержкой вашей модели.
 
+[Страницы устройств](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+рассказывают, что известно о каждой группе устройств и к чему привёл каждый отчёт.
+
 Чтобы получить журнал отладки, включите логгер `aiohikvision`:
 
 ```python

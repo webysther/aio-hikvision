@@ -331,6 +331,9 @@ ni noms), et les lignes marquées `!` sont ce qui manque à la bibliothèque pou
 puis [ouvrez un rapport d'appareil](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 et joignez-le : il devient un test, et la prise en charge de votre modèle.
 
+[Les pages des appareils](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+disent ce que l'on sait de chaque groupe d'appareils et ce qu'est devenu chaque rapport.
+
 Pour le journal de débogage, activez le logger `aiohikvision` :
 
 ```python

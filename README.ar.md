@@ -332,6 +332,9 @@ python -m aiohikvision report 192.0.2.10 --username admin
 [افتح تقرير جهاز](https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml)
 وأرفقه: فيتحول إلى اختبار، وإلى دعم لطرازك.
 
+تعرض [صفحات الأجهزة](https://github.com/webysther/aio-hikvision/blob/main/docs/devices/README.md)
+ما نعرفه عن كل مجموعة من الأجهزة، وما الذي أسفر عنه كل تقرير.
+
 لسجل التصحيح، فعّل المسجِّل `aiohikvision`:
 
 ```python
