@@ -991,7 +991,3 @@ The tests never reach a device: they run against doubles of the measured ones
 those tests only read (any request that could change the device fails before it leaves), and
 print what they measured. The examples above read the same variables: `set -a; . ./.env; set +a`
 exports them to your shell.
-
-## License
-
-MIT
