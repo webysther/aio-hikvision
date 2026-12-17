@@ -26,7 +26,7 @@ pip install "aiohikvision[all]"
 | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge)                                   | Cameras, recorders and door stations                   |
 | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station) | Virtual indoor station of a door station |
 
-Also we cover more than 10 repositories.
+Also we cover [all features of more than 10 repositories](https://github.com/webysther/aio-hikvision#why-another-project).
 
 ## Quality
 
@@ -413,7 +413,7 @@ Hikvision's documents and was never tried on a real device: the log says so the 
 use it. The rest is not written yet and raises `NotImplementedYet`, which says what is missing.
 You can change that, from the easiest:
 
-- **Send the report of your device** (above). Its lines marked `+` are what your device offers
+- **[Send the report of your device](https://github.com/webysther/aio-hikvision#help-us-cover-your-device)** Its lines marked `+` are what your device offers
   and aiohikvision cannot do yet: say which ones you need.
 - **Tell us whether it worked** when the log says that something was never tried: it takes a
   minute, and the notice goes away for everyone.
