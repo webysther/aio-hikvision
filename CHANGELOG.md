@@ -504,9 +504,10 @@ All notable changes to aiohikvision. The format follows
   nothing: shorter than three characters, or zeros and separators alone. A DS-PWA48-E-WB (V1.2.9) that
   gave its MAC address as `0` had every 0 of its report masked, the date of its firmware too
   (`build 24**REDACTED**621`). A secret is still masked wherever it appears, glued to other characters
-  too (a serial in a file name, a token in a URL), but no longer inside the name of an XML element or
-  attribute, or of a JSON key, that it is only part of: an account called `operator` cut the element
-  `<operatorKeypadPassword>` of an alarm panel's documents.
+  too (a serial in a file name, a token in a URL); in a report, though, no longer inside the name of an
+  XML element or attribute, or of a JSON key, that it is only part of: an account called `operator` cut
+  the element `<operatorKeypadPassword>` of an alarm panel's documents. A log line still masks it
+  everywhere.
 - Only an alarm panel has `hik.alarm_panel` (and `device.alarm_panel`, `device.alarm_panel_config`): a
   device whose capabilities are missing (none sent, or only CGI) had one whatever it was, a recorder, a
   camera, a door or an indoor station, an access terminal. A panel is one whose capabilities show the

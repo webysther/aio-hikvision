@@ -75,7 +75,7 @@ class Anonymizer:
 
     def text(self, text: str) -> str:
         """Return a document with nothing that identifies a household."""
-        text = scrub_text(text, self._secrets)
+        text = scrub_text(text, self._secrets, keep_markup_names=True)
         text = _XML_NAMED.sub(self._xml_name, text)
         text = _JSON_NAMED.sub(self._json_name, text)
         return _IPV4.sub(self._address, text)

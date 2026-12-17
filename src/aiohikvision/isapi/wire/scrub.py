@@ -111,17 +111,19 @@ def _occurrences(text: str, secret: str) -> Iterator[tuple[int, int]]:
         start = text.find(secret, start + 1)
 
 
-def _mask_literals(text: str, secrets: Iterable[str]) -> str:
-    """Return ``text`` with every occurrence of each literal secret masked, but inside a markup name.
+def _mask_literals(text: str, secrets: Iterable[str], *, keep_markup_names: bool) -> str:
+    """Return ``text`` with every occurrence of each literal secret masked, if asked not in a markup name.
 
     A secret is masked as a substring, as continuous integration services mask their logs: one glued to
     other characters (a serial in ``E12345678_20261217.jpg``, a token in a URL) is masked too, where
     masking whole words only would let it through. Inside the name of an XML tag or attribute, or of a
     JSON key, it is masked only when it is the whole name: an account called ``operator`` once masked part
-    of the element ``<operatorKeypadPassword>``, and such a name is the device's, never the person's. The
-    spans are all found in the text as it came, then masked at once, so no secret matches inside the mask.
+    of the element ``<operatorKeypadPassword>``, and such a name is the device's, never the person's. Only
+    a document kept to be read again (a device report) needs its names whole; a log line does not, and
+    there a secret is masked wherever it appears. The spans are all found in the text as it came, then
+    masked at once, so no secret matches inside the mask.
     """
-    names = _markup_names(text)
+    names = _markup_names(text) if keep_markup_names else []
     whole_names = set(names)
     masked: list[tuple[int, int]] = []
     for secret in set(filter(identifying, secrets)):
@@ -140,13 +142,14 @@ def _mask_literals(text: str, secrets: Iterable[str]) -> str:
     return "".join(pieces)
 
 
-def scrub_text(text: str, secrets: Iterable[str] = ()) -> str:
+def scrub_text(text: str, secrets: Iterable[str] = (), *, keep_markup_names: bool = False) -> str:
     """Return ``text`` with credentials, serials and identifiers masked.
 
-    Each literal secret that may identify somebody (:func:`identifying`) is masked wherever it appears,
-    but inside a markup name it is only part of (:func:`_mask_literals`).
+    Each literal secret that may identify somebody (:func:`identifying`) is masked wherever it appears;
+    with ``keep_markup_names``, for a document that must stay whole, not inside a markup name it is
+    only part of (:func:`_mask_literals`).
     """
-    text = _mask_literals(text, secrets)
+    text = _mask_literals(text, secrets, keep_markup_names=keep_markup_names)
     text = _URL_USERINFO.sub(lambda m: f"{m['scheme']}{MASK}@", text)
     text = _XML_ELEMENT.sub(_mask_xml, text)
     text = _JSON_PAIR.sub(_mask_json, text)

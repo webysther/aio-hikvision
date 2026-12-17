@@ -54,3 +54,14 @@ def test_method_not_allowed_is_unsupported() -> None:
     fault = faults.classify(405, "")
     assert isinstance(fault, faults.Unsupported)
     assert str(fault) == "HTTP 405"
+
+
+def test_a_log_masks_a_secret_inside_a_markup_name_too() -> None:
+    """A log line need not stay a document: a secret is masked even inside a tag or key name."""
+    flt = ScrubbingFilter()
+    flt.remember("tok3n")
+    record = logging.LogRecord(
+        "x", logging.INFO, __file__, 1, '<a_tok3n_b>1</a_tok3n_b> {"k_tok3n": 1}', (), None
+    )
+    flt.filter(record)
+    assert "tok3n" not in record.getMessage()
