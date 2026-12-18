@@ -297,7 +297,7 @@ These stay out on purpose:
   Hikvision ended CGI in its IP cameras in June 2022
   ([official notice](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)).
 - **PSIA** (`/PSIA/…`), the API CGI came from. None of the seven projects calls it. If your device
-  has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues).
+  has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml).
 - **Hikvision's SDK**, which the add-on bundles: aiohikvision reaches the same over ISAPI and
   SIP, in Python, under MIT. For a device that answers on the SDK's port only (8000), the same
   ISAPI requests travel through it (`aiohikvision[sdk]`), without any file of the SDK.

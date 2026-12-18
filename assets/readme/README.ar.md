@@ -153,7 +153,7 @@ pip install "aiohikvision[all]"
 
 </details>
 
-من أين جاء كل منها: [الأجهزة المُختبَرة](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+من أين جاء كل منها: [الأجهزة المُختبَرة](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices). جهازك يعمل وليس في القائمة؟ [أخبرنا](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml).
 
 <!-- /device_tables.py -->
 
@@ -593,12 +593,19 @@ Hikvision ولم يُجرَّب قط على جهاز حقيقي: يقول الس
 ويرفع `NotImplementedYet` الذي يقول ما الناقص. يمكنك تغيير ذلك، بدءًا من الأسهل:
 
 - **[أرسل تقرير جهازك](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#ساعدنا-على-دعم-جهازك).** الأسطر المعلَّمة بـ `+` فيه هي ما يقدمه جهازك
-  ولا تستطيع aiohikvision فعله بعد: قل أيها تحتاج.
-- **أخبرنا هل نجح الأمر** عندما يقول السجل إن شيئًا لم يُجرَّب قط: يستغرق ذلك دقيقة، ويختفي
+  ولا تستطيع aiohikvision فعله بعد: [قل أيها تحتاج](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml).
+- **[أخبرنا هل نجح الأمر](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)** عندما يقول السجل إن شيئًا لم يُجرَّب قط: يستغرق ذلك دقيقة، ويختفي
   التنبيه للجميع.
 - **جرّب نسخة تجريبية.** نحن نكتبها، وأنت تخبرنا هل عملت.
 - **أعِر جهازًا أو تبرع به**، حتى لو كان قديمًا أو فيه جزء معطّل. اذكر ذلك في الـ issue،
   دون عنوانك: نتفق على انفراد على طريقة إرساله.
+
+عندما يفشل شيء كان ينبغي أن يعمل،
+[افتح بلاغ خطأ](https://github.com/webysther/aio-hikvision/issues/new?template=bug_report.yml) مع
+[سجل التصحيح](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.ar.md#ساعدنا-على-دعم-جهازك).
+ولميزة تحتاجها، أو ميزة يذكرها `NotImplementedYet`،
+[اطلبها](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml)؛ ولأي
+شيء آخر، [اطرح سؤالًا](https://github.com/webysther/aio-hikvision/issues/new?template=question.yml).
 
 ## كل ما تفعله
 
@@ -892,7 +899,7 @@ Hikvision ولم يُجرَّب قط على جهاز حقيقي: يقول الس
 ‏CGI هو ما كانت عليه ISAPI قبل أن تحصل على بادئتها: الموارد نفسها، من دون `/ISAPI` في البداية. لا يوجد ما
 تختاره: عندما لا تدعم الكاميرا ISAPI، يبحث `connect()` عن CGI فيها ويستخدمه، وعندها تكون قيمة
 `hik.device.link.cgi` هي `True`. وقد اختُبر على أجهزة محاكاة فقط:
-[أخبرنا](https://github.com/webysther/aio-hikvision/issues) إن كان يعمل على كاميرتك.
+[أخبرنا](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) إن كان يعمل على كاميرتك.
 
 | مسار CGI | ما تحصل عليه |
 |---|---|
@@ -919,7 +926,7 @@ Hikvision ولم يُجرَّب قط على جهاز حقيقي: يقول الس
 
 > [!NOTE]
 > أما PSIA، وهي أقدم من ذلك، فغير مدعومة: لا يستخدمها أي من المشاريع التي تتابعها aiohikvision. إن لم
-> يكن في كاميرتك ما هو أحدث، [فافتح issue](https://github.com/webysther/aio-hikvision/issues) واطلبها.
+> يكن في كاميرتك ما هو أحدث، [فافتح issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml) واطلبها.
 
 <a id="sdk-extra"></a>
 
@@ -959,7 +966,7 @@ Hikvision ولم يُجرَّب قط على جهاز حقيقي: يقول الس
 > [!WARNING]
 > لا نعلم أن أحدًا استخدمه بحساب حقيقي: لم يُختبر إلا على سحابات محاكاة. لا توثّق Hikvision الواجهة
 > البرمجية لتطبيق Hik-Connect وقد تغيّرها في أي وقت، ولم نقرأ ما تقوله شروطها عن البرامج الأخرى. استخدم
-> حسابًا أُنشئ لهذا الغرض وشورِكت الأجهزة معه، [وأخبرنا](https://github.com/webysther/aio-hikvision/issues) هل نجح.
+> حسابًا أُنشئ لهذا الغرض وشورِكت الأجهزة معه، [وأخبرنا](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) هل نجح.
 
 يصل إلى جهاز لا تصل إليه شبكتك، باسم المستخدم وكلمة المرور في تطبيق Hik-Connect. وتعيد
 `connect_cloud()` الكائن نفسه الذي تعيده `connect()`:

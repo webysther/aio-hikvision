@@ -151,7 +151,7 @@ Ogni tipo nel dettaglio, come la libreria lo riconosce, i rapporti ricevuti e ci
 
 </details>
 
-Da dove viene ciascuno: [Dispositivi testati](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+Da dove viene ciascuno: [Dispositivi testati](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices). Il tuo funziona e manca? [Faccelo sapere](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml).
 
 <!-- /device_tables.py -->
 
@@ -596,12 +596,20 @@ la prima volta che la usi. Il resto non è ancora scritto e solleva `NotImplemen
 manca. Puoi cambiare le cose, partendo dal più facile:
 
 - **[Invia il rapporto del tuo dispositivo](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md#aiutaci-a-supportare-il-tuo-dispositivo).** Le righe contrassegnate con `+` sono ciò che il
-  tuo dispositivo offre e aiohikvision non sa ancora fare: di' quali ti servono.
-- **Dicci se ha funzionato** quando il log avvisa che qualcosa non è mai stato provato: basta un
+  tuo dispositivo offre e aiohikvision non sa ancora fare: [di' quali ti servono](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml).
+- **[Dicci se ha funzionato](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)** quando il log avvisa che qualcosa non è mai stato provato: basta un
   minuto, e l'avviso sparisce per tutti.
 - **Prova una beta.** Noi la scriviamo, tu ci dici se ha funzionato.
 - **Presta o dona un dispositivo**, anche vecchio o con una parte rotta. Scrivilo nella issue,
   senza il tuo indirizzo: ci accordiamo in privato su come spedirlo.
+
+Quando qualcosa che dovrebbe funzionare fallisce,
+[apri un bug](https://github.com/webysther/aio-hikvision/issues/new?template=bug_report.yml) con
+[il log di debug](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.it.md#aiutaci-a-supportare-il-tuo-dispositivo).
+Per una funzione che ti serve, o una che `NotImplementedYet` nomina,
+[chiedila](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml); per
+tutto il resto,
+[fai una domanda](https://github.com/webysther/aio-hikvision/issues/new?template=question.yml).
 
 ## Tutto ciò che fa
 
@@ -893,7 +901,7 @@ il suo extra solleva `MissingExtra`, che dice cosa installare.
 CGI è ciò che era ISAPI prima di avere il suo prefisso: le stesse risorse, senza `/ISAPI` davanti. Non
 c'è nulla da scegliere: quando una telecamera non ha ISAPI, `connect()` cerca il suo CGI e lo usa, e
 `hik.device.link.cgi` diventa `True`. È stato provato solo con dispositivi simulati:
-[facci sapere](https://github.com/webysther/aio-hikvision/issues) se funziona sulla tua telecamera.
+[facci sapere](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) se funziona sulla tua telecamera.
 
 | Percorso CGI | Che cosa ottieni |
 |---|---|
@@ -921,7 +929,7 @@ dispositivi esistenti e ridurre i rifiuti elettronici.
 
 > [!NOTE]
 > PSIA, ancora più vecchia, non è supportata: nessuno dei progetti che aiohikvision segue la usa. Se la
-> tua telecamera non ha nulla di più recente, [apri una issue](https://github.com/webysther/aio-hikvision/issues) e chiedila.
+> tua telecamera non ha nulla di più recente, [apri una issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml) e chiedila.
 
 ### L'extra `sdk`
 
@@ -959,7 +967,7 @@ Ciò che esiste solo tramite l'SDK, e se `sdk` lo fa già:
 > Non risulta che qualcuno lo abbia usato con un account reale: è stato provato solo con cloud
 > simulati. Hikvision non documenta l'API dell'app Hik-Connect e può cambiarla in qualsiasi momento, e
 > non abbiamo letto che cosa dicono i suoi termini sugli altri programmi. Usa un account creato per
-> questo, con i dispositivi condivisi con esso, e [facci sapere](https://github.com/webysther/aio-hikvision/issues) se ha funzionato.
+> questo, con i dispositivi condivisi con esso, e [facci sapere](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) se ha funzionato.
 
 Raggiunge un dispositivo che la tua rete non raggiunge, con l'utente e la password dell'app
 Hik-Connect. `connect_cloud()` restituisce lo stesso oggetto di `connect()`:

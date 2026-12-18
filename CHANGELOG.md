@@ -183,6 +183,10 @@ All notable changes to aiohikvision. The format follows
   the alarm panel.
 - The README says how to help with a device aiohikvision does not cover: its report, the test of
   a beta, a device lent or donated. The device report form asks for it too.
+- Issue forms next to the device report: Bug (something that should work fails, with the debug log),
+  Feature request (what you need, or what `NotImplementedYet` names), Confirm a device works (or a
+  feature the log says was never tried), and Question. The README links each where it fits, in every
+  language: when something does not work, below the tested devices, and in the `cgi` and `cloud` extras.
 - The README opens with its contents, in every language, then goes from what the library reaches and the
   first steps to the door stations, how to help, every function, the extras, the levels, why another
   project, migrating to it and how the library is tested. The examples after the first one and the tables

@@ -151,7 +151,7 @@ Each kind in detail, how the library recognises it, the reports received and wha
 
 </details>
 
-Where each one comes from: [Tested devices](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+Where each one comes from: [Tested devices](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices). Yours works and is missing? [Tell us](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml).
 
 <!-- /device_tables.py -->
 
@@ -593,12 +593,20 @@ use it. The rest is not written yet and raises `NotImplementedYet`, which says w
 You can change that, from the easiest:
 
 - **[Send the report of your device](https://github.com/webysther/aio-hikvision#help-us-cover-your-device).** Its lines marked `+` are what your device offers
-  and aiohikvision cannot do yet: say which ones you need.
-- **Tell us whether it worked** when the log says that something was never tried: it takes a
+  and aiohikvision cannot do yet: [say which ones you need](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml).
+- **[Tell us whether it worked](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)** when the log says that something was never tried: it takes a
   minute, and the notice goes away for everyone.
 - **Test a beta.** We write it, you tell us whether it worked.
 - **Lend or donate a device**, even an old one or one with a broken part. Say so in the issue,
   without your address: we agree in private on how to send it.
+
+When something that should work fails,
+[open a bug](https://github.com/webysther/aio-hikvision/issues/new?template=bug_report.yml) with
+[the debug log](https://github.com/webysther/aio-hikvision#help-us-cover-your-device). For a feature
+you need, or one `NotImplementedYet` names,
+[ask for it](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml);
+for anything else,
+[ask a question](https://github.com/webysther/aio-hikvision/issues/new?template=question.yml).
 
 ## Everything it does
 
@@ -889,7 +897,7 @@ its extra raises `MissingExtra`, which says what to install.
 
 CGI is what ISAPI was before it had its prefix: the same resources, without `/ISAPI` in front.
 There is nothing to choose: when a camera has no ISAPI, `connect()` looks for its CGI and uses it, and
-`hik.device.link.cgi` is then `True`. It was tested against doubles only: [tell us](https://github.com/webysther/aio-hikvision/issues)
+`hik.device.link.cgi` is then `True`. It was tested against doubles only: [tell us](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)
 if it works on your camera.
 
 | CGI path | What you get |
@@ -918,7 +926,7 @@ existing devices and reduce electronic waste".
 
 > [!NOTE]
 > PSIA, older still, is not supported: none of the projects aiohikvision follows uses it. If your
-> camera has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues) and ask for it.
+> camera has nothing newer, [open an issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml) and ask for it.
 
 ### The `sdk` extra
 
@@ -955,7 +963,7 @@ What exists only through the SDK, and whether `sdk` does it:
 > Nobody is known to have used it with a real account: it was tested against doubles of the cloud
 > only. Hikvision does not document the API of the Hik-Connect app and may change it at any time, and
 > we have not read what its terms say about other programs. Use an account made for this, with the
-> devices shared with it, and [tell us](https://github.com/webysther/aio-hikvision/issues) whether it worked.
+> devices shared with it, and [tell us](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) whether it worked.
 
 It reaches a device your network does not, with the user and password of the Hik-Connect app.
 `connect_cloud()` gives the same object as `connect()`:

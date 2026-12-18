@@ -151,7 +151,7 @@ Jede Art im Detail, wie die Bibliothek sie erkennt, die eingegangenen Berichte u
 
 </details>
 
-Woher jedes stammt: [Getestete Geräte](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+Woher jedes stammt: [Getestete Geräte](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices). Deins funktioniert und fehlt? [Sag es uns](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml).
 
 <!-- /device_tables.py -->
 
@@ -594,12 +594,21 @@ ersten Gebrauch. Der Rest ist noch nicht geschrieben und löst `NotImplementedYe
 fehlt. Das kannst du ändern, angefangen beim Einfachsten:
 
 - **[Schick den Bericht deines Geräts](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md#hilf-uns-dein-gerät-zu-unterstützen).** Die mit `+` markierten Zeilen sind das, was
-  dein Gerät bietet und aiohikvision noch nicht kann: Sag, welche du brauchst.
-- **Sag uns, ob es funktioniert hat**, wenn das Log meldet, dass etwas nie ausprobiert wurde: Es
+  dein Gerät bietet und aiohikvision noch nicht kann: [Sag, welche du brauchst](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml).
+- **[Sag uns, ob es funktioniert hat](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)**, wenn das Log meldet, dass etwas nie ausprobiert wurde: Es
   dauert eine Minute, und der Hinweis verschwindet für alle.
 - **Teste eine Beta.** Wir schreiben sie, du sagst uns, ob sie funktioniert hat.
 - **Verleihe oder spende ein Gerät**, auch ein altes oder eines mit einem defekten Teil. Schreib es
   in das Issue, ohne deine Adresse: Wie es verschickt wird, klären wir privat.
+
+Wenn etwas scheitert, das funktionieren sollte,
+[melde einen Fehler](https://github.com/webysther/aio-hikvision/issues/new?template=bug_report.yml)
+mit
+[dem Debug-Log](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.de.md#hilf-uns-dein-gerät-zu-unterstützen).
+Für eine Funktion, die du brauchst, oder eine, die `NotImplementedYet` nennt,
+[frag danach](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml);
+für alles andere
+[stell eine Frage](https://github.com/webysther/aio-hikvision/issues/new?template=question.yml).
 
 ## Was alles möglich ist
 
@@ -891,7 +900,7 @@ sein Extra verwendet wird, löst `MissingExtra` aus, das sagt, was zu installier
 CGI ist das, was ISAPI war, bevor es sein Präfix bekam: dieselben Ressourcen, ohne `/ISAPI` davor. Es
 gibt nichts auszuwählen: Hat eine Kamera kein ISAPI, sucht `connect()` ihr CGI und nutzt es, und
 `hik.device.link.cgi` ist dann `True`. Es wurde nur mit simulierten Geräten getestet:
-[sag uns](https://github.com/webysther/aio-hikvision/issues), ob es mit deiner Kamera funktioniert.
+[sag uns](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml), ob es mit deiner Kamera funktioniert.
 
 | CGI-Pfad | Was du bekommst |
 |---|---|
@@ -919,7 +928,7 @@ vorhandener Geräte zu verlängern und Elektroschrott zu verringern.
 
 > [!NOTE]
 > PSIA, noch älter, wird nicht unterstützt: Keines der Projekte, denen aiohikvision folgt, nutzt es. Wenn
-> deine Kamera nichts Neueres hat, [öffne ein Issue](https://github.com/webysther/aio-hikvision/issues) und frag danach.
+> deine Kamera nichts Neueres hat, [öffne ein Issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml) und frag danach.
 
 ### Das Extra `sdk`
 
@@ -957,7 +966,7 @@ Was es nur über das SDK gibt, und ob `sdk` es schon kann:
 > Uns ist niemand bekannt, der es mit einem echten Konto verwendet hat: Es wurde nur mit simulierten
 > Clouds getestet. Hikvision dokumentiert die API der Hik-Connect-App nicht und kann sie jederzeit
 > ändern, und wir haben nicht gelesen, was die Bedingungen zu anderen Programmen sagen. Nimm ein eigens
-> dafür angelegtes Konto, für das die Geräte freigegeben sind, und [sag uns](https://github.com/webysther/aio-hikvision/issues), ob es
+> dafür angelegtes Konto, für das die Geräte freigegeben sind, und [sag uns](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml), ob es
 > funktioniert hat.
 
 Es erreicht ein Gerät, das dein Netzwerk nicht erreicht, mit Benutzer und Passwort der

@@ -29,7 +29,8 @@ measured: the log says so the first time it is used.
 
 Each model known to answer the library, with its firmwares: Yes when a project built on aiohikvision
 confirms one of them in its README (as it writes it), Partial when only their answers, from their
-reports, stand in the test data.
+reports, stand in the test data. Yours works and is missing?
+[Tell us](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml).
 
 <!-- device_tables.py: tested devices -->
 

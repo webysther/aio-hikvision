@@ -360,7 +360,8 @@ def test_a_readme_names_its_devices_as_its_table_of_what_it_reaches(script: Modu
         "",
         "</details>",
         "",
-        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
+        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}). Deins funktioniert und fehlt?"
+        f" [Sag es uns]({script.CONFIRM_URL}).",
         "",
         "<!-- /device_tables.py -->",
     ]
@@ -377,7 +378,8 @@ def test_a_readme_with_every_device_confirmed_folds_nothing(script: ModuleType) 
         "|---|---|---|---|",
         "| Türstationen | DS-KD-TDM | V1.0.3 | Ja |",
         "",
-        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}).",
+        f"Woher jedes stammt: [Getestete Geräte]({script.DEVICES_URL}). Deins funktioniert und fehlt?"
+        f" [Sag es uns]({script.CONFIRM_URL}).",
     ]
 
 
@@ -386,6 +388,7 @@ def test_every_language_names_the_tested_column_and_counts_the_devices(script: M
     for language, words in script.LANGUAGES.items():
         assert words.tested, language
         assert "{count}" in words.more, language
+        assert "{url}" in words.confirm, language
     assert script.LANGUAGES[script.ENGLISH].tested == script.TESTED
 
 

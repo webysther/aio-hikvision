@@ -23,9 +23,10 @@ the text around them stays as it is written.
   file name, then those of the reports by model (case left out), firmware and uid.
 - Each README: the tested devices again, in the README's language, their firmwares without the build,
   each version once: those confirmed (Yes) shown, the others (Partial) folded under a summary that
-  counts them, then the line that links them in DEVICES.md. Their first column is named as the table of
-  what it reaches names its own, above, and each device is named as that table names its kind (the row
-  of its kind's object, ``hik.camera``), without the link; the other words are the script's, in LANGUAGES.
+  counts them, then the line that links them in DEVICES.md and asks for a device that works and is
+  missing. Their first column is named as the table of what it reaches names its own, above, and each
+  device is named as that table names its kind (the row of its kind's object, ``hik.camera``), without
+  the link; the other words are the script's, in LANGUAGES.
 """
 
 from __future__ import annotations
@@ -86,6 +87,8 @@ YES: Final = "Yes"
 PARTIAL: Final = "Partial"
 DEVICES_URL: Final = "https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices"
 """Where the READMEs link the tested devices: absolute, as the README is also the PyPI page."""
+CONFIRM_URL: Final = "https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml"
+"""The form that confirms a device works, which the READMEs link after the tested devices."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +139,8 @@ class Language:
     """The line after the table, ``{url}`` where it links the tested devices of DEVICES.md."""
     more: str
     """What the folded table of the Partial devices shows while closed, ``{count}`` where it counts them."""
+    confirm: str
+    """After the line, the call for a device that works and is missing, ``{url}`` where it links the form."""
 
 
 LANGUAGES: Final = {
@@ -147,6 +152,7 @@ LANGUAGES: Final = {
         "Partial",
         "Where each one comes from: [Tested devices]({url}).",
         "See more ({count})",
+        "Yours works and is missing? [Tell us]({url}).",
     ),
     "ar": Language(
         "الطراز",
@@ -156,6 +162,7 @@ LANGUAGES: Final = {
         "جزئيًا",
         "من أين جاء كل منها: [الأجهزة المُختبَرة]({url}).",
         "عرض المزيد ({count})",
+        "جهازك يعمل وليس في القائمة؟ [أخبرنا]({url}).",
     ),
     "de": Language(
         "Modell",
@@ -165,6 +172,7 @@ LANGUAGES: Final = {
         "Teilweise",
         "Woher jedes stammt: [Getestete Geräte]({url}).",
         "Mehr anzeigen ({count})",
+        "Deins funktioniert und fehlt? [Sag es uns]({url}).",
     ),
     "es": Language(
         "Modelo",
@@ -174,6 +182,7 @@ LANGUAGES: Final = {
         "Parcial",
         "De dónde viene cada uno: [Dispositivos probados]({url}).",
         "Ver más ({count})",
+        "¿El tuyo funciona y no está? [Cuéntanos]({url}).",
     ),
     "fr": Language(
         "Modèle",
@@ -183,6 +192,7 @@ LANGUAGES: Final = {
         "Partiel",
         "D'où vient chacun : [Appareils testés]({url}).",
         "Voir plus ({count})",
+        "Le vôtre fonctionne et manque ? [Dites-le-nous]({url}).",
     ),
     "it": Language(
         "Modello",
@@ -192,6 +202,7 @@ LANGUAGES: Final = {
         "Parziale",
         "Da dove viene ciascuno: [Dispositivi testati]({url}).",
         "Mostra altro ({count})",
+        "Il tuo funziona e manca? [Faccelo sapere]({url}).",
     ),
     "pt-BR": Language(
         "Modelo",
@@ -201,6 +212,7 @@ LANGUAGES: Final = {
         "Parcial",
         "De onde vem cada um: [Dispositivos testados]({url}).",
         "Ver mais ({count})",
+        "O seu funciona e não está aqui? [Conte para nós]({url}).",
     ),
     "ru": Language(
         "Модель",
@@ -210,6 +222,7 @@ LANGUAGES: Final = {
         "Частично",
         "Откуда каждое: [Протестированные устройства]({url}).",
         "Показать ещё ({count})",
+        "Ваше устройство работает, но не в списке? [Сообщите нам]({url}).",
     ),
     "zh-CN": Language(
         "型号",
@@ -219,6 +232,7 @@ LANGUAGES: Final = {
         "部分",
         "每台设备的来源：[已测试的设备]({url})。",  # noqa: RUF001  # Chinese punctuation
         "查看更多（{count}）",  # noqa: RUF001  # Chinese punctuation
+        "你的设备能用但不在列表中？[告诉我们]({url})。",  # noqa: RUF001  # Chinese punctuation
     ),
 }
 """Each README's language, by the code its file name carries (``README.pt-BR.md``; ``en`` for none)."""
@@ -587,7 +601,7 @@ def readme_table(rows: Sequence[Tested], language: str, reach: Reach, where: Pat
             "</details>",
             "",
         ]
-    return [*lines, words.link.format(url=DEVICES_URL)]
+    return [*lines, f"{words.link.format(url=DEVICES_URL)} {words.confirm.format(url=CONFIRM_URL)}"]
 
 
 # The files

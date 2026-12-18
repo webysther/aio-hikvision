@@ -151,7 +151,7 @@ Chaque type en détail, comment la bibliothèque le reconnaît, les rapports re�
 
 </details>
 
-D'où vient chacun : [Appareils testés](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices).
+D'où vient chacun : [Appareils testés](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices). Le vôtre fonctionne et manque ? [Dites-le-nous](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml).
 
 <!-- /device_tables.py -->
 
@@ -593,12 +593,21 @@ dit à la première utilisation. Le reste n'est pas encore écrit et lève `NotI
 ce qui manque. Vous pouvez changer cela, en commençant par le plus simple :
 
 - **[Envoyez le rapport de votre appareil](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md#aidez-nous-à-prendre-en-charge-votre-appareil).** Ses lignes marquées `+` sont ce que votre
-  appareil offre et qu'aiohikvision ne sait pas encore faire : dites lesquelles il vous faut.
-- **Dites-nous si cela a marché** quand le journal signale que quelque chose n'a jamais été essayé :
+  appareil offre et qu'aiohikvision ne sait pas encore faire : [dites lesquelles il vous faut](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml).
+- **[Dites-nous si cela a marché](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)** quand le journal signale que quelque chose n'a jamais été essayé :
   c'est l'affaire d'une minute, et l'avis disparaît pour tout le monde.
 - **Essayez une bêta.** Nous l'écrivons, vous nous dites si elle a marché.
 - **Prêtez ou donnez un appareil**, même ancien ou avec une pièce cassée. Dites-le dans l'issue,
   sans votre adresse : nous convenons en privé de la façon de l'envoyer.
+
+Quand quelque chose qui devrait marcher échoue,
+[signalez un bug](https://github.com/webysther/aio-hikvision/issues/new?template=bug_report.yml)
+avec
+[le journal de débogage](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.fr.md#aidez-nous-à-prendre-en-charge-votre-appareil).
+Pour une fonction qu'il vous faut, ou une que `NotImplementedYet` nomme,
+[demandez-la](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml) ;
+pour tout le reste,
+[posez une question](https://github.com/webysther/aio-hikvision/issues/new?template=question.yml).
 
 ## Tout ce qu'elle fait
 
@@ -891,7 +900,7 @@ son extra lève `MissingExtra`, qui indique quoi installer.
 CGI est ce qu'était ISAPI avant d'avoir son préfixe : les mêmes ressources, sans `/ISAPI` devant. Il n'y
 a rien à choisir : quand une caméra n'a pas ISAPI, `connect()` cherche son CGI et l'utilise, et
 `hik.device.link.cgi` vaut alors `True`. Il n'a été testé qu'avec des appareils simulés :
-[dites-nous](https://github.com/webysther/aio-hikvision/issues) s'il fonctionne sur votre caméra.
+[dites-nous](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) s'il fonctionne sur votre caméra.
 
 | Chemin CGI | Ce que vous obtenez |
 |---|---|
@@ -919,7 +928,7 @@ appareils existants et réduire les déchets électroniques.
 
 > [!NOTE]
 > PSIA, plus ancienne encore, n'est pas prise en charge : aucun des projets qu'aiohikvision suit ne
-> l'utilise. Si votre caméra n'a rien de plus récent, [ouvrez une issue](https://github.com/webysther/aio-hikvision/issues)
+> l'utilise. Si votre caméra n'a rien de plus récent, [ouvrez une issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml)
 > et demandez-la.
 
 ### L'extra `sdk`
@@ -960,7 +969,7 @@ Ce qui n'existe que par le SDK, et si `sdk` le fait déjà :
 > À notre connaissance, personne ne l'a utilisé avec un vrai compte : il n'a été testé qu'avec des
 > clouds simulés. Hikvision ne documente pas l'API de l'application Hik-Connect et peut la changer à tout
 > moment, et nous n'avons pas lu ce que ses conditions disent des autres programmes. Utilisez un compte
-> créé pour cela, avec lequel les appareils sont partagés, et [dites-nous](https://github.com/webysther/aio-hikvision/issues) si cela a
+> créé pour cela, avec lequel les appareils sont partagés, et [dites-nous](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml) si cela a
 > fonctionné.
 
 Il atteint un appareil que votre réseau n'atteint pas, avec l'utilisateur et le mot de passe de

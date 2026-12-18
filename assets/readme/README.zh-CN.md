@@ -151,7 +151,7 @@ pip install "aiohikvision[all]"
 
 </details>
 
-每台设备的来源：[已测试的设备](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices)。
+每台设备的来源：[已测试的设备](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices)。 你的设备能用但不在列表中？[告诉我们](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)。
 
 <!-- /device_tables.py -->
 
@@ -528,10 +528,12 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 
 海康威视生产的设备远比我们手上的多。aiohikvision 的一部分写入操作依照海康威视的文档实现，从未在真实设备上试过：第一次使用时日志会说明。其余的尚未编写，会抛出 `NotImplementedYet`，说明缺少什么。你可以改变这一点，从最简单的开始：
 
-- **[发送你设备的报告](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#帮助我们支持你的设备)**。其中以 `+` 标记的行是你的设备提供、而 aiohikvision 还做不到的功能：告诉我们你需要哪些。
-- **告诉我们是否有效**：当日志提示某个功能从未试过时，只需一分钟，这条提示就会对所有人消失。
+- **[发送你设备的报告](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#帮助我们支持你的设备)**。其中以 `+` 标记的行是你的设备提供、而 aiohikvision 还做不到的功能：[告诉我们你需要哪些](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml)。
+- **[告诉我们是否有效](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)**：当日志提示某个功能从未试过时，只需一分钟，这条提示就会对所有人消失。
 - **测试 beta 版本。** 我们来写，你告诉我们是否有效。
 - **借出或捐赠一台设备**，旧的或有部件损坏的也可以。请在 issue 中说明，但不要写你的地址：寄送方式我们私下商定。
+
+本应正常工作的功能出错时，请附上[调试日志](https://github.com/webysther/aio-hikvision/blob/main/assets/readme/README.zh-CN.md#帮助我们支持你的设备)并[提交 bug](https://github.com/webysther/aio-hikvision/issues/new?template=bug_report.yml)。需要某个功能，或 `NotImplementedYet` 提到了某个功能时，请[提出功能请求](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml)；其他情况请[提问](https://github.com/webysther/aio-hikvision/issues/new?template=question.yml)。
 
 ## 它能做的一切
 
@@ -814,7 +816,7 @@ logging.getLogger("aiohikvision").setLevel(logging.DEBUG)
 > - 海康威视[已于 2022 年 6 月在其网络摄像机中停用 CGI](https://www.hikvision.com/content/dam/hikvision/en/support/notice/Hikvision-discontinues-CGI-support-in-IP-cameras.pdf)：新项目应使用 ISAPI。
 > - 这么旧的摄像机可能只接受 Basic 登录，而通过 HTTP 时，网络中的任何人都能读到密码。除非传入 `allow_basic_over_http=True`，否则 `connect()` 会拒绝这种登录。
 
-CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/ISAPI`。无需做任何选择：当摄像机没有 ISAPI 时，`connect()` 会查找并使用它的 CGI，此时 `hik.device.link.cgi` 为 `True`。它只在模拟设备上测试过：如果在你的摄像机上能用，请[告诉我们](https://github.com/webysther/aio-hikvision/issues)。
+CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/ISAPI`。无需做任何选择：当摄像机没有 ISAPI 时，`connect()` 会查找并使用它的 CGI，此时 `hik.device.link.cgi` 为 `True`。它只在模拟设备上测试过：如果在你的摄像机上能用，请[告诉我们](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)。
 
 | CGI 路径 | 你能得到什么 |
 |---|---|
@@ -835,7 +837,7 @@ CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/I
 为什么要支持这么旧的东西？一台仍能工作的摄像机，不应仅仅因为它的 API 过时就变成垃圾。Home Assistant 支持通过[红外](https://www.home-assistant.io/blog/2026/04/01/release-20264/)和[射频](https://www.home-assistant.io/blog/2026/05/06/release-20265/)控制设备，也是出于同样的理由：延长现有设备的寿命，减少电子垃圾。
 
 > [!NOTE]
-> 更早的 PSIA 不受支持：aiohikvision 关注的项目都没有使用它。如果你的摄像机没有更新的接口，请[提交 issue](https://github.com/webysther/aio-hikvision/issues)提出需求。
+> 更早的 PSIA 不受支持：aiohikvision 关注的项目都没有使用它。如果你的摄像机没有更新的接口，请[提交 issue](https://github.com/webysther/aio-hikvision/issues/new?template=feature_request.yml)提出需求。
 
 ### `sdk` extra
 
@@ -860,7 +862,7 @@ CGI 就是加上前缀之前的 ISAPI：同样的资源，只是前面没有 `/I
 ### `cloud` extra
 
 > [!WARNING]
-> 据我们所知，还没有人用真实账户使用过它：它只用模拟的云测试过。海康威视没有公开 Hik-Connect 应用的 API 文档，随时可能更改它；我们也没有读过其条款对其他程序的规定。请使用专门创建的账户，把设备共享给它，并[告诉我们](https://github.com/webysther/aio-hikvision/issues)它是否有效。
+> 据我们所知，还没有人用真实账户使用过它：它只用模拟的云测试过。海康威视没有公开 Hik-Connect 应用的 API 文档，随时可能更改它；我们也没有读过其条款对其他程序的规定。请使用专门创建的账户，把设备共享给它，并[告诉我们](https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml)它是否有效。
 
 它用 Hik-Connect 应用的用户名和密码访问您的网络无法到达的设备。`connect_cloud()` 返回与 `connect()` 相同的对象：
 
