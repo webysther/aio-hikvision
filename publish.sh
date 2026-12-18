@@ -107,13 +107,15 @@ last_beta() {
 }
 
 # The next patch, minor and major version after the latest stable one on GitHub, the
-# one that __version__ or a "## [X.Y.Z] - Unreleased" section already holds marked,
-# and the next beta: of the marked version, else of the patch.
+# one that __version__ (a beta of it too: 0.3.0b9 marks 0.3.0) or a
+# "## [X.Y.Z] - Unreleased" section already holds marked, and the next beta: of the
+# marked version, else of the patch.
 next_versions() {
   local latest major minor patch code_version pending kind next marks target=""
   latest=$(published_versions | head -n 1)
   IFS=. read -r major minor patch <<<"${latest:-0.0.0}"
   code_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$VERSION_FILE")
+  code_version=${code_version%%b*}
   pending=$(sed -n 's/^## \[\([0-9][0-9.]*\)\] - Unreleased$/\1/p' "$CHANGELOG" | head -n 1)
   for kind in patch minor major; do
     case $kind in
