@@ -1,4 +1,4 @@
-name: Something it does not do yet
+name: Feature request
 description: A feature your device has and aiohikvision lacks, or a `NotImplementedYet` error
 title: "Feature: <what you need>"
 labels: ["enhancement"]

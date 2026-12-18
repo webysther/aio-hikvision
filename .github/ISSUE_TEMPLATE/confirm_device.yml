@@ -1,0 +1,54 @@
+name: Confirm a device works
+description: "Your device works with aiohikvision, or a feature the log says was never tried did (or did not)"
+title: "Works: <model> <firmware>"
+labels: ["tried"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! It takes a minute: a device confirmed here becomes "Yes" in the
+        [tested devices](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#tested-devices),
+        and a feature confirmed loses its "never tried" notice for everyone.
+  - type: input
+    id: device
+    attributes:
+      label: Model and firmware
+      description: The first line `python -m aiohikvision report <address>` prints, or what the device's web page says
+      placeholder: DS-KH6320-WTE1 V2.2.20 build 230601
+    validations:
+      required: true
+  - type: textarea
+    id: used
+    attributes:
+      label: What you used
+      description: The features or calls you tried, and through what (your own code, Hikvision Bridge, Hikvision Virtual Indoor Station)
+    validations:
+      required: true
+  - type: dropdown
+    id: worked
+    attributes:
+      label: Did it work?
+      options:
+        - "Yes, as expected"
+        - "In part"
+        - "No"
+    validations:
+      required: true
+  - type: input
+    id: notice
+    attributes:
+      label: The "never tried" log line (optional)
+      description: If the log said that something was never tried on a real device, paste that line
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened (optional when it worked)
+      description: What the device did, and the debug log if something failed
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I read what I pasted, and it holds no address, account, serial or name I would rather not share
+          required: true

@@ -1,4 +1,4 @@
-name: Something does not work
+name: Bug
 description: aiohikvision fails, raises an error you did not expect, or reads a value wrong
 title: "Bug: <what fails>"
 labels: ["bug"]
