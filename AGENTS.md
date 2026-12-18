@@ -46,6 +46,18 @@ here; Home Assistant code belongs in the integration.
   and nowhere else: the README only says MIT. From a project under any other
   license (Apache-2.0 too) or without one, and from the Hikvision SDK, take
   facts only.
+- **The documentation is the reference: look it up before deciding.** The
+  maintainer keeps the ISAPI, SDK and CGI guides in Markdown, indexed, in a
+  private knowledge base next to this checkout (`../hikvision_kb`; its
+  `AGENTS.md` says how to search it). Before writing or changing what reads or
+  writes a resource, look up its section there (`python3 scripts/kb.py show
+  /ISAPI/...` or `show XML_...` from that folder, `find` for words) and read
+  the lines it names: the messages, each element's type, limits and whether it
+  is read only, and the rules of the section (what depends on what, what a
+  value means, what a change does). Settle a doubt there before guessing; a
+  device that answers otherwise wins, and its difference is a behaviour (below).
+  Take facts only: nothing else versioned here cites the knowledge base or the
+  guides, nor copies their text.
 - **Look for a library before writing one.** Before a protocol, a codec, a
   parser or an authentication is written by hand, search for an established
   Python library (license, last release, async or not, what it depends on,

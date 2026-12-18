@@ -82,7 +82,9 @@ sdk = ["aiohikvision[isapi]", "cryptography>=42"]
 cloud = ["aiohikvision[isapi]", "cryptography>=42"]
 # Stand-ins for hikvision and hikconnect, with the names of each
 shim = ["aiohikvision[isapi,cloud]"]
-all = ["aiohikvision[isapi,cgi,rtp,rtsp,sip,video,webrtc,crypto,sdk,cloud,shim]"]
+# The page of a device in a browser, as ESPHome's web_server shows one: its server is aiohttp's
+api = ["aiohikvision[isapi]"]
+all = ["aiohikvision[isapi,cgi,rtp,rtsp,sip,video,webrtc,crypto,sdk,cloud,shim,api]"]
 
 [project.urls]
 Homepage = "https://github.com/webysther/aio-hikvision"

@@ -1,0 +1,297 @@
+--- a/packages/v2/src/esp-app.ts
++++ b/packages/v2/src/esp-app.ts
+@@ -1,11 +1,10 @@
+ import { LitElement, html, css, PropertyValues, nothing } from "lit";
+-import { customElement, state, query } from "lit/decorators.js";
++import { customElement, state } from "lit/decorators.js";
+ import { getBasePath } from "./esp-entity-table";
+ 
+ import "./esp-entity-table";
+ import "./esp-log";
+ import "./esp-switch";
+-import "./esp-logo";
+ import cssReset from "./css/reset";
+ import cssButton from "./css/button";
+ 
+@@ -22,8 +21,6 @@
+ export default class EspApp extends LitElement {
+   @state() scheme: string = "";
+   @state() ping: string = "";
+-  @query("#beat")
+-  beat!: HTMLSpanElement;
+ 
+   version: String = import.meta.env.PACKAGE_VERSION;
+   config: Config = { ota: false, log: true, title: "", comment: "" };
+@@ -93,23 +90,17 @@
+       let el = document.documentElement;
+       document.documentElement.style.setProperty("color-scheme", this.scheme);
+     }
+-    if (changedProperties.has("ping")) {
+-      this.beat.animate(this.frames, 1000);
+-    }
+   }
+ 
+   ota() {
+     if (this.config.ota) {
+       let basePath = getBasePath();
+-      return html`<h2>OTA Update</h2>
+-        <form
+-          method="POST"
+-          action="${basePath}/update"
+-          enctype="multipart/form-data"
+-        >
+-          <input class="btn" type="file" name="update" />
+-          <input class="btn" type="submit" value="Update" />
+-        </form>`;
++      return html`<nav class="downloads">
++        <a class="btn" href="${basePath}/report" download>Device report</a>
++        <a class="btn" href="${basePath}/profile" download>Profile</a>
++        <a class="btn" href="${basePath}/log" download>Log</a>
++        <a class="btn" href="${basePath}/scan" download>Scan result</a>
++      </nav>`;
+     }
+   }
+ 
+@@ -121,39 +112,36 @@
+ 
+   renderLog() {
+     return this.config.log
+-      ? html`<section class="col"><esp-log rows="50"></esp-log></section>`
++      ? html`<section class="col"><esp-log rows="2000"></esp-log></section>`
+       : nothing;
+   }
+ 
+   render() {
+     return html`
+       <h1>
+-        <a href="https://esphome.io/web-api" class="logo">
+-          <esp-logo style="width: 52px; height: 40px; display: block;"></esp-logo>
++        <a href="https://github.com/webysther/aio-hikvision" class="logo">
++          <img src="${getBasePath()}/logo.png" alt="aiohikvision" title="${this.version}" />
+         </a>
+         ${this.config.title}
+-        <span id="beat" title="${this.version}">❤</span>
+       </h1>
+       ${this.renderComment()}
++      <header class="tools">
++        ${this.ota()}
++        <esp-switch
++          color="var(--primary-color,currentColor)"
++          .state="${this.scheme}"
++          @state="${(e: CustomEvent) => (this.scheme = e.detail.state)}"
++          labelOn="🌒"
++          labelOff="☀️"
++          stateOn="dark"
++          stateOff="light"
++          optimistic
++        >
++        </esp-switch>
++      </header>
+       <main class="flex-grid-half">
+         <section class="col">
+           <esp-entity-table></esp-entity-table>
+-          <h2>
+-            <esp-switch
+-              color="var(--primary-color,currentColor)"
+-              class="right"
+-              .state="${this.scheme}"
+-              @state="${(e: CustomEvent) => (this.scheme = e.detail.state)}"
+-              labelOn="🌒"
+-              labelOff="☀️"
+-              stateOn="dark"
+-              stateOff="light"
+-              optimistic
+-            >
+-            </esp-switch>
+-            Scheme
+-          </h2>
+-          ${this.ota()}
+         </section>
+         ${this.renderLog()}
+       </main>
+@@ -168,6 +156,19 @@
+         .flex-grid {
+           display: flex;
+         }
++        .tools {
++          display: flex;
++          flex-wrap: wrap;
++          align-items: center;
++          justify-content: space-between;
++          gap: 8px;
++          margin: 0 1% 12px;
++        }
++        .downloads {
++          display: flex;
++          flex-wrap: wrap;
++          gap: 8px;
++        }
+         .flex-grid .col {
+           flex: 2;
+         }
+@@ -210,15 +211,15 @@
+           text-align: center;
+           margin: 0.5rem 0;
+         }
+-        #beat {
+-          float: right;
+-          height: 1rem;
+-        }
+         a.logo {
+           height: 4rem;
+           float: left;
+           color: inherit;
+         }
++        a.logo img {
++          height: 4rem;
++          display: block;
++        }
+         .right {
+           float: right;
+         }
+--- a/packages/v2/src/esp-entity-table.ts
++++ b/packages/v2/src/esp-entity-table.ts
+@@ -12,6 +12,9 @@
+   value: string;
+   name: string;
+   device?: string;  // Device name for hierarchical URLs (sub-devices only)
++  failed?: boolean;  // Whether its last check failed: the row is red
++  error?: string;  // Why, shown over the row
++  group?: string;  // "tool": what maps the device, above the device's own; "map": what the map made, below
+   when: string;
+   icon?: string;
+   option?: string[];
+@@ -116,7 +119,6 @@
+           this.has_controls = true;
+         }
+         this.entities.push(entity);
+-        this.entities.sort((a, b) => (a.name < b.name ? -1 : 1));
+         this.requestUpdate();
+       } else {
+         delete data.id;
+@@ -153,6 +155,18 @@
+   }
+ 
+   render() {
++    // What maps the device (the protocol, the scans, the checks), what the library shows, what the map made
++    const tools = this.entities.filter((component) => component.group === "tool");
++    const device = this.entities.filter((component) => !component.group);
++    const map = this.entities.filter((component) => component.group === "map");
++    return html`
++      ${tools.length ? html`<h2>Mapping</h2>${this.table(tools)}<h2>Device (${device.length})</h2>` : html``}
++      ${this.table(device)}
++      ${map.length ? html`<h2>Map: every resource, as the generic reader makes it (${map.length})</h2>${this.table(map)}` : html``}
++    `;
++  }
++
++  table(entities: entityConfig[]) {
+     return html`
+       <table>
+         <thead>
+@@ -163,9 +177,9 @@
+           </tr>
+         </thead>
+         <tbody>
+-          ${this.entities.map(
++          ${entities.map(
+             (component) => html`
+-              <tr>
++              <tr class="${component.failed ? "failed" : ""}" title="${component.error ?? ""}">
+                 <td>${component.device ? `[${component.device}] ` : ''}${component.name}</td>
+                 <td>${component.state}</td>
+                 ${this.has_controls
+@@ -186,6 +200,18 @@
+       cssReset,
+       cssButton,
+       css`
++        h2 {
++          font-size: 1.1rem;
++          font-weight: 600;
++          margin: 1rem 0 0.5rem;
++        }
++        h2:first-child {
++          margin-top: 0;
++        }
++        tr.failed td {
++          color: #e53935;
++          font-weight: bold;
++        }
+         table {
+           border-spacing: 0;
+           border-collapse: collapse;
+--- a/packages/v2/src/esp-log.ts
++++ b/packages/v2/src/esp-log.ts
+@@ -1,5 +1,6 @@
+ import { html, css, LitElement } from "lit";
+ import { customElement, property, state } from "lit/decorators.js";
++import { getBasePath } from "./esp-entity-table";
+ 
+ interface recordConfig {
+   type: string;
+@@ -20,6 +21,10 @@
+ 
+   connectedCallback() {
+     super.connectedCallback();
++    // The server's "Clear log" empties every page's log too
++    window.source?.addEventListener("clear_log", () => {
++      this.logs = [];
++    });
+     window.source?.addEventListener("log", (e: Event) => {
+       const messageEvent = e as MessageEvent;
+       const d: String = messageEvent.data;
+@@ -70,8 +75,31 @@
+     });
+   }
+ 
++  private following = true;
++
++  willUpdate() {
++    // Follow the newest lines while the reader is at the end, not once they scrolled up to read
++    const box = this.renderRoot?.querySelector(".flow-x");
++    this.following = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
++  }
++
++  updated() {
++    const box = this.renderRoot.querySelector(".flow-x");
++    if (box && this.following) {
++      box.scrollTop = box.scrollHeight;
++    }
++  }
++
++  clear() {
++    // The server empties its log and tells every page, this one included
++    fetch(`${getBasePath()}/log/clear`, { method: "POST" });
++  }
++
+   render() {
+     return html`
++      <div class="bar">
++        <button @click=${() => this.clear()}>Clear log</button>
++      </div>
+       <div class="flow-x">
+         <table>
+           <thead>
+@@ -103,6 +131,23 @@
+ 
+   static get styles() {
+     return css`
++      .flow-x {
++        max-height: 70vh;
++        overflow: auto;
++      }
++      .bar {
++        display: flex;
++        justify-content: flex-end;
++        margin-bottom: 0.5rem;
++      }
++      .bar button {
++        cursor: pointer;
++        padding: 0.25rem 0.75rem;
++        border-radius: 4px;
++        border: 1px solid currentColor;
++        background: none;
++        color: inherit;
++      }
+       table {
+         font-family: monospace;
+         background-color: #1c1c1c;

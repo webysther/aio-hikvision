@@ -1,4 +1,4 @@
-"""aiohikvision from a terminal: ``python -m aiohikvision report <host>``, or ``live <host>``.
+"""aiohikvision from a terminal: ``python -m aiohikvision report <host>``, ``live <host>`` or ``api``.
 
 - ``report`` reads a device the way :meth:`aiohikvision.Device.report` does (GET only,
   nothing is changed), prints what the library makes of it, and writes the anonymized report
@@ -6,9 +6,14 @@
 - ``live`` plays a stream of its camera for a few seconds, as a browser would get it, and
   prints how it came: the codec, how long the first picture took, the pictures a second,
   the key pictures and the sound.
+- ``api`` serves the page of a device in a browser, as ESPHome's ``web_server`` shows one:
+  what the library reads of it as a table, next to its log (``aiohikvision[api]``). Without a
+  host, the page asks for it.
 
 The password is read from ``AIOHIKVISION_PASSWORD`` or ``DEVICE_PASSWORD`` (as ``.env.example``
-names it), or asked for: never from the command line, where the shell's history keeps it.
+names it), or asked for: never from the command line, where the shell's history keeps it. ``api``
+reads the account of the Hik-Connect app of its Cloud protocol from ``DEVICE_CLOUD_USERNAME`` and
+``DEVICE_CLOUD_PASSWORD`` as well.
 
 ``report`` reaches a device through Hikvision's cloud too: ``report <serial number> --cloud
 --username <user>`` with an account of the Hik-Connect app, or ``--cloud europe --username
@@ -19,8 +24,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import getpass
 import itertools
+import logging
 import os
 import re
 import sys
@@ -42,6 +49,14 @@ DEFAULT_ACCOUNT: Final = "admin"
 CLOUD_OF_THE_APP: Final = "app"
 """The ``--cloud`` without a region."""
 DEVICE_PASSWORD_VARIABLE: Final = "DEVICE_PASSWORD"  # noqa: S105  # the one of .env.example
+WWW_VARIABLE: Final = "AIOHIKVISION_WWW"
+"""The folder of a build of ESPHome's page, for ``api``: the Docker image sets it."""
+DEFAULT_WEB_PORT: Final = 8080
+"""The port ``api`` serves on: ESPHome's dashboard is on 6052, and 8080 is free on most machines."""
+CLOUD_PASSWORD_VARIABLE: Final = "AIOHIKVISION_CLOUD_PASSWORD"  # noqa: S105 - its name, not a password
+DEVICE_CLOUD_USERNAME_VARIABLE: Final = "DEVICE_CLOUD_USERNAME"  # the one of .env.example
+DEVICE_CLOUD_PASSWORD_VARIABLE: Final = "DEVICE_CLOUD_PASSWORD"  # noqa: S105 - its name, as .env.example's
+"""The password of the Hik-Connect app's account ``api --cloud-username`` names: never on the command line."""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -72,7 +87,45 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--stream", default="101", help="the stream: 101 main, 102 sub (default: 101)")
     live.add_argument("--seconds", type=float, default=10.0, help="how long to play (default: 10)")
     live.add_argument("--audio", action="store_true", help="its sound too")
+    api = commands.add_parser("api", help="serve the page of a device in a browser, as ESPHome's web_server")
+    api.add_argument("host", nargs="?", help="the address of the device (default: the page asks for it)")
+    api.add_argument("--username", default=DEFAULT_ACCOUNT, help="the account (default: admin)")
+    api.add_argument("--port", type=int, help="its HTTP(S) port (80, or 443 with --https)")
+    api.add_argument("--https", action="store_true", help="reach it over HTTPS")
+    api.add_argument("--sdk", action="store_true", help="reach it through port 8000 (aiohikvision[sdk])")
+    api.add_argument("--listen", default="127.0.0.1", help="the address to serve on (default: 127.0.0.1)")
+    api.add_argument(
+        "--web-port", type=int, default=DEFAULT_WEB_PORT, help="the port to serve on (default: 8080)"
+    )
+    api.add_argument("--allow-writes", action="store_true", help="let the page change the device")
+    api.add_argument(
+        "--allow-generic-writes",
+        action="store_true",
+        help="let the page change what Map every resource finds too, an experiment (with --allow-writes)",
+    )
+    api.add_argument(
+        "--allowed-host",
+        action="append",
+        default=[],
+        help="a name to answer under besides an address and localhost: that of a proxy in front of it",
+    )
+    api.add_argument(
+        "--cloud-username",
+        default=os.environ.get(DEVICE_CLOUD_USERNAME_VARIABLE) or None,
+        help="the account of the Hik-Connect app the Cloud protocol goes through"
+        f" (default: ${DEVICE_CLOUD_USERNAME_VARIABLE}; its password: ${CLOUD_PASSWORD_VARIABLE}"
+        f" or ${DEVICE_CLOUD_PASSWORD_VARIABLE})",
+    )
+    api.add_argument(
+        "--www",
+        default=os.environ.get(WWW_VARIABLE),
+        help=f"a folder with a build of ESPHome's page (default: ${WWW_VARIABLE}, else ESPHome's own)",
+    )
     args = parser.parse_args(argv)
+    if args.command == "api":
+        if args.allow_generic_writes and not args.allow_writes:
+            parser.error("--allow-generic-writes needs --allow-writes")
+        return asyncio.run(run_api(args))
     through_cloud = args.command == "report" and args.cloud
     if through_cloud and args.username == DEFAULT_ACCOUNT:
         parser.error("--cloud needs the account of the cloud: --username <user, or appKey>")
@@ -93,6 +146,42 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     return asyncio.run(run_report(args.host, args.username, password, output=args.output, **options))
+
+
+async def run_api(args: argparse.Namespace) -> int:
+    """Serve the page of a device, connecting first to the one the command names, if any."""
+    require("api")
+    from aiohikvision.api import Server, serve  # noqa: PLC0415  # needs aiohikvision[api]
+    from aiohikvision.errors import HikvisionError  # noqa: PLC0415
+    from aiohikvision.patterns.hikvision import connect  # noqa: PLC0415
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    server = Server(
+        lambda host, username, password, sdk: connect(
+            host, username, password, port=args.port, https=args.https, sdk=sdk
+        ),
+        allow_writes=args.allow_writes,
+        allow_generic_writes=args.allow_generic_writes,
+        www=args.www,
+        allowed_hosts=frozenset(name.lower() for name in args.allowed_host),
+        cloud_username=args.cloud_username,
+        cloud_password=os.environ.get(CLOUD_PASSWORD_VARIABLE)
+        or os.environ.get(DEVICE_CLOUD_PASSWORD_VARIABLE),
+    )
+    if args.host:
+        password = (
+            os.environ.get(PASSWORD_VARIABLE)
+            or os.environ.get(DEVICE_PASSWORD_VARIABLE)
+            or getpass.getpass(f"Password of {args.username}: ")
+        )
+        try:
+            await server.open(args.host, args.username, password, sdk=args.sdk)
+        except HikvisionError as err:
+            print(f"The device could not be read: {type(err).__name__} {err}", file=sys.stderr)
+            return 1
+    with contextlib.suppress(asyncio.CancelledError):
+        await serve(server, args.listen, args.web_port)
+    return 0
 
 
 async def run_report(

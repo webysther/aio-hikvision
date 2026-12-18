@@ -8,6 +8,49 @@ All notable changes to aiohikvision. The format follows
 
 ### Added
 
+- A device in a browser: `python -m aiohikvision api [<address>]` (the new `api` extra) serves a page of
+  what the library reads of it, as ESPHome's `web_server` shows a device. Its identity, inputs, outputs,
+  doors, events and settings are rows of a table, each with a control for what can be changed, next to the
+  library's log as it works. A protocol is chosen for what the page reads beyond that: ISAPI (the
+  default) or CGI, each over HTTP or through port 8000 (SDK), RTSP, or the cloud with an account of the
+  Hik-Connect app (Cloud, given on the connection page, with `--cloud-username` or as
+  `DEVICE_CLOUD_USERNAME` and `DEVICE_CLOUD_PASSWORD`, as `.env.example` names them). What maps the
+  device (the protocol, the scans, the checks) has a table of its own, above the device's. Each path goes as
+  written, without the library's turn from ISAPI to CGI on a device of before ISAPI. A button downloads the device's
+  anonymized report through it (RTSP's reads each stream for a few seconds: its codecs, how soon its
+  first picture comes, its frame rate, the pictures between two key pictures, the length of its sound
+  packets), another the profile the library's tests serve the device from, another the log of the
+  session, which a button above the log empties. A scan reads, with GET only, every path of the writes Hikvision
+  documents and its capabilities, to find what a device has that the library does not cover yet: their
+  names in CGI, or each stream of each channel in RTSP, and the page says how many before it starts. A
+  slider sets its pause between two requests, from 100 to 500 ms (the default). Another scan reads only
+  the paths Hikvision documents for the products of a kind of device (camera, recorder, door station,
+  indoor station), chosen as the kind the device seems; another only their capability documents, which
+  say what the device has; another those first, then only the paths their flags announce and those no
+  flag is known for. Each scan marks the paths it read that a flag announces or not, and names where the
+  device says one thing and does another: announced but not answering, answering but not announced. Two
+  switches, off at first, log each document a scan reads, anonymized, and how it reads: each element with
+  its value and what it offers (`opt`, `min`, `max`), and the modules of the library that read its
+  path, none for one it does not read yet (the scan's file keeps them as `read_by`). Below the table of
+  what the library shows, a table of its own holds what "Map every resource" makes of the device,
+  mapped as the page opens (a minute or more) and again on the button: each resource of the category with its capabilities, and each status, every element the
+  entity it is (a switch, a choice, a number, a text, or shown only) with what it takes, named by the
+  library's setting that shows it (`Door name 1`), else by where it is. Those the library's settings
+  show change with `--allow-writes`; the others only with `--allow-generic-writes` too (an experiment):
+  each change is written alone in its document, read back, and painted red with why when the device
+  refuses it or keeps another value, and none ever touches the network, the accounts and security, the
+  upgrades, the cloud, the calls' protocol, nor a document the library does not know a `PUT` for. The
+  library has the reader as `aiohikvision.generic`. While "Only log answered" is on (at first), the log of a scan holds only what
+  answered. A scan skips the paths whose GET acts (a restart, a reset) and keeps no personal data, only
+  that it answered. "Check the mapped entities" reads each setting, resource and port of the tables again
+  and paints red those that fail, with why; "Map the library's other settings" asks the device for
+  every setting the library knows that the table lacks (a door station's camera has a picture too) and
+  adds those it has.
+  Without an address, the page asks for one. The page changes nothing unless the server was
+  started with `--allow-writes`, and another site open in the same browser can neither change nor read
+  anything: the server answers only under an address, `localhost` or a name given with `--allowed-host`
+  (a proxy's), and takes a change only from its own page. `docker/api/Dockerfile` builds an image with its own copy of ESPHome's
+  page (`esphome-webserver`, MIT), so the browser loads nothing from elsewhere.
 - `Identity.inputs` and `Identity.relays`: the alarm inputs and relays a device counts in its deviceInfo
   (`alarmInNum`, `relayNum`; a DS-KH6320-WTE1 counts 8 inputs there). `hik.supports.inputs` and
   `outputs` take the deviceInfo's counts when the capabilities count none, and an indoor station without a

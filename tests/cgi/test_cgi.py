@@ -15,7 +15,7 @@ from aiohttp.test_utils import TestServer
 import aiohikvision
 from aiohikvision import Detection, EventSource
 from aiohikvision.isapi.wire.faults import NotIsapi, Unsupported
-from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
+from aiohikvision.isapi.wire.link import Endpoint, IsapiLink, as_written
 from tests.fakes import FakeIsapiDevice
 from tests.fakes.isapi import event_xml, xml_part
 
@@ -204,3 +204,22 @@ async def test_a_camera_of_before_isapi_that_fails_on_its_triggers(
         assert hik.events is not None
         assert hik.events.sources == ()
     assert fake.requests.count(("GET", "/Event/triggers")) == 1
+
+
+async def test_a_path_as_written_is_sent_so(rig: Callable[[OldCamera], Awaitable[IsapiLink]]) -> None:
+    """As written, an ISAPI path goes as it is and CGI is not tried instead; the other tasks keep CGI."""
+    camera = OldCamera(CGI, checks_first=False)
+    link = await rig(camera)
+    with as_written():
+        # The link learns the device speaks CGI, and still sends the ISAPI path as it is
+        with pytest.raises(Unsupported):
+            await link.read_xml("/ISAPI/System/deviceInfo")
+        assert link.cgi
+        assert (await link.read_text("/System/deviceInfo") or "").startswith("<")
+    info = await link.read_xml("/ISAPI/System/deviceInfo")
+    assert info is not None
+    # Known to speak CGI: an ISAPI path as written still goes so, and is missing
+    with as_written(), pytest.raises(Unsupported):
+        await link.read_xml("/ISAPI/System/Video/inputs/channels/2/motionDetection")
+    assert "/ISAPI/System/Video/inputs/channels/2/motionDetection" in camera.asked
+    assert await link.read_xml("/ISAPI/System/Video/inputs/channels/2/motionDetection") is not None

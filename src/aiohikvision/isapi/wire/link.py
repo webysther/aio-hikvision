@@ -8,8 +8,9 @@ import ipaddress
 import json
 import ssl
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager, suppress
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any, TypedDict
@@ -66,6 +67,8 @@ from aiohikvision.isapi.wire.xmlview import XmlError, XmlNode, decode, parse
 _LOGGER = scrubbed_logger(__name__)
 
 PROBE_PATH = "/ISAPI/System/deviceInfo"
+_AS_WRITTEN: ContextVar[bool] = ContextVar("as_written", default=False)
+"""Whether the requests of this task go by their path as written (:func:`as_written`)."""
 CGI_TRIED_WRITES = "/MotionDetection/"
 """What was written by CGI on real devices: the switch of the motion detection."""
 # One request at a time: digest nonce counts then reach the device in order.
@@ -88,6 +91,22 @@ LOGIN_ATTEMPTS_KEPT = 2
 BUSY_WAITS = (0.5, 1.0, 2.0)
 # Seconds a lockout holds when the device does not say how long.
 LOCK_FALLBACK = 1800.0
+
+
+@contextmanager
+def as_written() -> Iterator[None]:
+    """Send the requests of this task by their path as written, whatever the device was found to speak.
+
+    An ISAPI path is not given its CGI name on a device of before ISAPI, nor its answer turned into
+    ISAPI's, and a device without ISAPI is not tried in CGI instead: what a path answers is what the
+    device answers to it. For a tool that maps a device (``aiohikvision api``), never for a user of the
+    library. The other tasks keep the link as it is.
+    """
+    token = _AS_WRITTEN.set(True)
+    try:
+        yield
+    finally:
+        _AS_WRITTEN.reset(token)
 
 
 def _unreadable_reply(err: aiohttp.ClientResponseError) -> HikvisionError:
@@ -420,7 +439,12 @@ class IsapiLink:
 
     def sent_path(self, path: str) -> str:
         """Return the path a request goes by: its CGI name on a device of before ISAPI."""
-        return self._cgi.path(path) if self._cgi else path
+        dialect = self._dialect()
+        return dialect.path(path) if dialect else path
+
+    def _dialect(self) -> CgiDialect | None:
+        """Return how the device is spoken to: CGI's dialect, or None (ISAPI, or a path as written)."""
+        return None if _AS_WRITTEN.get() else self._cgi
 
     def _url(self, path: str) -> URL:
         """The URL of a path, kept as written: ids in it are already escaped (``parsers.ids``)."""
@@ -630,8 +654,9 @@ class IsapiLink:
         limits = self._write_timeout if method != "GET" else self._read_timeout
         if answer_within is not None:
             limits = aiohttp.ClientTimeout(total=answer_within, connect=self._connect_timeout)
-        if self._cgi:
-            await self._prepare_cgi(self._cgi, method, path)
+        dialect = self._dialect()
+        if dialect:
+            await self._prepare_cgi(dialect, method, path)
 
         try:
             try:
@@ -639,7 +664,13 @@ class IsapiLink:
                     method, path, payload, content_type, limits, alone=not waits_for_someone
                 )
             except Unsupported as err:
-                if method != "GET" or path != PROBE_PATH or self._cgi or isinstance(err, Unavailable):
+                if (
+                    method != "GET"
+                    or path != PROBE_PATH
+                    or self._cgi
+                    or _AS_WRITTEN.get()
+                    or isinstance(err, Unavailable)
+                ):
                     raise
                 cgi = await self._cgi_instead(payload, content_type, limits)
                 if cgi is None:
@@ -753,7 +784,8 @@ class IsapiLink:
             signed = self._signed_state()
             # Sent by its CGI name, but known (served, unsupported, timed) by its own.
             sent = self.sent_path(path)
-            body = self._cgi.body(path, payload) if self._cgi and payload else payload
+            dialect = self._dialect()
+            body = dialect.body(path, payload) if dialect and payload else payload
             if self._signer is not None:
                 headers[self._signer.header] = self._signer.authorization(method, sent)
             try:
@@ -768,8 +800,8 @@ class IsapiLink:
                 self.stats.last_success = time.monotonic()
                 self.stats.latency_ms[path.split("?", maxsplit=1)[0]] = round(elapsed, 1)
                 ctype = answer.get("Content-Type", "")
-                if self._cgi and method == "GET":
-                    data = self._cgi.answer(path, data)
+                if dialect and method == "GET":
+                    data = dialect.answer(path, data)
                 return self._finish(method, path, Reply(status, ctype, data, elapsed))
             fault = self._after_refusal(attempt, answer.getall("WWW-Authenticate", []), data, signed)
             if fault is not None:
