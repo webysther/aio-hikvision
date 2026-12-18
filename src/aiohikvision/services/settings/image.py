@@ -101,6 +101,10 @@ _TRIED: Final[tuple[SettingSpec, ...]] = (
         "supplementLightMode",
         enabled_default=True,
     ),
+    # Whether the light is dimmed by itself (auto, under its limit below) or set by hand (manual, at its
+    # brightness). A DS-2CD2347G3-LIS2UY/SL (V5.11.1) holds it twice, in the smart mode's block and directly
+    # under SupplementLight, and its own web page changes both together: so does a change of it
+    # (TWIN_ELEMENTS).
     _s(
         "light_brightness_control",
         SettingKind.SELECT,
@@ -109,12 +113,15 @@ _TRIED: Final[tuple[SettingSpec, ...]] = (
         "EventIntelligenceModeCfg/brightnessRegulatMode",
         "mixedLightBrightnessRegulatMode",
     ),
+    # The brightness of each light while the control is manual. That camera keeps one for the white
+    # light's and the infrared's modes, directly under SupplementLight as documented, and another for the
+    # smart mode, in its block: its user found the camera lit by the first in the white light's and the
+    # infrared's modes (aiohikvision #1), so each is a setting of its own, as the limits are.
     _s(
         "white_light_brightness",
         SettingKind.NUMBER,
         "SupplementLight",
         "supplementLight",
-        "EventIntelligenceModeCfg/whiteLightBrightness",
         "whiteLightBrightness",
         enabled_default=True,
     ),
@@ -123,8 +130,23 @@ _TRIED: Final[tuple[SettingSpec, ...]] = (
         SettingKind.NUMBER,
         "SupplementLight",
         "supplementLight",
-        "EventIntelligenceModeCfg/irLightBrightness",
         "irLightBrightness",
+        enabled_default=True,
+    ),
+    _s(
+        "smart_white_light_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "EventIntelligenceModeCfg/whiteLightBrightness",
+        enabled_default=True,
+    ),
+    _s(
+        "smart_ir_light_brightness",
+        SettingKind.NUMBER,
+        "SupplementLight",
+        "supplementLight",
+        "EventIntelligenceModeCfg/irLightBrightness",
         enabled_default=True,
     ),
     _s(
@@ -487,6 +509,27 @@ BY_KEY = {setting.key: setting for setting in SETTINGS}
 _UNTRIED_PATHS: Final = {
     f"{setting.section}/{field}".lower(): setting.key for setting in _UNTRIED for field in setting.fields
 }
+TWIN_ELEMENTS: Final[tuple[tuple[str, ...], ...]] = (
+    (
+        "SupplementLight/EventIntelligenceModeCfg/brightnessRegulatMode",
+        "SupplementLight/mixedLightBrightnessRegulatMode",
+    ),
+)
+"""Elements a camera holds twice for one control, ``Section/element``: a DS-2CD2347G3-LIS2UY/SL
+(V5.11.1) keeps the light's control in both, and its own web page changes them together. A change
+of one writes the others too, where the document holds them."""
+
+
+def twins_of(path: str) -> tuple[str, ...]:
+    """Return the elements that are one control with ``path`` (``TWIN_ELEMENTS``); empty for most."""
+    lowered = path.lower()
+    return tuple(
+        twin
+        for group in TWIN_ELEMENTS
+        if lowered in (each.lower() for each in group)
+        for twin in group
+        if twin.lower() != lowered
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -682,7 +725,8 @@ async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: s
     changed = await change(
         link, (IMAGE_PATH.format(ch=seg(channel_id)),), f"{setting.section}/{field}", value, verify=True
     )
-    return keys_of(changed)
+    # A twin of the element written (TWIN_ELEMENTS) is the setting itself, not another.
+    return tuple(other for other in keys_of(changed) if other != key)
 
 
 def keys_of(paths: Iterable[str]) -> tuple[str, ...]:
@@ -706,13 +750,14 @@ async def change(
 
     ``roots`` are the image documents of the channel to try, in order (a camera's, then the one a
     recorder relays). A choice that is one control with its section's switch is written with it
-    (``linked_edits``). When the device refuses the change for a feature in the way, the
+    (``linked_edits``), and an element the camera holds twice for one control with its twin
+    (``TWIN_ELEMENTS``). When the device refuses the change for a feature in the way, the
     features its refusal names are switched off, each in a write of its own (the device checks
     against what is on now), and the change is tried again, up to ``CONFLICT_ROUNDS`` times.
     With ``verify`` each write is read back (``VerifyMismatch``).
 
     Returns the other elements written, ``Section/element`` -> value as written: the switch of a
-    choice and what was switched off. Raises ``Unsupported`` when no document holds the setting,
+    choice, the twins of the element, and what was switched off. Raises ``Unsupported`` when no document holds the setting,
     the device's refusal when it is no conflict known, and :class:`ImageConflict` when switching
     off did not make room. An error raised after something was switched off carries a note
     naming it.
@@ -770,10 +815,11 @@ async def _switch_off(
 
 
 def _setting(path: str, value: str) -> Edit:
-    """Return the edit that sets ``path`` to ``value``, its linked switch with it."""
+    """Return the edit that sets ``path`` to ``value``, its linked switch and its twins with it."""
     element = path.partition("/")[2]
     flag = flag_of(path)
     flag_element = flag.partition("/")[2] if flag is not None else None
+    twins = twins_of(path)
 
     def edit(document: RawDocument, prefix: str) -> dict[str, str] | None:
         flag_now = document.get(prefix + flag_element) if flag_element is not None else None
@@ -785,6 +831,13 @@ def _setting(path: str, value: str) -> Edit:
             if not document.set(here, written) and flag_element is not None:
                 # A choice left out while its switch was off: it goes after its switch.
                 document.insert_after(prefix + flag_element, here.rpartition("/")[2], written)
+        for twin in twins:
+            here = prefix + twin.partition("/")[2]
+            now = document.get(here)
+            # Also when the element itself already reads the value: a twin left behind is set right.
+            if now is not None and now.strip() != value:
+                document.set(here, value)
+                edits[twin] = value
         return edits
 
     return edit

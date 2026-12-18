@@ -613,6 +613,16 @@ All notable changes to aiohikvision. The format follows
   `light_brightness_control` is `auto`, the brightness while it is `manual`. All four are offered whatever
   the mode and the control, shown from the start (`enabled_default`) as the brightness is, and the log no
   longer says they were never tried.
+- The brightness of the supplement light is that of the mode it lights in, as the limits are. On the same
+  camera, `white_light_brightness` and `ir_light_brightness` read the smart mode's block first, so they
+  showed and changed the smart mode's brightness in every mode. They are now the white light's and the
+  infrared's modes' (`whiteLightBrightness` and `irLightBrightness`, directly under `SupplementLight`), and the
+  new `smart_white_light_brightness` and `smart_ir_light_brightness` are the smart mode's (in
+  `EventIntelligenceModeCfg`), shown from the start. Its user set each mode apart in the camera's web page and
+  read them back (aiohikvision #1).
+- `light_brightness_control` is written in both elements that camera holds it in
+  (`mixedLightBrightnessRegulatMode` and the smart mode's `brightnessRegulatMode`), as its web page does. A
+  change wrote only the first one found and left the other as it was.
 - An event stream that worked and that the device ends is no longer told as a drop while it is opened again:
   `hik.events.connected` turns off only when the reconnect fails. Some devices end it from time to time, and
   their entities were unavailable for five seconds each time. A subscription (`device.events.subscribe()`, and

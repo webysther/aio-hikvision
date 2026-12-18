@@ -303,3 +303,153 @@ async def test_a_limit_is_written_in_its_mode_block_alone(
     assert (method, path) == ("PUT", f"{ROOT}/supplementLight")
     assert written in body
     assert kept in body
+
+
+BRIGHTNESS = (
+    "white_light_brightness",
+    "ir_light_brightness",
+    "smart_white_light_brightness",
+    "smart_ir_light_brightness",
+)
+"""The brightness of each light while the control is manual: the white light's and the infrared's modes',
+directly under SupplementLight, and the smart mode's two, in its block."""
+EVERY_MODE_SET = f"""<?xml version="1.0" encoding="UTF-8"?>
+<SupplementLight {NS}>
+<supplementLightMode>eventIntelligence</supplementLightMode>
+<mixedLightBrightnessRegulatMode>manual</mixedLightBrightnessRegulatMode>
+<whiteLightBrightness>100</whiteLightBrightness>
+<irLightBrightness>100</irLightBrightness>
+<colorVuWhiteLightModeCfg>
+<whiteLightbrightLimit>60</whiteLightbrightLimit>
+</colorVuWhiteLightModeCfg>
+<IrLightModeCfg>
+<irLightbrightLimit>15</irLightbrightLimit>
+</IrLightModeCfg>
+<EventIntelligenceModeCfg>
+<brightnessRegulatMode>manual</brightnessRegulatMode>
+<whiteLightBrightness>70</whiteLightBrightness>
+<irLightBrightness>25</irLightBrightness>
+<whiteLightTime>60</whiteLightTime>
+<associatedVMDHuman>true</associatedVMDHuman>
+<whiteLightbrightLimit>50</whiteLightbrightLimit>
+<irLightbrightLimit>5</irLightbrightLimit>
+</EventIntelligenceModeCfg>
+</SupplementLight>
+"""
+"""The same camera's supplement light once its user gave each mode values of its own in the camera's web
+page (aiohikvision #1): smart auto 5 and 50, white auto 60, infrared auto 15, smart manual 25 and 70,
+white and infrared manual 100. The control, changed in any mode, changed in both its elements."""
+CONTROL = "light_brightness_control"
+SMART_CONTROL = "EventIntelligenceModeCfg/brightnessRegulatMode"
+MIXED_CONTROL = "mixedLightBrightnessRegulatMode"
+
+
+def _light_device(document: str = EVERY_MODE_SET) -> FakeIsapiDevice:
+    return FakeIsapiDevice("camera_g3", documents={ROOT: WITHOUT_LIGHT, f"{ROOT}/supplementLight": document})
+
+
+def test_the_brightness_of_the_lights_are_shown_and_tried() -> None:
+    """Shown from the start, as the limits are."""
+    for key in BRIGHTNESS:
+        assert image.BY_KEY[key].tried
+        assert image.BY_KEY[key].enabled_default
+
+
+def test_each_mode_has_its_own_brightness() -> None:
+    """The white light's and the infrared's modes read theirs at the top, the smart mode in its block."""
+    supplement_light = EVERY_MODE_SET.split("?>", 1)[1]
+    document = parse(f"<ImageChannel {NS}>{supplement_light}</ImageChannel>")
+    assert image.parse_values(document, {*BRIGHTNESS, *LIMITS, CONTROL}) == {
+        CONTROL: SettingValue(SMART_CONTROL, "manual"),
+        "white_light_brightness": SettingValue("whiteLightBrightness", "100"),
+        "ir_light_brightness": SettingValue("irLightBrightness", "100"),
+        "smart_white_light_brightness": SettingValue("EventIntelligenceModeCfg/whiteLightBrightness", "70"),
+        "smart_ir_light_brightness": SettingValue("EventIntelligenceModeCfg/irLightBrightness", "25"),
+        "white_light_brightness_limit": SettingValue("colorVuWhiteLightModeCfg/whiteLightbrightLimit", "60"),
+        "ir_light_brightness_limit": SettingValue("IrLightModeCfg/irLightbrightLimit", "15"),
+        "smart_white_light_brightness_limit": SettingValue(
+            "EventIntelligenceModeCfg/whiteLightbrightLimit", "50"
+        ),
+        "smart_ir_light_brightness_limit": SettingValue("EventIntelligenceModeCfg/irLightbrightLimit", "5"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("key", "written", "kept"),
+    [
+        pytest.param(
+            "white_light_brightness",
+            "<whiteLightBrightness>40</whiteLightBrightness>\n<irLightBrightness>100</irLightBrightness>",
+            "<whiteLightBrightness>70</whiteLightBrightness>",
+            id="white",
+        ),
+        pytest.param(
+            "smart_ir_light_brightness",
+            "<whiteLightBrightness>70</whiteLightBrightness>\n<irLightBrightness>40</irLightBrightness>",
+            "<whiteLightBrightness>100</whiteLightBrightness>\n<irLightBrightness>100</irLightBrightness>",
+            id="smart-infrared",
+        ),
+    ],
+)
+async def test_a_brightness_is_written_for_its_mode_alone(
+    serve: Serve, session: aiohttp.ClientSession, key: str, written: str, kept: str
+) -> None:
+    """Writing one mode's brightness leaves the other modes' as they were."""
+    device = _light_device()
+    link = await _link(serve, session, device)
+    current = (await image.read_values(link, "1", {key}) or {})[key]
+    setting = Setting(key, "1", SettingCapability(key, minimum=0, maximum=100))
+    assert await Settings(link).write(setting, 40, current=current) == ()
+    [(method, path, body)] = device.writes
+    assert (method, path) == ("PUT", f"{ROOT}/supplementLight")
+    assert written in body
+    assert kept in body
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        pytest.param(EVERY_MODE_SET, id="both-manual"),
+        pytest.param(
+            EVERY_MODE_SET.replace(
+                f"<{MIXED_CONTROL}>manual</{MIXED_CONTROL}>", f"<{MIXED_CONTROL}>auto</{MIXED_CONTROL}>"
+            ),
+            id="twin-left-behind",
+        ),
+    ],
+)
+async def test_the_control_is_written_in_both_its_elements(
+    serve: Serve, session: aiohttp.ClientSession, document: str
+) -> None:
+    """As the camera's web page does: both elements read the value after one write, and no other key changed."""
+    device = _light_device(document)
+    link = await _link(serve, session, device)
+    current = (await image.read_values(link, "1", {CONTROL}) or {})[CONTROL]
+    assert current.field == SMART_CONTROL
+    setting = Setting(CONTROL, "1", SettingCapability(CONTROL, options=("auto", "manual")))
+    assert await Settings(link).write(setting, "auto", current=current) == ()
+    [(_, _, body)] = device.writes
+    assert f"<{MIXED_CONTROL}>auto</{MIXED_CONTROL}>" in body
+    assert "<brightnessRegulatMode>auto</brightnessRegulatMode>" in body
+
+
+async def test_the_twin_written_is_told(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A change of a channel's picture names the twin among the other elements it wrote."""
+    link = await _link(serve, session, _light_device())
+    changed = await image.change(link, (ROOT,), f"SupplementLight/{MIXED_CONTROL}", "auto")
+    assert changed == {f"SupplementLight/{SMART_CONTROL}": "auto"}
+
+
+async def test_a_twin_the_document_lacks_is_not_added(serve: Serve, session: aiohttp.ClientSession) -> None:
+    """A camera that holds the control once has it written there alone."""
+    document = EVERY_MODE_SET.replace(f"<{MIXED_CONTROL}>manual</{MIXED_CONTROL}>\n", "")
+    device = _light_device(document)
+    link = await _link(serve, session, device)
+    assert await image.change(link, (ROOT,), f"SupplementLight/{SMART_CONTROL}", "auto") == {}
+    [(_, _, body)] = device.writes
+    assert MIXED_CONTROL not in body
+
+
+def test_an_element_of_no_twin_has_none() -> None:
+    assert image.twins_of("Color/brightnessLevel") == ()
+    assert image.twins_of(f"supplementlight/{MIXED_CONTROL.lower()}") == (f"SupplementLight/{SMART_CONTROL}",)
