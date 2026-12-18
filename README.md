@@ -41,7 +41,7 @@
 | src/aiohikvision/cloud/statuses.py                       |       45 |        0 |        8 |        0 |     100% |           |
 | src/aiohikvision/cloud/teams.py                          |      145 |        0 |       26 |        0 |     100% |           |
 | src/aiohikvision/device.py                               |      118 |        0 |        6 |        0 |     100% |           |
-| src/aiohikvision/errors.py                               |       29 |        0 |        0 |        0 |     100% |           |
+| src/aiohikvision/errors.py                               |       31 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/\_\_init\_\_.py                   |        2 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/\_\_init\_\_.py              |        0 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/isapi/wire/anonymize.py                 |       42 |        0 |        8 |        0 |     100% |           |
@@ -278,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **27794** |    **0** | **4748** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27796** |    **0** | **4748** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
