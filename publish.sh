@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Publish a release of aiohikvision: a GitHub release whose notes are the version's
-# section of CHANGELOG.md. Publishing it runs .github/workflows/release.yml,
-# which tests, builds and uploads the package to PyPI.
+# Publish a release of aiohikvision: a GitHub release whose notes are the first sentence
+# of each change of the version's section of CHANGELOG.md, with a link to the whole
+# section. Publishing it runs .github/workflows/release.yml, which tests, builds and
+# uploads the package to PyPI.
 #
 # Usage: ./publish.sh VERSION [--dry-run] | list | next
 #
@@ -13,10 +14,12 @@
 #   ./publish.sh next             the next patch, minor and major version, and the
 #                                 next beta
 #
-# The notes come from CHANGELOG.md: the "## [VERSION]" section, or "## [Unreleased]"
-# when there is none. The release commit ("Release VERSION") sets __version__ in
-# src/aiohikvision/__init__.py to VERSION and, for a stable release, names and dates
-# that section "## [VERSION] - YYYY-MM-DD"; a beta leaves the changelog as it is.
+# The notes come from CHANGELOG.md (scripts/release_notes.py): the "## [VERSION]" section,
+# or "## [Unreleased]" when there is none, grouped by its headings, each change cut to its
+# first sentence, and a link to the section in the changelog of the tag. The release commit
+# ("Release VERSION") sets __version__ in src/aiohikvision/__init__.py to VERSION and, for
+# a stable release, names and dates that section "## [VERSION] - YYYY-MM-DD"; a beta leaves
+# the changelog as it is.
 #
 # The commit being released must be on GitHub and the Tests and Parity workflows must
 # have passed on it. Parity runs only on demand: the release starts it on the commit when
@@ -26,6 +29,7 @@ set -euo pipefail
 
 readonly CHANGELOG=CHANGELOG.md
 readonly VERSION_FILE=src/aiohikvision/__init__.py
+readonly NOTES_SCRIPT=scripts/release_notes.py
 readonly BRANCH=main
 readonly REQUIRED_WORKFLOWS=(Tests Parity)
 # Of those, the ones that run only on demand: started on the commit when they have not run there
@@ -154,26 +158,14 @@ release_version=${version%%b*}
 readonly heading="## [$release_version]"
 readonly unreleased="## [Unreleased]"
 
-# The section of the changelog whose heading starts with $1, without its heading.
-changelog_notes() {
-  awk -v heading="$1" '
-    index($0, heading) == 1 { found = 1; next }
-    /^## \[/ || /^\[[0-9]/ { found = 0 }
-    found
-  ' "$CHANGELOG" | sed '/./,$!d'
-}
-
-# The version's section, or the unreleased one when it has none yet.
+# The heading of the version's section, or the unreleased one when it has none yet (the
+# script stops, saying so, when neither has notes), and the notes. Their link points at the
+# heading as the release commit below leaves it: a stable release dates the section today.
+today=$(date +%F)
+section=$(python3 "$NOTES_SCRIPT" "$version" --section)
 notes_file=$(mktemp)
 trap 'rm -f "$notes_file"' EXIT
-section=$heading
-changelog_notes "$heading" >"$notes_file"
-if [[ -z $(tr -d '[:space:]' <"$notes_file") ]]; then
-  section=$unreleased
-  changelog_notes "$unreleased" >"$notes_file"
-fi
-[[ -n $(tr -d '[:space:]' <"$notes_file") ]] ||
-  die "$CHANGELOG has no notes for $version: write them under '$unreleased'"
+python3 "$NOTES_SCRIPT" "$version" --date "$today" >"$notes_file"
 
 step "Notes of $tag"
 cat "$notes_file"
@@ -287,7 +279,6 @@ fi
 # The release commit: the version in the code and, for a stable release, its section
 # named and dated (from "## [Unreleased]" or "## [X.Y.Z] - Unreleased").
 step "The release commit"
-today=$(date +%F)
 if $dry_run; then
   echo "[dry-run] __version__ $code_version -> $version"
   if ! $beta && { [[ $section == "$unreleased" ]] || grep -qxF "$heading - Unreleased" "$CHANGELOG"; }; then

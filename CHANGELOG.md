@@ -93,7 +93,8 @@ All notable changes to aiohikvision. The format follows
     extension on it first (number 5, serial number `Q12345678`). Tested against a double, not on
     an indoor station yet;
   - `calls.send_digit(call.id, "#")` presses a key of the phone, which asks an indoor station to open the door.
-- Through port 8000 (`sdk=True`), the events of an access controller as they happen: who was let through
+- Through port 8000 (`sdk=True`), the events of an access controller as they happen. They are who was let
+  through
   and how, the doors, the alarms (`AccessRecord`, with its door, reader, card, employee number and
   picture), and the events a device sends there as ISAPI describes them (`DocumentAlarm`). `hik.events`
   has both; of an `AccessRecord`, not who it was. They are read where Hikvision's SDK reads them; no device sent one yet.
@@ -109,7 +110,8 @@ All notable changes to aiohikvision. The format follows
   a card included, were checked on a DS-KD8003 (V3.7.3); the rest was not tried on a real device yet, and the log says so. The README
   says when to use it (update the firmware first: Hikvision no longer recommends its SDK for new
   projects) and lists what only the SDK has. `python -m aiohikvision report <address> --sdk` writes the report of such a device.
-- What an intercom does through port 8000 only, with `connect(..., sdk=True)`:
+- What an intercom does through port 8000 only, with `connect(..., sdk=True)`: ringing an indoor station,
+  notices, alarms, door contacts, motion, rings, its identity, talking and opening doors. In detail:
   - `hik.indoor_station.ring()` rings an indoor station, and `ring.wait()` says what the household does;
   - `hik.indoor_station.notify(title, text, picture=…)` shows a notice on its screen;
   - `hik.door_station.alarms()` tells every alarm of an intercom as it happens (SOS, smart lock, a door
@@ -127,7 +129,7 @@ All notable changes to aiohikvision. The format follows
   - `hik.door_station.talk()` and opening a door work where the device has no ISAPI request for them, as
     do the call's status and commands.
 - Devices your network does not reach, through Hikvision's cloud, with the user and password of the
-  Hik-Connect app: `CloudAccount(username, password)`, with its `devices()`, and
+  Hik-Connect app. It is `CloudAccount(username, password)`, with its `devices()`, and
   `connect_cloud(account, device)`, which gives the same object as `connect()`. Reads, changes and
   snapshots work so. It needs the new extra `aiohikvision[cloud]`. **It was tested against doubles of
   the cloud only, never with a real account.** Hikvision does not document the API of the app and may
@@ -140,7 +142,8 @@ All notable changes to aiohikvision. The format follows
   - `verification_code=` reads what a device with "Image and Video Encryption" sends;
     `VerificationCodeNeeded` when it is missing or wrong;
   - `CaptchaNeeded` when the login asks for one: `account.captcha()` and `account.answer_captcha(code)`.
-- The way an account takes through the cloud is the third argument of `CloudAccount`:
+- The way an account takes through the cloud is the third argument of `CloudAccount`, and may be
+  Hik-Connect for Teams. It is
   `HikConnectApp()` by default; `HikConnectTeams(CloudRegion.…)`, the official API of Hik-Connect for
   Teams, by its appKey and secretKey, which relays XML and JSON only
   (the log says once that nobody is known to have tried it); or a class of yours that
@@ -148,9 +151,9 @@ All notable changes to aiohikvision. The format follows
 - `python -m aiohikvision report <serial> --cloud --username <user>` writes the report of a device
   reached through the cloud; `--cloud <region> --username <appKey>` does it with a Teams account.
 - FEATURES.md and the README have hikconnect, at 100%.
-- The README and FEATURES.md give a percentage for five intercom projects too, counted from their
-  table: hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, sip-indoor-station
-  and hikvision-doorbell-server, 100% each.
+- The README and FEATURES.md give a percentage for five intercom projects too, 100% each. They are
+  hikvision-intercom-hass-integration, hikvision-intercom, intercom-homekit, sip-indoor-station and
+  hikvision-doorbell-server, counted from their table.
   Both list the libraries apart from the projects (integrations, add-ons and servers).
 - The README draws the projects as circles inside aiohikvision's: as large as the
   features each has, in the colour of what it is for (cameras, door stations, others). The README also
@@ -170,12 +173,13 @@ All notable changes to aiohikvision. The format follows
   with how to get it: the report of the device, an issue, a test, a device to try it on. Nothing
   is sent to the device. Those that can lose the device, its data or the access to it (a factory
   reset, a format, a firmware, the accounts) say they were left out on purpose.
-- The 45 of those most likely to be asked for have their method already, in the service they belong
-  to: `alarm_panel.switch_siren()`, `recorder_cameras.add()`, `areas.add_line()`,
+- The 45 writes not implemented yet that are most likely to be asked for have their method already, in the
+  service they belong to. Among them `alarm_panel.switch_siren()`, `recorder_cameras.add()`,
+  `areas.add_line()`,
   `plates.import_lists()`, `network.test_mail()`… Awaiting one raises `NotImplementedYet`; what it
   takes may change once it is written. `FEATURES.md` lists them.
 - A write never known to work on a real device, by us or in another project, says so in the log (a
-  warning, once for each) and is sent all the same: it asks to check what the device did and to
+  warning, once for each) and is sent all the same. It asks to check what the device did and to
   tell us whether it worked. `SettingSpec.tried` is False for such a setting.
 - The report of a device lists what the device offers and aiohikvision cannot do yet
   (`report.not_covered`, the lines marked `+` of `python -m aiohikvision report`). To know it, it
@@ -183,12 +187,14 @@ All notable changes to aiohikvision. The format follows
   the alarm panel.
 - The README says how to help with a device aiohikvision does not cover: its report, the test of
   a beta, a device lent or donated. The device report form asks for it too.
-- Issue forms next to the device report: Bug (something that should work fails, with the debug log),
-  Feature request (what you need, or what `NotImplementedYet` names), Confirm a device works (or a
-  feature the log says was never tried), and Question. The README links each where it fits, in every
+- Issue forms next to the device report: Bug, Feature request, Confirm a device works, and Question. Bug
+  is for something that should work and fails, with the debug log; Feature request for what you need, or
+  what `NotImplementedYet` names; Confirm a device works also for a feature the log says was never tried.
+  The README links each where it fits, in every
   language: when something does not work, below the tested devices, and in the `cgi` and `cloud` extras.
   The log's notice of a write never tried on a real device links to Confirm a device works.
-- The README opens with its contents, in every language, then goes from what the library reaches and the
+- The README opens with its contents, in every language, and its sections come in a new order. It goes
+  from what the library reaches and the
   first steps to the door stations, how to help, every function, the extras, the levels, why another
   project, migrating to it and how the library is tested. The examples after the first one and the tables
   of every function are folded, each under its heading. The READMEs of the other languages are in
@@ -203,12 +209,12 @@ All notable changes to aiohikvision. The format follows
   Hikvision Bridge and Hikvision Virtual Indoor Station confirm in their READMEs, Partial for those whose
   answers stand in the test data. The door stations' section also says how a call is carried and why, and what was measured
   on one.
-- The README says how much aiohikvision covers of what pyHik (100%), hikvision_next
-  (100%), hikaxpro (100%: the AX PRO alarm panel), hikvision (100%), homeassistant_hikvision
-  (100%) and the Hikvision Doorbell add-on of Hikvision-Addons (100%) do, in every language.
+- The README says how much aiohikvision covers of what six other projects do, 100% each, in every
+  language. They are pyHik, hikvision_next, hikaxpro (the AX PRO alarm panel), hikvision,
+  homeassistant_hikvision and the Hikvision Doorbell add-on of Hikvision-Addons.
   [FEATURES.md](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md) has the details: each feature, what aiohikvision offers for it, and what
   it still lacks, most needed first.
-- Every known code of an access control log has a name: `aiohikvision.parsers.acs_codes`
+- Every known code of an access control log has a name. `aiohikvision.parsers.acs_codes`
   holds an `IntEnum` per major type (`AcsAlarm`, `AcsException`, `AcsOperation`, `AcsEvent`)
   and `acs_code(major, minor)`. A frame of the access log carries its code's name in
   `extra["minor_name"]` (`face_verify_pass`), None for a code without one; its `raw_type` does
@@ -227,61 +233,63 @@ All notable changes to aiohikvision. The format follows
 - `hik.video_encryption()` and `Streaming.encryption()`: whether the device encrypts its
   video (a player then needs the stream's key). Read in JSON, else as older firmware answers
   it (`/ISAPI/Security/videoEncryption`); None for a device without the setting.
-- Alarm panels (AX PRO and other security control panels): `hik.alarm_panel`, and
-  `Device.alarm_panel` at level 2, for a device whose capabilities show one
-  (`Domain.ALARM_PANEL`), or whose model (`DS-PWA`, `DS-PHA`) or `deviceType` names one.
+- Alarm panels (AX PRO and other security control panels): `hik.alarm_panel`, and `Device.alarm_panel` at
+  level 2. A device has them when its capabilities show one (`Domain.ALARM_PANEL`), or its model
+  (`DS-PWA`, `DS-PHA`) or `deviceType` names one.
   `status()` reads the whole panel at once: its partitions (armed away or stay, disarmed, in
   alarm), its zones (the detector's state, armed, bypassed,
   tampered, battery, signal), its sirens, keypads, repeaters, outputs, card readers,
   modules, key fobs and transmitters, its own batteries, mains power, networks and cloud.
   `partitions()`, `zones()`, `peripherals()`, `batteries()` and `links()` read one part each.
   The panel is reached over the device's usual link, with digest or the web session login.
-- The web session login, as a device's own web page logs in: the link answers the device's
+- The web session login, as a device's own web page logs in. The link answers the device's
   challenge with the password hashed (SHA-256, salted when the device keeps it so), never the
   password itself, and signs every request with the session's cookie, logging in again when
   the session expires. It is used for a device that offers no HTTP authentication, or only
   Basic over plain HTTP (which raised `InsecureAuth`), and when asked for with
   `connect(session_login=True)` (an alarm panel that refuses digest). A refused login blocks
   the link as a refused digest does; a device that has digest keeps using it.
-- An alarm panel can be armed, disarmed and bypassed: `hik.alarm_panel.arm_away()`,
-  `arm_stay()` (home) and `disarm()`, for one partition (its id or the `Partition`) or all of
+- An alarm panel can be armed, disarmed and bypassed. `hik.alarm_panel.arm_away()`, `arm_stay()` (home)
+  and `disarm()` act on one partition (its id or the `Partition`) or all of
   them (no argument), with the keypad's operation code when the panel asks for one (`code=`,
   never logged); `clear_alarm()` clears a partition's alarms; `bypass()` leaves a zone (its
   id or the `Zone`) out of arming and `end_bypass()` watches it again. A refusal raises the
   panel's fault (`DeviceRejected`, `Forbidden`, `Unsupported`). No panel was tried yet.
-- `aiohikvision.connect(allow_basic_over_http=True)` (also `HikvisionClient.connect()` and
-  `IsapiLink`): a device that offers only basic authentication over plain HTTP, and no web
-  session login, is sent it instead of being refused with `InsecureAuth`. It is off by
+- `aiohikvision.connect(allow_basic_over_http=True)`: a device that offers only basic authentication over
+  plain HTTP, and no web session login, is sent it instead of being refused with `InsecureAuth`.
+  `HikvisionClient.connect()` and `IsapiLink` take it too. It is off by
   default: the password then travels readable on the network, and a warning says so once
   per connection. Digest and the web session login still come first. RTSP is not affected:
   FFmpeg answers whatever challenge the device's RTSP makes.
-- `aiohikvision.connect(rtsp_port=)` (also `HikvisionClient.connect()`,
-  `Device.from_link()` and `Streaming(link, rtsp_port=)`): the RTSP port to use instead of
-  the one the device reports, for a device behind port forwarding or a proxy.
+- `aiohikvision.connect(rtsp_port=)`: the RTSP port to use instead of the one the device reports, for a
+  device behind port forwarding or a proxy. `HikvisionClient.connect()`, `Device.from_link()` and
+  `Streaming(link, rtsp_port=)` take it too.
   `camera.stream_url()`, `camera.live()` and every RTSP address use it, and the device's own
   port is no longer asked for.
-- The custom text a camera writes over its picture: `camera.text_overlays()` lists them
+- The custom text a camera writes over its picture can be read and changed. `camera.text_overlays()` lists
+  them
   (`TextOverlay`: id, whether it shows, its text, its position), and
   `camera.set_text_overlay(overlay, text=, enabled=)` changes one, writing only what changes
   and reading it back (nothing is written when nothing changes). On level 2:
   `device.image.text_overlays()` and `set_text_overlay()`.
 - Thermometry on and off: `Detection.THERMOMETRY` works with `camera.detections()` and
   `camera.switch()`, asked only of devices whose capabilities say they measure temperature.
-- `camera.set_image()` and `Settings.write()` make room for a change: when a camera refuses
-  it because another feature is on (WDR against BLC and HLC, HLC against WDR and defog), they
-  switch off what the camera names and try again, and return what else they changed
+- `camera.set_image()` and `Settings.write()` make room for a change: when a camera refuses it because
+  another feature is on, they switch off what the camera names and try again. Such features are WDR
+  against BLC and HLC, and HLC against WDR and defog. They return what else they changed
   (`{"HLC/enabled": "false"}`, or the setting keys `("hlc",)`). `ImageConflict` is raised
   when that is not enough. Choosing a BLC or HLC mode, or an image-flip direction, switches
   that feature on or off with it when the camera shows them as one control.
-- Detections that exclude each other: before switching on a detection that is off,
-  `camera.switch()` asks the camera which detections that are on keep it from running (motion
-  against line crossing, intrusion and scene change, on the cameras that cannot run them
-  together) and raises `DetectionExcluded`, which names them and their channels, instead of
-  writing. `camera.exclusions()` asks alone and returns `DetectionExclusion` values. Only
+- Detections that exclude each other: `camera.switch()` raises `DetectionExcluded`, which names them and
+  their channels, instead of switching on a detection that others keep from running. Before switching on a
+  detection that is off, it asks the camera which detections that are on keep it from running (motion
+  against line crossing, intrusion and scene change, on the cameras that cannot run them together), and
+  writes nothing when there are some. `camera.exclusions()` asks alone and returns `DetectionExclusion`
+  values. Only
   cameras whose capabilities say they answer (`isSupportGetmutexFuncErrMsg`) are asked; a
   camera that does not answer is switched as before.
-- `camera.analysis()` (`Detections.analysis()`): the kind of analysis a camera runs, of those it
-  can run, on the cameras that run one at a time (`Analysis`, with the names the camera gives
+- `camera.analysis()` (`Detections.analysis()`): the kind of analysis a camera runs, on the cameras that
+  run one at a time. It is one of those it can run (`Analysis`, with the names the camera gives
   them: `smart`, `facesnap`…). When such a camera lacks a detection of the picture's analysis
   (line crossing, intrusion, regions, scene change, faces), or refuses to switch it on, the error
   says which kind it runs. It is only read: change it on the camera's web page. The report of a
@@ -314,10 +322,10 @@ All notable changes to aiohikvision. The format follows
 - `hik.events.off_after` sets when an event the device stopped posting turns off, for every
   event or per event: a mapping keyed by `EventSource`, event type (`vmd`) or kind
   (`motion`). Other events keep 5 seconds.
-- Indoor stations: `hik.indoor_station` (`IndoorStation`; on level 2 `device.indoor`,
-  `Indoor`) reads and sets the scene (`Scene`: at home, out, asleep, custom), arms and
-  disarms the alarm and reads whether it is armed, reads and switches the relays (`Relay`,
-  numbered from 0), and answers, rejects and hangs up its calls. A device is an indoor
+- Indoor stations: `hik.indoor_station` (`IndoorStation`; on level 2 `device.indoor`, `Indoor`) reads and
+  sets the scene, the alarm and the relays, and answers, rejects and hangs up its calls. The scene
+  (`Scene`) is at home, out, asleep or custom; it arms and disarms the alarm and reads whether it is
+  armed, and reads and switches the relays (`Relay`, numbered from 0). A device is an indoor
   station when its capabilities show scenes or an alarm armed from afar
   (`Domain.INDOOR_STATION`, `Kind.INDOOR_STATION`). Not tried on an indoor station yet.
 - `CallCommand` and `aiohikvision.services.intercom.call_signal`: the commands a device's
@@ -329,7 +337,7 @@ All notable changes to aiohikvision. The format follows
 - `device.indoor.open_door(door=1)` (level 2): an indoor station opens a door of the door
   station linked to it. Not tried on an indoor station yet.
 - `Disk.path`: the folder a NAS shares (`hik.disks()`), None for a disk of the device.
-- Twenty more access control codes have a name: a face together with a fingerprint, card or
+- Twenty more access control codes have a name. They are a face together with a fingerprint, card or
   password (`AccessKind.FACE` when it opened the door), a person compared with their ID card,
   no living face detected, and others.
 - New services of a device, at level 2 (`hik.device`), listed below. What a DS-KD8003 has of
@@ -337,40 +345,44 @@ All notable changes to aiohikvision. The format follows
   reader and the limits of its people's plans); no write was tried on a device yet, nor anything
   of the other devices. A device without the resource answers None or an empty list, and a write
   to it raises `Unsupported`.
-- `device.ptz` does the whole PTZ (`aiohikvision.services.ptz.Ptz`): patrols (list, state,
+- `device.ptz` does the whole PTZ (`aiohikvision.services.ptz.Ptz`): patrols, positions, moves, focus and
+  iris, presets, the wiper, light, fan and heater, the control lock and tracking. That is patrols (list,
+  state,
   start, pause, stop), where the camera looks (`position()`) and turning to a position
   (`move_to()`), centring and zooming on a rectangle (`position_3d()`), moves the camera ends by
   itself (`momentary()`), auto pan, focus and iris each with its stop, one-touch focus, presets
   stored and removed, the wiper, light, fan and heater, the control lock, and the tracking of
   what moves. `features()` tells what a channel says it can do. `device.relayed_ptz` is the same
   for the cameras a recorder relays.
-- `device.areas` reads and changes the regions and lines of intrusion, line crossing, region
-  entrance, region exiting and loitering, the privacy masks, the regions of interest, and where
-  motion is looked for (a grid or a polygon). `device.schedules` reads and writes the week in
+- `device.areas` reads and changes the regions and lines of the detections, the privacy masks, the regions
+  of interest, and where motion is looked for (a grid or a polygon). The detections are intrusion, line
+  crossing, region entrance, region exiting and loitering. `device.schedules` reads and writes the week in
   which each detection is armed (26 detections).
 - `device.overlays`: how and where the date and the channel's name are written over the picture.
-- 87 more settings of a camera's picture, each offered only when the camera describes it:
+- 87 more settings of a camera's picture, each offered only when the camera describes it. They are
   corridor mode, gamma, HDR, slow shutter, dark and bright enhancement, contrast and detail
   enhancement, iris, focus, lens correction, capture mode, e-PTZ, thermal palettes, JPEG size and
   the details of noise reduction, exposure and supplement light. A section a camera names only by
   a flag (`isSupportHdr`) is read from its own resource. `PICTURE_SOURCES` of
   `aiohikvision.services.settings` adds the mounting scenario, target enhancement and e-PTZ
   tracking, and `services.settings.temperature_range` the limits of a thermal picture.
-- `device.recorder`: what each track records and when (`tracks()`, `set_schedule()`,
-  `change()`), what is recorded now and what prevents it (`states()`), recording by hand
-  (`start()`, `stop()`), and locking a recording so that it is not overwritten.
-- `device.storage` tells the health of the disks (`smart()`, `sector_test()`), starts a SMART
-  test, and gives each disk's details, the storage mode, the channels' quotas, the SSDs and how
-  the device writes on its disks; disks can be let sleep.
+- `device.recorder`: what each track records and when, what is recorded now and what prevents it,
+  recording by hand, and locking a recording so that it is not overwritten. The tracks are `tracks()`,
+  `set_schedule()` and `change()`, what is recorded `states()`, and recording by hand `start()` and
+  `stop()`.
+- `device.storage` tells the health of the disks, starts a SMART test, and gives each disk's details, the
+  storage mode, the channels' quotas, the SSDs and how the device writes on its disks. The health is
+  `smart()` and `sector_test()`, and disks can be let sleep.
 - `device.recorder_cameras`: whether a recorder reaches each camera and why not, who each camera
   is, and the cameras it finds on its network.
-- `device.plans`, the plans of an access controller or a door station: the week plans, holiday
-  plans, holiday groups and templates of its doors (follow the lock, stay open, stay closed), its
-  people and its card readers (what each asks for), and which template a door or a reader
-  follows; `weekly()` makes the periods of a week. Anti-passback, interlocked doors, whether a
+- `device.plans`, the plans of an access controller or a door station: the week plans, holiday plans,
+  holiday groups and templates of its doors, its people and its card readers. Those of the doors follow
+  the lock, stay open or stay closed, and those of the card readers say what each asks for; it also says
+  which template a door or a reader follows, and `weekly()` makes the periods of a week. Anti-passback,
+  interlocked doors, whether a
   door needs the cards of several people, and the groups of those people too.
 - `device.biometrics`: the fingerprints and faces of the persons of a door station or an access
-  controller, read, set and removed one person and one item at a time, and the capture of a card,
+  controller, read, set and removed one person and one item at a time. It also captures a card,
   a finger or a face at the reader, with its progress. Templates, pictures and card numbers never
   appear in a `repr`, a log or an error.
 - `device.readers`: what each card reader reads, its buzzer, NFC, the kinds of card taken, QR
@@ -380,32 +392,38 @@ All notable changes to aiohikvision. The format follows
   hardware switches (infrared light, indicator LED, defogging…) and the language. It reads the
   serial ports, whether a newer firmware is offered and how far an upgrade is; it never starts
   one.
-- `device.logs`, the log a device keeps: `entries(start, end)` yields its entries page by page,
-  by major and minor type, each with what its type means, the alarms of a video intercom (the SOS
+- `device.logs`, the log a device keeps: `entries(start, end)` yields its entries page by page, by major
+  and minor type. Each comes with what its type means, the alarms of a video intercom (the SOS
   key, the smart lock) and how its door was opened. `server()` and `set_server()` read and change
   where it is sent.
 - `device.accounts` reads the accounts' names and levels, who is logged in, the addresses locked
   out and when they are. It reads no password and writes nothing.
-- `device.network`, read only: the interfaces (addresses, MAC address, DHCP, link), bonds, Wi-Fi,
-  mobile network, Hik-Connect, dynamic DNS, the ports the router has open by UPnP, the SIP lines,
-  FTP and e-mail settings, and whether SSH, telnet and SNMP are on; all at once with
-  `overview()`. `access_points()` lists the Wi-Fi networks in reach and `bandwidth()` what is
+- `device.network`, read only: the interfaces, bonds, Wi-Fi, mobile network, Hik-Connect, dynamic DNS,
+  UPnP, the SIP lines, FTP, e-mail, SSH, telnet and SNMP, all at once with `overview()`. That is the
+  interfaces (addresses, MAC address, DHCP, link), the ports the router has open by UPnP, the FTP and
+  e-mail settings, and whether SSH, telnet and SNMP are on. `access_points()` lists the Wi-Fi networks in
+  reach and `bandwidth()` what is
   received and sent now. Passwords, keys, verification codes and community strings are never
   kept.
-- `device.counting` (people who entered, left and passed, today or over a day, week, month or
-  year), `device.queues` (how many people queued and how long they waited) and `device.heat_map`
-  (values and picture), with their switches and settings.
-- `device.thermal`, for a device whose capabilities show a thermal camera (`Domain.THERMAL`):
-  the temperatures each rule measures, now, as they come or before, a picture with the raw
-  temperature of each pixel, and the measuring rules and their alarms, fire and smoke detection,
+- People counting, queues and heat maps: `device.counting`, `device.queues` and `device.heat_map`, with
+  their switches and settings. `device.counting` tells the people who entered, left and passed, today or
+  over a day, week, month or year; `device.queues` how many people queued and how long they waited;
+  `device.heat_map` its values and picture.
+- `device.thermal`, for a device whose capabilities show a thermal camera (`Domain.THERMAL`): its
+  temperatures, its measuring rules and their alarms, and fire, smoke and ship detection. It reads the
+  temperatures each rule measures, now, as they come or before, and a picture with the raw temperature of
+  each pixel; and has the measuring rules and their alarms, fire and smoke detection,
   burn prevention, picture in picture, people screening and ship detection. Every model says the
   unit of its temperatures, and nothing is converted.
-- `device.faces`, the face libraries of cameras and recorders: list, make, rename and remove a
-  library, search its faces by page, by name or by a picture, add a person (`FacePerson`) with a
-  JPEG, change who they are, remove one; whether a channel compares the faces it sees, with which
-  libraries and from what similarity; and the faces recorded between two times. Removing a
+- `device.faces`, the face libraries of cameras and recorders: the libraries and their persons, which
+  faces a channel compares, and the faces recorded. It lists, makes, renames and removes a library,
+  searches its faces by page, by name or by a picture, adds a person (`FacePerson`) with a JPEG, changes
+  who they are, removes one; says whether a channel compares the faces it sees, with which libraries and
+  from what similarity; and gives the faces recorded between two times. Removing a
   library removes its faces.
-- `device.plates`, number plates and barrier gates: the plates on a camera's allow and block
+- `device.plates`, number plates and barrier gates: allow and block lists, the pictures of vehicles, the
+  plate in front of the camera now, how plates are read, and the gates. It has the plates on a camera's
+  allow and block
   lists and their export as a spreadsheet, the pictures of vehicles kept in a period, the plate
   in front of the camera now, how a channel reads plates, and `command_gate()`, which opens,
   closes, stops, locks or unlocks a gate.
@@ -417,11 +435,12 @@ All notable changes to aiohikvision. The format follows
   back: names, delays, the chime, a siren's volume, duration, LED and arming beep, the panel's
   volume and voice, the hour it arms by itself, and what is in use. Some of them make a panel
   protect less: their docstrings say so.
-- `FeedFrame.document`: the whole document of an event, for the parsers of what its fields leave
-  out: `parse_plate_alert()` (`parsers.plates`), `parse_face_alert()` (`parsers.faces`),
+- `FeedFrame.document`: the whole document of an event, for the parsers of what its fields leave out. They
+  are `parse_plate_alert()` (`parsers.plates`), `parse_face_alert()` (`parsers.faces`),
   `parse_counting_alert()`, `parse_queue_alert()` and `parse_heat_map_alert()`
   (`parsers.counting`) and `parse_alert()` (`parsers.thermal`). It is left out of the `repr`.
-- 34 event kinds that arrived as `other`: `loitering`, `gathering`, `fast_moving`, `running`,
+- 34 event kinds that arrived as `other` have a name of their own. They are `loitering`, `gathering`,
+  `fast_moving`, `running`,
   `parking`, `absence`, `overstay`, `people_number`, `people_counting`, `crowd_density`, `queue`,
   `violent_motion`, `fall`, `person`, `mixed_target`, `stranger`, `frequent_person`,
   `rare_person`, `no_mask`, `hard_hat`, `phone_use`, `reverse_entry`, `fire`, `smoke`,
@@ -430,9 +449,10 @@ All notable changes to aiohikvision. The format follows
   known too (`TMA`, `TMPA` and `TDA` are `thermometry`, `alarmResult` is `face`,
   `vehicleMatchResult` is `anpr`, `recordException` is `recording_failure`…). `source.type` does
   not change.
-- Five more event kinds that devices list or notify: `wireless_sensor` (`WLSensor`) and
-  `call_for_help` (`callhelp`) of a wireless-alarm camera, `thrown_object` (`objectsThrownDetection`),
-  `ebike_in_elevator` (`ebikeEnterElevator`) and `video_quality`, what a camera's diagnosis of its own
+- Five more event kinds that devices list or notify: `wireless_sensor`, `call_for_help`, `thrown_object`,
+  `ebike_in_elevator` and `video_quality`. `wireless_sensor` (`WLSensor`) and `call_for_help` (`callhelp`)
+  are of a wireless-alarm camera, `thrown_object` is `objectsThrownDetection`, `ebike_in_elevator` is
+  `ebikeEnterElevator`, and `video_quality` is what a camera's diagnosis of its own
   picture finds (`luma`, `chroma`, `snow`, `freeze`, `sigLose`, `ICR`, `protectiveFilm`…). A recorder's
   `softIO`, an alarm input set off in software, is `io`. Those whose meaning is not known stay `other`
   (`channelOccupy`, `ChannelPassingEvent`), as do `temperatureIntervalMeasurement`, data sent at
@@ -445,7 +465,8 @@ All notable changes to aiohikvision. The format follows
 - `IsapiLink.call(waits_for_someone=True)`: a command that only waits for a person (a finger on
   the reader) gives up its turn once the device has it, so that a door still opens meanwhile.
 - An alarm panel's zones say what their detectors tell besides their state, as AX PRO users posted it
-  (hikaxpro_hacs #178, a DS-PWA64-L-WE on V1.2.9; #45, #80): whether a door or window contact is `open`,
+  (hikaxpro_hacs #178, a DS-PWA64-L-WE on V1.2.9; #45, #80). They say whether a door or window contact is
+  `open`,
   and whether a contact with a shock and tilt sensor feels a `shock` or is tilted (`tilt`); the
   `humidity` of a temperature and humidity sensor; whether a water leak detector finds water
   (`water_alarm`); the zone's `partition`; whether its detector is covered (`masked`), talks by radio
@@ -467,9 +488,9 @@ All notable changes to aiohikvision. The format follows
   704x576, 1280x720 and 1920x1080, and answers 640x360 with 404. A recorder's channel that
   answers something else than a JPEG is asked for its camera's relayed picture, as one that
   refuses already was.
-- The JSON documents of alarm panels, access plans, card readers, fingerprints, faces, people
-  counts, thermal cameras and mobile networks are read the same way whatever the type a device
-  writes a value in: a flag as `true`, `"true"` or `1`, a number as itself or as text. Some of
+- The JSON documents of alarm panels, access plans, card readers, fingerprints, faces, people counts,
+  thermal cameras and mobile networks are read the same way whatever type a device writes a value in. A
+  flag is read as `true`, `"true"` or `1`, a number as itself or as text. Some of
   these left the field unknown.
 - Once digest has worked on a connection, it is never left for a weaker scheme, even when
   another scheme worked before it.
@@ -483,10 +504,11 @@ All notable changes to aiohikvision. The format follows
 - Switching something the device does not have (an unknown holiday, a document without an
   `enabled` element) raises `Unsupported`; it wrote the document back unchanged.
 - The report of a device (`python -m aiohikvision report`, `device.report()`) also reads
-  `/ISAPI/Image/channels/1` and its `supplementLight`, where the picture's settings are read from, and
-  `/ISAPI/Event/triggersCap`, which the events fall back on when the list of triggers fails.
+  `/ISAPI/Image/channels/1`, its `supplementLight` and `/ISAPI/Event/triggersCap`. The first two are where
+  the picture's settings are read from, and the events fall back on the last when the list of triggers
+  fails.
 - A model and firmware no rule knows is no longer a line of the report marked `!`, as if something were
-  missing: the command says plainly that the behaviours are the defaults, as nothing special was needed
+  missing. The command says plainly that the behaviours are the defaults, as nothing special was needed
   so far, and `report.unknown` leaves it out (each behaviour still says it was decided by `default`).
 - How the report covers each domain now says what serves it on that device. Events, IO and two-way audio
   are `service` on a camera or a recorder (its speaker's volumes are settings), where they said
@@ -501,7 +523,7 @@ All notable changes to aiohikvision. The format follows
 - `aiohikvision.services.scrambling`, deprecated since 0.2.6: import
   `aiohikvision.services.crypto`, which has the same names, and install `aiohikvision[crypto]`.
 - `docs/DEVICE_FINDINGS.md` and the two ADRs of the door station's calls (`docs/ADR-0001-hybrid-call.md`,
-  `docs/ADR-0002-door-sound-over-sip.md`): what users need of them is now in
+  `docs/ADR-0002-door-sound-over-sip.md`). What users need of them is now in
   [DEVICES.md](https://github.com/webysther/aio-hikvision/blob/main/DEVICES.md#door-stations-calls-over-sip), the full measurements are kept outside
   the repository. `docs/coverage.md` is now [FEATURES.md](https://github.com/webysther/aio-hikvision/blob/main/FEATURES.md), and `docs/devices/` is
   DEVICES.md.
@@ -520,25 +542,27 @@ All notable changes to aiohikvision. The format follows
   XML element or attribute, or of a JSON key, that it is only part of: an account called `operator` cut
   the element `<operatorKeypadPassword>` of an alarm panel's documents. A log line still masks it
   everywhere.
-- Only an alarm panel has `hik.alarm_panel` (and `device.alarm_panel`, `device.alarm_panel_config`): a
+- Only an alarm panel has `hik.alarm_panel` (and `device.alarm_panel`, `device.alarm_panel_config`). A
   device whose capabilities are missing (none sent, or only CGI) had one whatever it was, a recorder, a
   camera, a door or an indoor station, an access terminal. A panel is one whose capabilities show the
   security control (`isSupportSecurityCP`), or whose model starts with `DS-PWA` or `DS-PHA` or whose
   `deviceType` is `PWA` or `PHA`, as the AX PRO, the AX Hub and a DS-PHA20-P write theirs: those keep it
   without capabilities.
 - A camera whose `/ISAPI/Event/triggers` fails (HTTP 500) and that has no `/ISAPI/Event/triggersCap` has
-  events again: those its video channels advertise (`/ISAPI/Event/channels/capabilities`), each trigger
+  events again. They are those its video channels advertise (`/ISAPI/Event/channels/capabilities`), each
+  trigger
   then read alone to keep only those it notifies (one it refuses still counts, as before for the other
   channels of a camera), or else those of the list cameras served before ISAPI, `/Event/triggers`. It had
   none at all, as hikvision_next and pyHik users saw on a DS-2CD1047G3H-LIU (V5.11.0), a DS-2CD2347G3-LIY
   (V5.8.13), a DS-2CD2386G2-I and a DS-2CV2046G0-IDW, among others. Only read: nothing is written. A
   recorder, whose channels may be dozens, has no trigger read alone: only the list of before ISAPI.
 - The time of an event whose UTC offset has an hour of one digit (`2017-03-21T11:51:39-6:00`, from an
-  LTN8716T-HT recorder) is read: `device_time` was None, so its replayed backlog was taken for live events
+  LTN8716T-HT recorder) is read. `device_time` was None, so its replayed backlog was taken for live events
   and the device's clock was never learnt.
 - The keep-alive of a DS-KB6003-WIP video doorbell (V1.4.62), an inactive event of type `other` described
   as `Heartbeat`, is a heartbeat: it was handed on as an event.
 - `hik.kind` reads who a device says it is beyond its `deviceType`, which older firmwares write wrong:
+  more indoor stations, intercoms and recorders are taken for what they are. In detail:
   - an indoor station that says `VIS` as a door station does, with a `subDeviceType` of `indoor` (a
     DS-KH6320-WTE1 on V2.2.100, an SMA-VIPTS1-700407) or a model that starts with `DS-KH` (a
     DS-KH9310-WTE1(B) on V2.2.36), is an indoor station: it has `hik.indoor_station`, and no longer a
@@ -554,29 +578,29 @@ All notable changes to aiohikvision. The format follows
 
   `Kind.of()` takes the `model` and `sub_type` for it, and `Kind.of_identity()` an `Identity`. A door station
   that says `VIS` is a door station as before.
-- The doors of a door station never include a door 0, and the remote door control of an indoor station (with
-  its `controlType`, as it opens a door of the door station it watches or calls) gives door 1 alone: its 0 to
-  99 numbers the doors of any door station, none of its own, and made 100 doors.
+- The doors of a door station never include a door 0, and the remote door control of an indoor station
+  gives door 1 alone. Its 0 to 99 (with its `controlType`, as it opens a door of the door station it
+  watches or calls) numbers the doors of any door station, none of its own, and made 100 doors.
 - A call command the device refuses as having no call (`noRequest`) raises `NoCall`, a `DeviceRejected`: it
   was a `DeviceRejected` like any other refusal. So do `answer_call()`, `reject_call()` and `hang_up()` of
   an indoor station, and of a device of the Hik-Connect app reached by ISAPI. Most often nothing rings, as
   when a DS-KH6320-WTE1 is told to hang up; but a DS-KH8520 not registered with Hik-Connect answers the same
   to `answer_call()` while a call rings.
-- A write a device refuses with `invalidOperation` (a DS-KV6113 told to hang up out of a call) no longer makes
-  its path one the device lacks: an optional read of it answered None from then on, without asking.
+- A write a device refuses with `invalidOperation` (a DS-KV6113 told to hang up out of a call) no longer
+  makes its path one the device lacks. An optional read of it answered None from then on, without asking.
 - A camera whose `/ISAPI/Streaming/channels` numbers its streams 1 and 2 has them, as 101 and 102: a
   DS-2CD2132F-IS (V5.2.5) lists them so, and had no stream at all (hikvision_next #159).
 - A device that writes the namespace of a document without quotes
-  (`xmlns=http://www.isapi.org/ver20/XMLSchema`) is read: a DS-K1T342MFWX access terminal (V3.16.1) does,
+  (`xmlns=http://www.isapi.org/ver20/XMLSchema`) is read. A DS-K1T342MFWX access terminal (V3.16.1) does,
   and `connect()` failed with `NotIsapi` (Hikvision-Addons #148). Only the attributes of the first element
   are put in quotes, and the document is parsed as safely as any other.
 - A notification posted to a notification host whose header values end in a space, as a DS-2CD2132F-IS
   (V5.2.5) writes them, is read: `hik.events.push()` found no boundary in `boundary=… ` and no event.
-- A sound codec the device says it does not know (`UNKOWN`, so spelt by a DS-7608NI-K2 on V4.32.115 and a
-  DS-7608NI-K1/8P on V4.75.206 for the cameras they relay) is the new `AudioCodec.UNKNOWN`, and the report
-  no longer lists it as a codec the library does not recognise.
+- A sound codec the device says it does not know is the new `AudioCodec.UNKNOWN`, and the report no longer
+  lists it as a codec the library does not recognise. It is `UNKOWN`, so spelt by a DS-7608NI-K2 on
+  V4.32.115 and a DS-7608NI-K1/8P on V4.75.206 for the cameras they relay.
 - An alarm panel's key fobs (`PeripheralKind.REMOTE`, with their battery) and transmitters
-  (`PeripheralKind.TRANSMITTER`) are among its peripherals: the betas of 0.3.0 left them out of
+  (`PeripheralKind.TRANSMITTER`) are among its peripherals. The betas of 0.3.0 left them out of
   `status()` and `peripherals()`, so a key fob's low battery went unseen.
 - The limits of the supplement light are found where a DS-2CD2347G3-LIS2UY/SL (V5.11.1) keeps them: a
   limit per light mode, each in the block of its mode, all in the same document whatever the mode on. The
@@ -603,15 +627,16 @@ All notable changes to aiohikvision. The format follows
   it may send them by its alert stream or a subscription.
 - The access log of a device that lists its oldest entry first is read to its very first entry. The last
   few were skipped: an event could be lost after a busy moment, and a door's state be unknown.
-- The access log of a device that does not number its entries, as a DS-KD8003: an entry written in the
-  same second as the last one read was lost, such as the door opening right after its card. Entries of one
+- The access log of a device that does not number its entries, as a DS-KD8003, no longer loses an entry
+  written in the same second as the last one read. It lost the door opening right after its card, for one.
+  Entries of one
   second now come in the order of the log, where a door opened and closed was told closed, then opened.
 - Through port 8000, the log no longer says that a POST was never tried on a real device: a DS-KD8003
   (V3.7.3) answered the searches of its access log. It still says so of a PUT and a DELETE.
 - `cloud.talk()` closed as it opens ends: whoever read its sound waited forever.
 - A door or a call of another channel than the first goes to that channel through the Hik-Connect cloud.
 - A device busy for a moment as it connects (HTTP 503) no longer loses part of itself until the next
-  connection, without an error: a recorder could have one camera of its six, or no event, and a camera
+  connection, without an error. A recorder could have one camera of its six, or no event, and a camera
   be taken for one of before ISAPI. Who it is, what it can do, its streams and its events are asked for
   again, for 3.5 seconds at most. One that stays busy raises `DeviceRejected`, with `retryable` true:
   connect again later. Anything else a device may lack is asked for once more.
@@ -624,16 +649,16 @@ All notable changes to aiohikvision. The format follows
   `aiohikvision[crypto]`, as the other parts do; it raised `ModuleNotFoundError`.
 - An optional JSON document a device fails to give (HTTP 400, 500 or 501) is taken as missing, as an
   XML one was: one failing path no longer takes `read_settings()` of a door station down.
-- A door station whose capabilities show neither `isSupportSnapshot` nor `VideoCap` now has
-  its streaming service (`device.streaming`) and its camera (`hik.camera`, with the streams
-  `/ISAPI/Streaming/channels` lists): its calls imply streaming, so the domain is unknown
+- A door station whose capabilities show neither `isSupportSnapshot` nor `VideoCap` now has its streaming
+  service (`device.streaming`) and its camera. The camera is `hik.camera`, with the streams
+  `/ISAPI/Streaming/channels` lists; its calls imply streaming, so the domain is unknown
   rather than absent, and the device is asked. A door station that lists no streams has no
   camera; other devices are unchanged.
 - The states of the alarm inputs and relay outputs are read from the device's list in one
   request: the list names each port in `ioPortID`, which was not read, so every port was
   asked for one by one.
-- The alert stream keeps reading after a part whose `Content-Length` was counted too long
-  (a VDM10's access events): it resynchronises at the next boundary instead of stalling,
+- The alert stream keeps reading after a part whose `Content-Length` was counted too long (a VDM10's
+  access events). It resynchronises at the next boundary instead of stalling,
   and the event's JSON is read without the bytes it took.
 - `hik.device.system.set_holiday()` did nothing, silently, on the recorders that write
   `<enabled opt="true,false">`.
@@ -651,8 +676,8 @@ All notable changes to aiohikvision. The format follows
 - A flag a device keeps as text in a JSON document (`"true"`) is written as text and read back
   without a false `VerifyMismatch`.
 - The line crossing and intrusion of a camera that names them `LineDetectTriggerCap` and
-  `FiledDetectTriggerCap` have their own event types (`linedetection`, `fielddetection`), those
-  of the alerts they stand for.
+  `FiledDetectTriggerCap` have their own event types. They are those of the alerts they stand for
+  (`linedetection`, `fielddetection`).
 
 ## [0.2.11] - 2026-12-11
 

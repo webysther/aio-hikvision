@@ -161,6 +161,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass"]
 "scripts/parity_report.py" = ["INP001"]
 "scripts/clone_projects.py" = ["INP001"]
 "scripts/device_tables.py" = ["INP001"]
+"scripts/release_notes.py" = ["INP001", "T201"] # prints the notes for publish.sh
 "assets/*/*.py" = ["INP001"]
 "src/aiohikvision/__main__.py" = ["T201"] # a command of the terminal prints
 # Inherited from Hikvision Bridge (aiohikvision.isapi, the services that came from its device
@@ -204,6 +205,7 @@ files = [
   "scripts/parity_report.py",
   "scripts/clone_projects.py",
   "scripts/device_tables.py",
+  "scripts/release_notes.py",
 ]
 mypy_path = "src"
 

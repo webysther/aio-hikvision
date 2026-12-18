@@ -247,10 +247,12 @@ scripts/         door_server.py (the library as a door's SIP server, from a
                  terminal), sip_probe.py (the tool that measured the door station),
                  parity_report.py (the percentage of hikvision and hikconnect, from the
                  parity tests), clone_projects.py (the clones of tests/clones.py, at
-                 their commits) and device_tables.py (the tables of the tested devices
+                 their commits), device_tables.py (the tables of the tested devices
                  and of the test data in DEVICES.md and the READMEs, from the profiles
                  and assets/devices_confirmed.json, the devices the projects built on
-                 the library confirm; tests/test_device_tables.py)
+                 the library confirm; tests/test_device_tables.py) and release_notes.py
+                 (the notes publish.sh gives a GitHub release: the first sentence of
+                 each change, and a link to the changelog; tests/test_release_notes.py)
 DEVICES.md       the devices: what is supported, the index (the section of a model, by
                  the start of its name), and a section per kind (Cameras, Recorders, Door
                  stations, Indoor stations, Other devices): its series, the reports and
@@ -558,6 +560,10 @@ what was measured) before changing the SIP side. Facts that are easy to get wron
   `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)),
   written for the users of the library, with its link at the end of the file,
   and set `__version__` in `src/aiohikvision/__init__.py` to `X.Y.Z`.
+- Each change of the changelog opens with a sentence that stands alone and says
+  what changed (under about 200 characters), then the details: the release notes
+  keep only that sentence and link the changelog for the rest
+  (`scripts/release_notes.py`).
 - The maintainer commits, pushes and runs `./publish.sh X.Y.Z [--dry-run]`: it
   waits for the Tests workflow to pass on the pushed commit, and only then dates
   the section and creates the GitHub release; the release workflow tests, builds
