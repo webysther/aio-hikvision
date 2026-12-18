@@ -121,7 +121,9 @@ All notable changes to aiohikvision. The format follows
     `repr`;
   - a door contact's record says whether the door opened or closed (`IntercomRecord.door_open`), as a
     DS-KV6124 (V3.9.0) sends it for each of its two inputs, without saying which. Its door comes with the
-    alarm of a door forced open, a second later, as it opens only;
+    alarm of a door forced open, a second later, as it opens only: `DoorContacts`
+    (`aiohikvision.sdk.contacts`) pairs the two, and gives each opening and closing its input when it can
+    be told, None when it cannot (a bounce shorter than a second, or two inputs open; aiohikvision #2);
   - `link.read_identity()` says who the device is (its serial number and the number of its type) from
     the login alone, for a device that answers no ISAPI request;
   - `hik.events` has the motion of a door station without an event stream, and its ring (`doorbell`);
@@ -507,6 +509,8 @@ All notable changes to aiohikvision. The format follows
   `/ISAPI/Image/channels/1`, its `supplementLight` and `/ISAPI/Event/triggersCap`. The first two are where
   the picture's settings are read from, and the events fall back on the last when the list of triggers
   fails.
+- The report also reads `/ISAPI/AccessControl/AcsEvent/capabilities`, which says the searches of the
+  access log a firmware takes; the log itself stays out of it (aiohikvision #2).
 - A model and firmware no rule knows is no longer a line of the report marked `!`, as if something were
   missing. The command says plainly that the behaviours are the defaults, as nothing special was needed
   so far, and `report.unknown` leaves it out (each behaviour still says it was decided by `default`).
@@ -534,6 +538,10 @@ All notable changes to aiohikvision. The format follows
 
 ### Fixed
 
+- A search of the access log the device refuses naming its minor is tried again in other forms. First
+  without a period, then for the major alone (the library keeps the minor), and the form that works is
+  kept for the connection. Through port 8000, a DS-KV6124 (V3.9.0) refused so
+  `door.access_log.door_states()` (aiohikvision #2).
 - The report of a device (and every log line that masks the account) no longer masks a secret that says
   nothing: shorter than three characters, or zeros and separators alone. A DS-PWA48-E-WB (V1.2.9) that
   gave its MAC address as `0` had every 0 of its report masked, the date of its firmware too

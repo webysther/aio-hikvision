@@ -155,7 +155,9 @@ src/aiohikvision/
                  indoor station, the call's status and commands), voice.py VoiceTalk,
                  alarms.py AlarmChannel (alarm_frames.py; access_frames.py, an access
                  controller's events; document_frames.py, those sent as ISAPI describes
-                 them), feed.py PortFeed (hik.events over the port);
+                 them), feed.py PortFeed (hik.events over the port); contacts.py
+                 DoorContacts (the input of a door contact's record, paired with the alarm
+                 of a door forced open; pure);
                  statuses.py (the fault of a status). The services reach them through
                  services/_port.py, importing them where they are sent;
                  HikvisionClient ends its session on the device when it closes.

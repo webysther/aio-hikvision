@@ -83,6 +83,9 @@ These GETs act (reboot, calibrate, store a PTZ position, scan the
 network), or hand out secrets and personal data (configuration exports, the microphone,
 pictures, users, cards, faces, the access log, keys, Wi-Fi, the intercom address).
 """
+READ_ANYWAY: Final = ("/isapi/accesscontrol/acsevent/capabilities",)
+"""Paths (in lower case, without their query) read though a word of :data:`NEVER_READ` is in them: they
+say what a resource takes, and hold none of it (the searches of the access log, not its entries)."""
 
 REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/System/deviceInfo", None),
@@ -155,6 +158,8 @@ REPORT_PATHS: Final[tuple[tuple[str, Domain | None], ...]] = (
     ("/ISAPI/AccessControl/capabilities", Domain.ACCESS_CONTROL),
     ("/ISAPI/AccessControl/RemoteControl/door/capabilities", Domain.ACCESS_CONTROL),
     ("/ISAPI/AccessControl/AcsCfg/capabilities", Domain.ACCESS_CONTROL),
+    # The searches of the access log a firmware takes: a DS-KV6124 (V3.9.0) refused one (aiohikvision #2)
+    ("/ISAPI/AccessControl/AcsEvent/capabilities?format=json", Domain.ACCESS_CONTROL),
 )
 """The documents a report reads, GET only, each with the domain it belongs to: those of a
 domain the capabilities say the device lacks are not asked. Each stream adds its capabilities.
@@ -245,9 +250,12 @@ def coverage(device: Device) -> dict[Domain, Coverage]:
 
 
 def readable(path: str) -> bool:
-    """Return whether a report may read a path: none of :data:`NEVER_READ` is in it."""
+    """Return whether a report may read a path.
+
+    None of :data:`NEVER_READ` is in it, or it is :data:`READ_ANYWAY`.
+    """
     lowered = path.lower()
-    return not any(word in lowered for word in NEVER_READ)
+    return lowered.partition("?")[0] in READ_ANYWAY or not any(word in lowered for word in NEVER_READ)
 
 
 @dataclass(frozen=True, slots=True)

@@ -272,4 +272,7 @@ def test_the_report_reads_nothing_it_must_not() -> None:
     assert all(readable(path) for path, _ in REPORT_PATHS)
     for path in ("/ISAPI/System/reboot", "/ISAPI/Streaming/channels/101/picture", "/ISAPI/Security/users"):
         assert not readable(path)
+    # The searches the access log takes are read, never its entries
+    assert readable("/ISAPI/AccessControl/AcsEvent/capabilities?format=json")
+    assert not readable("/ISAPI/AccessControl/AcsEvent?format=json")
     assert all(word == word.lower() for word in NEVER_READ)

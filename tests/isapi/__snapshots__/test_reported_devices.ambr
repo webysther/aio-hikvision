@@ -8381,6 +8381,217 @@
     }),
   })
 # ---
+# name: test_what_the_library_makes_of_a_reported_device[DS-KV6124-WBE1_d57739eb]
+  dict({
+    'behaviours': dict({
+      'alert_stream': dict({
+        'decided_by': 'rule',
+        'rule': 'DS-KV6124*',
+        'value': 'subscription',
+      }),
+      'call_status': dict({
+        'decided_by': 'default',
+        'rule': None,
+        'value': 'advertised',
+      }),
+      'door_number': dict({
+        'decided_by': 'rule',
+        'rule': 'DS-KV6124*',
+        'value': 'access_log',
+      }),
+      'search_clock': dict({
+        'decided_by': 'default',
+        'rule': None,
+        'value': 'wall_clock',
+      }),
+      'talk_channel': dict({
+        'decided_by': 'default',
+        'rule': None,
+        'value': 'as_is',
+      }),
+      'talk_packet': dict({
+        'decided_by': 'rule',
+        'rule': None,
+        'value': '40ms',
+      }),
+      'talk_path': dict({
+        'decided_by': 'default',
+        'rule': None,
+        'value': 'isapi',
+      }),
+      'triggers': dict({
+        'decided_by': 'default',
+        'rule': None,
+        'value': 'event_triggers',
+      }),
+    }),
+    'cameras': dict({
+      '1': list([
+        '101',
+        '102',
+      ]),
+    }),
+    'events': list([
+      'vmd 1',
+    ]),
+    'identity': dict({
+      'device_id': 'TESTDEVICEID',
+      'device_type': 'VIS',
+      'firmware': 'V3.9.0 build 250929',
+      'hardware': '1-0-3',
+      'inputs': 4,
+      'locks': None,
+      'mac': '00:00:5e:00:53:01',
+      'model': 'DS-KV6124-WBE1',
+      'name': 'REDACTED',
+      'outputs': 0,
+      'relays': None,
+      'serial': 'TESTSERIAL001',
+      'sub_type': 'villaDoorStation',
+    }),
+    'kind': 'door_station',
+    'ports': list([
+      'input 1',
+      'input 2',
+      'input 3',
+      'input 4',
+      'output 1',
+      'output 2',
+    ]),
+    'report': dict({
+      'coverage': dict({
+        'access_control': 'door_station',
+        'events': 'door_station',
+        'io': 'door_station',
+        'streaming': 'service',
+        'two_way_audio': 'door_station',
+        'video_intercom': 'door_station',
+      }),
+      'failed': list([
+      ]),
+      'not_covered': list([
+        'PUT /ISAPI/AccessControl/ClearEventCardLinkageCfg',
+        'PUT /ISAPI/AccessControl/M1CardEncryptCfg',
+        'POST /ISAPI/Intelligent/humanRecognition',
+        'PUT /ISAPI/Security/doubleVerification/UsersPermission/<ID>',
+        'PUT /ISAPI/System/Network/EZVIZ',
+        'PUT /ISAPI/System/Network/ftp',
+        'PUT /ISAPI/System/Network/ftp/<ID>',
+        'PUT /ISAPI/System/PictureServer',
+      ]),
+      'unknown': list([
+      ]),
+    }),
+    'settings': dict({
+      '1': dict({
+        'blc_area': dict({
+          'field': None,
+          'kind': 'select',
+          'options': list([
+            'UP',
+            'DOWN',
+            'LEFT',
+            'RIGHT',
+            'CENTER',
+          ]),
+          'value': None,
+        }),
+        'brightness': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            100,
+            1,
+          ]),
+          'value': None,
+        }),
+        'contrast': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            100,
+            1,
+          ]),
+          'value': None,
+        }),
+        'day_night': dict({
+          'field': None,
+          'kind': 'select',
+          'options': list([
+            'day',
+            'night',
+            'auto',
+            'schedule',
+          ]),
+          'value': None,
+        }),
+        'day_night_sensitivity': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            7,
+            1,
+          ]),
+          'value': None,
+        }),
+        'power_line_frequency': dict({
+          'field': None,
+          'kind': 'select',
+          'options': list([
+            '50hz',
+            '60hz',
+          ]),
+          'value': None,
+        }),
+        'saturation': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            100,
+            1,
+          ]),
+          'value': None,
+        }),
+        'sharpness': dict({
+          'field': None,
+          'kind': 'number',
+          'range': list([
+            0,
+            100,
+            1,
+          ]),
+          'value': None,
+        }),
+        'wdr': dict({
+          'field': None,
+          'kind': 'select',
+          'options': list([
+            'close',
+            'open',
+          ]),
+          'value': None,
+        }),
+      }),
+    }),
+    'supports': dict({
+      'doors': True,
+      'events': True,
+      'holidays': False,
+      'inputs': 4,
+      'intercom': True,
+      'outputs': 2,
+      'ptz': False,
+      'smart': False,
+      'snapshot': True,
+      'streaming': True,
+      'two_way_audio': True,
+    }),
+  })
+# ---
 # name: test_what_the_library_makes_of_a_reported_device[DS-KV8213-WME1-C_915d1266]
   dict({
     'behaviours': dict({

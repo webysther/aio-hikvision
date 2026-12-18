@@ -386,6 +386,91 @@ async def test_a_log_that_refuses_every_search() -> None:
     assert (access.stats.polls, access.stats.failures, access.stats.last_error) == (2, 2, "DeviceRejected")
 
 
+class MinorLink(FakeLink):
+    """A log whose firmware refuses some searches naming their minor, as a DS-KV6124 (V3.9.0) did."""
+
+    def __init__(self, log: list[dict[str, Any]], *, refuses: str) -> None:
+        super().__init__(log)
+        self.refuses = refuses  # "period", "minor" or "all"
+        self.asked: list[tuple[bool, int]] = []  # whether each search named a period, and its minor
+        self.starts: list[str | None] = []  # the start of each search's period, None without one
+
+    async def call(self, method: str, path: str, *, body: str, content_type: str) -> Any:
+        cond = json.loads(body)["AcsEventCond"]
+        period, minor = "startTime" in cond, cond["minor"]
+        self.asked.append((period, minor))
+        self.starts.append(cond.get("startTime"))
+        if (
+            self.refuses == "all"
+            or (self.refuses == "period" and period)
+            or (self.refuses == "minor" and minor)
+        ):
+            raise DeviceRejected("minor", 400, "badParameters")
+        return await super().call(method, path, body=body, content_type=content_type)
+
+
+async def test_a_minor_refused_with_a_period_is_searched_without_one() -> None:
+    log = [_at(1, acslog.DoorEvent.OPENED, 2), _at(2, acslog.DoorEvent.CLOSED, 1)]
+    link = MinorLink(log, refuses="period")
+    access = acslog.AccessLog(link)
+    found = await access.latest(acslog.DoorEvent.OPENED, (1, 2))
+    assert list(found) == [2]
+    # The period is refused, with a zone too; then searched without it
+    assert link.asked == [(True, 0x19), (True, 0x19), (False, 0x19)]
+    assert link.starts == ["2000-01-01T00:00:00", "2000-01-01T00:00:00+00:00", None]
+    # The form is kept for the link, the other searches and another reader of it included
+    await access.poll()
+    await acslog.AccessLog(link).latest(acslog.DoorEvent.CLOSED, (1,))
+    assert link.asked[3:] == [(False, 0), (False, 0x1A)]
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_a_refused_minor_is_kept_here(reverse: bool) -> None:
+    """The major alone is searched, page by page, and only the event's entries are kept."""
+    noise = [_at(minute, acslog.DoorEvent.UNLOCKED, 1) for minute in range(3, 3 + acslog.PAGE)]
+    log = [_at(1, acslog.DoorEvent.OPENED, 2), _at(2, acslog.DoorEvent.OPENED, 1), *noise]
+    link = MinorLink(log, refuses="minor")
+    link.reverse = reverse
+    access = acslog.AccessLog(link)
+    found = await access.latest(acslog.DoorEvent.OPENED, (1, 2))
+    assert sorted(found, key=str) == [1, 2]
+    assert {frame.extra["minor"] for frame in found.values()} == {0x19}
+    # The minor, refused with and without a period (and a zone), is then left out of the search
+    assert link.asked[:4] == [(True, 0x19), (True, 0x19), (False, 0x19), (True, 0)]
+    assert set(link.asked[4:]) == {(True, 0)}
+    # The whole log is searched as before: it names no minor
+    assert await access.poll() == []
+    assert link.asked[-1] == (True, 0)
+
+
+async def test_a_log_that_refuses_every_minor() -> None:
+    link = MinorLink([_at(1, acslog.DoorEvent.OPENED, 1)], refuses="all")
+    access = acslog.AccessLog(link)
+    with pytest.raises(DeviceRejected, match="minor"):
+        await access.latest(acslog.DoorEvent.OPENED)
+    # Every form once, the zone once
+    assert link.asked == [(True, 0x19), (True, 0x19), (False, 0x19), (True, 0), (False, 0)]
+    # A search of the whole log has no minor to leave out: two forms
+    link.asked.clear()
+    with pytest.raises(Unsupported):
+        await access.poll()
+    assert link.asked == [(True, 0), (False, 0)]
+
+
+async def test_another_refusal_of_another_form_is_raised() -> None:
+    """Only a refusal naming the minor makes another form be tried."""
+
+    class OtherLink(MinorLink):
+        async def call(self, method: str, path: str, *, body: str, content_type: str) -> Any:
+            if "startTime" not in json.loads(body)["AcsEventCond"]:
+                raise DeviceRejected("HTTP 400", 400, "badParameters")
+            return await super().call(method, path, body=body, content_type=content_type)
+
+    link = OtherLink([_at(1, acslog.DoorEvent.OPENED, 1)], refuses="period")
+    with pytest.raises(DeviceRejected, match="HTTP 400"):
+        await acslog.AccessLog(link).latest(acslog.DoorEvent.OPENED)
+
+
 class AnswerLink:
     """A device that answers every search with the same text."""
 

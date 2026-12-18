@@ -379,10 +379,11 @@ KNOWN_RULES: Final[tuple[Rule, ...]] = (
         Measured(
             "DS-KV6124-WBE1",
             "V3.9.0",
-            dt.date(2026, 12, 16),
+            dt.date(2026, 12, 17),
             "Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the "
             "alert stream, and say door 1 for either input; through port 8000 its alarm channel brings "
-            "them without the input",
+            "them without the input, which only the alarm of a door forced open names, as one opens, "
+            "and it refused there a search of its access log, naming its minor",
         ),
     ),
 )

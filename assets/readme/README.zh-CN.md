@@ -79,7 +79,7 @@ pip install "aiohikvision[all]"
 | 门口机 | DS-KV6113-WPE1(C) | V2.2.65 | 是 |
 
 <details>
-<summary>查看更多（65）</summary>
+<summary>查看更多（66）</summary>
 
 | 设备 | 型号 | 固件 | 已测试 |
 |---|---|---|---|
@@ -131,6 +131,7 @@ pip install "aiohikvision[all]"
 | 录像机 | iDS-7208HUHI-M1/S | V4.26.131 | 部分 |
 | 录像机 | N46PCK | V4.30.216 | 部分 |
 | 录像机 | NVR-104MH-C/4P | V4.83.006 | 部分 |
+| 门口机 | DS-KV6124-WBE1 | V3.9.0 | 部分 |
 | 门口机 | DS-KV8213-WME1(C) | V2.2.77 | 部分 |
 | 门口机 | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | 部分 |
 | 门口机 | VDM10-VM-POE-2.0 | V3.7.1 | 部分 |
@@ -966,7 +967,7 @@ DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
 DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
     DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
 DS-KV6124*  alert_stream=subscription  door_number=access_log
-    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
+    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input, which only the alarm of a door forced open names, as one opens, and it refused there a search of its access log, naming its minor
 ```
 
 对于库还不认识的设备，可以给出你自己的规则：

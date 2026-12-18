@@ -79,7 +79,7 @@ Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e 
 | Porteiros | DS-KV6113-WPE1(C) | V2.2.65 | Sim |
 
 <details>
-<summary>Ver mais (65)</summary>
+<summary>Ver mais (66)</summary>
 
 | Dispositivo | Modelo | Firmware | Testado |
 |---|---|---|---|
@@ -131,6 +131,7 @@ Cada tipo em detalhe, como a biblioteca o reconhece, os relatórios recebidos e 
 | Gravadores | iDS-7208HUHI-M1/S | V4.26.131 | Parcial |
 | Gravadores | N46PCK | V4.30.216 | Parcial |
 | Gravadores | NVR-104MH-C/4P | V4.83.006 | Parcial |
+| Porteiros | DS-KV6124-WBE1 | V3.9.0 | Parcial |
 | Porteiros | DS-KV8213-WME1(C) | V2.2.77 | Parcial |
 | Porteiros | DS-KV9503-WBE1 | V2.3.5 \| V2.3.13 | Parcial |
 | Porteiros | VDM10-VM-POE-2.0 | V3.7.1 | Parcial |
@@ -1082,7 +1083,7 @@ DS-KB8113-IME1(B)  alert_stream=none  talk_channel=switch_on
 DS-KV6113-WPE1(B)  alert_stream=none  talk_path=none
     DS-KV6113-WPE1(B) V2.2.53: intercom-homekit (MIT), DOCS.md: the alert stream answers an empty document, and opening the two-way audio answers invalidOperation
 DS-KV6124*  alert_stream=subscription  door_number=access_log
-    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input
+    DS-KV6124-WBE1 V3.9.0: Hikvision-Addons issue #402: over HTTP its door contacts come by subscribeEvent, not the alert stream, and say door 1 for either input; through port 8000 its alarm channel brings them without the input, which only the alarm of a door forced open names, as one opens, and it refused there a search of its access log, naming its minor
 ```
 
 Para um dispositivo que a biblioteca ainda não conhece, dê suas próprias regras:

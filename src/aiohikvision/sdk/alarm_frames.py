@@ -174,8 +174,9 @@ class NoticeCode(IntEnum):
     FIRE_INPUT_RESTORED = 22
     FORCED_OPEN = 23
     """The door opened by force. A DS-KV6124 (V3.9.0) sent it, naming the input, about a second after each
-    of its two door contacts opened; never as one closed, nor for an opening shorter than that. A DS-KD8003
-    (V3.7.3) with no contact wired to its input sends it after every opening of its door."""
+    of its two door contacts opened; never as one closed, nor for an opening shorter than that:
+    :class:`~aiohikvision.sdk.contacts.DoorContacts` pairs the two. A DS-KD8003 (V3.7.3) with no contact
+    wired to its input sends it after every opening of its door."""
     TOILET = 24
     """The alarm of a toilet for the disabled."""
     TOILET_CANCELLED = 25
@@ -296,7 +297,8 @@ class IntercomRecord:
     """The number of the station it is about (``10010100000``)."""
     door: int | None = None
     """The door that was opened, from 1; None for another record, a door contact's included: a DS-KV6124
-    (V3.9.0) sent the same for either of its two inputs. Its door comes with ``FORCED_OPEN``, as it opens."""
+    (V3.9.0) sent the same for either of its two inputs, with nothing where an unlock keeps its door.
+    :class:`~aiohikvision.sdk.contacts.DoorContacts` names it from ``FORCED_OPEN``, as it opens."""
     method: int | None = None
     """How it was opened (``byUnlockType``), as it came; None for another record."""
     recognized: bool | None = None

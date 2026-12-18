@@ -101,6 +101,7 @@ reports, stand in the test data. Yours works and is missing?
 | Door stations | DS-KD8003-IME1(B) | V3.7.1 build 250929 \| V3.7.1 build 251215 \| V3.7.3 build 260915 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices); [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices); [test data](#door-stations-test-data) |
 | Door stations | DS-KV6113-PE1(C) | V2.2.57 build 230110 \| V3.7.0 | Yes | [Hikvision Bridge](https://github.com/yannik2480/hikvision_bridge#tested-devices); [test data](#door-stations-test-data) |
 | Door stations | DS-KV6113-WPE1(C) | V2.2.65 build 231221 | Yes | [Hikvision Virtual Indoor Station](https://github.com/webysther/ha-hikvision-virtual-indoor-station#supported-devices); [test data](#door-stations-test-data) |
+| Door stations | DS-KV6124-WBE1 | V3.9.0 build 250929 | Partial | [test data](#door-stations-test-data) |
 | Door stations | DS-KV8213-WME1(C) | V2.2.77 build 240515 | Partial | [test data](#door-stations-test-data) |
 | Door stations | DS-KV9503-WBE1 | V2.3.5 build 230906 \| V2.3.13 build 240904 \| V2.3.13 build 250407 | Partial | [test data](#door-stations-test-data) |
 | Door stations | VDM10-VM-POE-2.0 | V3.7.1 build 251112 | Partial | [test data](#door-stations-test-data) |
@@ -193,6 +194,7 @@ The same devices by firmware version, without the build:
 | Door stations | V3.7.0 | DS-KV6113-PE1(C) |
 | Door stations | V3.7.1 | DS-KD8003-IME1(B) \| VDM10-VM-POE-2.0 |
 | Door stations | V3.7.3 | DS-KD8003-IME1(B) |
+| Door stations | V3.9.0 | DS-KV6124-WBE1 |
 | Indoor stations | V1.5.1 | DS-KH8301-WT |
 | Indoor stations | V2.2.20 | DS-KH6320-WTE1 |
 | Alarm panels (AX PRO, AX Hub) | V1.0.8 | DS-PWA32-HG |
@@ -524,7 +526,7 @@ alarms as they happen ([The `sdk` extra](README.md#the-sdk-extra)).
 | Prefix | What it is | What we know |
 |---|---|---|
 | `DS-KD` | door stations | [Measured](#door-stations-measured): a DS-KD8003-IME1(B); [the rule](#door-stations-rules) of `DS-KD8003*`; the [test data](#door-stations-test-data) |
-| `DS-KV` | door stations | A DS-KV6124-WBE1 on V3.9.0 ([Hikvision-Addons #402](https://github.com/pergolafabio/Hikvision-Addons/issues/402)) sends its two door contacts only by `subscribeEvent`, the event saying door 1 for either input; through port 8000 a contact's record (code 8) says 1 as the door opened and 2 as it closed, without the input: [its rule](#door-stations-rules), and `IntercomRecord.door_open` ([alarm_frames.py](src/aiohikvision/sdk/alarm_frames.py)). [Rules](#door-stations-rules) for the DS-KV8113-WME1(B) and the DS-KV6113-WPE1(B) too |
+| `DS-KV` | door stations | A DS-KV6124-WBE1 on V3.9.0 ([Hikvision-Addons #402](https://github.com/pergolafabio/Hikvision-Addons/issues/402)) sends its two door contacts over HTTP only by `subscribeEvent`, the event saying door 1 for either input; through port 8000 a contact's record (code 8) says 1 as the door opened and 2 as it closed (`IntercomRecord.door_open`, [alarm_frames.py](src/aiohikvision/sdk/alarm_frames.py)), never the input, which the alarm of a door forced open (code 23) names about a second after an opening: `DoorContacts` ([contacts.py](src/aiohikvision/sdk/contacts.py)) pairs them. There it refused a search of its access log, naming its minor: the library tries it again without a period, then for the major alone. [Its rule](#door-stations-rules), and its profile in the [test data](#door-stations-test-data). [Rules](#door-stations-rules) for the DS-KV8113-WME1(B) and the DS-KV6113-WPE1(B) too |
 | `DS-KB` | door stations | [A rule](#door-stations-rules) for the DS-KB8113-IME1(B) |
 | another brand: `VDM10-VM-POE-2.0` | a video intercom sold under another brand (`VIS`), which the library reads as a door station | Its profile in the [test data](#door-stations-test-data) |
 | another brand: `SF-VI111` | a video intercom, which the library reads as a door station | [A rule](#door-stations-rules) for its V2.2.53 |
@@ -670,6 +672,7 @@ that answers a path or a section the ones before it do not.
 | [`DS-KD8003-IME1-B_fe4f1cf7.json`](tests/fakes/fixtures/reports/DS-KD8003-IME1-B_fe4f1cf7.json) | DS-KD8003-IME1(B) | V3.7.1 build 251215 | `fe4f1cf7` |
 | [`DS-KV6113-PE1-C_625e879f.json`](tests/fakes/fixtures/reports/DS-KV6113-PE1-C_625e879f.json) | DS-KV6113-PE1(C) | V2.2.57 build 230110 | `625e879f` |
 | [`DS-KV6113-WPE1-C_1679c68d.json`](tests/fakes/fixtures/reports/DS-KV6113-WPE1-C_1679c68d.json) | DS-KV6113-WPE1(C) | V2.2.65 build 231221 | `1679c68d` |
+| [`DS-KV6124-WBE1_d57739eb.json`](tests/fakes/fixtures/reports/DS-KV6124-WBE1_d57739eb.json) | DS-KV6124-WBE1 | V3.9.0 build 250929 | `d57739eb` |
 | [`DS-KV8213-WME1-C_915d1266.json`](tests/fakes/fixtures/reports/DS-KV8213-WME1-C_915d1266.json) | DS-KV8213-WME1(C) | V2.2.77 build 240515 | `915d1266` |
 | [`DS-KV9503-WBE1_30be215a.json`](tests/fakes/fixtures/reports/DS-KV9503-WBE1_30be215a.json) | DS-KV9503-WBE1 | V2.3.13 build 240904 | `30be215a` |
 | [`DS-KV9503-WBE1_76a9ef51.json`](tests/fakes/fixtures/reports/DS-KV9503-WBE1_76a9ef51.json) | DS-KV9503-WBE1 | V2.3.13 build 250407 | `76a9ef51` |
@@ -685,9 +688,13 @@ that answers a path or a section the ones before it do not.
   whether it plays the peer's sound before the answer, or in Opus; whether the 20 ms frames of
   ISAPI talk slow its RTSP sound; how an indoor station opens its lock during a SIP call. Removing
   its ringback tone was not tried on it either.
-- [Hikvision-Addons #402](https://github.com/pergolafabio/Hikvision-Addons/issues/402) waits for
-  its reporter: whether a door contact's record keeps its input, and whether the access log
-  answers through port 8000.
+- Which search of its access log a DS-KV6124-WBE1 (V3.9.0) takes
+  ([aiohikvision #2](https://github.com/webysther/aio-hikvision/issues/2), measured in
+  [Hikvision-Addons #402](https://github.com/pergolafabio/Hikvision-Addons/issues/402)): through port
+  8000 it refused one with a period and a minor, naming the minor, and the library then tries one
+  without a period, then for the major alone; which of them works, and whether over HTTP too, was not
+  tried yet. The report now reads `/ISAPI/AccessControl/AcsEvent/capabilities`, which says the
+  searches a firmware takes.
 - Tested against doubles of what other projects and a report measured, not on those devices yet
   ([changelog](CHANGELOG.md)): the subscription and the door numbers of a DS-KV6124, how
   long a DS-KB8113-IME1(B) rings (`door.rings()`) and its talk channel, the talk a

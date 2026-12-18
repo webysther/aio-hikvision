@@ -17,13 +17,15 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import re
 import uuid
 from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
+from weakref import WeakKeyDictionary
 
 from aiohikvision.errors import HikvisionError
 from aiohikvision.isapi.wire.faults import DeviceRejected, Forbidden, NotIsapi, Unsupported
@@ -43,6 +45,44 @@ LOG_DELAY: Final = 0.3
 """Seconds the device may take to write an event in its log after it posted it."""
 # The whole log: devices refuse a search without a period.
 _START, _END = "2000-01-01T00:00:00", "2037-12-31T23:59:59"
+
+
+@dataclass(frozen=True, slots=True)
+class SearchForm:
+    """How a device takes a search of its log: with a period or without, its minor asked for or not."""
+
+    period: bool = True
+    """Whether the search names a period (``startTime``, ``endTime``): the whole log."""
+    minor: bool = True
+    """Whether the device is asked for the minor; False: for the major alone, the minor kept here."""
+
+
+SEARCH_FORMS: Final = (
+    SearchForm(),
+    SearchForm(period=False),
+    SearchForm(minor=False),
+    SearchForm(period=False, minor=False),
+)
+"""The forms tried in turn when a device refuses a search naming its ``minor``; the first that works is
+kept for the link. Through port 8000, a DS-KV6124 (V3.9.0) refused so a search with a period for the
+code of a door contact, which its owner's own reader searched over HTTP without a period
+(Hikvision-Addons issue #402): which of the two it refuses was not told apart (aiohikvision #2)."""
+_REFUSED_MINOR: Final = re.compile(r"\bminor\b", re.IGNORECASE)
+"""What a device says (``errorMsg``) when it refuses the minor of a search, or its form."""
+_FORM_OF: WeakKeyDictionary[object, SearchForm] = WeakKeyDictionary()
+"""The form each link's device took, once it refused the first one."""
+
+
+class _Page(NamedTuple):
+    """A page of a search of the log."""
+
+    total: int
+    """How many entries match, as the device counts them: those of the major, when asked for it alone."""
+    entries: list[dict[str, Any]]
+    """The entries of the page that match."""
+    read: int
+    """How many entries the page held, before its minor was kept here."""
+
 
 # The major codes of the access control event list: alarms, what was done to the device, and events.
 ALARM: Final = 1
@@ -553,6 +593,11 @@ def _keep_newest(newest: dict[int | None, dict[str, Any]], entries: list[dict[st
             newest[door] = entry
 
 
+def _asked(form: SearchForm, minor: int) -> tuple[bool, int]:
+    """What a search in a form asks the device for: whether a period, and which minor."""
+    return form.period, minor if form.minor else 0
+
+
 def _next_page(position: int, step: int, total: int) -> int | None:
     """Return where the page after one starts; None when the log has no more.
 
@@ -649,38 +694,81 @@ class AccessLog:
     """The time zone written after the search's period: some firmware only takes a period with
     one, so it becomes ``+00:00`` when a search without it is refused."""
 
-    async def _search(
-        self, position: int, major: int = 0, minor: int = 0
-    ) -> tuple[int, list[dict[str, Any]]]:
-        """Search a page of the log, adding a time zone to the period if the device refuses it.
+    async def _search(self, position: int) -> tuple[int, list[dict[str, Any]]]:
+        """Search a page of the whole log: the number of its entries, and those of the page."""
+        page = await self._search_page(position)
+        return page.total, page.entries
 
-        The zone is tried once, on the first search (:attr:`_zone`); then a refusal is raised.
+    async def _search_page(self, position: int, major: int = 0, minor: int = 0) -> _Page:
+        """Search a page of the log in the form the device takes.
+
+        A period refused is sent once more with a time zone, on the first search (:attr:`_zone`). A search
+        refused naming its minor is tried in the other forms of :data:`SEARCH_FORMS`, and the one that works
+        is kept; another refusal is raised.
         """
+        form = _FORM_OF.get(self.link, SEARCH_FORMS[0])
         try:
-            return await self._search_once(position, major, minor)
-        except DeviceRejected:
-            if self.supported is not None or self._zone:
-                raise
+            return await self._search_as(form, position, major, minor)
+        except DeviceRejected as err:
+            refusal = err
+        if self.supported is None and not self._zone and form.period:
             self._zone = "+00:00"
-            return await self._search_once(position, major, minor)
+            try:
+                return await self._search_as(form, position, major, minor)
+            except DeviceRejected as err:
+                refusal = err
+        if not _REFUSED_MINOR.search(str(refusal)):
+            raise refusal
+        return await self._search_in_other_forms(form, refusal, position, major, minor)
 
-    async def _search_once(self, position: int, major: int, minor: int) -> tuple[int, list[dict[str, Any]]]:
+    async def _search_in_other_forms(
+        self, refused: SearchForm, refusal: DeviceRejected, position: int, major: int, minor: int
+    ) -> _Page:
+        """Try the forms after a refused one, keep the first that works, and raise the last refusal."""
+        tried = {_asked(refused, minor)}
+        for form in SEARCH_FORMS[SEARCH_FORMS.index(refused) + 1 :]:
+            if _asked(form, minor) in tried:
+                continue  # the same search: a minor of 0 is asked for whatever the form
+            tried.add(_asked(form, minor))
+            try:
+                page = await self._search_as(form, position, major, minor)
+            except DeviceRejected as err:
+                if not _REFUSED_MINOR.search(str(err)):
+                    raise
+                refusal = err
+                continue
+            _FORM_OF[self.link] = form
+            return page
+        raise refusal
+
+    async def _search_as(self, form: SearchForm, position: int, major: int, minor: int) -> _Page:
+        """Search a page of the log in one form, keeping here the minor a form leaves out."""
+        total, entries = await self._search_once(
+            position, major, minor if form.minor else 0, period=form.period
+        )
+        if form.minor or not minor:
+            return _Page(total, entries, len(entries))
+        return _Page(total, [e for e in entries if _to_int(e.get("minor")) == minor], len(entries))
+
+    async def _search_once(
+        self, position: int, major: int, minor: int, *, period: bool = True
+    ) -> tuple[int, list[dict[str, Any]]]:
         """Return the number of matches and the entries of a page of the log.
 
         Major and minor 0 match every code. The newest entry is asked for first, which some
         devices ignore (:attr:`LogStats.newest_first`). Raises NotIsapi when the answer is not
         the expected JSON.
         """
-        cond = {
+        cond: dict[str, Any] = {
             "searchID": uuid.uuid4().hex,
             "searchResultPosition": position,
             "maxResults": PAGE,
             "major": major,
             "minor": minor,
-            "startTime": _START + self._zone,
-            "endTime": _END + self._zone,
-            "timeReverseOrder": True,
         }
+        if period:
+            cond |= {"startTime": _START + self._zone, "endTime": _END + self._zone}
+        cond["timeReverseOrder"] = True
         reply = await self.link.call(
             "POST",
             SEARCH_PATH,
@@ -749,26 +837,27 @@ class AccessLog:
         ``doors`` has its entry; an entry that names no door is filed under None and ends the
         search, since the device does not tell its doors apart. A door
         without the event in the log is missing, and so is one whose entry is older than the
-        ``limit`` newest of the event (read in whole pages of :data:`PAGE`): raise it for a door
-        seldom used next to a busy one. Raises HikvisionError.
+        ``limit`` newest of the event (read in whole pages of :data:`PAGE`; of its major, on a device
+        searched for the major alone, :class:`SearchForm`): raise it for a door seldom used next to a
+        busy one. Raises HikvisionError.
         """
-        total, entries = await self._search(0, event.major, event.minor)
-        self._learn_order(entries)
+        page = await self._search_page(0, event.major, event.minor)
+        self._learn_order(page.entries)
         position, step = 0, PAGE
-        if self.stats.newest_first is False and total > len(entries):
+        if self.stats.newest_first is False and page.total > page.read:
             # The device counts from the oldest entry: read from the last page backwards.
-            position, step = max(total - PAGE, 0), -PAGE
-            _, entries = await self._search(position, event.major, event.minor)
+            position, step = max(page.total - PAGE, 0), -PAGE
+            page = await self._search_page(position, event.major, event.minor)
         newest: dict[int | None, dict[str, Any]] = {}
-        _keep_newest(newest, entries)
+        _keep_newest(newest, page.entries)
         # The page read already is the first of them: a page is searched only to be read
         for _ in range(math.ceil(limit / PAGE) - 1):
-            following = _next_page(position, step, total)
-            if None in newest or set(doors) <= newest.keys() or not entries or following is None:
+            following = _next_page(position, step, page.total)
+            if None in newest or set(doors) <= newest.keys() or not page.read or following is None:
                 break
             position = following
-            _, entries = await self._search(position, event.major, event.minor)
-            _keep_newest(newest, entries)
+            page = await self._search_page(position, event.major, event.minor)
+            _keep_newest(newest, page.entries)
         return {
             door: frame for door, entry in newest.items() if (frame := frame_from_entry(entry)) is not None
         }
