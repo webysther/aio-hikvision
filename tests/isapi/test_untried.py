@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from aiohikvision.errors import HELP_URL, ISSUE_URL
+from aiohikvision.errors import CONFIRM_URL, HELP_URL
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.services import settings
 from aiohikvision.services._untried import UNTRIED, untried
@@ -54,7 +54,7 @@ async def test_it_is_said_once_and_sent_every_time(said: pytest.LogCaptureFixtur
         await ptz.lock(5)
     assert len(link.written) == 2
     assert _names(said) == ["Ptz.lock"]
-    for part in ("check on the device", "python -m aiohikvision report", ISSUE_URL, HELP_URL):
+    for part in ("check on the device", "python -m aiohikvision report", CONFIRM_URL, HELP_URL):
         assert part in said.text
 
 

@@ -12,6 +12,9 @@ from typing import Final
 ISSUE_URL: Final = "https://github.com/webysther/aio-hikvision/issues/new?template=device_report.yml"
 """Where the report of a device is sent."""
 
+CONFIRM_URL: Final = "https://github.com/webysther/aio-hikvision/issues/new?template=confirm_device.yml"
+"""Where somebody says whether a device, or a write never tried on a real one, worked."""
+
 HELP_URL: Final = "https://github.com/webysther/aio-hikvision#when-something-does-not-work"
 """How to help with a device this library does not cover: its report, a test, a device."""
 

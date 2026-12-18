@@ -38,7 +38,7 @@ from aiohikvision.auth.session import (
 )
 from aiohikvision.cgi.documents import STREAMS, CgiDialect
 from aiohikvision.cgi.paths import CGI_PROBE_PATH
-from aiohikvision.errors import ISSUE_URL, HikvisionError
+from aiohikvision.errors import CONFIRM_URL, HikvisionError
 from aiohikvision.isapi.wire.faults import (
     AuthHiccup,
     BadCredentials,
@@ -370,7 +370,7 @@ class IsapiLink:
             "Changing a device of before ISAPI (%s) was never tried on a real one, it follows what Hikvision"
             " documents: check on the device that it did what you asked, and tell us whether it worked (%s)",
             path,
-            ISSUE_URL,
+            CONFIRM_URL,
         )
 
     def replace_credentials(self, username: str, password: str) -> None:

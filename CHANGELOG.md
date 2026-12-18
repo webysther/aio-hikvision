@@ -187,6 +187,7 @@ All notable changes to aiohikvision. The format follows
   Feature request (what you need, or what `NotImplementedYet` names), Confirm a device works (or a
   feature the log says was never tried), and Question. The README links each where it fits, in every
   language: when something does not work, below the tested devices, and in the `cgi` and `cloud` extras.
+  The log's notice of a write never tried on a real device links to Confirm a device works.
 - The README opens with its contents, in every language, then goes from what the library reaches and the
   first steps to the door stations, how to help, every function, the extras, the levels, why another
   project, migrating to it and how the library is tested. The examples after the first one and the tables

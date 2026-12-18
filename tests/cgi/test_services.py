@@ -16,6 +16,7 @@ import pytest
 import aiohikvision
 from aiohikvision.cgi.documents import CgiDialect
 from aiohikvision.cgi.resources import parse_log
+from aiohikvision.errors import CONFIRM_URL
 from aiohikvision.isapi.wire.faults import Unsupported
 from aiohikvision.isapi.wire.link import Endpoint, IsapiLink
 from aiohikvision.models.areas import PictureRegion
@@ -152,6 +153,7 @@ async def test_a_stream_is_changed_by_its_own_number(
     assert "GovLength" not in kept
     assert set(_written(fake)) == {"/Streaming/channels/1"}
     assert caplog.text.count("was never tried on a real one") == 1
+    assert CONFIRM_URL in caplog.text
 
 
 # ------------------------------------------------------------------ the picture

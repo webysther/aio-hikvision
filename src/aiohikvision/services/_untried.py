@@ -11,7 +11,7 @@ from __future__ import annotations
 import functools
 from typing import TYPE_CHECKING, Any, Final
 
-from aiohikvision.errors import HELP_URL, ISSUE_URL
+from aiohikvision.errors import CONFIRM_URL, HELP_URL
 from aiohikvision.isapi.wire.scrub import scrubbed_logger
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ def say_untried(name: str) -> None:
         "`python -m aiohikvision report <address>`, and this notice goes away. "
         "To test a beta, or to lend or donate a device: %s",
         name,
-        ISSUE_URL,
+        CONFIRM_URL,
         HELP_URL,
     )
 
