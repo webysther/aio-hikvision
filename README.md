@@ -233,7 +233,7 @@
 | src/aiohikvision/services/settings/calls.py              |       44 |        0 |       16 |        0 |     100% |           |
 | src/aiohikvision/services/settings/doors.py              |       61 |        0 |       16 |        0 |     100% |           |
 | src/aiohikvision/services/settings/eptz.py               |       48 |        0 |       10 |        0 |     100% |           |
-| src/aiohikvision/services/settings/image.py              |      209 |        0 |       82 |        0 |     100% |           |
+| src/aiohikvision/services/settings/image.py              |      221 |        0 |       86 |        0 |     100% |           |
 | src/aiohikvision/services/settings/motion.py             |       54 |        0 |       18 |        0 |     100% |           |
 | src/aiohikvision/services/settings/overlays.py           |       61 |        0 |       26 |        0 |     100% |           |
 | src/aiohikvision/services/settings/park.py               |       91 |        0 |       34 |        0 |     100% |           |
@@ -278,7 +278,7 @@
 | src/aiohikvision/sip/video\_options.py                   |       28 |        0 |        0 |        0 |     100% |           |
 | src/aiohikvision/sip/video\_pyav.py                      |      198 |        0 |       58 |        0 |     100% |           |
 | src/aiohikvision/uncovered.py                            |       60 |        0 |        4 |        0 |     100% |           |
-| **TOTAL**                                                | **27796** |    **0** | **4748** |    **0** | **100%** |           |
+| **TOTAL**                                                | **27808** |    **0** | **4752** |    **0** | **100%** |           |
 
 
 ## Setup coverage badge
